@@ -91,6 +91,14 @@ class GeolocationController(http.Controller):
             except Exception:
                 _logger.exception("Tự Check in/out ASM lỗi (user %s, IP %s)", user.login, ip)
 
+        # Check in tự động khi mở Odoo: NV / CHT / ASM / RSM / GS (module store_checklist, nếu có cài; chức vụ khác bỏ qua)
+        if "store.auto.checkin" in request.env:
+            try:
+                with request.env.cr.savepoint():
+                    request.env["store.auto.checkin"].sudo()._app_open_ping(user, ip, latitude, longitude, accuracy)
+            except Exception:
+                _logger.exception("Check in tự động lỗi (user %s, IP %s)", user.login, ip)
+
         _logger.debug("Đã cập nhật vị trí & thiết bị nhân viên %s: (%s, %s)", employee.name, vals.get("device_name"), vals.get("device_type"))
         return {
             "status": "ok",

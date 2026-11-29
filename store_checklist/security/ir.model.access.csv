@@ -89,3 +89,8 @@ access_store_nvbh_target_line_user,store.nvbh.target.line user,model_store_nvbh_
 access_store_nvbh_target_line_manager,store.nvbh.target.line manager,model_store_nvbh_target_line,group_store_manager,1,1,1,1
 access_store_asm_work_report_user,store.asm.work.report user,model_store_asm_work_report,group_store_user,1,1,1,1
 access_store_asm_work_report_manager,store.asm.work.report manager,model_store_asm_work_report,group_store_manager,1,1,1,1
+access_store_asm_work_report_line_user,store.asm.work.report.line user,model_store_asm_work_report_line,group_store_user,1,1,1,1
+access_store_asm_work_report_line_manager,store.asm.work.report.line manager,model_store_asm_work_report_line,group_store_manager,1,1,1,1
+access_store_app_device_manager,store.app.device manager,model_store_app_device,group_store_manager,1,1,0,1
+access_store_auto_checkin_user,store.auto.checkin user,model_store_auto_checkin,group_store_user,1,0,0,0
+access_store_auto_checkin_manager,store.auto.checkin manager,model_store_auto_checkin,group_store_manager,1,0,0,1

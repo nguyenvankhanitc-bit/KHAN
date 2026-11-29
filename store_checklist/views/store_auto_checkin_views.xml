@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Checklist NVBH > Check in tự động: nhật ký mở Odoo của NV / CHT / ASM / RSM / GS (chỉ xem) -->
+    <record id="view_store_auto_checkin_list" model="ir.ui.view">
+        <field name="name">store.auto.checkin.list</field>
+        <field name="model">store.auto.checkin</field>
+        <field name="arch" type="xml">
+            <list string="Check in tự động" create="false" edit="false" delete="false" class="o_store_autocheckin_list">
+                <field name="work_date" options="{'numeric': true}"/>
+                <field name="mien" optional="show"/>
+                <field name="store_id" string="Mã bộ phận"/>
+                <field name="employee_code" optional="hide"/>
+                <field name="user_id" string="Họ và tên" widget="many2one_avatar_user"/>
+                <field name="role_label"/>
+                <field name="check_in_at" string="Giờ Check in"/>
+                <field name="last_seen_at" optional="show"/>
+                <field name="open_count" optional="hide"/>
+                <field name="match_by" widget="badge" decoration-success="match_by == 'wifi'" decoration-info="match_by == 'gps'" decoration-warning="match_by == 'none'"/>
+                <field name="status" widget="badge"
+                       decoration-success="status in ('verified', 'valid', 'network')"
+                       decoration-warning="status == 'verify'"
+                       decoration-danger="status == 'invalid'"
+                       decoration-muted="status == 'unknown'"/>
+                <field name="distance" optional="show"/>
+                <field name="address" optional="show"/>
+                <field name="map_url" widget="url" text="Xem bản đồ" optional="show"/>
+                <field name="ip" optional="hide"/>
+                <field name="device_name" optional="hide"/>
+                <field name="note" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_store_auto_checkin_form" model="ir.ui.view">
+        <field name="name">store.auto.checkin.form</field>
+        <field name="model">store.auto.checkin</field>
+        <field name="arch" type="xml">
+            <form string="Check in tự động" create="false" edit="false" delete="false">
+                <sheet>
+                    <group>
+                        <group string="Người dùng">
+                            <field name="user_id"/>
+                            <field name="employee_id"/>
+                            <field name="employee_code"/>
+                            <field name="role_label"/>
+                            <field name="work_date"/>
+                        </group>
+                        <group string="Cửa hàng">
+                            <field name="mien"/>
+                            <field name="store_id"/>
+                            <field name="match_by"/>
+                            <field name="status"/>
+                            <field name="note"/>
+                        </group>
+                        <group string="Thời gian">
+                            <field name="check_in_at"/>
+                            <field name="last_seen_at"/>
+                            <field name="open_count"/>
+                        </group>
+                        <group string="Vị trí">
+                            <field name="address"/>
+                            <field name="latitude"/>
+                            <field name="longitude"/>
+                            <field name="accuracy"/>
+                            <field name="distance"/>
+                            <field name="map_url" widget="url" text="Xem bản đồ"/>
+                            <field name="ip"/>
+                            <field name="device_name"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_store_auto_checkin_search" model="ir.ui.view">
+        <field name="name">store.auto.checkin.search</field>
+        <field name="model">store.auto.checkin</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="user_id"/>
+                <field name="store_id"/>
+                <field name="role_code"/>
+                <filter name="f_today" string="Hôm nay" domain="[('work_date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="f_month" string="Tháng này" domain="[('work_date', '&gt;=', context_today().strftime('%Y-%m-01'))]"/>
+                <separator/>
+                <filter name="f_nv" string="Nhân viên" domain="[('role_level', '=', 1)]"/>
+                <filter name="f_cht" string="Cửa hàng trưởng" domain="[('role_level', '=', 2)]"/>
+                <filter name="f_asm" string="ASM" domain="[('role_level', '=', 3)]"/>
+                <filter name="f_rsm" string="RSM" domain="[('role_level', '=', 4)]"/>
+                <filter name="f_gs" string="Giám sát" domain="[('role_level', '=', 5)]"/>
+                <separator/>
+                <filter name="f_out" string="Ngoài cửa hàng" domain="[('match_by', '=', 'none')]"/>
+                <filter name="f_bad" string="Cần xác minh / Không hợp lệ" domain="[('status', 'in', ('verify', 'invalid'))]"/>
+                <group>
+                    <filter name="g_date" string="Ngày" context="{'group_by': 'work_date:day'}"/>
+                    <filter name="g_mien" string="Miền" context="{'group_by': 'mien'}"/>
+                    <filter name="g_store" string="Cửa hàng" context="{'group_by': 'store_id'}"/>
+                    <filter name="g_role" string="Chức vụ" context="{'group_by': 'role_label'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_store_auto_checkin" model="ir.actions.act_window">
+        <field name="name">Check in tự động</field>
+        <field name="res_model">store.auto.checkin</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_store_auto_checkin_list"/>
+        <field name="search_view_id" ref="view_store_auto_checkin_search"/>
+        <field name="context">{'search_default_f_today': 1}</field>
+    </record>
+</odoo>

@@ -225,6 +225,8 @@ export class StoreChecklistShell extends Component {
             { id: "nvbh_staff", label: "Nhân sự", icon: "fa-id-badge", sub: true, permId: "nvbh_staff", action: "store_checklist.action_store_nvbh_staff" },
             // Ca làm việc của ngày hôm nay (lấy từ Lịch xếp ca), nhóm theo Miền / Cửa hàng
             { id: "nvbh_today", label: "Lịch ca hôm nay", icon: "fa-calendar-check-o", sub: true, permId: "nvbh_today", action: "store_checklist.action_store_nvbh_today" },
+            // Nhật ký tự Check in khi mở Odoo (NV / CHT / ASM / RSM / GS), chỉ xem
+            { id: "nvbh_autocheckin", label: "Check in tự động", icon: "fa-map-marker", sub: true, permId: "nvbh_autocheckin", action: "store_checklist.action_store_auto_checkin" },
             // Doanh thu nhân viên bán hàng hằng ngày (tự động điền Họ tên & ID từ Lịch xếp ca)
             { id: "nvbh_revenue", label: "Doanh thu", icon: "fa-money", sub: true, permId: "nvbh_revenue" },
             // Mục con "Công việc" của Checklist NVBH: màn hình có 2 tab (Check list công việc / Lịch làm việc)
@@ -4510,6 +4512,7 @@ export class StoreChecklistShell extends Component {
                 ar.q || false,
             ]);
             ar.month = res.month || ar.month;
+            ar.currentUserName = res.current_user_name || "";
             ar.stores = res.stores || [];
             ar.groups = res.groups || [];
             ar.rows = res.rows || [];
@@ -4555,55 +4558,381 @@ export class StoreChecklistShell extends Component {
 
     onAsmRepNew() {
         const ar = this.state.asmRep;
+        ar.grpQuery = "";
         ar.form = {
             id: 0,
             work_date: this.jobToday(),
             time_in: "",
             time_out: "",
             store_id: ar.storeId || (ar.stores[0] ? String(ar.stores[0].id) : ""),
+            user_name: ar.currentUserName || "",
             work_group_ids: [],
+            work_task_ids: [],
+            lines: [],
             goal_plan: "",
             work_content: "",
             result: "ok",
-            error_count: 0,
+            error_detail: "",
+            photos: [],
+            attachments: [],
             rating: "pass",
             note: "",
+            check_in_at: "",
+            check_in_time: "",
+            check_in_address: "",
+            check_in_gps: "",
+            check_in_note: "",
+            check_out_at: "",
+            check_out_time: "",
+            check_out_address: "",
+            check_out_gps: "",
+            check_out_note: "",
         };
     }
 
     onAsmRepEdit(row) {
-        this.state.asmRep.form = {
+        const ar = this.state.asmRep;
+        ar.grpQuery = "";
+        const existingLines = (row.lines || []).map((ln, idx) => ({
+            key: `l_${ln.id || ln.task_id || idx}`,
+            id: ln.id || 0,
+            task_id: ln.task_id || 0,
+            group_id: ln.group_id || 0,
+            task_name: ln.task_name || "",
+            work_content: ln.work_content || "",
+            result: ln.result || "ok",
+            error_detail: ln.error_detail || "",
+            rating: ln.rating || "pass",
+            photos: [...(ln.photos || [])],
+        }));
+        ar.form = {
             id: row.id,
             work_date: row.work_date || this.jobToday(),
             time_in: row.time_in || "",
             time_out: row.time_out || "",
             store_id: row.store_id ? String(row.store_id) : "",
+            user_name: row.user_name || ar.currentUserName || "",
             work_group_ids: [...(row.work_group_ids || [])],
+            work_task_ids: [...(row.work_task_ids || [])],
+            lines: existingLines,
             goal_plan: row.goal_plan || "",
             work_content: row.work_content || "",
             result: row.result || "ok",
-            error_count: row.error_count || 0,
+            error_detail: row.error_detail || "",
+            photos: [...(row.photos || [])],
+            attachments: [...(row.attachments || [])],
             rating: row.rating || "pass",
             note: row.note || "",
+            check_in_at: row.check_in_at || "",
+            check_in_time: row.check_in_time || "",
+            check_in_address: row.check_in_address || "",
+            check_in_gps: row.check_in_gps || "",
+            check_in_note: row.check_in_note || "",
+            check_out_at: row.check_out_at || "",
+            check_out_time: row.check_out_time || "",
+            check_out_address: row.check_out_address || "",
+            check_out_gps: row.check_out_gps || "",
+            check_out_note: row.check_out_note || "",
         };
+        if (!ar.form.lines.length && ar.form.work_task_ids.length) {
+            this._syncAsmRepLinesFromTasks();
+        }
     }
 
     onAsmRepCancel() {
         this.state.asmRep.form = null;
         this.state.asmRep.grpOpen = false;
+        this.state.asmRep.grpQuery = "";
+    }
+
+    toggleAsmRepGrpMenu() {
+        const ar = this.state.asmRep;
+        ar.grpOpen = !ar.grpOpen;
+        if (ar.grpOpen) {
+            ar.grpQuery = "";
+        }
+    }
+
+    get asmRepTaskTree() {
+        const ar = this.state.asmRep;
+        const q = (ar.grpQuery || "").trim().toLowerCase();
+        const out = [];
+        for (const g of ar.groups || []) {
+            const tasks = g.tasks || [];
+            if (!q) {
+                out.push({ id: g.id, name: g.name, tasks });
+                continue;
+            }
+            const gMatch = (g.name || "").toLowerCase().includes(q);
+            const matched = gMatch
+                ? tasks
+                : tasks.filter((t) => (t.name || "").toLowerCase().includes(q) || (t.code || "").toLowerCase().includes(q));
+            if (gMatch || matched.length) {
+                out.push({ id: g.id, name: g.name, tasks: matched });
+            }
+        }
+        return out;
     }
 
     get asmRepGroupSummary() {
         const ar = this.state.asmRep;
+        const tids = ar.form?.work_task_ids || [];
+        if (tids.length) {
+            const picked = [];
+            for (const g of ar.groups || []) {
+                for (const t of g.tasks || []) {
+                    if (tids.includes(t.id)) {
+                        picked.push(`${t.code} ${t.name}`);
+                    }
+                }
+            }
+            if (picked.length === 1) {
+                return picked[0];
+            }
+            if (picked.length > 1) {
+                return `Đã chọn ${picked.length} công việc: ${picked[0]}...`;
+            }
+        }
         const ids = ar.form?.work_group_ids || [];
         if (!ids.length) {
-            return "-- Chọn nhóm công việc --";
+            return "-- Chọn nhóm / công việc --";
         }
         const names = (ar.groups || []).filter((g) => ids.includes(g.id)).map((g) => g.name);
         if (names.length === 1) {
             return names[0];
         }
         return `Đã chọn ${names.length} nhóm: ${names.map((n) => n.slice(0, 2)).join(", ")}`;
+    }
+
+    _syncAsmRepGroupsFromTasks() {
+        const ar = this.state.asmRep;
+        const f = ar.form;
+        if (!f) {
+            return;
+        }
+        const gids = [];
+        for (const g of ar.groups || []) {
+            if (g.id && (g.tasks || []).some((t) => f.work_task_ids.includes(t.id))) {
+                gids.push(g.id);
+            }
+        }
+        f.work_group_ids = gids;
+        this._syncAsmRepLinesFromTasks();
+    }
+
+    _syncAsmRepLinesFromTasks() {
+        const ar = this.state.asmRep;
+        const f = ar.form;
+        if (!f) {
+            return;
+        }
+        const byTask = new Map();
+        for (const ln of f.lines || []) {
+            if (ln.task_id) {
+                byTask.set(ln.task_id, ln);
+            }
+        }
+        const taskMeta = new Map();
+        for (const g of ar.groups || []) {
+            for (const t of g.tasks || []) {
+                taskMeta.set(t.id, { name: t.name, group_id: g.id || 0 });
+            }
+        }
+        const next = [];
+        for (const tid of f.work_task_ids || []) {
+            if (byTask.has(tid)) {
+                next.push(byTask.get(tid));
+            } else {
+                const meta = taskMeta.get(tid) || { name: "", group_id: 0 };
+                next.push({
+                    key: `t_${tid}`,
+                    id: 0,
+                    task_id: tid,
+                    group_id: meta.group_id,
+                    task_name: meta.name,
+                    work_content: "",
+                    result: "ok",
+                    error_detail: "",
+                    rating: "pass",
+                    photos: [],
+                });
+            }
+        }
+        f.lines = next;
+    }
+
+    removeAsmRepLine(ln) {
+        const f = this.state.asmRep.form;
+        if (!f) {
+            return;
+        }
+        if (ln.task_id) {
+            f.work_task_ids = (f.work_task_ids || []).filter((id) => id !== ln.task_id);
+            this._syncAsmRepGroupsFromTasks();
+        } else {
+            f.lines = (f.lines || []).filter((x) => x !== ln);
+        }
+    }
+
+    onAsmRepLineInput(ln, field, ev) {
+        const el = ev.target;
+        ln[field] = el.value;
+        el.style.height = "auto";
+        el.style.height = `${el.scrollHeight}px`;
+    }
+
+    async onAsmRepLinePhoto(ln, ev) {
+        const files = [...(ev.target.files || [])];
+        ev.target.value = "";
+        const ar = this.state.asmRep;
+        const f = ar.form;
+        if (!files.length || !f) {
+            return;
+        }
+        ar.uploading = `ln_${ln.key}`;
+        try {
+            if (!f.id || !ln.id) {
+                this.onAsmRepTimeBlur("time_in");
+                this.onAsmRepTimeBlur("time_out");
+                const saved = await this.orm.call("store.asm.work.report", "save_asm_work_report", [f]);
+                if (!saved?.id) {
+                    return;
+                }
+                f.id = saved.id;
+                this._applySavedLinesToForm(saved);
+                const matched = (f.lines || []).find((x) => (ln.task_id && x.task_id === ln.task_id) || x.task_name === ln.task_name);
+                if (matched) {
+                    ln = matched;
+                }
+            }
+            let updated = null;
+            for (const file of files) {
+                const data = await this._readAsmPhotoBase64(file);
+                if (data) {
+                    updated = await this.orm.call("store.asm.work.report", "upload_line_photo", [
+                        f.id,
+                        ln.id || 0,
+                        ln.task_id || 0,
+                        file.name,
+                        data,
+                    ]);
+                }
+            }
+            if (updated) {
+                this._applySavedLinesToForm(updated);
+                const idx = (ar.rows || []).findIndex((r) => r.id === updated.id);
+                if (idx >= 0) {
+                    ar.rows[idx] = updated;
+                } else {
+                    await this.loadAsmReports();
+                }
+                this.notification.add(`Đã tải lên ${files.length} hình ảnh sai phạm.`, { type: "success" });
+            }
+        } catch (error) {
+            this.notifyError(error);
+        } finally {
+            ar.uploading = "";
+        }
+    }
+
+    async onAsmRepLineRemovePhoto(ln, ph) {
+        const ar = this.state.asmRep;
+        const f = ar.form;
+        if (!f || !f.id || !ln.id) {
+            return;
+        }
+        try {
+            const updated = await this.orm.call("store.asm.work.report", "remove_line_photo", [f.id, ln.id, ph.id]);
+            if (updated) {
+                this._applySavedLinesToForm(updated);
+                const idx = (ar.rows || []).findIndex((r) => r.id === updated.id);
+                if (idx >= 0) {
+                    ar.rows[idx] = updated;
+                }
+            }
+        } catch (error) {
+            this.notifyError(error);
+        }
+    }
+
+    _applySavedLinesToForm(saved) {
+        const f = this.state.asmRep.form;
+        if (!f || !saved) {
+            return;
+        }
+        f.lines = (saved.lines || []).map((x, idx) => ({
+            key: `l_${x.id || x.task_id || idx}`,
+            id: x.id || 0,
+            task_id: x.task_id || 0,
+            group_id: x.group_id || 0,
+            task_name: x.task_name || "",
+            work_content: x.work_content || "",
+            result: x.result || "ok",
+            error_detail: x.error_detail || "",
+            rating: x.rating || "pass",
+            photos: [...(x.photos || [])],
+        }));
+    }
+
+    isAsmRepGrpAll(g) {
+        const f = this.state.asmRep.form;
+        if (!f) {
+            return false;
+        }
+        const tasks = g.tasks || [];
+        if (!tasks.length) {
+            return f.work_group_ids.includes(g.id);
+        }
+        return tasks.every((t) => f.work_task_ids.includes(t.id));
+    }
+
+    toggleAsmRepGrpAll(g) {
+        const f = this.state.asmRep.form;
+        if (!f) {
+            return;
+        }
+        const tasks = g.tasks || [];
+        if (!tasks.length) {
+            this.toggleAsmRepGroup(g.id);
+            return;
+        }
+        const all = tasks.every((t) => f.work_task_ids.includes(t.id));
+        if (all) {
+            const drop = new Set(tasks.map((t) => t.id));
+            f.work_task_ids = f.work_task_ids.filter((id) => !drop.has(id));
+        } else {
+            for (const t of tasks) {
+                if (!f.work_task_ids.includes(t.id)) {
+                    f.work_task_ids.push(t.id);
+                }
+            }
+        }
+        this._syncAsmRepGroupsFromTasks();
+    }
+
+    toggleAsmRepTask(tid) {
+        const f = this.state.asmRep.form;
+        if (!f) {
+            return;
+        }
+        const id = Number(tid);
+        const idx = f.work_task_ids.indexOf(id);
+        if (idx >= 0) {
+            f.work_task_ids.splice(idx, 1);
+        } else {
+            f.work_task_ids.push(id);
+        }
+        this._syncAsmRepGroupsFromTasks();
+    }
+
+    clearAsmRepTasks() {
+        const f = this.state.asmRep.form;
+        if (!f) {
+            return;
+        }
+        f.work_task_ids = [];
+        f.work_group_ids = [];
+        f.lines = [];
     }
 
     toggleAsmRepGroup(gid) {
@@ -4667,6 +4996,31 @@ export class StoreChecklistShell extends Component {
         }
     }
 
+    async onAsmRepExport() {
+        const ar = this.state.asmRep;
+        if (ar.exporting) {
+            return;
+        }
+        ar.exporting = true;
+        try {
+            const file = await this.orm.call("store.asm.work.report", "export_asm_work_reports_xlsx", [
+                ar.month || false,
+                ar.storeId ? Number(ar.storeId) : false,
+                ar.q || false,
+            ]);
+            const bytes = Uint8Array.from(atob(file.data), (c) => c.charCodeAt(0));
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+            link.download = file.name;
+            link.click();
+            URL.revokeObjectURL(link.href);
+        } catch (error) {
+            this.notifyError(error);
+        } finally {
+            ar.exporting = false;
+        }
+    }
+
     async onAsmRepDelete(row) {
         if (!window.confirm(`Xóa báo cáo ngày ${row.date_label} của cửa hàng ${row.store_name}?`)) {
             return;
@@ -4675,6 +5029,385 @@ export class StoreChecklistShell extends Component {
             await this.orm.call("store.asm.work.report", "delete_asm_work_report", [row.id]);
             this.notification.add("Đã xóa báo cáo CV ASM.", { type: "success" });
             await this.loadAsmReports();
+        } catch (error) {
+            this.notifyError(error);
+        }
+    }
+
+    asmRepHasPhotos(row) {
+        if ((row?.photos || []).length) {
+            return true;
+        }
+        return (row?.lines || []).some((ln) => (ln.photos || []).length);
+    }
+
+    asmRepSubRows(row) {
+        const hasOut = Boolean(row.check_out_at || (row.can_edit && row.check_in_at));
+        const rawLines = row.lines || [];
+        let lines;
+        if (rawLines.length) {
+            lines = rawLines.map((ln) => ({
+                isLine: true,
+                id: ln.id,
+                task_id: ln.task_id || 0,
+                task_name: ln.task_name || "",
+                work_content: ln.work_content || "",
+                result: ln.result || "ok",
+                result_label: ln.result === "ok" ? "Đạt" : (ln.result_label || ""),
+                error_detail: ln.error_detail || "",
+                photos: ln.photos || [],
+            }));
+        } else {
+            const legacyNames = (row.work_task_names || []).length
+                ? row.work_task_names
+                : (row.work_group_names || []);
+            if (legacyNames.length > 1) {
+                const contentLines = (row.work_content || "").split(/\r?\n/).filter((s) => s.trim());
+                lines = legacyNames.map((nm, idx) => ({
+                    isLine: false,
+                    id: 0,
+                    task_id: 0,
+                    task_names: [nm],
+                    task_name: nm,
+                    work_content: contentLines.length > 1 ? (contentLines[idx] || "") : (idx === 0 ? (row.work_content || "") : ""),
+                    result: row.result || "ok",
+                    result_label: row.result_label || "",
+                    error_detail: idx === 0 ? (row.error_detail || "") : "",
+                    photos: idx === 0 ? (row.photos || []) : [],
+                }));
+            } else {
+                lines = [
+                    {
+                        isLine: false,
+                        id: 0,
+                        task_id: 0,
+                        task_names: legacyNames,
+                        task_name: row.work_group || "",
+                        work_content: row.work_content || "",
+                        result: row.result || "ok",
+                        result_label: row.result_label || "",
+                        error_detail: row.error_detail || "",
+                        photos: row.photos || [],
+                    },
+                ];
+            }
+        }
+        const total = Math.max(lines.length, hasOut ? 2 : 1);
+        const out = [];
+        for (let i = 0; i < total; i++) {
+            const showTask = i < lines.length;
+            const taskRowspan = lines.length === 1 ? total : 1;
+            out.push({
+                key: `${row.id}_${i}`,
+                idx: i,
+                isFirst: i === 0,
+                isLast: i === total - 1,
+                total,
+                hasOut,
+                showCheckIn: i === 0,
+                checkInRowspan: hasOut ? 1 : total,
+                showCheckOut: hasOut && i === 1,
+                checkOutRowspan: hasOut ? total - 1 : 1,
+                showTask,
+                taskRowspan,
+                taskSplitTop: showTask && lines.length > 1 && i < lines.length - 1,
+                ln: showTask ? lines[i] : null,
+            });
+        }
+        return out;
+    }
+
+    async onAsmRepRowLinePhoto(row, ln, ev) {
+        if (!ln || !ln.isLine) {
+            return this.onAsmRepPhoto(row, ev);
+        }
+        const files = [...(ev.target.files || [])];
+        ev.target.value = "";
+        if (!files.length) {
+            return;
+        }
+        const ar = this.state.asmRep;
+        ar.uploading = `rln_${ln.id}`;
+        try {
+            let updated = null;
+            for (const file of files) {
+                const data = await this._readAsmPhotoBase64(file);
+                if (data) {
+                    updated = await this.orm.call("store.asm.work.report", "upload_line_photo", [
+                        row.id,
+                        ln.id,
+                        ln.task_id || 0,
+                        file.name,
+                        data,
+                    ]);
+                }
+            }
+            if (updated) {
+                const idx = (ar.rows || []).findIndex((r) => r.id === row.id);
+                if (idx >= 0) {
+                    ar.rows[idx] = updated;
+                }
+                this.notification.add(`Đã tải lên ${files.length} hình ảnh sai phạm.`, { type: "success" });
+            }
+        } catch (error) {
+            this.notifyError(error);
+        } finally {
+            ar.uploading = "";
+        }
+    }
+
+    async onAsmRepRowLineRemovePhoto(row, ln, ph) {
+        if (!ln || !ln.isLine) {
+            return this.onAsmRepRemovePhoto(row, ph);
+        }
+        try {
+            const updated = await this.orm.call("store.asm.work.report", "remove_line_photo", [row.id, ln.id, ph.id]);
+            if (updated) {
+                const idx = (this.state.asmRep.rows || []).findIndex((r) => r.id === row.id);
+                if (idx >= 0) {
+                    this.state.asmRep.rows[idx] = updated;
+                }
+            }
+        } catch (error) {
+            this.notifyError(error);
+        }
+    }
+
+    _readAsmPhotoBase64(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || "").split(",")[1] || "");
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+        });
+    }
+
+    async onAsmRepAttach(row, ev) {
+        const files = [...(ev.target.files || [])];
+        ev.target.value = "";
+        if (!files.length) {
+            return;
+        }
+        const ar = this.state.asmRep;
+        ar.uploading = `att_${row.id}`;
+        try {
+            let updated = null;
+            for (const file of files) {
+                const data = await this._readAsmPhotoBase64(file);
+                if (data) {
+                    updated = await this.orm.call("store.asm.work.report", "upload_report_attachment", [
+                        row.id,
+                        file.name,
+                        data,
+                    ]);
+                }
+            }
+            if (updated) {
+                const idx = (ar.rows || []).findIndex((r) => r.id === row.id);
+                if (idx >= 0) {
+                    ar.rows[idx] = updated;
+                }
+                this.notification.add(`Đã đính kèm ${files.length} tệp.`, { type: "success" });
+            }
+        } catch (error) {
+            this.notifyError(error);
+        } finally {
+            ar.uploading = "";
+        }
+    }
+
+    async onAsmRepRemoveAttach(row, att) {
+        try {
+            const updated = await this.orm.call("store.asm.work.report", "remove_report_attachment", [row.id, att.id]);
+            if (updated) {
+                const idx = (this.state.asmRep.rows || []).findIndex((r) => r.id === row.id);
+                if (idx >= 0) {
+                    this.state.asmRep.rows[idx] = updated;
+                }
+            }
+        } catch (error) {
+            this.notifyError(error);
+        }
+    }
+
+    async onAsmRepFormAttach(ev) {
+        const files = [...(ev.target.files || [])];
+        ev.target.value = "";
+        const ar = this.state.asmRep;
+        const f = ar.form;
+        if (!files.length || !f) {
+            return;
+        }
+        ar.uploading = "form_att";
+        try {
+            if (!f.id) {
+                this.onAsmRepTimeBlur("time_in");
+                this.onAsmRepTimeBlur("time_out");
+                const saved = await this.orm.call("store.asm.work.report", "save_asm_work_report", [f]);
+                if (!saved?.id) {
+                    return;
+                }
+                f.id = saved.id;
+                this._applySavedLinesToForm(saved);
+            }
+            let updated = null;
+            for (const file of files) {
+                const data = await this._readAsmPhotoBase64(file);
+                if (data) {
+                    updated = await this.orm.call("store.asm.work.report", "upload_report_attachment", [
+                        f.id,
+                        file.name,
+                        data,
+                    ]);
+                }
+            }
+            if (updated) {
+                f.attachments = [...(updated.attachments || [])];
+                const idx = (ar.rows || []).findIndex((r) => r.id === updated.id);
+                if (idx >= 0) {
+                    ar.rows[idx] = updated;
+                } else {
+                    await this.loadAsmReports();
+                }
+                this.notification.add(`Đã đính kèm ${files.length} tệp.`, { type: "success" });
+            }
+        } catch (error) {
+            this.notifyError(error);
+        } finally {
+            ar.uploading = "";
+        }
+    }
+
+    async onAsmRepFormRemoveAttach(att) {
+        const ar = this.state.asmRep;
+        const f = ar.form;
+        if (!f || !f.id) {
+            return;
+        }
+        try {
+            const updated = await this.orm.call("store.asm.work.report", "remove_report_attachment", [f.id, att.id]);
+            if (updated) {
+                f.attachments = [...(updated.attachments || [])];
+                const idx = (ar.rows || []).findIndex((r) => r.id === updated.id);
+                if (idx >= 0) {
+                    ar.rows[idx] = updated;
+                }
+            }
+        } catch (error) {
+            this.notifyError(error);
+        }
+    }
+
+    async onAsmRepPhoto(row, ev) {
+        const files = [...(ev.target.files || [])];
+        ev.target.value = "";
+        if (!files.length) {
+            return;
+        }
+        const ar = this.state.asmRep;
+        ar.uploading = row.id;
+        try {
+            let updated = null;
+            for (const file of files) {
+                const data = await this._readAsmPhotoBase64(file);
+                if (data) {
+                    updated = await this.orm.call("store.asm.work.report", "upload_report_photo", [
+                        row.id,
+                        file.name,
+                        data,
+                    ]);
+                }
+            }
+            if (updated) {
+                const idx = (ar.rows || []).findIndex((r) => r.id === row.id);
+                if (idx >= 0) {
+                    ar.rows[idx] = updated;
+                }
+                this.notification.add(`Đã tải lên ${files.length} hình ảnh sai phạm.`, { type: "success" });
+            }
+        } catch (error) {
+            this.notifyError(error);
+        } finally {
+            ar.uploading = "";
+        }
+    }
+
+    async onAsmRepRemovePhoto(row, ph) {
+        try {
+            const updated = await this.orm.call("store.asm.work.report", "remove_report_photo", [row.id, ph.id]);
+            if (updated) {
+                const idx = (this.state.asmRep.rows || []).findIndex((r) => r.id === row.id);
+                if (idx >= 0) {
+                    this.state.asmRep.rows[idx] = updated;
+                }
+            }
+        } catch (error) {
+            this.notifyError(error);
+        }
+    }
+
+    async onAsmRepFormPhoto(ev) {
+        const files = [...(ev.target.files || [])];
+        ev.target.value = "";
+        const ar = this.state.asmRep;
+        const f = ar.form;
+        if (!files.length || !f) {
+            return;
+        }
+        ar.uploading = "form";
+        try {
+            if (!f.id) {
+                this.onAsmRepTimeBlur("time_in");
+                this.onAsmRepTimeBlur("time_out");
+                const saved = await this.orm.call("store.asm.work.report", "save_asm_work_report", [f]);
+                if (!saved?.id) {
+                    return;
+                }
+                f.id = saved.id;
+            }
+            let updated = null;
+            for (const file of files) {
+                const data = await this._readAsmPhotoBase64(file);
+                if (data) {
+                    updated = await this.orm.call("store.asm.work.report", "upload_report_photo", [
+                        f.id,
+                        file.name,
+                        data,
+                    ]);
+                }
+            }
+            if (updated) {
+                f.photos = [...(updated.photos || [])];
+                const idx = (ar.rows || []).findIndex((r) => r.id === updated.id);
+                if (idx >= 0) {
+                    ar.rows[idx] = updated;
+                } else {
+                    await this.loadAsmReports();
+                }
+                this.notification.add(`Đã tải lên ${files.length} hình ảnh sai phạm.`, { type: "success" });
+            }
+        } catch (error) {
+            this.notifyError(error);
+        } finally {
+            ar.uploading = "";
+        }
+    }
+
+    async onAsmRepFormRemovePhoto(ph) {
+        const ar = this.state.asmRep;
+        const f = ar.form;
+        if (!f || !f.id) {
+            return;
+        }
+        try {
+            const updated = await this.orm.call("store.asm.work.report", "remove_report_photo", [f.id, ph.id]);
+            if (updated) {
+                f.photos = [...(updated.photos || [])];
+                const idx = (ar.rows || []).findIndex((r) => r.id === updated.id);
+                if (idx >= 0) {
+                    ar.rows[idx] = updated;
+                }
+            }
         } catch (error) {
             this.notifyError(error);
         }
@@ -4715,7 +5448,71 @@ export class StoreChecklistShell extends Component {
             }
             const lbl = actionType === "in" ? "Check in" : "Check out";
             const tStr = actionType === "in" ? updated?.check_in_time : updated?.check_out_time;
-            const gpsNote = gps.lat ? " (đã ghi nhận GPS)" : "";
+            const addr = actionType === "in" ? updated?.check_in_address : updated?.check_out_address;
+            const gpsNote = addr ? ` tại ${addr}` : (gps.lat ? " (đã ghi nhận GPS)" : "");
+            const st = actionType === "in" ? updated?.check_in_status : updated?.check_out_status;
+            const stLbl = actionType === "in" ? updated?.check_in_status_label : updated?.check_out_status_label;
+            const bad = ["verify", "invalid", "unknown"].includes(st);
+            this.notification.add(
+                `Đã ${lbl} lúc ${tStr || ""}${gpsNote}.${stLbl ? ` Vị trí: ${stLbl}.` : ""}`,
+                { type: bad ? "warning" : "success" }
+            );
+        } catch (error) {
+            this.notifyError(error);
+        } finally {
+            ar.checking = "";
+        }
+    }
+
+    async onAsmRepFormCheck(actionType) {
+        const ar = this.state.asmRep;
+        const f = ar.form;
+        if (!f || ar.checking) {
+            return;
+        }
+        ar.checking = `form_${actionType}`;
+        try {
+            if (!f.id) {
+                this.onAsmRepTimeBlur("time_in");
+                this.onAsmRepTimeBlur("time_out");
+                const saved = await this.orm.call("store.asm.work.report", "save_asm_work_report", [f]);
+                if (!saved?.id) {
+                    return;
+                }
+                f.id = saved.id;
+            }
+            const gps = await this.getAsmGps();
+            const updated = await this.orm.call("store.asm.work.report", "do_asm_check", [
+                f.id,
+                actionType,
+                gps.lat,
+                gps.lng,
+                gps.accuracy || false,
+            ]);
+            if (updated) {
+                Object.assign(f, {
+                    check_in_at: updated.check_in_at || "",
+                    check_in_time: updated.check_in_time || "",
+                    check_in_address: updated.check_in_address || "",
+                    check_in_gps: updated.check_in_gps || "",
+                    check_in_note: updated.check_in_note || "",
+                    check_out_at: updated.check_out_at || "",
+                    check_out_time: updated.check_out_time || "",
+                    check_out_address: updated.check_out_address || "",
+                    check_out_gps: updated.check_out_gps || "",
+                    check_out_note: updated.check_out_note || "",
+                });
+                const idx = (ar.rows || []).findIndex((r) => r.id === updated.id);
+                if (idx >= 0) {
+                    ar.rows[idx] = updated;
+                } else {
+                    await this.loadAsmReports();
+                }
+            }
+            const lbl = actionType === "in" ? "Check in" : "Check out";
+            const tStr = actionType === "in" ? updated?.check_in_time : updated?.check_out_time;
+            const addr = actionType === "in" ? updated?.check_in_address : updated?.check_out_address;
+            const gpsNote = addr ? ` tại ${addr}` : (gps.lat ? " (đã ghi nhận GPS)" : "");
             const st = actionType === "in" ? updated?.check_in_status : updated?.check_out_status;
             const stLbl = actionType === "in" ? updated?.check_in_status_label : updated?.check_out_status_label;
             const bad = ["verify", "invalid", "unknown"].includes(st);
@@ -5111,6 +5908,7 @@ export class StoreChecklistShell extends Component {
             nvbh_jobs: "CHECKLIST CÔNG VIỆC NVBH",
             nvbh_schedule: "LỊCH XẾP CA",
             nvbh_today: `LỊCH CA HÔM NAY · ${new Date().toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })}`,
+            nvbh_autocheckin: "CHECK IN TỰ ĐỘNG KHI MỞ ODOO",
             nvbh_revenue:
                 this.state.rev.tab === "track"
                     ? `THEO DÕI TARGET DOANH THU${this.state.rev.trData?.month_label ? " · THÁNG " + this.state.rev.trData.month_label : ""}${this.state.rev.trData?.store ? " · " + this.state.rev.trData.store.code : ""}`

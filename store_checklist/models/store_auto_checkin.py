@@ -11,6 +11,7 @@ import logging
 from datetime import timedelta
 
 from odoo import api, fields, models
+from odoo.exceptions import AccessError, UserError
 
 from .store_asm_work_report import (
     DEFAULT_RADIUS_M, LOC_STATUS_LABELS, LOC_STATUS_SELECTION, MAX_ACCURACY_BONUS_M, MAX_GPS_ACCURACY_M,
@@ -333,3 +334,45 @@ class StoreAutoCheckin(models.Model):
         if n:
             _logger.info('Check in tự động: đã xóa %s dòng trước ngày %s', n, limit)
         return n
+
+    # ------------------------------------------------------------------
+    # Xuất Excel theo ngày đang xem (đúng phạm vi dữ liệu user được xem)
+    # ------------------------------------------------------------------
+    @api.model
+    def export_xlsx(self, work_date=False):
+        rights = self.env['store.perm.rule']._rights()
+        if rights is not None and not (rights.get('nvbh_autocheckin') or {}).get('export'):
+            raise AccessError('Bạn không có quyền Xuất Excel mục Check in tự động.')
+        day = fields.Date.to_date(work_date) if work_date else fields.Date.context_today(self)
+        recs = self.search([('work_date', '=', day)])
+        if not recs:
+            raise UserError('Không có dữ liệu Check in tự động ngày %s.' % day.strftime('%d/%m/%Y'))
+        mien_labels = dict(self._mien_selection())
+        recs = recs.sorted(lambda r: (mien_labels.get(r.mien, r.mien or '~'), r.store_id.display_name or '~',
+                                      r.check_in_at or fields.Datetime.now()))
+
+        def fmt(dt):
+            return fields.Datetime.context_timestamp(self, dt).strftime('%d/%m/%Y %H:%M:%S') if dt else ''
+
+        status_labels = dict(LOC_STATUS_SELECTION)
+        rows = []
+        for i, r in enumerate(recs, 1):
+            rows.append([
+                i, r.work_date_label or '', mien_labels.get(r.mien, r.mien or ''),
+                (r.store_id.code or r.store_id.display_name or '') if r.store_id else '',
+                r.employee_code or '', r.user_id.name or '', r.role_label or '',
+                fmt(r.check_in_at), fmt(r.last_seen_at), r.open_count or 0,
+                status_labels.get(r.status, ''), r.distance or 0, r.address or '', r.note or '', r.map_url or '',
+            ])
+        sheet = {
+            'name': 'Check in tu dong',
+            'title': 'CHECK IN TỰ ĐỘNG KHI MỞ ODOO - NGÀY %s' % day.strftime('%d/%m/%Y'),
+            'subtitle': '%s lượt check in · Xuất lúc %s bởi %s' % (
+                len(rows), fmt(fields.Datetime.now()), self.env.user.name),
+            'headers': ['STT', 'Ngày', 'Miền', 'Mã bộ phận', 'ID HRM', 'Họ và tên', 'Chức vụ', 'Giờ Check in',
+                        'Lần cuối mở app', 'Số lần ghi nhận', 'Xác thực', 'Cách CH (m)', 'Vị trí Check in',
+                        'Chi tiết xác thực', 'Bản đồ'],
+            'rows': rows,
+            'foot': None,
+        }
+        return self.env['store.nvbh.check']._xlsx_book([sheet], 'Check_in_tu_dong_%s' % day.strftime('%d-%m-%Y'))

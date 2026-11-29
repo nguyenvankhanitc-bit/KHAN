@@ -7112,6 +7112,20 @@ export class StoreChecklistShell extends Component {
         this.autociSetDate(`${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`);
     }
 
+    async onAutociExport() {
+        try {
+            const file = await this.orm.call("store.auto.checkin", "export_xlsx", [this.state.autoci.date || this.autociToday()]);
+            const bytes = Uint8Array.from(atob(file.data), (c) => c.charCodeAt(0));
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+            link.download = file.name;
+            link.click();
+            URL.revokeObjectURL(link.href);
+        } catch (error) {
+            this.notifyError(error);
+        }
+    }
+
     get autociIsToday() {
         return this.state.autoci.date === this.autociToday();
     }

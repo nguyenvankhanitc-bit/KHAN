@@ -3212,6 +3212,8 @@
                     <button type="button" class="btn btn-sm btn-outline-secondary" title="Ngày sau" t-att-disabled="autociIsToday" t-on-click="() => this.onAutociShift(1)"><i class="fa fa-chevron-right"/></button>
                     <button type="button" class="btn btn-sm btn-outline-primary" t-att-disabled="autociIsToday" t-on-click="() => this.autociSetDate('')">Hôm nay</button>
                     <span class="text-muted small">Dữ liệu lưu 65 ngày gần nhất, cũ hơn tự xóa</span>
+                    <span class="flex-grow-1"/>
+                    <button type="button" class="o_store_export_btn" t-on-click="onAutociExport" title="Xuất Excel ngày đang xem"><i class="fa fa-file-excel-o"/> Xuất Excel</button>
                 </div>
                 <div class="o_store_dash_filters o_store_list_filters o_store_today_bar" t-if="state.activeNav === 'nvbh_today'">
                     <select t-on-change="(ev) => this.onTodayFilter('mien', ev)">

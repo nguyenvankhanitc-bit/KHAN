@@ -3362,12 +3362,34 @@
                     </div>
                     <input class="o_store_perm_search" placeholder="Tìm kiếm nhóm quyền..." t-model="state.permQ"/>
                     <h4 class="o_store_perm_listtitle">Danh sách nhóm quyền</h4>
-                    <div class="o_store_perm_card" t-foreach="permList" t-as="r" t-key="r.id">
-                        <span class="o_store_perm_ico"><i class="fa fa-users"/></span>
-                        <div class="o_store_perm_info"><b t-esc="r.group || r.users.map((u) => u.name).join(', ') || 'Chưa có user'"/><small><t t-esc="r.users.length"/> User</small></div>
-                        <button type="button" class="btn btn-outline-primary btn-sm" t-on-click="() => this.onPermOpen(r)"><i class="fa fa-cog"/> Thiết lập quyền</button>
-                    </div>
-                    <p class="text-muted" t-if="!permList.length">Chưa có nhóm quyền nào.</p>
+                    <table class="o_store_perm_grid o_store_perm_rules">
+                        <thead><tr>
+                            <th style="width: 50px">STT</th>
+                            <th style="width: 220px">Tên nhóm quyền</th>
+                            <th>Người dùng</th>
+                            <th style="width: 110px">Số người dùng</th>
+                            <th style="width: 150px">Thao tác</th>
+                        </tr></thead>
+                        <tbody>
+                            <tr t-foreach="permList" t-as="r" t-key="r.id">
+                                <td class="text-center" t-esc="r_index + 1"/>
+                                <td>
+                                    <span class="o_store_perm_ico"><i class="fa fa-users"/></span>
+                                    <b t-if="r.group" t-esc="r.group"/>
+                                    <span t-else="" class="text-muted fst-italic">(Chưa đặt tên)</span>
+                                </td>
+                                <td>
+                                    <span class="o_store_perm_chip" t-foreach="r.users" t-as="u" t-key="u.id" t-esc="u.name"/>
+                                    <span t-if="!r.users.length" class="text-muted">Chưa có user</span>
+                                </td>
+                                <td class="text-center" t-esc="r.users.length"/>
+                                <td class="text-center">
+                                    <button type="button" class="btn btn-outline-primary btn-sm" t-on-click="() => this.onPermOpen(r)"><i class="fa fa-cog"/> Thiết lập quyền</button>
+                                </td>
+                            </tr>
+                            <tr t-if="!permList.length"><td colspan="5" class="text-center text-muted">Chưa có nhóm quyền nào.</td></tr>
+                        </tbody>
+                    </table>
                     <datalist id="store_perm_users"><option t-foreach="state.perm.users" t-as="u" t-key="u.id" t-att-value="u.name"/></datalist>
                     <datalist id="store_perm_groups"><option t-foreach="state.perm.groups" t-as="g" t-key="g.name" t-att-value="g.name"/></datalist>
                     <div class="o_store_perm_overlay" t-if="state.permEdit" t-on-click.self="onPermClose">

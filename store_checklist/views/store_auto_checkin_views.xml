@@ -21,6 +21,7 @@
                        decoration-danger="status == 'invalid'"
                        decoration-muted="status == 'unknown'"/>
                 <field name="distance" string="Cách CH (m)" optional="show"/>
+                <field name="source" widget="badge" decoration-info="source == 'role'" decoration-warning="source == 'config'" optional="show"/>
                 <field name="address" optional="show"/>
                 <field name="map_url" widget="url" text="Xem bản đồ" optional="show"/>
                 <field name="ip" optional="hide"/>
@@ -50,6 +51,7 @@
                             <field name="match_by"/>
                             <field name="status"/>
                             <field name="note"/>
+                            <field name="source"/>
                         </group>
                         <group string="Thời gian">
                             <field name="check_in_at" options="{'numeric': true}"/>
@@ -88,6 +90,9 @@
                 <filter name="f_asm" string="ASM" domain="[('role_level', '=', 3)]"/>
                 <filter name="f_rsm" string="RSM" domain="[('role_level', '=', 4)]"/>
                 <filter name="f_gs" string="Giám sát" domain="[('role_level', '=', 5)]"/>
+                <separator/>
+                <filter name="f_src_role" string="Mặc định theo chức vụ" domain="[('source', '=', 'role')]"/>
+                <filter name="f_src_cfg" string="Phân quyền chỉ định" domain="[('source', '=', 'config')]"/>
                 <separator/>
                 <filter name="f_out" string="Ngoài cửa hàng" domain="[('match_by', '=', 'none')]"/>
                 <filter name="f_bad" string="Cần xác minh / Không hợp lệ" domain="[('status', 'in', ('verify', 'invalid'))]"/>

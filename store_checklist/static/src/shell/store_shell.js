@@ -6967,12 +6967,6 @@ export class StoreChecklistShell extends Component {
     }
 
     // ---- Tab "Check in tự động": cấp bậc áp dụng + user chỉ định thêm / loại trừ ----
-    onCiLevel(id, ev) {
-        const c = this.state.ciCfg;
-        c.levels = ev.target.checked ? [...new Set([...c.levels, id])] : c.levels.filter((x) => x !== id);
-        this.state.ciCfgDirty = true;
-    }
-
     onCiUserAdd(key, ev) {
         const name = (ev.target.value || "").trim();
         ev.target.value = "";
@@ -7047,7 +7041,7 @@ export class StoreChecklistShell extends Component {
         const c = this.state.ciCfg;
         try {
             this.state.ciCfg = await this.orm.call("store.auto.checkin", "save_checkin_config", [], {
-                levels: c.levels, user_ids: c.users.map((u) => u.id), exclude_ids: c.excludes.map((u) => u.id),
+                user_ids: c.users.map((u) => u.id), exclude_ids: c.excludes.map((u) => u.id),
                 group_ids: c.groups.map((g) => g.id), exclude_group_ids: c.exclude_groups.map((g) => g.id),
             });
             this.state.ciCfgDirty = false;

@@ -22,17 +22,18 @@ from .store_role import ROLE_LEVEL_MAP, role_label, role_level
 
 _logger = logging.getLogger(__name__)
 
-# Chức vụ được tự Check in: Nhân viên (cấp 1), Cửa hàng trưởng (CHT, CHTTT, ASMTT), ASM, RSM, Giám sát (GS, GSTT)
-AUTO_CHECKIN_ROLES = tuple(c for c, lv in ROLE_LEVEL_MAP.items() if lv in (1, 2, 3, 4, 5))
+# Nhánh 1 - MẶC ĐỊNH (cố định, không chỉnh ở Phân quyền): Cửa hàng trưởng (CHT, CHTTT, ASMTT), ASM, RSM, Giám sát (GS, GSTT)
+# mở Odoo là tự Check in.
+DEFAULT_LEVELS = (2, 3, 4, 5)
+AUTO_CHECKIN_ROLES = tuple(c for c, lv in ROLE_LEVEL_MAP.items() if lv in DEFAULT_LEVELS)
+SOURCE_SELECTION = [('role', 'Mặc định theo chức vụ'), ('config', 'Phân quyền chỉ định')]
 # Xóa cuốn chiếu: giữ N ngày gần nhất (tham số hệ thống ghi đè được)
 KEEP_DAYS_PARAM = 'store_checklist.auto_checkin_keep_days'
 KEEP_DAYS = 65
-# Cài đặt › Phân quyền › tab Check in tự động: cấp bậc áp dụng + user chỉ định thêm / loại trừ (JSON trong tham số hệ thống)
+# Nhánh 2 - PHÂN QUYỀN (Cài đặt › Phân quyền › tab Check in tự động): chỉ định THÊM nhóm quyền / user khác
+# (vd. HR, Admin miền, Nhân viên) và loại trừ người trong các nhóm / user chỉ định đó. Không ảnh hưởng nhánh 1.
 CFG_PARAM = 'store_checklist.auto_checkin_cfg'
-LEVEL_CHOICES = [(1, 'Nhân viên (NVBH, NV, NT, PT...)'), (2, 'Cửa hàng trưởng (CHT, CHTTT, ASMTT)'),
-                 (3, 'ASM'), (4, 'RSM'), (5, 'Giám sát (GS, GSTT)')]
-# Mặc định: Cửa hàng trưởng, ASM, RSM, Giám sát (Nhân viên bật thêm ở tab Check in tự động nếu cần)
-DEFAULT_CFG = {'levels': [2, 3, 4, 5], 'group_ids': [], 'user_ids': [], 'exclude_ids': [], 'exclude_group_ids': []}
+DEFAULT_CFG = {'group_ids': [], 'user_ids': [], 'exclude_ids': [], 'exclude_group_ids': []}
 
 
 class StoreAutoCheckin(models.Model):
@@ -68,6 +69,7 @@ class StoreAutoCheckin(models.Model):
                                 string='Nhận diện theo', readonly=True)
     status = fields.Selection(LOC_STATUS_SELECTION, string='Xác thực', readonly=True)
     note = fields.Char('Chi tiết xác thực', readonly=True)
+    source = fields.Selection(SOURCE_SELECTION, string='Nguồn', readonly=True, index=True)
     map_url = fields.Char('Bản đồ', compute='_compute_map_url')
 
     @api.model
@@ -228,12 +230,14 @@ class StoreAutoCheckin(models.Model):
 
     @api.model
     def _app_open_ping(self, user, ip, lat=False, lng=False, accuracy=False):
-        """Gọi (sudo) mỗi lần Odoo của user gửi tín hiệu. Chỉ chức vụ trong AUTO_CHECKIN_ROLES; khác thì bỏ qua."""
+        """Gọi (sudo) mỗi lần Odoo của user gửi tín hiệu.
+        Nhánh 1: CHT / ASM / RSM / GS luôn ghi. Nhánh 2: nhóm quyền / user được chỉ định ở Phân quyền. Khác thì bỏ qua."""
         if not user:
             return False
         emp = user.sudo().employee_id
         code = self._role_code(emp)
-        if not self._user_enabled(user, code):
+        source = self._checkin_source(user, code)
+        if not source:
             return False
         try:
             f_lat = float(lat) if lat not in (False, None, '') else 0.0
@@ -289,6 +293,7 @@ class StoreAutoCheckin(models.Model):
             'ip': ip or False,
             'device_name': (emp.device_name if 'device_name' in emp._fields else False) or False,
             'match_by': match_by,
+            'source': source,
             'status': res['status'],
             'note': (res['note'] or '')[:250] or False,
         })
@@ -302,6 +307,10 @@ class StoreAutoCheckin(models.Model):
         """Dòng cũ chưa có Cửa hàng / Miền: điền theo lịch ca ngày đó / cửa hàng phụ trách / miền nhân viên.
         Trùng (người, ngày, cửa hàng) với dòng đã có thì gộp vào dòng đó."""
         Rec = self.sudo()
+        # dòng cũ chưa có Nguồn: theo chức vụ lúc ghi
+        no_src = Rec.search([('source', '=', False)])
+        no_src.filtered(lambda r: r.role_code in AUTO_CHECKIN_ROLES).write({'source': 'role'})
+        no_src.filtered(lambda r: r.role_code not in AUTO_CHECKIN_ROLES).write({'source': 'config'})
         for rec in Rec.search(['|', ('store_id', '=', False), ('mien', '=', False)]):
             if not rec.exists():
                 continue
@@ -417,21 +426,25 @@ class StoreAutoCheckin(models.Model):
         return pos if pos in ROLE_LEVEL_MAP else ''
 
     @api.model
-    def _user_enabled(self, user, code):
-        """User loại trừ: không ghi. User chỉ định: luôn ghi (kể cả chức vụ khác).
-        Còn lại: ghi khi cấp bậc chức vụ nằm trong các cấp được chọn."""
+    def _checkin_source(self, user, code):
+        """'role' (nhánh 1, mặc định theo chức vụ) / 'config' (nhánh 2, Phân quyền chỉ định) / False (không ghi)."""
+        # Nhánh 1: cố định, Phân quyền không tắt được
+        if code in AUTO_CHECKIN_ROLES:
+            return 'role'
+        # Nhánh 2: chỉ định thêm; loại trừ chỉ áp cho nhánh này
         cfg = self._cfg()
         Rule = self.env['store.perm.rule'].sudo()
         if user.id in cfg['exclude_ids'] or (cfg['exclude_group_ids'] and Rule.search_count(
                 [('id', 'in', cfg['exclude_group_ids']), ('user_ids', 'in', user.id)])):
             return False
-        if user.id in cfg['user_ids']:
-            return True
-        # nhóm quyền chỉ định (Quản trị phân quyền): mọi user trong nhóm đều tự Check in
-        if cfg['group_ids'] and Rule.search_count(
-                [('id', 'in', cfg['group_ids']), ('user_ids', 'in', user.id)]):
-            return True
-        return code in AUTO_CHECKIN_ROLES and role_level(code) in cfg['levels']
+        if user.id in cfg['user_ids'] or (cfg['group_ids'] and Rule.search_count(
+                [('id', 'in', cfg['group_ids']), ('user_ids', 'in', user.id)])):
+            return 'config'
+        return False
+
+    @api.model
+    def _user_enabled(self, user, code):
+        return bool(self._checkin_source(user, code))
 
     def _check_cfg_manager(self):
         if not (self.env.user.has_group('store_checklist.group_store_manager') or self.env.is_admin()):
@@ -456,11 +469,10 @@ class StoreAutoCheckin(models.Model):
                     'members': ', '.join(r.user_ids.mapped('name'))}
 
         return {
-            'levels': cfg['levels'],
+            'default_roles': 'Cửa hàng trưởng (CHT, CHTTT, ASMTT) · ASM · RSM · Giám sát (GS, GSTT)',
             'groups': [ginfo(r) for r in Rule.browse(cfg['group_ids']).exists()],
             'exclude_groups': [ginfo(r) for r in Rule.browse(cfg['exclude_group_ids']).exists()],
             'all_groups': [ginfo(r) for r in Rule.search([])],
-            'level_choices': [{'id': k, 'name': v} for k, v in LEVEL_CHOICES],
             'users': [info(u) for u in Users.browse(cfg['user_ids']).exists()],
             'excludes': [info(u) for u in Users.browse(cfg['exclude_ids']).exists()],
             'all_users': [info(u) for u in users],
@@ -469,13 +481,11 @@ class StoreAutoCheckin(models.Model):
     @api.model
     def save_checkin_config(self, levels=None, user_ids=None, exclude_ids=None, group_ids=None, exclude_group_ids=None):
         self._check_cfg_manager()
-        valid = {k for k, _v in LEVEL_CHOICES}
         include = [int(x) for x in (user_ids or [])]
         exclude = [int(x) for x in (exclude_ids or []) if int(x) not in include]
         Rule = self.env['store.perm.rule'].sudo()
         groups = Rule.browse([int(x) for x in (group_ids or [])]).exists()
         ex_groups = Rule.browse([int(x) for x in (exclude_group_ids or [])]).exists() - groups
-        cfg = {'levels': sorted({int(x) for x in (levels or []) if int(x) in valid}),
-               'group_ids': groups.ids, 'user_ids': include, 'exclude_ids': exclude, 'exclude_group_ids': ex_groups.ids}
+        cfg = {'group_ids': groups.ids, 'user_ids': include, 'exclude_ids': exclude, 'exclude_group_ids': ex_groups.ids}
         self.env['ir.config_parameter'].sudo().set_param(CFG_PARAM, json.dumps(cfg))
         return self.get_checkin_config()

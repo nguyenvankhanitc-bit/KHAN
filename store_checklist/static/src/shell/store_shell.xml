@@ -3457,7 +3457,7 @@
                         <div class="o_store_perm_head">
                             <div>
                                 <h2><i class="fa fa-map-marker"/> Check in tự động</h2>
-                                <p class="text-muted">Chỉ định user nào khi mở Odoo sẽ tự Check in vào mục Checklist NVBH › Check in tự động. Ai được XEM mục đó thì cấp ở tab Quản trị phân quyền.</p>
+                                <p class="text-muted">Hai nhánh tách riêng: Nhánh 1 mặc định theo chức vụ (cố định) · Nhánh 2 chỉ định thêm theo phân quyền. Ai được XEM bảng thì cấp ở tab Quản trị phân quyền.</p>
                             </div>
                             <div class="d-flex align-items-center gap-2">
                                 <small class="text-warning" t-if="state.ciCfgDirty"><i class="fa fa-exclamation-circle"/> Chưa lưu</small>
@@ -3466,15 +3466,14 @@
                         </div>
                         <datalist id="store_ci_users"><option t-foreach="state.ciCfg.all_users" t-as="u" t-key="u.id" t-att-value="u.name"><t t-esc="u.role"/></option></datalist>
                         <div class="o_store_ci_cfg">
-                            <label class="o_store_perm_lbl">1. Tự Check in theo chức vụ</label>
-                            <div class="o_store_perm_box o_store_perm_menus">
-                                <label t-foreach="state.ciCfg.level_choices" t-as="lv" t-key="lv.id">
-                                    <input type="checkbox" t-att-checked="state.ciCfg.levels.includes(lv.id)" t-on-change="(ev) => this.onCiLevel(lv.id, ev)"/> <t t-esc="lv.name"/>
-                                </label>
+                            <label class="o_store_perm_lbl">Nhánh 1 · Mặc định (cố định, không chỉnh ở đây)</label>
+                            <div class="o_store_ci_default">
+                                <i class="fa fa-lock"/> Mở Odoo là tự Check in: <b t-esc="state.ciCfg.default_roles"/>.
+                                <small class="d-block text-muted">Mục 3 (loại trừ) không áp dụng cho các chức vụ này.</small>
                             </div>
-                            <label class="o_store_perm_lbl">2. Nhóm quyền / User chỉ định thêm (luôn tự Check in, kể cả chức vụ không được chọn ở trên)</label>
+                            <label class="o_store_perm_lbl">Nhánh 2 · Phân quyền — 2. Nhóm quyền / User chỉ định thêm (người không thuộc các chức vụ trên, vd. HR, Admin miền, Nhân viên)</label>
                             <t t-call="store_checklist.CiPickTable"><t t-set="ciKey" t-value="'users'"/></t>
-                            <label class="o_store_perm_lbl">3. Nhóm quyền / User loại trừ (không bao giờ tự Check in)</label>
+                            <label class="o_store_perm_lbl">3. Loại trừ khỏi mục 2 (người trong nhóm / user dưới đây không tự Check in theo mục 2)</label>
                             <t t-call="store_checklist.CiPickTable"><t t-set="ciKey" t-value="'excludes'"/></t>
                         </div>
                     </t>

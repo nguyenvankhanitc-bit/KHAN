@@ -48,7 +48,8 @@ class StoreAutoCheckin(models.Model):
     address = fields.Char('Vị trí Check in', readonly=True)
     ip = fields.Char('IP', readonly=True)
     device_name = fields.Char('Thiết bị', readonly=True)
-    match_by = fields.Selection([('wifi', 'Wifi cửa hàng'), ('gps', 'GPS gần cửa hàng'), ('none', 'Ngoài cửa hàng')],
+    match_by = fields.Selection([('wifi', 'Wifi cửa hàng'), ('gps', 'GPS gần cửa hàng (4G)'),
+                                 ('assigned', 'Theo lịch ca / CH phụ trách'), ('none', 'Ngoài cửa hàng')],
                                 string='Nhận diện theo', readonly=True)
     status = fields.Selection(LOC_STATUS_SELECTION, string='Xác thực', readonly=True)
     note = fields.Char('Chi tiết xác thực', readonly=True)
@@ -107,8 +108,26 @@ class StoreAutoCheckin(models.Model):
             return DEFAULT_RADIUS_M
 
     @api.model
-    def _find_store(self, emp, ip, lat, lng, accuracy):
-        """(cửa hàng, cách nhận diện): wifi (IP WAN trùng) -> GPS gần nhất trong bán kính -> không có."""
+    def _assigned_stores(self, emp, today):
+        """Cửa hàng của người dùng khi không nhận diện được qua wifi / GPS (vd. đang dùng 4G):
+        ưu tiên cửa hàng có ca hôm nay trong Lịch xếp ca, rồi cửa hàng trên hồ sơ nhân viên."""
+        Store = self.env['hr.store'].sudo()
+        Line = self.env['store.nvbh.schedule.line'].sudo()
+        key = (emp.name or '').strip().casefold()
+        lines = Line.search([('work_date', '=', today)])
+        stores = lines.filtered(lambda l: key and (l.staff_name or '').strip().casefold() == key).mapped('store_id')
+        if stores:
+            return stores
+        ef = emp._fields
+        for fname in ('store_id', 'managed_store_ids', 'store_ids', 'checklist_store_ids'):
+            if fname in ef and emp[fname]:
+                return emp[fname]
+        return Store.browse()
+
+    @api.model
+    def _find_store(self, emp, ip, lat, lng, accuracy, today=False):
+        """(cửa hàng, cách nhận diện): wifi (IP WAN trùng) -> GPS gần nhất trong bán kính
+        -> cửa hàng theo lịch ca / phụ trách (4G, GPS không chuẩn) -> không có."""
         Store = self.env['hr.store'].sudo()
         sf = Store._fields
         prefer = Store.browse()
@@ -137,6 +156,14 @@ class StoreAutoCheckin(models.Model):
                     best, best_d = s, d
             if best:
                 return best, 'gps'
+        # 4G / mạng khác mà GPS không khớp cửa hàng nào: lấy cửa hàng theo lịch ca hôm nay / cửa hàng phụ trách
+        assigned = self._assigned_stores(emp, today or fields.Date.context_today(self))
+        if len(assigned) > 1 and (lat or lng):
+            with_xy = assigned.filtered(lambda s: s.latitude or s.longitude) if 'latitude' in sf else assigned.browse()
+            if with_xy:
+                assigned = with_xy.sorted(lambda s: _haversine_m(lat, lng, s.latitude, s.longitude))
+        if len(assigned) == 1 or (assigned and (lat or lng) and 'latitude' in sf and (assigned[0].latitude or assigned[0].longitude)):
+            return assigned[:1], 'assigned'
         return Store.browse(), 'none'
 
     @api.model
@@ -157,17 +184,26 @@ class StoreAutoCheckin(models.Model):
         Rec = self.sudo()
         now = fields.Datetime.now()
         today = fields.Date.context_today(Rec.with_context(tz=user.tz or 'Asia/Ho_Chi_Minh'))
-        store, match_by = self._find_store(emp.sudo(), ip, f_lat, f_lng, f_acc)
+        store, match_by = self._find_store(emp.sudo(), ip, f_lat, f_lng, f_acc, today)
 
         rec = Rec.search([('user_id', '=', user.id), ('work_date', '=', today),
                           ('store_id', '=', store.id or False)], limit=1)
         if rec:
-            rec.write({'last_seen_at': now, 'open_count': rec.open_count + 1})
+            vals = {'last_seen_at': now, 'open_count': rec.open_count + 1}
+            if match_by == 'wifi' and rec.match_by != 'wifi':
+                # lần sau vào được wifi cửa hàng: nâng mức nhận diện + xác thực lại
+                res = self.env['store.asm.work.report'].sudo().new({'store_id': store.id})._verify_location(
+                    f_lat, f_lng, f_acc, ip)
+                vals.update({'match_by': 'wifi', 'status': res['status'], 'distance': res['distance'],
+                             'note': ('Đã vào wifi cửa hàng lúc mở app lần sau; %s' % res['note'])[:250]})
+            rec.write(vals)
             return rec.id
 
         if store:
             res = self.env['store.asm.work.report'].sudo().new({'store_id': store.id})._verify_location(
                 f_lat, f_lng, f_acc, ip)
+            if match_by == 'assigned':
+                res['note'] = ('Mạng 4G / khác, lấy cửa hàng theo lịch ca / phụ trách; %s' % res['note'])[:250]
         else:
             res = {'status': 'invalid' if (f_lat or f_lng) else 'unknown', 'distance': 0,
                    'note': 'Không ở wifi cửa hàng và không có cửa hàng nào trong bán kính GPS'

@@ -126,8 +126,9 @@ export const geolocationService = {
                     (position) => sendPayload(position.coords),
                     () => sendPayload(null), // Nếu từ chối cấp quyền GPS hoặc timeout, vẫn đồng bộ thông tin thiết bị
                     {
-                        enableHighAccuracy: false,
-                        timeout: 8000,
+                        // GPS chính xác cao: dùng 4G (không có wifi) vẫn lấy được vị trí chuẩn để nhận diện cửa hàng
+                        enableHighAccuracy: true,
+                        timeout: 15000,
                         maximumAge: 60000,
                     }
                 );

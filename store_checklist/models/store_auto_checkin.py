@@ -31,7 +31,8 @@ KEEP_DAYS = 65
 CFG_PARAM = 'store_checklist.auto_checkin_cfg'
 LEVEL_CHOICES = [(1, 'Nhân viên (NVBH, NV, NT, PT...)'), (2, 'Cửa hàng trưởng (CHT, CHTTT, ASMTT)'),
                  (3, 'ASM'), (4, 'RSM'), (5, 'Giám sát (GS, GSTT)')]
-DEFAULT_CFG = {'levels': [1, 2, 3, 4, 5], 'group_ids': [], 'user_ids': [], 'exclude_ids': [], 'exclude_group_ids': []}
+# Mặc định: Cửa hàng trưởng, ASM, RSM, Giám sát (Nhân viên bật thêm ở tab Check in tự động nếu cần)
+DEFAULT_CFG = {'levels': [2, 3, 4, 5], 'group_ids': [], 'user_ids': [], 'exclude_ids': [], 'exclude_group_ids': []}
 
 
 class StoreAutoCheckin(models.Model):
@@ -231,7 +232,7 @@ class StoreAutoCheckin(models.Model):
         if not user:
             return False
         emp = user.sudo().employee_id
-        code = (emp.checklist_role_code or '').strip().upper() if emp else ''
+        code = self._role_code(emp)
         if not self._user_enabled(user, code):
             return False
         try:
@@ -400,6 +401,20 @@ class StoreAutoCheckin(models.Model):
         except ValueError:
             cfg = {}
         return {k: [int(x) for x in (cfg.get(k, v) or [])] for k, v in DEFAULT_CFG.items()}
+
+    @api.model
+    def _role_code(self, emp):
+        """Mã chức vụ: theo Chức danh hồ sơ; chưa có thì theo dòng Lịch xếp ca mới nhất của chính người đó."""
+        if not emp:
+            return ''
+        code = (emp.checklist_role_code or '').strip().upper()
+        if code:
+            return code
+        line = self.env['store.nvbh.schedule.line'].sudo().search(
+            [('staff_name', '=ilike', (emp.name or '').replace('%', r'\%').replace('_', r'\_'))],
+            order='work_date desc, id desc', limit=1)
+        pos = (line.position or '').strip().upper()
+        return pos if pos in ROLE_LEVEL_MAP else ''
 
     @api.model
     def _user_enabled(self, user, code):

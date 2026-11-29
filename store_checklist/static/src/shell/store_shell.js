@@ -4567,7 +4567,7 @@ export class StoreChecklistShell extends Component {
             work_date: this.jobToday(),
             time_in: "",
             time_out: "",
-            store_id: ar.storeId || (ar.stores[0] ? String(ar.stores[0].id) : ""),
+            store_id: "",
             user_name: ar.currentUserName || "",
             work_group_ids: [],
             work_task_ids: [],
@@ -5464,6 +5464,18 @@ export class StoreChecklistShell extends Component {
             this.notifyError(error);
         } finally {
             ar.checking = "";
+        }
+    }
+
+    async onAsmRepStorePick(ev) {
+        const f = this.state.asmRep.form;
+        if (!f) {
+            return;
+        }
+        f.store_id = ev.target.value;
+        // chọn cửa hàng -> tự động Check-in (chỉ khi chưa check-in)
+        if (f.store_id && !f.check_in_at) {
+            await this.onAsmRepFormCheck("in");
         }
     }
 

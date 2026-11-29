@@ -5525,3 +5525,7 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
     td.o_data_cell[name="address"], td.o_data_cell[name="note"]{white-space: normal !important; min-width: 220px !important; word-break: break-word;}
     td.o_data_cell[name="match_by"], td.o_data_cell[name="status"], td.o_data_cell[name="mien"]{text-align: center;}
 }
+
+// Phân quyền › tab Check in tự động
+.o_store_ci_cfg{display: flex; flex-direction: column; gap: 6px; max-width: 900px;}
+.o_store_ci_cfg .o_store_perm_tag.is-exclude{background: #fee2e2; color: #b91c1c;}

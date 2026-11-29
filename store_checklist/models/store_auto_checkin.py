@@ -7,6 +7,7 @@ một dòng cho mỗi (người dùng, ngày, cửa hàng). Lần đầu = giờ
 Người dùng chức vụ khác (QLBH, Admin, không có hồ sơ nhân viên...) không bị ghi gì.
 Không đụng tới Báo cáo CV ASM (store.asm.work.report) đang tự Check in/out riêng cho ASM.
 """
+import json
 import logging
 from datetime import timedelta
 
@@ -26,6 +27,11 @@ AUTO_CHECKIN_ROLES = tuple(c for c, lv in ROLE_LEVEL_MAP.items() if lv in (1, 2,
 # Xóa cuốn chiếu: giữ N ngày gần nhất (tham số hệ thống ghi đè được)
 KEEP_DAYS_PARAM = 'store_checklist.auto_checkin_keep_days'
 KEEP_DAYS = 65
+# Cài đặt › Phân quyền › tab Check in tự động: cấp bậc áp dụng + user chỉ định thêm / loại trừ (JSON trong tham số hệ thống)
+CFG_PARAM = 'store_checklist.auto_checkin_cfg'
+LEVEL_CHOICES = [(1, 'Nhân viên (NVBH, NV, NT, PT...)'), (2, 'Cửa hàng trưởng (CHT, CHTTT, ASMTT)'),
+                 (3, 'ASM'), (4, 'RSM'), (5, 'Giám sát (GS, GSTT)')]
+DEFAULT_CFG = {'levels': [1, 2, 3, 4, 5], 'user_ids': [], 'exclude_ids': []}
 
 
 class StoreAutoCheckin(models.Model):
@@ -226,7 +232,7 @@ class StoreAutoCheckin(models.Model):
             return False
         emp = user.sudo().employee_id
         code = (emp.checklist_role_code or '').strip().upper() if emp else ''
-        if code not in AUTO_CHECKIN_ROLES:
+        if not self._user_enabled(user, code):
             return False
         try:
             f_lat = float(lat) if lat not in (False, None, '') else 0.0
@@ -383,3 +389,60 @@ class StoreAutoCheckin(models.Model):
             'foot': None,
         }
         return self.env['store.nvbh.check']._xlsx_book([sheet], 'Check_in_tu_dong_%s' % day.strftime('%d-%m-%Y'))
+
+    # ------------------------------------------------------------------
+    # Cấu hình: ai được tự Check in khi mở Odoo (Cài đặt › Phân quyền › Check in tự động)
+    # ------------------------------------------------------------------
+    @api.model
+    def _cfg(self):
+        try:
+            cfg = json.loads(self.env['ir.config_parameter'].sudo().get_param(CFG_PARAM) or 'null') or {}
+        except ValueError:
+            cfg = {}
+        return {k: [int(x) for x in (cfg.get(k, v) or [])] for k, v in DEFAULT_CFG.items()}
+
+    @api.model
+    def _user_enabled(self, user, code):
+        """User loại trừ: không ghi. User chỉ định: luôn ghi (kể cả chức vụ khác).
+        Còn lại: ghi khi cấp bậc chức vụ nằm trong các cấp được chọn."""
+        cfg = self._cfg()
+        if user.id in cfg['exclude_ids']:
+            return False
+        if user.id in cfg['user_ids']:
+            return True
+        return code in AUTO_CHECKIN_ROLES and role_level(code) in cfg['levels']
+
+    def _check_cfg_manager(self):
+        if not (self.env.user.has_group('store_checklist.group_store_manager') or self.env.is_admin()):
+            raise AccessError('Chỉ Quản lý / Admin mới được cấu hình Check in tự động.')
+
+    @api.model
+    def get_checkin_config(self):
+        self._check_cfg_manager()
+        cfg = self._cfg()
+        Users = self.env['res.users'].sudo()
+        users = Users.search([('share', '=', False), ('id', 'not in', [1])], order='name')
+
+        def info(u):
+            emp = u.employee_id
+            code = (emp.checklist_role_code or '') if emp else ''
+            return {'id': u.id, 'name': u.name, 'role': role_label(code) if code else ''}
+
+        return {
+            'levels': cfg['levels'],
+            'level_choices': [{'id': k, 'name': v} for k, v in LEVEL_CHOICES],
+            'users': [info(u) for u in Users.browse(cfg['user_ids']).exists()],
+            'excludes': [info(u) for u in Users.browse(cfg['exclude_ids']).exists()],
+            'all_users': [info(u) for u in users],
+        }
+
+    @api.model
+    def save_checkin_config(self, levels=None, user_ids=None, exclude_ids=None):
+        self._check_cfg_manager()
+        valid = {k for k, _v in LEVEL_CHOICES}
+        include = [int(x) for x in (user_ids or [])]
+        exclude = [int(x) for x in (exclude_ids or []) if int(x) not in include]
+        cfg = {'levels': sorted({int(x) for x in (levels or []) if int(x) in valid}),
+               'user_ids': include, 'exclude_ids': exclude}
+        self.env['ir.config_parameter'].sudo().set_param(CFG_PARAM, json.dumps(cfg))
+        return self.get_checkin_config()

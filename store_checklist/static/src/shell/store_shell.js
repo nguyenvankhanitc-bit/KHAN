@@ -105,6 +105,8 @@ export class StoreChecklistShell extends Component {
             staffStores: [], // cửa hàng được cấp ở mục Nhân sự (ô lọc cửa hàng)
             today: { mien: "", store: "", miens: [], stores: [] }, // Lịch ca hôm nay: bộ lọc Miền / Cửa hàng
             autoci: { date: "" }, // Check in tự động: ngày đang xem (YYYY-MM-DD), mặc định hôm nay
+            ciCfg: null, // Phân quyền › tab Check in tự động: cấu hình (cấp bậc, user chỉ định / loại trừ)
+            ciCfgDirty: false,
             rev: { tab: "day", date: "", month: "", mien: "", storeId: "", q: "", data: null, mData: null, onlyHasRev: false, openStores: {}, mienOpen: {}, storeOpen: {}, mMienOpen: {}, tgData: null, tgStores: [], tgDirty: false, trData: null, trStoreId: "", trDays: 0, trWeek: 0, trOpenDay: "", tgSaving: false, busy: false, saving: false, drafts: {}, editing: {}, selectedId: null }, // Doanh thu NVBH (Theo ngày & Tháng)
             asmRep: { month: "", storeId: "", q: "", stores: [], groups: [], rows: [], busy: false, saving: false, form: null, grpOpen: false, open: {} }, // Báo cáo CV ASM
         });
@@ -6944,6 +6946,54 @@ export class StoreChecklistShell extends Component {
         this.state.staffPerm = staffPerm;
         this.state.permEdit = null;
         this.state.staffEdit = null;
+        try {
+            this.state.ciCfg = await this.orm.call("store.auto.checkin", "get_checkin_config", []);
+        } catch {
+            this.state.ciCfg = null;
+        }
+        this.state.ciCfgDirty = false;
+    }
+
+    // ---- Tab "Check in tự động": cấp bậc áp dụng + user chỉ định thêm / loại trừ ----
+    onCiLevel(id, ev) {
+        const c = this.state.ciCfg;
+        c.levels = ev.target.checked ? [...new Set([...c.levels, id])] : c.levels.filter((x) => x !== id);
+        this.state.ciCfgDirty = true;
+    }
+
+    onCiUserAdd(key, ev) {
+        const name = (ev.target.value || "").trim();
+        ev.target.value = "";
+        const c = this.state.ciCfg;
+        const u = c.all_users.find((x) => x.name === name);
+        if (!u) {
+            return;
+        }
+        const other = key === "users" ? "excludes" : "users";
+        c[other] = c[other].filter((x) => x.id !== u.id);
+        if (!c[key].some((x) => x.id === u.id)) {
+            c[key].push(u);
+        }
+        this.state.ciCfgDirty = true;
+    }
+
+    onCiUserRemove(key, u) {
+        const c = this.state.ciCfg;
+        c[key] = c[key].filter((x) => x.id !== u.id);
+        this.state.ciCfgDirty = true;
+    }
+
+    async onCiSave() {
+        const c = this.state.ciCfg;
+        try {
+            this.state.ciCfg = await this.orm.call("store.auto.checkin", "save_checkin_config", [], {
+                levels: c.levels, user_ids: c.users.map((u) => u.id), exclude_ids: c.excludes.map((u) => u.id),
+            });
+            this.state.ciCfgDirty = false;
+            this.notification.add("Đã lưu cấu hình Check in tự động.", { type: "success" });
+        } catch (error) {
+            this.notifyError(error);
+        }
     }
 
     // Màn Nhân sự của user có Phân quyền xem nhân sự: không bắt chọn cửa hàng, ô lọc liệt kê đúng cửa hàng được cấp

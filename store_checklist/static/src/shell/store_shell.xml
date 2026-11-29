@@ -3348,6 +3348,9 @@
                         <button type="button" t-att-class="state.permTab === 'staff' ? 'is-active' : ''" t-on-click="() => this.state.permTab = 'staff'">
                             <i class="fa fa-id-badge"/> Phân quyền xem nhân sự
                         </button>
+                        <button type="button" t-if="state.ciCfg" t-att-class="state.permTab === 'checkin' ? 'is-active' : ''" t-on-click="() => this.state.permTab = 'checkin'">
+                            <i class="fa fa-map-marker"/> Check in tự động
+                        </button>
                     </div>
                     <t t-if="state.permTab === 'rules'">
                     <div class="o_store_perm_head">
@@ -3427,6 +3430,37 @@
                             </div>
                         </div>
                     </div>
+                    </t>
+                    <t t-elif="state.permTab === 'checkin' and state.ciCfg">
+                        <div class="o_store_perm_head">
+                            <div>
+                                <h2><i class="fa fa-map-marker"/> Check in tự động</h2>
+                                <p class="text-muted">Chỉ định user nào khi mở Odoo sẽ tự Check in vào mục Checklist NVBH › Check in tự động. Ai được XEM mục đó thì cấp ở tab Quản trị phân quyền.</p>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <small class="text-warning" t-if="state.ciCfgDirty"><i class="fa fa-exclamation-circle"/> Chưa lưu</small>
+                                <button type="button" class="btn btn-primary" t-on-click="onCiSave"><i class="fa fa-floppy-o"/> Lưu cấu hình</button>
+                            </div>
+                        </div>
+                        <datalist id="store_ci_users"><option t-foreach="state.ciCfg.all_users" t-as="u" t-key="u.id" t-att-value="u.name"><t t-esc="u.role"/></option></datalist>
+                        <div class="o_store_ci_cfg">
+                            <label class="o_store_perm_lbl">1. Tự Check in theo chức vụ</label>
+                            <div class="o_store_perm_box o_store_perm_menus">
+                                <label t-foreach="state.ciCfg.level_choices" t-as="lv" t-key="lv.id">
+                                    <input type="checkbox" t-att-checked="state.ciCfg.levels.includes(lv.id)" t-on-change="(ev) => this.onCiLevel(lv.id, ev)"/> <t t-esc="lv.name"/>
+                                </label>
+                            </div>
+                            <label class="o_store_perm_lbl">2. User chỉ định thêm (luôn tự Check in, kể cả chức vụ không được chọn ở trên)</label>
+                            <div class="o_store_perm_box">
+                                <span class="o_store_perm_tag" t-foreach="state.ciCfg.users" t-as="u" t-key="u.id"><t t-esc="u.name"/><small t-if="u.role" class="text-muted"> · <t t-esc="u.role"/></small> <a href="#" t-on-click.prevent="() => this.onCiUserRemove('users', u)">×</a></span>
+                                <input list="store_ci_users" placeholder="Chọn user (gõ tên để tìm)..." t-on-change="(ev) => this.onCiUserAdd('users', ev)"/>
+                            </div>
+                            <label class="o_store_perm_lbl">3. User loại trừ (không bao giờ tự Check in)</label>
+                            <div class="o_store_perm_box">
+                                <span class="o_store_perm_tag is-exclude" t-foreach="state.ciCfg.excludes" t-as="u" t-key="u.id"><t t-esc="u.name"/><small t-if="u.role" class="text-muted"> · <t t-esc="u.role"/></small> <a href="#" t-on-click.prevent="() => this.onCiUserRemove('excludes', u)">×</a></span>
+                                <input list="store_ci_users" placeholder="Chọn user (gõ tên để tìm)..." t-on-change="(ev) => this.onCiUserAdd('excludes', ev)"/>
+                            </div>
+                        </div>
                     </t>
                     <t t-elif="state.permTab === 'staff' and state.staffPerm">
                         <div class="o_store_perm_head">

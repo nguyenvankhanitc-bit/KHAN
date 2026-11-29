@@ -104,7 +104,7 @@ export class StoreChecklistShell extends Component {
             staffScope: [], // các mục Checklist NVBH user hiện tại có Phân quyền xem nhân sự
             staffStores: [], // cửa hàng được cấp ở mục Nhân sự (ô lọc cửa hàng)
             today: { mien: "", store: "", miens: [], stores: [] }, // Lịch ca hôm nay: bộ lọc Miền / Cửa hàng
-            autoci: { date: "" }, // Check in tự động: ngày đang xem (YYYY-MM-DD), mặc định hôm nay
+            autoci: { date: "", refreshedAt: "" }, // Check in tự động: ngày đang xem (YYYY-MM-DD), mặc định hôm nay; giờ làm mới gần nhất
             ciCfg: null, // Phân quyền › tab Check in tự động: cấu hình (cấp bậc, user chỉ định / loại trừ)
             ciCfgDirty: false,
             rev: { tab: "day", date: "", month: "", mien: "", storeId: "", q: "", data: null, mData: null, onlyHasRev: false, openStores: {}, mienOpen: {}, storeOpen: {}, mMienOpen: {}, tgData: null, tgStores: [], tgDirty: false, trData: null, trStoreId: "", trDays: 0, trWeek: 0, trOpenDay: "", tgSaving: false, busy: false, saving: false, drafts: {}, editing: {}, selectedId: null }, // Doanh thu NVBH (Theo ngày & Tháng)
@@ -147,6 +147,13 @@ export class StoreChecklistShell extends Component {
             document.addEventListener("mouseup", this._syncAfterDrag, true);
             // sidebar có thể bị render lại / tự nới rộng theo nội dung sau khi mount => ResizeObserver giữ phần tử cũ; đo định kỳ để popup luôn khớp
             this._sideTimer = setInterval(syncSidebarWidth, 300);
+            // Check in tự động: đang xem ngày hôm nay thì tự làm mới bảng mỗi 30 giây (không làm khi có popup / tab ẩn)
+            this._autociTimer = setInterval(() => {
+                if (this.state.activeNav === "nvbh_autocheckin" && this.state.embeddedViewProps && this.autociIsToday
+                    && document.visibilityState === "visible" && !document.querySelector(".modal")) {
+                    this.onAutociRefresh();
+                }
+            }, 30000);
             window.addEventListener("resize", syncSidebarWidth);
             syncSidebarWidth();
             if (this._startChild && !this._deepCheckId) {
@@ -166,6 +173,7 @@ export class StoreChecklistShell extends Component {
             document.removeEventListener("mousedown", gripSidebar, true);
             document.removeEventListener("mouseup", this._syncAfterDrag, true);
             clearInterval(this._sideTimer);
+            clearInterval(this._autociTimer);
             document.querySelector(".o_internet_sidebar")?.removeEventListener("transitionend", syncSidebarWidth);
             document.documentElement.style.removeProperty("--store-sidebar-w");
         });
@@ -7215,6 +7223,11 @@ export class StoreChecklistShell extends Component {
         const [y, m, d] = (this.state.autoci.date || this.autociToday()).split("-").map(Number);
         const dt = new Date(y, m - 1, d + days);
         this.autociSetDate(`${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`);
+    }
+
+    onAutociRefresh() {
+        this.state.autoci.refreshedAt = new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        this.state.viewKey += 1;
     }
 
     async onAutociExport() {

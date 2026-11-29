@@ -100,6 +100,7 @@
                     <filter name="g_date" string="Ngày" context="{'group_by': 'work_date_label'}"/>
                     <filter name="g_mien" string="Miền" context="{'group_by': 'mien'}"/>
                     <filter name="g_store" string="Cửa hàng" context="{'group_by': 'store_id'}"/>
+                    <filter name="g_user" string="Họ và tên" context="{'group_by': 'user_id'}"/>
                     <filter name="g_role" string="Chức vụ" context="{'group_by': 'role_label'}"/>
                 </group>
             </search>
@@ -112,7 +113,7 @@
         <field name="view_mode">list,form</field>
         <field name="view_id" ref="view_store_auto_checkin_list"/>
         <field name="search_view_id" ref="view_store_auto_checkin_search"/>
-        <!-- Ngày xem chọn ở thanh lịch phía trên bảng (mặc định hôm nay); nhóm Ngày / Miền / Cửa hàng -->
-        <field name="context">{'search_default_g_date': 1, 'search_default_g_mien': 1, 'search_default_g_store': 1}</field>
+        <!-- Ngày xem chọn ở thanh lịch phía trên bảng (mặc định hôm nay); nhóm Miền / Họ và tên -->
+        <field name="context">{'search_default_g_mien': 1, 'search_default_g_user': 1}</field>
     </record>
 </odoo>

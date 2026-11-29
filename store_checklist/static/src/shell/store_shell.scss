@@ -5532,3 +5532,4 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
 .o_store_ci_add{display: flex; gap: 8px; flex-wrap: wrap;}
 .o_store_ci_add select, .o_store_ci_add input{flex: 1 1 260px; max-width: 420px;}
 .o_store_ci_table{margin-top: 4px;}
+.o_store_ci_table.is-exclude thead th{background: #fee2e2;}

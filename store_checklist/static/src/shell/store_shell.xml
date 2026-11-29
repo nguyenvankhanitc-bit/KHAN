@@ -3366,7 +3366,10 @@
                     <button type="button" class="btn btn-sm btn-outline-secondary" title="Ngày sau" t-att-disabled="autociIsToday" t-on-click="() => this.onAutociShift(1)"><i class="fa fa-chevron-right"/></button>
                     <button type="button" class="btn btn-sm btn-outline-primary" t-att-disabled="autociIsToday" t-on-click="() => this.autociSetDate('')">Hôm nay</button>
                     <button type="button" class="btn btn-sm btn-outline-secondary" title="Tải lại dữ liệu mới nhất" t-on-click="onAutociRefresh"><i class="fa fa-refresh"/> Làm mới</button>
-                    <span class="text-muted small">Tự làm mới mỗi 30 giây<t t-if="state.autoci.refreshedAt"> (lần cuối <t t-esc="state.autoci.refreshedAt"/>)</t> · Dữ liệu lưu 65 ngày gần nhất</span>
+                    <span class="o_autoci_hint text-muted" title="Tự làm mới mỗi 30 giây · Dữ liệu lưu 65 ngày gần nhất">
+                        <span>Tự làm mới mỗi 30 giây<t t-if="state.autoci.refreshedAt"> (lần cuối <t t-esc="state.autoci.refreshedAt"/>)</t></span>
+                        <span>Dữ liệu lưu 65 ngày gần nhất</span>
+                    </span>
                     <span class="flex-grow-1"/>
                     <button type="button" class="o_store_export_btn" t-on-click="onAutociExport" title="Xuất Excel ngày đang xem"><i class="fa fa-file-excel-o"/> Xuất Excel</button>
                 </div>

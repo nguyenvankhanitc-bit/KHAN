@@ -5530,6 +5530,9 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
 .o_store_autoci_bar{
     .o_autoci_date{flex: 0 0 auto; width: 160px;}
     .btn{flex: 0 0 auto;}
+    // chú thích 2 dòng, giới hạn độ rộng để không chồng lên ô tìm kiếm cùng hàng
+    .o_autoci_hint{flex: 0 1 auto; max-width: 210px; display: flex; flex-direction: column; font-size: 11px; line-height: 1.3;
+        span{white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}}
 }
 
 // Check in tự động: bảng giãn hết chiều ngang, cột tự co theo nội dung (không thanh cuộn ngang)

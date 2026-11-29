@@ -31,7 +31,7 @@ KEEP_DAYS = 65
 CFG_PARAM = 'store_checklist.auto_checkin_cfg'
 LEVEL_CHOICES = [(1, 'Nhân viên (NVBH, NV, NT, PT...)'), (2, 'Cửa hàng trưởng (CHT, CHTTT, ASMTT)'),
                  (3, 'ASM'), (4, 'RSM'), (5, 'Giám sát (GS, GSTT)')]
-DEFAULT_CFG = {'levels': [1, 2, 3, 4, 5], 'user_ids': [], 'exclude_ids': []}
+DEFAULT_CFG = {'levels': [1, 2, 3, 4, 5], 'group_ids': [], 'user_ids': [], 'exclude_ids': []}
 
 
 class StoreAutoCheckin(models.Model):
@@ -410,6 +410,10 @@ class StoreAutoCheckin(models.Model):
             return False
         if user.id in cfg['user_ids']:
             return True
+        # nhóm quyền chỉ định (Quản trị phân quyền): mọi user trong nhóm đều tự Check in
+        if cfg['group_ids'] and self.env['store.perm.rule'].sudo().search_count(
+                [('id', 'in', cfg['group_ids']), ('user_ids', 'in', user.id)]):
+            return True
         return code in AUTO_CHECKIN_ROLES and role_level(code) in cfg['levels']
 
     def _check_cfg_manager(self):
@@ -428,8 +432,16 @@ class StoreAutoCheckin(models.Model):
             code = (emp.checklist_role_code or '') if emp else ''
             return {'id': u.id, 'name': u.name, 'role': role_label(code) if code else ''}
 
+        Rule = self.env['store.perm.rule'].sudo()
+
+        def ginfo(r):
+            return {'id': r.id, 'name': r.group_label or ', '.join(r.user_ids.mapped('name')) or 'Nhóm #%s' % r.id, 'count': len(r.user_ids),
+                    'members': ', '.join(r.user_ids.mapped('name'))}
+
         return {
             'levels': cfg['levels'],
+            'groups': [ginfo(r) for r in Rule.browse(cfg['group_ids']).exists()],
+            'all_groups': [ginfo(r) for r in Rule.search([])],
             'level_choices': [{'id': k, 'name': v} for k, v in LEVEL_CHOICES],
             'users': [info(u) for u in Users.browse(cfg['user_ids']).exists()],
             'excludes': [info(u) for u in Users.browse(cfg['exclude_ids']).exists()],
@@ -437,12 +449,13 @@ class StoreAutoCheckin(models.Model):
         }
 
     @api.model
-    def save_checkin_config(self, levels=None, user_ids=None, exclude_ids=None):
+    def save_checkin_config(self, levels=None, user_ids=None, exclude_ids=None, group_ids=None):
         self._check_cfg_manager()
         valid = {k for k, _v in LEVEL_CHOICES}
         include = [int(x) for x in (user_ids or [])]
         exclude = [int(x) for x in (exclude_ids or []) if int(x) not in include]
+        groups = self.env['store.perm.rule'].sudo().browse([int(x) for x in (group_ids or [])]).exists()
         cfg = {'levels': sorted({int(x) for x in (levels or []) if int(x) in valid}),
-               'user_ids': include, 'exclude_ids': exclude}
+               'group_ids': groups.ids, 'user_ids': include, 'exclude_ids': exclude}
         self.env['ir.config_parameter'].sudo().set_param(CFG_PARAM, json.dumps(cfg))
         return self.get_checkin_config()

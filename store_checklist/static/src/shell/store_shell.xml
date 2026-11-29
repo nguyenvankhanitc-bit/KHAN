@@ -3450,11 +3450,35 @@
                                     <input type="checkbox" t-att-checked="state.ciCfg.levels.includes(lv.id)" t-on-change="(ev) => this.onCiLevel(lv.id, ev)"/> <t t-esc="lv.name"/>
                                 </label>
                             </div>
-                            <label class="o_store_perm_lbl">2. User chỉ định thêm (luôn tự Check in, kể cả chức vụ không được chọn ở trên)</label>
-                            <div class="o_store_perm_box">
-                                <span class="o_store_perm_tag" t-foreach="state.ciCfg.users" t-as="u" t-key="u.id"><t t-esc="u.name"/><small t-if="u.role" class="text-muted"> · <t t-esc="u.role"/></small> <a href="#" t-on-click.prevent="() => this.onCiUserRemove('users', u)">×</a></span>
-                                <input list="store_ci_users" placeholder="Chọn user (gõ tên để tìm)..." t-on-change="(ev) => this.onCiUserAdd('users', ev)"/>
+                            <label class="o_store_perm_lbl">2. Nhóm quyền / User chỉ định thêm (luôn tự Check in, kể cả chức vụ không được chọn ở trên)</label>
+                            <div class="o_store_ci_add">
+                                <select class="form-select form-select-sm" t-on-change="onCiGroupAdd">
+                                    <option value="">+ Chọn nhóm quyền...</option>
+                                    <option t-foreach="ciGroupOptions" t-as="g" t-key="g.id" t-att-value="g.id" t-esc="g.name + ' (' + g.count + ' người dùng)'"/>
+                                </select>
+                                <input class="form-control form-control-sm" list="store_ci_users" placeholder="+ Chọn user (gõ tên để tìm)..." t-on-change="(ev) => this.onCiUserAdd('users', ev)"/>
                             </div>
+                            <table class="o_store_perm_grid o_store_ci_table">
+                                <thead><tr>
+                                    <th style="width: 50px">STT</th>
+                                    <th style="width: 110px">Loại</th>
+                                    <th>Tên nhóm quyền / User</th>
+                                    <th style="width: 170px">Số người dùng / Chức vụ</th>
+                                    <th>Thành viên</th>
+                                    <th style="width: 60px"/>
+                                </tr></thead>
+                                <tbody>
+                                    <tr t-foreach="ciIncludeRows" t-as="row" t-key="row.key">
+                                        <td class="text-center" t-esc="row_index + 1"/>
+                                        <td class="text-center"><span t-attf-class="o_store_perm_scope is-{{row.kind === 'group' ? 'mien' : 'store'}}" t-esc="row.kind === 'group' ? 'Nhóm quyền' : 'User'"/></td>
+                                        <td><b t-esc="row.name"/></td>
+                                        <td class="text-center" t-esc="row.info"/>
+                                        <td class="text-muted small" t-esc="row.members"/>
+                                        <td class="text-center"><a href="#" title="Xóa" class="text-danger" t-on-click.prevent="() => this.onCiRowRemove(row)"><i class="fa fa-trash"/></a></td>
+                                    </tr>
+                                    <tr t-if="!ciIncludeRows.length"><td colspan="6" class="text-center text-muted">Chưa chỉ định nhóm quyền / user nào.</td></tr>
+                                </tbody>
+                            </table>
                             <label class="o_store_perm_lbl">3. User loại trừ (không bao giờ tự Check in)</label>
                             <div class="o_store_perm_box">
                                 <span class="o_store_perm_tag is-exclude" t-foreach="state.ciCfg.excludes" t-as="u" t-key="u.id"><t t-esc="u.name"/><small t-if="u.role" class="text-muted"> · <t t-esc="u.role"/></small> <a href="#" t-on-click.prevent="() => this.onCiUserRemove('excludes', u)">×</a></span>

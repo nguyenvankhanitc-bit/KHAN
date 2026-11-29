@@ -5529,3 +5529,6 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
 // Phân quyền › tab Check in tự động
 .o_store_ci_cfg{display: flex; flex-direction: column; gap: 6px; max-width: 900px;}
 .o_store_ci_cfg .o_store_perm_tag.is-exclude{background: #fee2e2; color: #b91c1c;}
+.o_store_ci_add{display: flex; gap: 8px; flex-wrap: wrap;}
+.o_store_ci_add select, .o_store_ci_add input{flex: 1 1 260px; max-width: 420px;}
+.o_store_ci_table{margin-top: 4px;}

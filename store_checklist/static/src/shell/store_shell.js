@@ -6983,11 +6983,54 @@ export class StoreChecklistShell extends Component {
         this.state.ciCfgDirty = true;
     }
 
+    onCiGroupAdd(ev) {
+        const id = Number(ev.target.value);
+        ev.target.value = "";
+        const c = this.state.ciCfg;
+        const g = c.all_groups.find((x) => x.id === id);
+        if (g && !c.groups.some((x) => x.id === id)) {
+            c.groups.push(g);
+            this.state.ciCfgDirty = true;
+        }
+    }
+
+    onCiGroupRemove(g) {
+        const c = this.state.ciCfg;
+        c.groups = c.groups.filter((x) => x.id !== g.id);
+        this.state.ciCfgDirty = true;
+    }
+
+    // Bảng mục 2: nhóm quyền trước, user chỉ định sau
+    get ciIncludeRows() {
+        const c = this.state.ciCfg;
+        if (!c) {
+            return [];
+        }
+        return [
+            ...c.groups.map((g) => ({ key: `g${g.id}`, kind: "group", item: g, name: g.name, info: `${g.count} người dùng`, members: g.members })),
+            ...c.users.map((u) => ({ key: `u${u.id}`, kind: "user", item: u, name: u.name, info: u.role || "—", members: "" })),
+        ];
+    }
+
+    get ciGroupOptions() {
+        const c = this.state.ciCfg;
+        return (c?.all_groups || []).filter((g) => !c.groups.some((x) => x.id === g.id));
+    }
+
+    onCiRowRemove(row) {
+        if (row.kind === "group") {
+            this.onCiGroupRemove(row.item);
+        } else {
+            this.onCiUserRemove("users", row.item);
+        }
+    }
+
     async onCiSave() {
         const c = this.state.ciCfg;
         try {
             this.state.ciCfg = await this.orm.call("store.auto.checkin", "save_checkin_config", [], {
                 levels: c.levels, user_ids: c.users.map((u) => u.id), exclude_ids: c.excludes.map((u) => u.id),
+                group_ids: c.groups.map((g) => g.id),
             });
             this.state.ciCfgDirty = false;
             this.notification.add("Đã lưu cấu hình Check in tự động.", { type: "success" });

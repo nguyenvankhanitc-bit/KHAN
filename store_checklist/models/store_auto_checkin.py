@@ -34,6 +34,8 @@ class StoreAutoCheckin(models.Model):
     _rec_name = 'user_id'
 
     work_date = fields.Date('Ngày', required=True, index=True, readonly=True)
+    # Nhãn ngày dd/mm/yyyy dùng để nhóm (nhóm theo trường Date thì Odoo hiện "29 thg 11 2026")
+    work_date_label = fields.Char('Ngày (dd/mm/yyyy)', compute='_compute_work_date_label', store=True, index=True)
     user_id = fields.Many2one('res.users', string='Người dùng', required=True, index=True, readonly=True, ondelete='cascade')
     employee_id = fields.Many2one('hr.employee', string='Nhân viên', index=True, readonly=True, ondelete='set null')
     employee_code = fields.Char('ID HRM', readonly=True)
@@ -81,6 +83,11 @@ class StoreAutoCheckin(models.Model):
             if word in dept and key in keys:
                 return key
         return False
+
+    @api.depends('work_date')
+    def _compute_work_date_label(self):
+        for rec in self:
+            rec.work_date_label = rec.work_date.strftime('%d/%m/%Y') if rec.work_date else False
 
     @api.depends('latitude', 'longitude')
     def _compute_map_url(self):

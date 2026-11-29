@@ -93,7 +93,7 @@
                 <filter name="f_out" string="Ngoài cửa hàng" domain="[('match_by', '=', 'none')]"/>
                 <filter name="f_bad" string="Cần xác minh / Không hợp lệ" domain="[('status', 'in', ('verify', 'invalid'))]"/>
                 <group>
-                    <filter name="g_date" string="Ngày" context="{'group_by': 'work_date:day'}"/>
+                    <filter name="g_date" string="Ngày" context="{'group_by': 'work_date_label'}"/>
                     <filter name="g_mien" string="Miền" context="{'group_by': 'mien'}"/>
                     <filter name="g_store" string="Cửa hàng" context="{'group_by': 'store_id'}"/>
                     <filter name="g_role" string="Chức vụ" context="{'group_by': 'role_label'}"/>

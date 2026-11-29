@@ -74,6 +74,7 @@ STAFF_MENUS = [
     ('nvbh_jobs', 'Công việc check list'),
     ('nvbh_done', 'Danh sách checklist NV'),
     ('nvbh_mg', 'Quản lý & đánh giá'),
+    ('nvbh_autocheckin', 'Check in tự động'),
 ]
 # 3 mục cùng dùng dữ liệu phiếu checklist / lịch xếp ca (store.nvbh.check, store.nvbh.schedule.line)
 CHECK_MENUS = ('nvbh_jobs', 'nvbh_done', 'nvbh_mg')

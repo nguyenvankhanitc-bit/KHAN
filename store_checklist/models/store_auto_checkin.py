@@ -110,9 +110,16 @@ class StoreAutoCheckin(models.Model):
         rights = self.env['store.perm.rule']._rights()
         if rights is not None and not (rights.get('nvbh_autocheckin') or {}).get('read'):
             return [('id', '=', 0)]
+        own = [('user_id', '=', user.id)]
+        # Phân quyền xem nhân sự (Miền / Cửa hàng) có áp mục Check in tự động: thay cho phạm vi mặc định
+        ids = self.env['store.staff.view.rule']._scope_store_ids(('nvbh_autocheckin',))
+        if ids is True:
+            return []
+        if ids is not None:
+            miens = list({m for m in self.env['hr.store'].sudo().browse(list(ids)).mapped('mien') if m})
+            return ['|', '|'] + own + [('store_id', 'in', list(ids)), '&', ('store_id', '=', False), ('mien', 'in', miens)]
         if getattr(user.sudo(), 'lug_data_scope', False) == 'company':
             return []
-        own = [('user_id', '=', user.id)]
         emp = user.sudo().employee_id
         level = role_level(emp.checklist_role_code) if emp else 0
         if level == 1 or not emp:

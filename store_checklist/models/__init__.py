@@ -25,3 +25,4 @@ from . import store_nvbh_target
 from . import store_asm_work_report
 from . import store_app_device
 from . import store_auto_checkin
+from . import ctkm_asset_fix

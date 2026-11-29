@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Mỗi lần nâng cấp: chuyển pivot_notify_detail_patch.js của ctkm_core sang gói lazy (Odoo 19), chạy lại không sao -->
+    <function model="ir.asset" name="_store_fix_ctkm_pivot_patch"/>
+</odoo>

@@ -12,8 +12,8 @@
                 <field name="employee_code" optional="hide"/>
                 <field name="user_id" string="Họ và tên" widget="many2one_avatar_user"/>
                 <field name="role_label"/>
-                <field name="check_in_at" string="Giờ Check in"/>
-                <field name="last_seen_at" optional="show"/>
+                <field name="check_in_at" string="Giờ Check in" options="{'numeric': true}"/>
+                <field name="last_seen_at" optional="show" options="{'numeric': true}"/>
                 <field name="open_count" optional="hide"/>
                 <field name="match_by" widget="badge" decoration-success="match_by == 'wifi'" decoration-info="match_by == 'gps'" decoration-warning="match_by == 'none'"/>
                 <field name="status" widget="badge"
@@ -53,8 +53,8 @@
                             <field name="note"/>
                         </group>
                         <group string="Thời gian">
-                            <field name="check_in_at"/>
-                            <field name="last_seen_at"/>
+                            <field name="check_in_at" options="{'numeric': true}"/>
+                            <field name="last_seen_at" options="{'numeric': true}"/>
                             <field name="open_count"/>
                         </group>
                         <group string="Vị trí">

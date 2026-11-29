@@ -21,7 +21,7 @@
                        decoration-warning="status == 'verify'"
                        decoration-danger="status == 'invalid'"
                        decoration-muted="status == 'unknown'"/>
-                <field name="distance" optional="show"/>
+                <field name="distance" string="Cách CH (m)" optional="show"/>
                 <field name="address" optional="show"/>
                 <field name="map_url" widget="url" text="Xem bản đồ" optional="show"/>
                 <field name="ip" optional="hide"/>

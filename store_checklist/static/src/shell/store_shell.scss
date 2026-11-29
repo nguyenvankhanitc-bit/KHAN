@@ -5512,3 +5512,13 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
     .o_autoci_date{flex: 0 0 auto; width: 160px;}
     .btn{flex: 0 0 auto;}
 }
+
+// Check in tự động: bảng giãn hết chiều ngang, cột tự co theo nội dung (không thanh cuộn ngang)
+.o_store_autocheckin_list{
+    table.o_list_table{table-layout: auto !important; width: 100% !important; min-width: 0 !important;}
+    th, td{width: auto !important; min-width: 0 !important; max-width: none !important;}
+    thead th{white-space: nowrap;}
+    td.o_data_cell{white-space: nowrap;}
+    td.o_data_cell[name="address"], td.o_data_cell[name="note"]{white-space: normal !important; min-width: 220px !important; word-break: break-word;}
+    td.o_data_cell[name="match_by"], td.o_data_cell[name="status"], td.o_data_cell[name="mien"]{text-align: center;}
+}

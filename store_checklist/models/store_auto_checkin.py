@@ -48,8 +48,8 @@ class StoreAutoCheckin(models.Model):
     open_count = fields.Integer('Số lần ghi nhận', default=1, readonly=True)
     latitude = fields.Float('Vĩ độ', digits=(10, 6), readonly=True)
     longitude = fields.Float('Kinh độ', digits=(10, 6), readonly=True)
-    accuracy = fields.Integer('Sai số GPS (m)', readonly=True)
-    distance = fields.Integer('Cách cửa hàng (m)', readonly=True)
+    accuracy = fields.Integer('Sai số GPS (m)', readonly=True, aggregator=False)
+    distance = fields.Integer('Cách cửa hàng (m)', readonly=True, aggregator=False)  # không cộng dồn ở dòng nhóm
     address = fields.Char('Vị trí Check in', readonly=True)
     ip = fields.Char('IP', readonly=True)
     device_name = fields.Char('Thiết bị', readonly=True)

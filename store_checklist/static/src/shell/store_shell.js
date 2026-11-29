@@ -104,6 +104,7 @@ export class StoreChecklistShell extends Component {
             staffScope: [], // các mục Checklist NVBH user hiện tại có Phân quyền xem nhân sự
             staffStores: [], // cửa hàng được cấp ở mục Nhân sự (ô lọc cửa hàng)
             today: { mien: "", store: "", miens: [], stores: [] }, // Lịch ca hôm nay: bộ lọc Miền / Cửa hàng
+            autoci: { date: "" }, // Check in tự động: ngày đang xem (YYYY-MM-DD), mặc định hôm nay
             rev: { tab: "day", date: "", month: "", mien: "", storeId: "", q: "", data: null, mData: null, onlyHasRev: false, openStores: {}, mienOpen: {}, storeOpen: {}, mMienOpen: {}, tgData: null, tgStores: [], tgDirty: false, trData: null, trStoreId: "", trDays: 0, trWeek: 0, trOpenDay: "", tgSaving: false, busy: false, saving: false, drafts: {}, editing: {}, selectedId: null }, // Doanh thu NVBH (Theo ngày & Tháng)
             asmRep: { month: "", storeId: "", q: "", stores: [], groups: [], rows: [], busy: false, saving: false, form: null, grpOpen: false, open: {} }, // Báo cáo CV ASM
         });
@@ -7085,6 +7086,36 @@ export class StoreChecklistShell extends Component {
         return t.stores.filter((st) => !t.mien || st.mien === t.mien);
     }
 
+    // ---- Check in tự động: chọn ngày xem (mặc định hôm nay) ----
+    autociToday() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    autociDomain() {
+        return [...(this.autociBase || []), ["work_date", "=", this.state.autoci.date || this.autociToday()]];
+    }
+
+    autociSetDate(ymd) {
+        this.state.autoci.date = ymd || this.autociToday();
+        this.state.embeddedViewProps = { ...this.state.embeddedViewProps, domain: this.autociDomain() };
+        this.state.viewKey += 1;
+    }
+
+    onAutociDate(ev) {
+        this.autociSetDate(ev.target.value);
+    }
+
+    onAutociShift(days) {
+        const [y, m, d] = (this.state.autoci.date || this.autociToday()).split("-").map(Number);
+        const dt = new Date(y, m - 1, d + days);
+        this.autociSetDate(`${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`);
+    }
+
+    get autociIsToday() {
+        return this.state.autoci.date === this.autociToday();
+    }
+
     onTodayFilter(key, ev) {
         const t = this.state.today;
         t[key] = ev.target.value;
@@ -7514,6 +7545,11 @@ export class StoreChecklistShell extends Component {
             this.listBase = viewProps.domain;
             viewProps.domain = this.shiftDomain();
             this.loadShiftStats();
+        }
+        if (navId === "nvbh_autocheckin") {
+            this.autociBase = viewProps.domain || [];
+            this.state.autoci.date = this.autociToday();
+            viewProps.domain = this.autociDomain();
         }
         if (navId === "nvbh_today") {
             this.todayBase = viewProps.domain;

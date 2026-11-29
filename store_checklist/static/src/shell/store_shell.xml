@@ -3206,6 +3206,13 @@
                     <button type="button" class="o_store_print_btn" t-if="canExport" t-on-click="onPrint"><i class="fa fa-print"/> In</button>
                     <button type="button" class="o_store_export_btn" t-if="canExport" t-on-click="onExport"><i class="fa fa-file-excel-o"/> Xuất Excel</button>
                 </div>
+                <div class="o_store_dash_filters o_store_list_filters o_store_today_bar o_store_autoci_bar" t-if="state.activeNav === 'nvbh_autocheckin'">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" title="Ngày trước" t-on-click="() => this.onAutociShift(-1)"><i class="fa fa-chevron-left"/></button>
+                    <input type="date" class="form-control form-control-sm o_autoci_date" t-att-value="state.autoci.date" t-att-max="autociToday()" t-on-change="onAutociDate"/>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" title="Ngày sau" t-att-disabled="autociIsToday" t-on-click="() => this.onAutociShift(1)"><i class="fa fa-chevron-right"/></button>
+                    <button type="button" class="btn btn-sm btn-outline-primary" t-att-disabled="autociIsToday" t-on-click="() => this.autociSetDate('')">Hôm nay</button>
+                    <span class="text-muted small">Dữ liệu lưu 65 ngày gần nhất, cũ hơn tự xóa</span>
+                </div>
                 <div class="o_store_dash_filters o_store_list_filters o_store_today_bar" t-if="state.activeNav === 'nvbh_today'">
                     <select t-on-change="(ev) => this.onTodayFilter('mien', ev)">
                         <option value="" t-att-selected="!state.today.mien">Tất cả miền</option>

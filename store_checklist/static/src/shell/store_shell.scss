@@ -5506,3 +5506,9 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
 /* Cột Hình ảnh: 2 nút Chụp hình + Chọn ảnh (ảnh đã chụp sẵn) */
 .o_store_photo_add{display: flex; flex-wrap: wrap; gap: 4px;}
 .o_store_photo_add .o_attach{white-space: nowrap; padding: 2px 8px; font-size: 12px;}
+
+// Check in tự động: thanh chọn ngày
+.o_store_autoci_bar{
+    .o_autoci_date{flex: 0 0 auto; width: 160px;}
+    .btn{flex: 0 0 auto;}
+}

@@ -1,6 +1,6 @@
 {
     'name': 'Checklist Đánh Giá Cửa Hàng',
-    'version': '19.0.2.235.0',
+    'version': '19.0.2.236.0',
     'category': 'Operations/Audit',
     'summary': 'Checklist audit / Mystery Shopper, chấm điểm và theo dõi khắc phục cửa hàng',
     'author': 'Nguyễn Văn Khán',
@@ -27,6 +27,7 @@
         'data/store_photo_purge_cron.xml',
         'data/store_cht_late_cron.xml',
         'data/store_asm_auto_checkout_cron.xml',
+        'data/store_auto_checkin_cron.xml',
         'views/store_store_views.xml',
         'views/store_audit_template_views.xml',
         'views/store_audit_views.xml',

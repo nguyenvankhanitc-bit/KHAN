@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Check in tự động: mỗi ngày xóa cuốn chiếu dòng cũ hơn 65 ngày (tham số hệ thống store_checklist.auto_checkin_keep_days) -->
+    <data noupdate="1">
+        <record id="cron_store_auto_checkin_purge" model="ir.cron">
+            <field name="name">Checklist Audit: Xóa Check in tự động cũ hơn 65 ngày</field>
+            <field name="model_id" ref="model_store_auto_checkin"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_purge_old()</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+        </record>
+    </data>
+    <!-- Mỗi lần nâng cấp: điền Cửa hàng / Miền cho dòng còn trống (chạy lại không sao) -->
+    <function model="store.auto.checkin" name="_backfill_store_mien"/>
+</odoo>

@@ -8,6 +8,7 @@ Người dùng chức vụ khác (QLBH, Admin, không có hồ sơ nhân viên..
 Không đụng tới Báo cáo CV ASM (store.asm.work.report) đang tự Check in/out riêng cho ASM.
 """
 import logging
+from datetime import timedelta
 
 from odoo import api, fields, models
 
@@ -21,6 +22,9 @@ _logger = logging.getLogger(__name__)
 
 # Chức vụ được tự Check in: Nhân viên (cấp 1), Cửa hàng trưởng (CHT, CHTTT, ASMTT), ASM, RSM, Giám sát (GS, GSTT)
 AUTO_CHECKIN_ROLES = tuple(c for c, lv in ROLE_LEVEL_MAP.items() if lv in (1, 2, 3, 4, 5))
+# Xóa cuốn chiếu: giữ N ngày gần nhất (tham số hệ thống ghi đè được)
+KEEP_DAYS_PARAM = 'store_checklist.auto_checkin_keep_days'
+KEEP_DAYS = 65
 
 
 class StoreAutoCheckin(models.Model):
@@ -37,7 +41,8 @@ class StoreAutoCheckin(models.Model):
     role_label = fields.Char('Chức vụ', readonly=True)
     role_level = fields.Integer('Cấp bậc', readonly=True, index=True)
     store_id = fields.Many2one('hr.store', string='Cửa hàng', index=True, readonly=True, ondelete='set null')
-    mien = fields.Selection(related='store_id.mien', string='Miền', store=True, index=True)
+    # Miền: theo cửa hàng; chưa xác định được cửa hàng thì theo miền của nhân viên
+    mien = fields.Selection(selection='_mien_selection', string='Miền', index=True, readonly=True)
     check_in_at = fields.Datetime('Giờ Check in', readonly=True)
     last_seen_at = fields.Datetime('Lần cuối mở app', readonly=True)
     open_count = fields.Integer('Số lần ghi nhận', default=1, readonly=True)
@@ -54,6 +59,28 @@ class StoreAutoCheckin(models.Model):
     status = fields.Selection(LOC_STATUS_SELECTION, string='Xác thực', readonly=True)
     note = fields.Char('Chi tiết xác thực', readonly=True)
     map_url = fields.Char('Bản đồ', compute='_compute_map_url')
+
+    @api.model
+    def _mien_selection(self):
+        return self.env['hr.store']._fields['mien']._description_selection(self.env)
+
+    @api.model
+    def _person_mien(self, user, emp):
+        """Miền của nhân viên (khi không có cửa hàng): hồ sơ nhân viên -> user -> tên phòng ban (MIỀN NAM...)."""
+        keys = {k for k, _l in self._mien_selection()}
+        cands = []
+        if emp and 'mien' in emp._fields:
+            cands.append(emp.mien)
+        if 'employee_mien' in user._fields:
+            cands.append(user.sudo().employee_mien)
+        for c in cands:
+            if c in keys:
+                return c
+        dept = ((emp.department_id.name if emp and emp.department_id else '') or '').upper()
+        for word, key in (('NAM', 'Nam'), ('BẮC', 'Bắc'), ('ĐTT', 'ĐTT'), ('ĐÔNG', 'ĐTT'), ('VĂN PHÒNG', 'VP')):
+            if word in dept and key in keys:
+                return key
+        return False
 
     @api.depends('latitude', 'longitude')
     def _compute_map_url(self):
@@ -122,6 +149,17 @@ class StoreAutoCheckin(models.Model):
         for fname in ('store_id', 'managed_store_ids', 'store_ids', 'checklist_store_ids'):
             if fname in ef and emp[fname]:
                 return emp[fname]
+        # cửa hàng gắn trên tài khoản user (LUG / LinkQ)
+        user = emp.user_id.sudo()
+        if user:
+            uf = user._fields
+            for fname in ('store_id', 'linkq_store_ids'):
+                if fname in uf and user[fname]:
+                    return user[fname]
+            # ASM / RSM / GS: các cửa hàng trong phạm vi quản lý
+            scope = self.env['store.audit'].with_user(user)._user_store_scope()
+            if scope:
+                return Store.browse(scope)
         return Store.browse()
 
     @api.model
@@ -217,6 +255,7 @@ class StoreAutoCheckin(models.Model):
             'role_label': role_label(code),
             'role_level': role_level(code),
             'store_id': store.id or False,
+            'mien': (store.mien if store else False) or self._person_mien(user, emp),
             'check_in_at': now,
             'last_seen_at': now,
             'open_count': 1,
@@ -234,3 +273,56 @@ class StoreAutoCheckin(models.Model):
         _logger.info('Check in tự động: %s (%s) tại %s [%s]', user.login, code, store.display_name or '-',
                      LOC_STATUS_LABELS.get(res['status'], ''))
         return rec.id
+
+    # ------------------------------------------------------------------
+    @api.model
+    def _backfill_store_mien(self):
+        """Dòng cũ chưa có Cửa hàng / Miền: điền theo lịch ca ngày đó / cửa hàng phụ trách / miền nhân viên.
+        Trùng (người, ngày, cửa hàng) với dòng đã có thì gộp vào dòng đó."""
+        Rec = self.sudo()
+        for rec in Rec.search(['|', ('store_id', '=', False), ('mien', '=', False)]):
+            if not rec.exists():
+                continue
+            emp = rec.employee_id.sudo() or rec.user_id.sudo().employee_id
+            vals = {}
+            if not rec.store_id and emp:
+                stores = self._assigned_stores(emp, rec.work_date)
+                if len(stores) > 1 and (rec.latitude or rec.longitude) and 'latitude' in stores._fields:
+                    xy = stores.filtered(lambda s: s.latitude or s.longitude)
+                    stores = xy.sorted(lambda s: _haversine_m(rec.latitude, rec.longitude, s.latitude, s.longitude))[:1] if xy else stores
+                if len(stores) == 1:
+                    dup = Rec.search([('user_id', '=', rec.user_id.id), ('work_date', '=', rec.work_date),
+                                      ('store_id', '=', stores.id), ('id', '!=', rec.id)], limit=1)
+                    if dup:
+                        dup.write({'check_in_at': min(dup.check_in_at, rec.check_in_at),
+                                   'last_seen_at': max(dup.last_seen_at, rec.last_seen_at),
+                                   'open_count': dup.open_count + rec.open_count})
+                        rec.unlink()
+                        continue
+                    res = self.env['store.asm.work.report'].sudo().new({'store_id': stores.id})._verify_location(
+                        rec.latitude, rec.longitude, rec.accuracy, rec.ip)
+                    vals.update({'store_id': stores.id, 'match_by': 'assigned', 'status': res['status'],
+                                 'distance': res['distance'],
+                                 'note': ('Lấy cửa hàng theo lịch ca / phụ trách; %s' % res['note'])[:250]})
+            store = self.env['hr.store'].sudo().browse(vals.get('store_id')) if vals.get('store_id') else rec.store_id
+            mien = (store.mien if store else False) or self._person_mien(rec.user_id, emp)
+            if mien and mien != rec.mien:
+                vals['mien'] = mien
+            if vals:
+                rec.write(vals)
+        return True
+
+    @api.model
+    def _cron_purge_old(self):
+        """Xóa cuốn chiếu: dòng Check in tự động cũ hơn KEEP_DAYS ngày (mặc định 65)."""
+        try:
+            days = int(self.env['ir.config_parameter'].sudo().get_param(KEEP_DAYS_PARAM) or KEEP_DAYS)
+        except (TypeError, ValueError):
+            days = KEEP_DAYS
+        limit = fields.Date.context_today(self) - timedelta(days=max(days, 1))
+        old = self.sudo().search([('work_date', '<', limit)])
+        n = len(old)
+        old.unlink()
+        if n:
+            _logger.info('Check in tự động: đã xóa %s dòng trước ngày %s', n, limit)
+        return n

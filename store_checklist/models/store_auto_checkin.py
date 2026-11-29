@@ -70,6 +70,8 @@ class StoreAutoCheckin(models.Model):
     status = fields.Selection(LOC_STATUS_SELECTION, string='Xác thực', readonly=True)
     note = fields.Char('Chi tiết xác thực', readonly=True)
     source = fields.Selection(SOURCE_SELECTION, string='Nguồn', readonly=True, index=True)
+    # Mã phiên đăng nhập (băm): mỗi lần đăng nhập mới = 1 dòng Check in mới; tải lại trang cùng phiên thì cập nhật dòng cũ
+    session_key = fields.Char('Phiên đăng nhập', readonly=True, index=True)
     map_url = fields.Char('Bản đồ', compute='_compute_map_url')
 
     @api.model
@@ -229,7 +231,7 @@ class StoreAutoCheckin(models.Model):
         return Store.browse(), 'none'
 
     @api.model
-    def _app_open_ping(self, user, ip, lat=False, lng=False, accuracy=False):
+    def _app_open_ping(self, user, ip, lat=False, lng=False, accuracy=False, session_key=False):
         """Gọi (sudo) mỗi lần Odoo của user gửi tín hiệu.
         Nhánh 1: CHT / ASM / RSM / GS luôn ghi. Nhánh 2: nhóm quyền / user được chỉ định ở Phân quyền. Khác thì bỏ qua."""
         if not user:
@@ -251,7 +253,8 @@ class StoreAutoCheckin(models.Model):
         store, match_by = self._find_store(emp.sudo(), ip, f_lat, f_lng, f_acc, today)
 
         rec = Rec.search([('user_id', '=', user.id), ('work_date', '=', today),
-                          ('store_id', '=', store.id or False)], limit=1)
+                          ('store_id', '=', store.id or False), ('session_key', '=', session_key or False)],
+                         order='id desc', limit=1)
         if rec:
             vals = {'last_seen_at': now, 'open_count': rec.open_count + 1}
             if match_by == 'wifi' and rec.match_by != 'wifi':
@@ -294,6 +297,7 @@ class StoreAutoCheckin(models.Model):
             'device_name': (emp.device_name if 'device_name' in emp._fields else False) or False,
             'match_by': match_by,
             'source': source,
+            'session_key': session_key or False,
             'status': res['status'],
             'note': (res['note'] or '')[:250] or False,
         })
@@ -323,7 +327,8 @@ class StoreAutoCheckin(models.Model):
                     stores = xy.sorted(lambda s: _haversine_m(rec.latitude, rec.longitude, s.latitude, s.longitude))[:1] if xy else stores
                 if len(stores) == 1:
                     dup = Rec.search([('user_id', '=', rec.user_id.id), ('work_date', '=', rec.work_date),
-                                      ('store_id', '=', stores.id), ('id', '!=', rec.id)], limit=1)
+                                      ('store_id', '=', stores.id), ('session_key', '=', rec.session_key or False),
+                                      ('id', '!=', rec.id)], limit=1)
                     if dup:
                         dup.write({'check_in_at': min(dup.check_in_at, rec.check_in_at),
                                    'last_seen_at': max(dup.last_seen_at, rec.last_seen_at),

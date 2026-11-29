@@ -57,7 +57,8 @@ function getDeviceInfo() {
 
 export const geolocationService = {
     start() {
-        const STORAGE_KEY = "odoo_last_gps_sync";
+        // mốc gửi tín hiệu lưu riêng theo user (đăng nhập user khác trên cùng tab vẫn gửi ngay)
+        const STORAGE_KEY = `odoo_last_gps_sync_${user.userId || 0}`;
         const SYNC_INTERVAL_MS = 5 * 60 * 1000; // 5 phút throttle
         const RESUME_MIN_GAP_MS = 60 * 1000; // mở lại app: tối đa 1 lần / phút
         // Đánh dấu thiết bị đã được hỏi quyền định vị (lưu lâu dài theo trình duyệt)
@@ -150,8 +151,8 @@ export const geolocationService = {
             });
         };
 
-        // Kích hoạt khi tải trang và sau khi login
-        setTimeout(() => queryAndSyncLocation(), 2000);
+        // Kích hoạt khi tải trang và sau khi login (đăng nhập lại: gửi ngay, tối đa 1 lần mỗi phút -> tự Check in)
+        setTimeout(() => queryAndSyncLocation(RESUME_MIN_GAP_MS), 2000);
 
         // Odoo đang mở: gửi tín hiệu định kỳ 5 phút (để tự Check in / Check out theo wifi cửa hàng)
         setInterval(() => {

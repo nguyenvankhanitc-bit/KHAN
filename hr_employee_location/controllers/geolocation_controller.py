@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import hashlib
 import ipaddress
 import logging
 from odoo import fields, http
@@ -95,7 +96,10 @@ class GeolocationController(http.Controller):
         if "store.auto.checkin" in request.env:
             try:
                 with request.env.cr.savepoint():
-                    request.env["store.auto.checkin"].sudo()._app_open_ping(user, ip, latitude, longitude, accuracy)
+                    sid = getattr(request.session, "sid", "") or ""
+                    skey = hashlib.sha1(sid.encode()).hexdigest()[:16] if sid else False
+                    request.env["store.auto.checkin"].sudo()._app_open_ping(
+                        user, ip, latitude, longitude, accuracy, session_key=skey)
             except Exception:
                 _logger.exception("Check in tự động lỗi (user %s, IP %s)", user.login, ip)
 

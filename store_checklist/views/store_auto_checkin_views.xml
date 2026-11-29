@@ -5,7 +5,7 @@
         <field name="name">store.auto.checkin.list</field>
         <field name="model">store.auto.checkin</field>
         <field name="arch" type="xml">
-            <list string="Check in tự động" create="false" edit="false" delete="false" class="o_store_autocheckin_list">
+            <list string="Check in tự động" create="false" edit="false" delete="false" expand="1" class="o_store_autocheckin_list">
                 <field name="work_date" options="{'numeric': true}"/>
                 <field name="mien" optional="show"/>
                 <field name="store_id" string="Mã bộ phận"/>
@@ -14,7 +14,7 @@
                 <field name="role_label"/>
                 <field name="check_in_at" string="Giờ Check in" options="{'numeric': true}"/>
                 <field name="last_seen_at" optional="show" options="{'numeric': true}"/>
-                <field name="open_count" optional="hide"/>
+                <field name="open_count" string="Số lần" optional="show"/>
                 <field name="status" widget="badge"
                        decoration-success="status in ('verified', 'valid', 'network')"
                        decoration-warning="status == 'verify'"

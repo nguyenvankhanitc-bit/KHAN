@@ -32,7 +32,7 @@
                     <img class="o_store_audit_icon" src="/store_checklist/static/src/shell/img/audit_icon.png" alt=""/>
                     <div>
                         <h2 t-esc="listTitle"/>
-                        <p t-esc="state.activeNav === 'nvbh_revenue' ? (state.rev.tab === 'target' ? 'Nhập Target Cửa Hàng và Tỷ trọng % từng nhân viên • Target NV tự động quy đổi' : state.rev.tab === 'month' ? 'Thể hiện tất cả doanh thu cửa hàng trong tháng • Bấm vào cửa hàng để xem chi tiết theo nhân viên &amp; từng ngày' : 'Tự động liên kết Lịch xếp ca hằng ngày (Họ và tên NV, ID) • Nhập doanh thu xong bấm Lưu mới thực hiện, tự khóa sau 48h') : state.activeNav === 'nvbh_audit' ? 'Giám sát trực tiếp tại cửa hàng • Ghi nhận kết quả kèm dẫn chứng thực tế &amp; Yêu cầu khắc phục (Action Plan)' : state.activeNav === 'nvbh_asm_report' ? 'Ghi nhận chi tiết công việc thực tế của ASM tại từng cửa hàng quản lý (lưu phiếu tự động Hoàn thành)' : state.activeNav === 'nvbh_asmcv' ? 'Theo lịch xếp ca ASM: ASM check list công việc (Danh sách công việc ASM) → RSM đánh giá (nếu có) → Admin / Admin tổng duyệt kết quả cuối cùng' : state.activeNav === 'nvbh_cht' ? 'Theo lịch xếp ca: CHT check list công việc (Danh sách công việc CHT) → thông báo ASM → ASM đánh giá, quyết định điểm cuối cùng' : state.activeNav === 'report_flow_nvbh' ? 'Quy trình: lịch xếp ca → NVBH check list (D → hết D+4) → CHT đánh giá (4 ngày) → ASM chốt điểm theo lần ghé thăm (hết tuần kế tiếp) → báo cáo' : state.activeNav === 'report_nvbh_perf' ? 'Đánh giá hiệu suất từng nhân viên bán hàng: 5 nhóm công việc checklist, hoàn thành việc, kỷ luật, doanh số, thái độ' : state.activeNav === 'report_nvbh_asm' ? 'Theo dõi và quản lý hiệu quả hoạt động các cửa hàng theo ASM' : state.activeNav === 'report_sup' ? 'Tổng quan hiệu suất kiểm tra và đánh giá cửa hàng trong tháng' : state.activeNav === 'report_flow' ? 'Quy trình 4 bước: giám sát kiểm tra → xử lý vi phạm → kiểm soát → báo cáo giám đốc' : state.activeNav === 'report_manager' ? 'Thống kê, đánh giá hiệu quả quản lý trong tháng' : state.activeNav === 'report_rank' ? 'Theo dõi kết quả đánh giá và xếp loại cửa hàng theo tháng' : state.activeNav === 'violation_stores' ? 'Các cửa hàng đã có biên bản do giám sát kiểm tra' : state.activeNav === 'nvbh_staff' ? 'Danh sách nhân viên bán hàng của các cửa hàng được đánh giá' : state.activeNav === 'nvbh_autocheckin' ? 'Tự ghi giờ Check in khi Cửa hàng trưởng / ASM / RSM / Giám sát mở Odoo • Nhận diện cửa hàng theo wifi cửa hàng hoặc GPS' : state.activeNav === 'nvbh_today' ? 'Ca làm việc hôm nay của nhân viên theo Lịch xếp ca, nhóm theo miền và cửa hàng' : isMgTabs ? 'Theo dõi hồ sơ nhân sự và chấm điểm công việc theo ngày / theo tuần' : state.activeNav === 'nvbh_done' ? (state.done.tab === 'total' ? 'Tổng hợp theo dõi và kiểm tra checklist công việc của nhân viên theo ngày hằng tháng' : 'Tổng hợp theo dõi ngày công theo nhân viên, bấm vào tên để xem chi tiết từng ngày') : state.activeNav === 'nvbh_schedule' ? 'Phân ca làm việc cho nhân viên bán hàng theo cửa hàng và ngày' : state.activeNav === 'nvbh_jobs' ? 'Tích làm việc theo ca hằng ngày → gửi thông báo CHT → CHT đánh giá → ASM chốt điểm cuối cùng (theo lần ghé thăm)' : state.activeNav === 'violation_all' ? 'Toàn bộ lỗi của các biên bản giám sát kèm nội dung xử lý' : ['gs', 'report_gs'].includes(state.activeNav) ? 'Theo dõi và quản lý các phiếu giám sát cửa hàng' : 'Theo dõi và quản lý các phiếu đánh giá cửa hàng'"/>
+                        <p t-esc="state.activeNav === 'nvbh_revenue' ? (state.rev.tab === 'target' ? 'Nhập Target Cửa Hàng và Tỷ trọng % từng nhân viên • Target NV tự động quy đổi' : state.rev.tab === 'month' ? 'Thể hiện tất cả doanh thu cửa hàng trong tháng • Bấm vào cửa hàng để xem chi tiết theo nhân viên &amp; từng ngày' : 'Tự động liên kết Lịch xếp ca hằng ngày (Họ và tên NV, ID) • Nhập doanh thu xong bấm Lưu mới thực hiện, tự khóa sau 48h') : state.activeNav === 'nvbh_audit' ? 'Giám sát trực tiếp tại cửa hàng • Ghi nhận kết quả kèm dẫn chứng thực tế &amp; Yêu cầu khắc phục (Action Plan)' : state.activeNav === 'nvbh_asm_report' ? 'Ghi nhận chi tiết công việc thực tế của ASM tại từng cửa hàng quản lý (lưu phiếu tự động Hoàn thành)' : state.activeNav === 'nvbh_asmcv' ? 'Theo lịch xếp ca ASM: ASM check list công việc (Danh sách công việc ASM) → RSM đánh giá (nếu có) → Admin / Admin tổng duyệt kết quả cuối cùng' : state.activeNav === 'nvbh_cht' ? 'Theo lịch xếp ca: CHT check list công việc (Danh sách công việc CHT) → thông báo ASM → ASM đánh giá, quyết định điểm cuối cùng' : state.activeNav === 'report_flow_nvbh' ? 'Quy trình: lịch xếp ca → NVBH check list (D → hết D+4) → CHT đánh giá (4 ngày) → ASM chốt điểm theo lần ghé thăm (hết tuần kế tiếp) → báo cáo' : state.activeNav === 'report_nvbh_perf' ? 'Đánh giá hiệu suất từng nhân viên bán hàng: 5 nhóm công việc checklist, hoàn thành việc, kỷ luật, doanh số, thái độ' : state.activeNav === 'report_nvbh_asm' ? 'Theo dõi và quản lý hiệu quả hoạt động các cửa hàng theo ASM' : state.activeNav === 'report_sup' ? 'Tổng quan hiệu suất kiểm tra và đánh giá cửa hàng trong tháng' : state.activeNav === 'report_flow' ? 'Quy trình 4 bước: giám sát kiểm tra → xử lý vi phạm → kiểm soát → báo cáo giám đốc' : state.activeNav === 'report_manager' ? 'Thống kê, đánh giá hiệu quả quản lý trong tháng' : state.activeNav === 'report_rank' ? 'Theo dõi kết quả đánh giá và xếp loại cửa hàng theo tháng' : state.activeNav === 'violation_stores' ? 'Các cửa hàng đã có biên bản do giám sát kiểm tra' : state.activeNav === 'nvbh_staff' ? 'Danh sách nhân viên bán hàng của các cửa hàng được đánh giá' : state.activeNav === 'nvbh_autocheckin' ? 'Tự ghi giờ Check in khi Cửa hàng trưởng / ASM / RSM / Giám sát mở Odoo • Nhận diện cửa hàng theo wifi cửa hàng hoặc GPS' : state.activeNav === 'nvbh_today' ? 'Ca làm việc hôm nay của nhân viên theo Lịch xếp ca, nhóm theo miền và cửa hàng' : isMgTabs ? 'Theo dõi hồ sơ nhân sự và chấm điểm công việc theo ngày / theo tuần' : state.activeNav === 'nvbh_done' ? (state.done.kind === 'asm' ? 'Các phiếu checklist công việc của ASM đã lưu • Bấm vào tên để xem lại từng ngày và điểm đánh giá' : state.done.tab === 'total' ? 'Tổng hợp theo dõi và kiểm tra checklist công việc của nhân viên theo ngày hằng tháng' : 'Tổng hợp theo dõi ngày công theo nhân viên, bấm vào tên để xem chi tiết từng ngày') : state.activeNav === 'nvbh_schedule' ? 'Phân ca làm việc cho nhân viên bán hàng theo cửa hàng và ngày' : state.activeNav === 'nvbh_jobs' ? 'Tích làm việc theo ca hằng ngày → gửi thông báo CHT → CHT đánh giá → ASM chốt điểm cuối cùng (theo lần ghé thăm)' : state.activeNav === 'violation_all' ? 'Toàn bộ lỗi của các biên bản giám sát kèm nội dung xử lý' : ['gs', 'report_gs'].includes(state.activeNav) ? 'Theo dõi và quản lý các phiếu giám sát cửa hàng' : 'Theo dõi và quản lý các phiếu đánh giá cửa hàng'"/>
                     </div>
                     <div class="asm_banner_stats" t-if="state.activeNav === 'report_nvbh_asm' and state.kpiAsm.data">
                         <div class="stat"><span>Cửa hàng</span><b t-esc="state.kpiAsm.data.region.store_count"/></div>
@@ -238,7 +238,7 @@
                         <input type="text" placeholder="Tìm kiếm..." t-att-value="state.done.q" t-on-input="onDoneSearch"/>
                         <span class="pager"><t t-esc="state.done.rows.length ? '1-' + state.done.rows.length + ' / ' + state.done.rows.length : '0'"/></span>
                     </div>
-                    <div class="o_store_pickstores" t-if="state.done.tab !== 'total' and !state.done.storeId and !state.done.q.trim() and (state.needStore or state.done.mien)">
+                    <div class="o_store_pickstores" t-if="state.done.kind !== 'asm' and state.done.tab !== 'total' and !state.done.storeId and !state.done.q.trim() and (state.needStore or state.done.mien)">
                         <span class="lbl"><i class="fa fa-building"/> Cửa hàng<t t-if="state.done.mien"> miền <t t-esc="state.done.mien === 'other' ? 'Khác' : state.done.mien"/></t> (<t t-esc="donePickStores.length"/>) - bấm để xem dữ liệu:
                             <em class="legend"><i class="d done"/> Đã đánh giá xong <i class="d todo"/> Đã gửi check list, chờ đánh giá <i class="d none"/> Chưa gửi check list</em></span>
                         <div class="grp" t-foreach="donePickGroups" t-as="g" t-key="g.key">
@@ -1976,7 +1976,7 @@
                                 </div>
                             </label>
                             <div class="ar_grp_tools" t-if="ar.rows.length">
-                                <span class="ar_cnt"><t t-esc="asmRepGroups.length"/> cửa hàng · <t t-esc="ar.rows.length"/> phiếu</span>
+                                <span class="ar_cnt"><t t-esc="asmRepGroups.length"/> ASM · <t t-esc="ar.rows.length"/> phiếu</span>
                                 <button type="button" class="ar_link_btn" t-on-click="() => this.asmRepExpandAll(true)"><i class="fa fa-plus-square-o"/> Mở tất cả</button>
                                 <button type="button" class="ar_link_btn" t-on-click="() => this.asmRepExpandAll(false)"><i class="fa fa-minus-square-o"/> Thu gọn</button>
                             </div>
@@ -2000,6 +2000,10 @@
                             <button type="button" class="ar_form_x" t-on-click="onAsmRepCancel" title="Đóng"><i class="fa fa-times"/></button>
                         </div>
                         <div class="ar_cf_body">
+                            <div class="ar_pending_banner" t-if="f.pending_task_id">
+                                <i class="fa fa-link"/> Báo cáo cho việc được giao: <b t-esc="f.pending_task_name"/>
+                                — chọn cửa hàng và nhóm công việc, việc này tự gắn vào nhóm công việc đầu tiên.
+                            </div>
                             <!-- Hàng 1: Ngày (trái) & Cửa hàng (phải) -->
                             <div class="ar_cf_top">
                                 <label class="ar_cf_date">
@@ -2114,6 +2118,19 @@
                                             <i class="fa fa-times"/>
                                         </button>
                                     </div>
+                                    <label class="ar_line_lbl ar_line_dtask">
+                                        <span><i class="fa fa-link"/> Liên kết việc được giao</span>
+                                        <select class="ar_line_in" t-on-change="(ev) => this.onAsmRepLineTask(ln, ev)">
+                                            <option value="0" t-att-selected="!ln.daily_task_id">-- Không liên kết --</option>
+                                            <option t-foreach="state.asmRep.assignedTasks || []" t-as="dt" t-key="dt.daily_task_id"
+                                                    t-att-value="dt.daily_task_id" t-att-selected="ln.daily_task_id === dt.daily_task_id"
+                                                    t-esc="dt.label + (dt.daily_task_assigner ? ' (giao bởi ' + dt.daily_task_assigner + ')' : '')"/>
+                                        </select>
+                                    </label>
+                                    <label class="ar_line_dtask_done" t-if="ln.daily_task_id and ln.daily_task_state !== 'done'">
+                                        <input type="checkbox" t-att-checked="ln.mark_task_done" t-on-change="(ev) => { ln.mark_task_done = ev.target.checked; }"/>
+                                        <span>Đánh dấu việc được giao <b>Đã hoàn thành</b> khi lưu phiếu</span>
+                                    </label>
                                     <label class="ar_line_lbl">
                                         <span>Nội dung công việc</span>
                                         <textarea rows="2" class="ar_line_in" placeholder="Nhập nội dung công việc..."
@@ -2213,7 +2230,7 @@
                         <t t-foreach="asmRepGroups" t-as="grp" t-key="grp.key">
                             <div class="ar_m_grp" t-on-click="() => this.toggleAsmRepStore(grp.key)">
                                 <i t-attf-class="fa #{grp.open ? 'fa-caret-down' : 'fa-caret-right'}"/>
-                                <b t-esc="grp.name"/> (<t t-esc="grp.rows.length"/>)
+                                <i class="fa fa-user"/> <b t-esc="grp.name"/> (<t t-esc="grp.rows.length"/> phiếu · <t t-esc="grp.storeCount"/> cửa hàng<t t-if="grp.tasks.length"> · <span class="ar_grp_tasks"><t t-esc="grp.tasks.length"/> việc được giao</span></t>)
                             </div>
                             <div class="ar_m_card" t-foreach="grp.open ? grp.rows : []" t-as="row" t-key="row.id">
                                 <div class="ar_mc_top">
@@ -2259,6 +2276,9 @@
                                     <div class="ar_mc_sec">CHI TIẾT <t t-esc="row.lines.length"/> NHÓM CÔNG VIỆC</div>
                                     <div class="ar_mc_item" t-foreach="row.lines" t-as="ln" t-key="ln.id">
                                         <div class="ar_line_pill"><b t-esc="ln.sequence + '. '"/><t t-esc="ln.task_name"/></div>
+                                        <div class="ar_dtask_tag" t-if="ln.daily_task_id" t-att-title="'Giao bởi: ' + (ln.daily_task_assigner || '-') + ' • ' + ln.daily_task_state_label">
+                                            <i class="fa fa-link"/> Việc giao: <t t-esc="ln.daily_task_name"/>
+                                        </div>
                                         <div class="ar_mc_box" t-if="ln.work_content" t-esc="ln.work_content"/>
                                         <div class="ar_mc_pills">
                                             <span class="ar_mc_p">Kết quả: <b t-attf-class="ar_badge res-#{ln.result}" t-esc="ln.result === 'ok' ? 'Đạt' : ln.result_label"/></span>
@@ -2293,7 +2313,7 @@
                     </div>
 
                     <!-- Bảng danh sách Báo cáo CV ASM -->
-                    <div class="ar_table_wrap" t-if="ar.rows.length">
+                    <div class="ar_table_wrap" t-if="ar.rows.length or (ar.pendingTasks || []).length">
                         <table class="ar_table">
                             <thead>
                                 <tr>
@@ -2305,12 +2325,15 @@
                                     <th>Tên ASM</th>
                                     <th class="ar_col_grp">Nhóm công việc</th>
                                     <th class="ar_col_cnt">Nội dung công việc</th>
+                                    <th>Deadline</th>
+                                    <th>Mức độ ưu tiên</th>
                                     <th>Mục tiêu / kế hoạch</th>
                                     <th>Kết quả đạt được</th>
                                     <th>Chi tiết lỗi</th>
                                     <th>Ghi chú</th>
                                     <th>Hình ảnh sai phạm</th>
                                     <th>Đính kèm</th>
+                                    <th>% hoàn thành</th>
                                     <th>Trạng thái</th>
                                     <th>Thao tác</th>
                                 </tr>
@@ -2318,14 +2341,17 @@
                             <tbody>
                                 <t t-foreach="asmRepGroups" t-as="grp" t-key="grp.key">
                                 <tr class="ar_grp_row" t-on-click="() => this.toggleAsmRepStore(grp.key)">
-                                    <td colspan="16">
+                                    <td colspan="19">
                                         <i t-attf-class="fa #{grp.open ? 'fa-caret-down' : 'fa-caret-right'} ar_grp_caret"/>
-                                        <b t-esc="grp.name"/> (<t t-esc="grp.rows.length"/>)
+                                        <i class="fa fa-user"/> <b t-esc="grp.name"/> (<t t-esc="grp.rows.length"/> phiếu · <t t-esc="grp.storeCount"/> cửa hàng<t t-if="grp.tasks.length"> · <span class="ar_grp_tasks"><t t-esc="grp.tasks.length"/> việc được giao</span></t>)
                                     </td>
                                 </tr>
                                 <t t-foreach="grp.open ? grp.rows : []" t-as="row" t-key="row.id">
                                 <tr t-foreach="asmRepSubRows(row)" t-as="sr" t-key="sr.key" t-att-class="sr.isFirst ? 'ar_row_in' : 'ar_row_out'">
-                                    <td t-if="sr.isFirst" class="c b" data-label="Ngày" t-att-rowspan="sr.total" t-esc="row.date_label"/>
+                                    <td t-if="sr.isFirst and grp.dateSpan[row.id]" class="c b ar_date_merged" data-label="Ngày" t-att-rowspan="grp.dateSpan[row.id]">
+                                        <t t-esc="row.date_label"/>
+                                        <span class="ar_date_cnt" t-if="grp.dateCount[row.id] > 1"><t t-esc="grp.dateCount[row.id]"/> phiếu</span>
+                                    </td>
                                     <td t-if="sr.isFirst" class="l b" data-label="Tên cửa hàng" t-att-rowspan="sr.total" t-esc="row.store_name"/>
                                     <td t-if="sr.isFirst" class="c ar_time" data-label="Thời gian" t-att-rowspan="sr.total">
                                         <t t-if="row.time_in or row.time_out">
@@ -2396,12 +2422,23 @@
                                         <div class="ar_grp_tags" t-if="sr.ln.isLine">
                                             <span class="ar_grp_tag"><b t-esc="(sr.idx + 1) + '. '"/><t t-esc="sr.ln.task_name"/></span>
                                         </div>
+                                        <div class="ar_dtask_tag" t-if="sr.ln.daily_task_id" t-att-title="'Giao bởi: ' + (sr.ln.daily_task_assigner || '-') + ' • ' + sr.ln.daily_task_state_label">
+                                            <i class="fa fa-link"/> Việc giao: <t t-esc="sr.ln.daily_task_name"/>
+                                        </div>
                                         <div class="ar_grp_tags" t-elif="(sr.ln.task_names || []).length">
                                             <span class="ar_grp_tag" t-foreach="sr.ln.task_names" t-as="tn" t-key="tn_index" t-esc="tn"/>
                                         </div>
                                         <span t-else="" t-esc="sr.ln.task_name || '-'"/>
                                     </td>
                                     <td t-if="sr.showTask" t-att-class="sr.taskSplitTop ? 'l ar_pre ar_col_cnt ar_split_top' : 'l ar_pre ar_col_cnt'" data-label="Nội dung công việc" t-att-rowspan="sr.taskRowspan" t-esc="sr.ln.work_content || '-'"/>
+                                    <td t-if="sr.showTask" t-att-class="sr.taskSplitTop ? 'c ar_dl_cell ar_split_top' : 'c ar_dl_cell'" data-label="Deadline" t-att-rowspan="sr.taskRowspan">
+                                        <span t-if="sr.ln.daily_task_deadline" t-esc="sr.ln.daily_task_deadline"/>
+                                        <span t-else="" class="text-muted">-</span>
+                                    </td>
+                                    <td t-if="sr.showTask" t-att-class="sr.taskSplitTop ? 'c ar_split_top' : 'c'" data-label="Mức độ ưu tiên" t-att-rowspan="sr.taskRowspan">
+                                        <span t-if="sr.ln.daily_task_priority" t-attf-class="ar_prio prio-#{sr.ln.daily_task_priority}" t-esc="sr.ln.daily_task_priority_label"/>
+                                        <span t-else="" class="text-muted">-</span>
+                                    </td>
                                     <td t-if="sr.isFirst" class="l ar_pre" data-label="Mục tiêu / kế hoạch" t-att-rowspan="sr.total" t-esc="row.goal_plan || '-'"/>
                                     <td t-if="sr.showTask" t-att-class="sr.taskSplitTop ? 'c ar_split_top' : 'c'" data-label="Kết quả đạt được" t-att-rowspan="sr.taskRowspan">
                                         <span t-attf-class="ar_badge res-#{sr.ln.result}" t-esc="sr.ln.result_label"/>
@@ -2446,8 +2483,23 @@
                                         </label>
                                         <span t-if="!row.can_edit and !(row.attachments || []).length" class="text-muted">-</span>
                                     </td>
+                                    <td t-if="sr.isFirst" class="c ar_pct_cell" data-label="% hoàn thành" t-att-rowspan="sr.total">
+                                        <div class="ar_pct_wrap" t-if="row.can_edit">
+                                            <input type="number" min="0" max="100" step="1" class="ar_pct_in"
+                                                   t-att-value="row.completion_percent || 0"
+                                                   t-on-change="(ev) => this.onAsmRepPercentChange(row, ev)"/>
+                                            <span>%</span>
+                                        </div>
+                                        <b t-else="" class="ar_pct_txt"><t t-esc="row.completion_percent || 0"/>%</b>
+                                        <div class="ar_pct_bar"><div t-attf-class="ar_pct_fill #{asmPctClass(row.completion_percent)}" t-att-style="'width:' + (row.completion_percent || 0) + '%'"/></div>
+                                    </td>
                                     <td t-if="sr.isFirst" class="c" data-label="Trạng thái" t-att-rowspan="sr.total">
-                                        <span t-attf-class="ar_badge st-#{row.state}" t-esc="row.state_label"/>
+                                        <select t-if="row.can_edit" t-attf-class="ar_st_sel st-#{row.state}" t-on-change="(ev) => this.onAsmRepStateChange(row, ev)">
+                                            <option value="draft" t-att-selected="row.state === 'draft'">Chưa làm</option>
+                                            <option value="in_progress" t-att-selected="row.state === 'in_progress'">Đang làm</option>
+                                            <option value="done" t-att-selected="row.state === 'done'">Hoàn thành</option>
+                                        </select>
+                                        <span t-else="" t-attf-class="ar_badge st-#{row.state}" t-esc="row.state_label"/>
                                     </td>
                                     <td t-if="sr.isFirst" class="c ar_ops" data-label="Thao tác" t-att-rowspan="sr.total">
                                         <button type="button" class="ar_op_btn" t-if="row.can_edit" title="Sửa" t-on-click="() => this.onAsmRepEdit(row)"><i class="fa fa-pencil"/></button>
@@ -2455,11 +2507,113 @@
                                     </td>
                                 </tr>
                                 </t>
+                                <!-- Việc được giao cho ASM này (Quản lý công việc → Giao việc), chưa có phiếu: mỗi việc 1 dòng riêng -->
+                                <tr t-foreach="grp.open ? grp.tasks : []" t-as="pt" t-key="'pt_' + pt.daily_task_id" t-att-class="pt.daily_task_state === 'done' ? 'ar_pt_row ar_pt_done' : 'ar_pt_row'">
+                                    <td class="c b" data-label="Ngày" title="Ngày giao việc">
+                                        <t t-esc="pt.assign_date || '-'"/>
+                                        <span class="ar_pt_by">Việc được giao</span>
+                                    </td>
+                                    <td class="l text-muted" data-label="Tên cửa hàng">Chưa chọn</td>
+                                    <td class="c text-muted" data-label="Thời gian">-</td>
+                                    <td class="c text-muted" data-label="Check In / Check out">-</td>
+                                    <td class="c text-muted" data-label="Vị trí">-</td>
+                                    <td class="l b ar_asm_cell" data-label="Tên ASM" t-esc="pt.daily_task_assignee || ar.currentUserName || '-'"/>
+                                    <td class="l ar_col_grp" data-label="Nhóm công việc">
+                                        <div class="ar_grp_tags" t-if="pt.daily_task_category">
+                                            <span class="ar_grp_tag" t-esc="pt.daily_task_category"/>
+                                        </div>
+                                        <span t-else="" class="text-muted">-</span>
+                                    </td>
+                                    <td class="l ar_pre ar_col_cnt" data-label="Nội dung công việc">
+                                        <b t-esc="pt.daily_task_name"/>
+                                        <span class="ar_pt_by" t-if="pt.daily_task_assigner">Giao bởi: <t t-esc="pt.daily_task_assigner"/></span>
+                                    </td>
+                                    <td class="c ar_dl_cell" data-label="Deadline">
+                                        <span t-att-class="pt.overdue ? 'ar_pt_late' : ''" t-esc="pt.daily_task_deadline || '-'"/>
+                                        <span class="ar_pt_by ar_pt_late" t-if="pt.overdue">Quá hạn</span>
+                                    </td>
+                                    <td class="c" data-label="Mức độ ưu tiên">
+                                        <span t-attf-class="ar_prio prio-#{pt.daily_task_priority}" t-esc="pt.daily_task_priority_label || '-'"/>
+                                    </td>
+                                    <td class="c text-muted" data-label="Mục tiêu / kế hoạch">-</td>
+                                    <td class="c text-muted" data-label="Kết quả đạt được">-</td>
+                                    <td class="c text-muted" data-label="Chi tiết lỗi">-</td>
+                                    <td class="l ar_pre" data-label="Ghi chú" t-esc="pt.note || '-'"/>
+                                    <td class="c text-muted" data-label="Hình ảnh sai phạm">-</td>
+                                    <td class="c text-muted" data-label="Đính kèm">-</td>
+                                    <td class="c ar_pct_cell" data-label="% hoàn thành">
+                                        <div class="ar_pct_wrap" t-if="pt.can_edit">
+                                            <input type="number" min="0" max="100" step="1" class="ar_pct_in"
+                                                   t-att-value="pt.completion_percent || 0"
+                                                   t-on-change="(ev) => this.onAsmPendingPercentChange(pt, ev)"/>
+                                            <span>%</span>
+                                        </div>
+                                        <b t-else="" class="ar_pct_txt"><t t-esc="pt.completion_percent || 0"/>%</b>
+                                        <div class="ar_pct_bar"><div t-attf-class="ar_pct_fill #{asmPctClass(pt.completion_percent)}" t-att-style="'width:' + (pt.completion_percent || 0) + '%'"/></div>
+                                    </td>
+                                    <td class="c" data-label="Trạng thái">
+                                        <select t-if="pt.can_edit" t-attf-class="ar_st_sel st-#{asmTaskRepState(pt.daily_task_state)}" t-on-change="(ev) => this.onAsmPendingStateChange(pt, ev)">
+                                            <option value="draft" t-att-selected="pt.daily_task_state === 'not_started'">Chưa làm</option>
+                                            <option value="in_progress" t-att-selected="pt.daily_task_state === 'in_progress'">Đang làm</option>
+                                            <option value="done" t-att-selected="pt.daily_task_state === 'done'">Hoàn thành</option>
+                                        </select>
+                                        <span t-else="" t-attf-class="ar_badge st-#{asmTaskRepState(pt.daily_task_state)}" t-esc="pt.daily_task_state_label"/>
+                                    </td>
+                                    <td class="c ar_ops" data-label="Thao tác">
+                                        <button type="button" class="btn btn-primary btn-sm ar_pt_btn" t-if="pt.is_mine" t-on-click="() => this.onAsmRepFromTask(pt)">
+                                            <i class="fa fa-pencil-square-o"/> Báo cáo
+                                        </button>
+                                    </td>
+                                </tr>
                                 </t>
                             </tbody>
                         </table>
                     </div>
-                    <div class="o_store_job_empty" t-elif="!ar.busy">
+                    <!-- Hàng chờ: việc được giao cho ASM/RSM (Quản lý công việc / Giao việc) chưa báo cáo -->
+                    <div class="ar_pending ar_pending_m" t-if="(ar.pendingTasks || []).length">
+                        <div class="ar_pending_hd">
+                            <span><i class="fa fa-inbox"/> VIỆC ĐƯỢC GIAO CHỜ BÁO CÁO (<t t-esc="ar.pendingTasks.length"/>)</span>
+                            <span class="ar_pending_sub">Từ Quản lý công việc → Giao việc • bấm <b>Báo cáo</b> để tạo phiếu, chọn cửa hàng khi đến làm</span>
+                        </div>
+                        <div class="ar_pending_wrap">
+                            <table class="ar_pending_tbl">
+                                <thead>
+                                    <tr>
+                                        <th>Tên công việc</th>
+                                        <th>Deadline</th>
+                                        <th class="c">Mức độ ưu tiên</th>
+                                        <th>Ghi chú</th>
+                                        <th>Người giao</th>
+                                        <th class="c"/>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="ar.pendingTasks" t-as="pt" t-key="pt.daily_task_id">
+                                        <td class="ar_pt_name" data-label="Tên công việc">
+                                            <t t-esc="pt.daily_task_name"/>
+                                            <span class="ar_pt_state" t-esc="pt.daily_task_state_label"/>
+                                        </td>
+                                        <td class="ar_pt_dl" data-label="Deadline">
+                                            <span t-att-class="pt.overdue ? 'ar_pt_late' : ''" t-esc="pt.daily_task_deadline || '-'"/>
+                                            <span class="ar_pt_state" t-if="pt.overdue">Quá hạn</span>
+                                        </td>
+                                        <td class="c" data-label="Mức độ ưu tiên">
+                                            <span t-attf-class="ar_prio prio-#{pt.priority}" t-esc="pt.priority_label || '-'"/>
+                                        </td>
+                                        <td class="ar_pt_note" data-label="Ghi chú" t-esc="pt.note || '-'"/>
+                                        <td data-label="Người giao" t-esc="pt.daily_task_assigner || '-'"/>
+                                        <td class="c ar_pt_act">
+                                            <button type="button" class="btn btn-primary btn-sm" t-if="pt.is_mine" t-on-click="() => this.onAsmRepFromTask(pt)">
+                                                <i class="fa fa-pencil-square-o"/> Báo cáo
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="o_store_job_empty" t-if="!ar.rows.length and !ar.busy">
                         <i class="fa fa-info-circle"/> Chưa có báo cáo công việc ASM nào trong tháng đã chọn. Bấm <b>+ Tạo báo cáo CV ASM</b> để thêm mới.
                     </div>
                 </div>

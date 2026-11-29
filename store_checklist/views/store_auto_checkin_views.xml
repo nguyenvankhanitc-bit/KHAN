@@ -8,7 +8,8 @@
             <list string="Check in tự động" create="false" edit="false" delete="false" expand="1" class="o_store_autocheckin_list">
                 <field name="work_date" options="{'numeric': true}"/>
                 <field name="mien" optional="show"/>
-                <field name="store_id" string="Mã bộ phận"/>
+                <field name="ma_bo_phan"/>
+                <field name="store_id" string="Cửa hàng nhận diện" optional="hide"/>
                 <field name="employee_code" optional="hide"/>
                 <field name="user_id" string="Họ và tên" widget="many2one_avatar_user"/>
                 <field name="role_label"/>
@@ -47,6 +48,7 @@
                         </group>
                         <group string="Cửa hàng">
                             <field name="mien"/>
+                            <field name="ma_bo_phan"/>
                             <field name="store_id"/>
                             <field name="match_by"/>
                             <field name="status"/>
@@ -80,6 +82,7 @@
         <field name="arch" type="xml">
             <search>
                 <field name="user_id"/>
+                <field name="ma_bo_phan"/>
                 <field name="store_id"/>
                 <field name="role_code"/>
                 <filter name="f_today" string="Hôm nay" domain="[('work_date', '=', context_today().strftime('%Y-%m-%d'))]"/>
@@ -99,7 +102,8 @@
                 <group>
                     <filter name="g_date" string="Ngày" context="{'group_by': 'work_date_label'}"/>
                     <filter name="g_mien" string="Miền" context="{'group_by': 'mien'}"/>
-                    <filter name="g_store" string="Cửa hàng" context="{'group_by': 'store_id'}"/>
+                    <filter name="g_mbp" string="Mã bộ phận" context="{'group_by': 'ma_bo_phan'}"/>
+                    <filter name="g_store" string="Cửa hàng nhận diện" context="{'group_by': 'store_id'}"/>
                     <filter name="g_user" string="Họ và tên" context="{'group_by': 'user_id'}"/>
                     <filter name="g_role" string="Chức vụ" context="{'group_by': 'role_label'}"/>
                 </group>

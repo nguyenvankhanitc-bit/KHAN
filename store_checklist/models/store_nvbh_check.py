@@ -508,7 +508,7 @@ class StoreNvbhCheck(models.Model):
         return sorted(out.values(), key=lambda o: o['name'].casefold())
 
     @api.model
-    def get_done_summary(self, month=None, store_id=None, mien=None, search=None, today=False, errors=False):
+    def get_done_summary(self, month=None, store_id=None, mien=None, search=None, today=False, errors=False, kind=None):
         """Danh sách checklist nhân viên: tổng hợp theo nhân viên trong tháng, mỗi nhân viên kèm các ngày công (mới nhất trước)."""
         domain = []  # hiển thị tất cả các phiếu (kể cả phiếu đang thực hiện, chưa gửi cấp trên)
         if month:
@@ -529,6 +529,8 @@ class StoreNvbhCheck(models.Model):
         hidden = self._hidden_kinds()
         if hidden:
             domain.append(('kind', 'not in', hidden))
+        if kind:
+            domain.append(('kind', '=', kind))
         checks = self.search(domain, order='work_date desc, id desc')
         if errors:
             checks = checks.filtered(lambda c: c.error_total > 0)

@@ -1,10 +1,10 @@
 {
     'name': 'Checklist Đánh Giá Cửa Hàng',
-    'version': '19.0.2.250.0',
+    'version': '19.0.2.269.0',
     'category': 'Operations/Audit',
     'summary': 'Checklist audit / Mystery Shopper, chấm điểm và theo dõi khắc phục cửa hàng',
     'author': 'Nguyễn Văn Khán',
-    'depends': ['mail', 'lug_phan_he'],
+    'depends': ['mail', 'lug_phan_he', 'daily_work_task'],
     'data': [
         'security/store_security.xml',
         'security/ir.model.access.csv',

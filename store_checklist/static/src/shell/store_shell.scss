@@ -245,6 +245,8 @@
 .o_store_list_wrap .o_store_list_filters{display: flex; flex-wrap: nowrap; gap: 10px; justify-content: flex-start;}
 .o_store_list_wrap .o_store_list_filters select{width: auto; min-width: 160px; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 12px; background: #fff;}
 .o_phan_he_nav_sub.is-sub{padding-left: 38px !important;}
+/* Dòng con cấp 2 (vd. 3 mục con của Checklist CV ASM) */
+.o_phan_he_nav_sub.is-sub.is-sub2{padding-left: 62px !important; font-size: 13px;}
 .o_phan_he_nav_sub.is-folder{font-weight: 600;}
 .o_phan_he_nav_sub.is-folder::after{font-family: FontAwesome; margin-left: auto; content: "\f106";}
 .o_phan_he_nav_sub.is-folder.is-closed::after{content: "\f107";}
@@ -2495,6 +2497,19 @@ body:has(.o_internet_master) .modal .modal-header{display: flex; align-items: ce
 .o_internet_master.is-internet-nav .o_internet_sidebar.o_phan_he_sidebar .o_phan_he_nav_sub.store-tn-nvbh_mg_staff > i:first-child{color: #7c3aed !important;}
 .o_internet_master.is-internet-nav .o_internet_sidebar.o_phan_he_sidebar .o_phan_he_nav_sub.store-tn-report_store > i:first-child{color: #0891b2 !important;}
 .o_internet_master.is-internet-nav .o_internet_sidebar.o_phan_he_sidebar .o_phan_he_nav_sub.store-tn-report_flow > i:first-child{color: #e11d48 !important;}
+/* Checklist CV CHT / ASM + các dòng con của Checklist CV ASM */
+.o_internet_master.is-internet-nav .o_internet_sidebar.o_phan_he_sidebar .o_phan_he_nav_sub.store-tn-nvbh_autocheckin > i:first-child{color: #dc2626 !important;}
+.o_internet_master.is-internet-nav .o_internet_sidebar.o_phan_he_sidebar .o_phan_he_nav_sub.store-tn-nvbh_revenue > i:first-child{color: #059669 !important;}
+.o_internet_master.is-internet-nav .o_internet_sidebar.o_phan_he_sidebar .o_phan_he_nav_sub.store-tn-nvbh_cht > i:first-child{color: #2563eb !important;}
+/* Checklist CV ASM: mục cấp 1 đồng cấp Checklist NVBH (nền nổi bật giống Checklist NVBH, tông xanh chàm) */
+.o_internet_master.is-internet-nav .o_internet_sidebar.o_phan_he_sidebar .o_phan_he_nav_sub.store-tn-nvbh_asmcv{background: #e0e7ff !important; color: #312e81 !important; border-radius: 8px; font-weight: 700; margin: 2px 0;}
+.o_internet_master.is-internet-nav .o_internet_sidebar.o_phan_he_sidebar .o_phan_he_nav_sub.store-tn-nvbh_asmcv:hover{background: #c7d2fe !important;}
+.o_internet_master.is-internet-nav .o_internet_sidebar.o_phan_he_sidebar .o_phan_he_nav_sub.store-tn-nvbh_asmcv > i:first-child{color: #4338ca !important;}
+.o_internet_master.is-internet-nav .o_internet_sidebar.o_phan_he_sidebar .o_phan_he_nav_sub.store-tn-asm_tab_check > i:first-child{color: #16a34a !important;}
+.o_internet_master.is-internet-nav .o_internet_sidebar.o_phan_he_sidebar .o_phan_he_nav_sub.store-tn-asm_tab_schedule > i:first-child{color: #ea580c !important;}
+.o_internet_master.is-internet-nav .o_internet_sidebar.o_phan_he_sidebar .o_phan_he_nav_sub.store-tn-asm_tab_report > i:first-child{color: #0284c7 !important;}
+.o_internet_master.is-internet-nav .o_internet_sidebar.o_phan_he_sidebar .o_phan_he_nav_sub.store-tn-nvbh_done_asm > i:first-child{color: #c026d3 !important;}
+.o_internet_master.is-internet-nav .o_internet_sidebar.o_phan_he_sidebar .o_phan_he_nav_sub.store-tn-nvbh_audit > i:first-child{color: #b45309 !important;}
 
 /* ===== BC Checklist NVBH ASM: Quản trị khu vực theo ASM ===== */
 .o_internet_master.is-internet-nav .o_internet_sidebar.o_phan_he_sidebar .o_phan_he_nav_sub.store-tn-report_nvbh_asm > i:first-child{color: #0284c7 !important;}
@@ -5396,6 +5411,10 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
     /* khung cuộn dạng cột: không cho các thẻ con bị co lại (thẻ Tên ASM từng bị cắt nửa dưới) */
     .ar_cf_body > * { flex-shrink: 0; }
     .ar_line_lbl .ar_line_in.ar_line_err { min-height: 36px; }
+    .ar_pending_banner { background: #ede9fe; color: #4c1d95; border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+    /* Liên kết việc được giao (module Công việc hằng ngày) */
+    .ar_line_dtask select.ar_line_in { min-height: 36px; background: #f5f3ff; }
+    .ar_line_dtask_done { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: #5b21b6; margin: -2px 0 4px; cursor: pointer; }
     /* Kết quả | Đánh giá: 2 cột bằng nhau, nhãn 1 dòng; nút Chụp / Ảnh hàng dưới */
     .ar_line_meta {
         display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px 10px; align-items: center;
@@ -5541,3 +5560,94 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
                       display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;}
 }
 .o_store_ci_default{background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 8px 12px; color: #1e3a8a;}
+
+/* Báo cáo CV ASM — phần ngoài form popup: hàng chờ việc được giao (ASM/RSM) + tag "Việc giao" trong bảng */
+.o_store_asm_rep_page {
+    .ar_dtask_tag {
+        display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 10px;
+        background: #ede9fe; color: #5b21b6; font-size: 12px; line-height: 1.4; max-width: 100%;
+        white-space: normal; word-break: break-word;
+    }
+    .ar_pending {
+        margin: 0 0 14px; border: 1px solid #ddd6fe; border-radius: 12px; background: #fff; overflow: hidden;
+        box-shadow: 0 1px 3px rgba(17, 24, 39, .06);
+    }
+    .ar_pending_hd {
+        display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 10px 14px;
+        background: #f5f3ff; border-bottom: 1px solid #ddd6fe; color: #5b21b6; font-weight: 700; font-size: 14px;
+    }
+    .ar_pending_sub { font-weight: 400; font-size: 12px; color: #6b7280; }
+    .ar_pending_wrap { overflow-x: auto; }
+    /* Máy tính: việc chờ báo cáo nằm trong bảng chính (dòng ar_pt_row); khung thẻ chỉ dùng cho điện thoại */
+    .ar_pending_m { display: none; margin-top: 12px; }
+    @media (max-width: 767.98px) { .ar_pending_m { display: block; } }
+    .ar_table tr.ar_pt_grp td { background: #ede9fe !important; color: #4c1d95; cursor: default; }
+    .ar_pt_grp_sub { margin-left: 12px; font-size: 12px; font-weight: 400; color: #6b7280; }
+    .ar_table tr.ar_pt_row td { background: #faf5ff; border-top: 1px dashed #ddd6fe; vertical-align: top; }
+    .ar_pt_by { display: block; font-size: 11.5px; font-weight: 400; color: #6b7280; margin-top: 2px; }
+    .ar_dl_cell { white-space: nowrap; }
+    .ar_grp_tasks { color: #6d28d9; font-weight: 600; }
+    /* Cột % hoàn thành (giống Quản lý công việc) */
+    .ar_table td.ar_pct_cell { min-width: 96px; vertical-align: middle !important; }
+    .ar_pct_wrap { display: inline-flex; align-items: center; gap: 3px; }
+    .ar_pct_in {
+        width: 58px; height: 28px; padding: 2px 6px; border: 1px solid #cbd5e1; border-radius: 6px;
+        text-align: right; font-weight: 700; font-size: 13px; background: #fff;
+    }
+    .ar_pct_txt { font-size: 13px; }
+    .ar_pct_bar { margin: 5px auto 0; width: 80px; height: 6px; border-radius: 4px; background: #e5e7eb; overflow: hidden; }
+    .ar_pct_fill { height: 100%; border-radius: 4px; transition: width .2s;
+        &.bar-green { background: #16a34a; } &.bar-blue { background: #2563eb; }
+        &.bar-orange { background: #f59e0b; } &.bar-gray { background: #9ca3af; } }
+    /* Ô Ngày gộp các phiếu cùng ngày */
+    .ar_table td.ar_date_merged { vertical-align: middle !important; text-align: center !important; white-space: nowrap; min-width: 96px; padding-left: 8px !important; padding-right: 8px !important; background: #f8fafc; border-right: 1px solid #e2e8f0; }
+    .ar_date_cnt { display: block; margin-top: 4px; font-size: 11.5px; font-weight: 600; color: #64748b; }
+    .ar_table tr.ar_pt_row.ar_pt_done td { background: #f0fdf4; }
+    /* Cột Trạng thái dạng trình đơn thả xuống */
+    .ar_st_sel {
+        border: 1px solid #cbd5e1; border-radius: 14px; padding: 3px 8px; font-size: 12.5px; font-weight: 600;
+        cursor: pointer; min-width: 112px; text-align: center;
+        &.st-draft { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+        &.st-in_progress { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+        &.st-done { background: #dcfce7; color: #15803d; border-color: #86efac; }
+    }
+    .ar_badge.st-in_progress { background: #fef3c7; color: #92400e; }
+    .ar_pt_late { color: #dc2626 !important; font-weight: 700; }
+    .ar_pt_badge { background: #ede9fe; color: #5b21b6; }
+    .ar_pt_btn { white-space: nowrap; }
+    .ar_pending_tbl {
+        width: 100%; border-collapse: collapse; font-size: 13px;
+        th { background: #6d28d9; color: #fff; font-weight: 600; text-align: left; padding: 8px 10px; white-space: nowrap; }
+        td { padding: 8px 10px; border-top: 1px solid #ede9fe; vertical-align: top; color: #1f2937; }
+        tr:nth-child(even) td { background: #faf5ff; }
+        .c { text-align: center; }
+        .ar_pt_name { font-weight: 600; min-width: 180px; }
+        .ar_pt_note { white-space: pre-line; min-width: 200px; color: #374151; }
+        .ar_pt_dl { white-space: nowrap; }
+        .ar_pt_late { color: #dc2626; font-weight: 700; }
+        .ar_pt_state { display: block; font-size: 11.5px; font-weight: 400; color: #6b7280; }
+        .ar_pt_act { white-space: nowrap; width: 1%; }
+    }
+    .ar_prio { display: inline-block; padding: 2px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .ar_prio.prio-high { background: #fee2e2; color: #b91c1c; }
+    .ar_prio.prio-medium { background: #fef3c7; color: #92400e; }
+    .ar_prio.prio-low { background: #dcfce7; color: #166534; }
+    @media (max-width: 767.98px) {
+        .ar_pending_tbl {
+            thead { display: none; }
+            tr { display: block; border-top: 1px solid #ddd6fe; padding: 6px 0; }
+            td { display: flex; gap: 8px; border: 0; padding: 3px 12px; background: transparent !important; }
+            td::before { content: attr(data-label); flex: 0 0 105px; color: #6b7280; font-size: 12px; font-weight: 400; }
+            td.ar_pt_act::before { content: none; }
+            .ar_pt_name, .ar_pt_note { min-width: 0; }
+        }
+    }
+}
+
+/* Báo cáo CV ASM trên điện thoại: ẩn ô Tìm kiếm (lọc theo Tháng / Cửa hàng là đủ) */
+@media (max-width: 767.98px) {
+    .o_store_asm_rep_page .ar_f_search { display: none !important; }
+}
+
+/* Báo cáo CV ASM (máy tính): cột Nội dung công việc căn giữa ô */
+.o_store_asm_rep_page .ar_table td.ar_col_cnt { text-align: center !important; vertical-align: middle !important; }

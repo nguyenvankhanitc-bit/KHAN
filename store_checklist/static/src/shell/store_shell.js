@@ -54,7 +54,7 @@ export class StoreChecklistShell extends Component {
             chtm: { mode: "month", month: "", storeId: "", key: "", options: [], staff: false, data: null, tab: "worked", sheet: "", detail: null, pick: false, busy: false,
                 week: null, wdata: null, results: {}, wopen: {}, wbusy: false, comment: "", visit: "", editMode: false, mien: "", swStore: "", sw: null, swNotes: {}, swNotes0: "{}", view: "one", ov: null, ovOpen: {}, hasList: false },
             job: { kind: "nvbh", editMode: false, date: "", storeId: "", stores: [], staff: [], off: [], storeStaff: 0, lineId: "", check: null, snap: "", closed: {} },
-            done: { month: "", storeId: "", mien: "", mienOpen: {}, rowMienOpen: {}, rowStoreOpen: {}, storeStatus: {}, q: "", today: false, errors: false, rows: [], open: {}, all: {}, popup: "", dayPick: "", tab: "list", staff: "", monthly: null, onlyWork: true },
+            done: { month: "", storeId: "", mien: "", mienOpen: {}, rowMienOpen: {}, rowStoreOpen: {}, storeStatus: {}, q: "", today: false, errors: false, rows: [], open: {}, all: {}, popup: "", dayPick: "", tab: "list", staff: "", monthly: null, onlyWork: true, kind: "" },
             needStore: false,
             auditStoreIds: [],
             myRole: "",
@@ -108,7 +108,7 @@ export class StoreChecklistShell extends Component {
             ciCfg: null, // Phân quyền › tab Check in tự động: cấu hình (cấp bậc, user chỉ định / loại trừ)
             ciCfgDirty: false,
             rev: { tab: "day", date: "", month: "", mien: "", storeId: "", q: "", data: null, mData: null, onlyHasRev: false, openStores: {}, mienOpen: {}, storeOpen: {}, mMienOpen: {}, tgData: null, tgStores: [], tgDirty: false, trData: null, trStoreId: "", trDays: 0, trWeek: 0, trOpenDay: "", tgSaving: false, busy: false, saving: false, drafts: {}, editing: {}, selectedId: null }, // Doanh thu NVBH (Theo ngày & Tháng)
-            asmRep: { month: "", storeId: "", q: "", stores: [], groups: [], rows: [], busy: false, saving: false, form: null, grpOpen: false, open: {} }, // Báo cáo CV ASM
+            asmRep: { month: "", storeId: "", q: "", stores: [], groups: [], rows: [], busy: false, saving: false, form: null, grpOpen: false, open: {}, assignedTasks: [], pendingTasks: [] }, // Báo cáo CV ASM
         });
         this.history = [{ home: true }];
         // Popup "Xử lý sai phạm" nằm bên phải thanh menu và co giãn theo bề rộng thanh menu (biến CSS --store-sidebar-w)
@@ -236,8 +236,6 @@ export class StoreChecklistShell extends Component {
             { id: "nvbh_staff", label: "Nhân sự", icon: "fa-id-badge", sub: true, permId: "nvbh_staff", action: "store_checklist.action_store_nvbh_staff" },
             // Ca làm việc của ngày hôm nay (lấy từ Lịch xếp ca), nhóm theo Miền / Cửa hàng
             { id: "nvbh_today", label: "Lịch ca hôm nay", icon: "fa-calendar-check-o", sub: true, permId: "nvbh_today", action: "store_checklist.action_store_nvbh_today" },
-            // Nhật ký tự Check in khi mở Odoo (NV / CHT / ASM / RSM / GS), chỉ xem
-            { id: "nvbh_autocheckin", label: "Check in tự động", icon: "fa-map-marker", sub: true, permId: "nvbh_autocheckin", action: "store_checklist.action_store_auto_checkin" },
             // Doanh thu nhân viên bán hàng hằng ngày (tự động điền Họ tên & ID từ Lịch xếp ca)
             { id: "nvbh_revenue", label: "Doanh thu", icon: "fa-money", sub: true, permId: "nvbh_revenue" },
             // Mục con "Công việc" của Checklist NVBH: màn hình có 2 tab (Check list công việc / Lịch làm việc)
@@ -248,12 +246,19 @@ export class StoreChecklistShell extends Component {
             { id: "nvbh_mg_staff", label: "Quản lý & đánh giá", icon: "fa-th-list", sub: true, permId: "nvbh_mg", action: "store_checklist.action_store_nvbh_done" },
             // Checklist công việc Cửa hàng trưởng: CHT tick việc đến hạn trong ngày, ASM đánh giá, tự tính lần vi phạm / mức phạt
             { id: "nvbh_cht", label: "Checklist CV CHT", icon: "fa-user-circle", sub: true, permId: "nvbh_cht" },
-            // Checklist công việc ASM: giống Checklist CV CHT (ASM tick, RSM đánh giá)
-            { id: "nvbh_asmcv", label: "Checklist CV ASM", icon: "fa-user-secret", sub: true, permId: "nvbh_asmcv" },
             // Phiếu Audit & Đánh giá cửa hàng của ASM: chấm tiêu chí (Danh sách công việc Audit), nhận xét, yêu cầu khắc phục
             { id: "nvbh_audit", label: "Phiếu Audit cửa hàng", icon: "fa-clipboard", sub: true, permId: "nvbh_audit" },
         ];
         const nvbhHasSub = !rights || nvbhSubs.some((c) => rights[c.permId || c.id]?.read);
+        // Checklist CV ASM (đồng cấp Checklist NVBH): ASM tick → RSM đánh giá; 4 mục con, mỗi mục 1 dòng
+        const asmSubs = [
+            { id: "asm_tab_check", label: "Check list công việc ASM", icon: "fa-check-square-o", sub: true, permId: "nvbh_asmcv" },
+            { id: "asm_tab_schedule", label: "Lịch xếp ca", icon: "fa-calendar", sub: true, permId: "nvbh_asmcv" },
+            { id: "asm_tab_report", label: "Báo cáo CV ASM", icon: "fa-file-text-o", sub: true, permId: "nvbh_asmcv" },
+            // Danh sách checklist ASM: các phiếu ASM đã check list (lưu tự động khi ASM tick), bấm vào để xem lại / xem điểm đánh giá
+            { id: "nvbh_done_asm", label: "Danh sách checklist ASM", icon: "fa-list-alt", sub: true, permId: "nvbh_done", action: "store_checklist.action_store_nvbh_done" },
+        ];
+        const asmHasSub = !rights || asmSubs.some((c) => rights[c.permId || c.id]?.read);
         const sections = [
             {
                 id: "audit",
@@ -263,6 +268,10 @@ export class StoreChecklistShell extends Component {
                 children: [
                     { id: "nvbh", label: "Checklist NVBH", icon: "fa-user", action: "store_checklist.action_store_audit_nvbh", hasSub: nvbhHasSub },
                     ...(this.state.openGroups.nvbh ? nvbhSubs : []),
+                    { id: "nvbh_asmcv", label: "Checklist CV ASM", icon: "fa-user-secret", permId: "nvbh_asmcv", hasSub: asmHasSub },
+                    ...(this.state.openGroups.nvbh_asmcv ? asmSubs : []),
+                    // Check in tự động (đồng cấp Checklist NVBH): nhật ký tự Check in khi mở Odoo (NV / CHT / ASM / RSM / GS), chỉ xem
+                    { id: "nvbh_autocheckin", label: "Check in tự động", icon: "fa-map-marker", permId: "nvbh_autocheckin", action: "store_checklist.action_store_auto_checkin" },
                     // Các mục phiếu khác (có trong ma trận phân quyền): ẩn / hiện theo quyền Xem của từng user
                     { id: "gs", label: "Checklist GS", icon: "fa-eye", action: "store_checklist.action_store_audit_gs" },
                     { id: "review", label: "Phiếu Đánh Giá", icon: "fa-pencil-square-o", action: "store_checklist.action_store_audit" },
@@ -381,6 +390,10 @@ export class StoreChecklistShell extends Component {
     get isJobTabs() {
         // Checklist CV CHT: không có tab (lịch ca đã xem / nhập ở Công việc check list NVBH)
         // Checklist CV ASM: 3 tab Check list công việc ASM / Lịch xếp ca / Báo cáo CV ASM
+        // Checklist CV ASM: 3 tab đã chuyển thành 3 dòng con trên menu trái → không hiện thanh tab
+        if (this.state.job.kind === "asm" && ["nvbh_asmcv", "nvbh_schedule", "nvbh_asm_report"].includes(this.state.activeNav)) {
+            return false;
+        }
         return (["nvbh_jobs", "nvbh_schedule", "nvbh_asm_report"].includes(this.state.activeNav) || this.state.activeNav === "nvbh_asmcv")
             && !(this.state.activeNav === "nvbh_schedule" && this.state.job.kind === "cht");
     }
@@ -775,8 +788,12 @@ export class StoreChecklistShell extends Component {
     }
 
     // ---- Danh sách checklist nhân viên: tổng hợp theo nhân viên trong tháng, bấm tên để xem từng ngày ----
-    async openDonePage() {
+    async openDonePage(kind = "") {
         try {
+            this.state.done.kind = kind;
+            if (kind === "asm") {
+                this.state.done.tab = "list";
+            }
             this.state.activeNav = "nvbh_done";
             this.state.contentMode = "list";
             this.state.embeddedViewProps = null;
@@ -804,7 +821,7 @@ export class StoreChecklistShell extends Component {
             return false; // đã có Phân quyền xem nhân sự: danh sách tự giới hạn theo Miền / Cửa hàng được cấp
         }
         if (nav === "nvbh_done") {
-            return !this.state.done.storeId && (this.state.done.tab === 'total' || !this.state.done.q.trim());
+            return this.state.done.kind !== "asm" && !this.state.done.storeId && (this.state.done.tab === 'total' || !this.state.done.q.trim());
         }
         if (nav === "nvbh_mg_staff" || nav === "nvbh_mg_eval") {
             return !this.state.mg.storeId;
@@ -823,7 +840,7 @@ export class StoreChecklistShell extends Component {
         // màu nền nút cửa hàng: xanh = đã check list đánh giá xong, cam = chưa check list
         d.storeStatus = await this.orm.call("store.nvbh.check", "get_store_check_status", [d.month || false]).catch(() => ({}));
         // chưa chọn cửa hàng thì thu lại, trừ khi đang tìm theo tên nhân viên (tìm được nhân viên ở mọi cửa hàng user được xem)
-        if (this.state.needStore && !d.storeId && (d.tab === 'total' || !d.q.trim())) {
+        if (this.state.needStore && !d.storeId && d.kind !== "asm" && (d.tab === 'total' || !d.q.trim())) {
             d.rows = [];
             d.monthly = null;
             d.storeStaff = [];
@@ -836,6 +853,7 @@ export class StoreChecklistShell extends Component {
             search: d.q.trim() || false,
             today: d.today,
             errors: d.errors,
+            kind: d.kind || false,
         });
         if (d.rows.length && !d.rows.some((r) => d.open[r.key])) {
             d.open[d.rows[0].key] = true; // mở sẵn nhân viên đầu tiên
@@ -850,6 +868,9 @@ export class StoreChecklistShell extends Component {
 
     // 2 tab của màn Danh sách checklist NV: DS Nhân viên check list / Bảng checklist Tổng
     get doneTabs() {
+        if (this.state.done.kind === "asm") {
+            return [{ id: "list", label: "DS ASM check list" }];
+        }
         return [
             { id: "list", label: "DS Nhân viên check list" },
             { id: "total", label: "Bảng checklist Tổng" },
@@ -923,7 +944,8 @@ export class StoreChecklistShell extends Component {
     // mỗi cấp là một dropdown (mặc định thu gọn; đã lọc một Miền thì Miền đó mở sẵn). Đã chọn cửa hàng / đang tìm tên: danh sách phẳng.
     get doneDisplayRows() {
         const rows = this.state.done.rows || [];
-        if (this.state.done.storeId || (this.state.done.q || "").trim()) {
+        // Danh sách checklist ASM: không nhóm theo Miền / Cửa hàng, hiện thẳng từng ASM (cửa hàng ghi kèm ở tên)
+        if (this.state.done.kind === "asm" || this.state.done.storeId || (this.state.done.q || "").trim()) {
             return rows.map((emp) => ({ type: "emp", key: emp.key, emp }));
         }
         const stores = new Map();
@@ -4527,6 +4549,7 @@ export class StoreChecklistShell extends Component {
             ar.stores = res.stores || [];
             ar.groups = res.groups || [];
             ar.rows = res.rows || [];
+            ar.pendingTasks = res.pending_tasks || [];
         } catch (error) {
             this.notifyError(error);
         } finally {
@@ -4538,16 +4561,52 @@ export class StoreChecklistShell extends Component {
     get asmRepGroups() {
         const ar = this.state.asmRep;
         const map = new Map();
-        for (const row of ar.rows || []) {
-            const key = String(row.store_id || row.store_name || "-");
+        // Nhóm theo Tên ASM (người thực hiện); mỗi nhóm ghi kèm số cửa hàng đã báo cáo
+        const ensure = (key, name) => {
             if (!map.has(key)) {
-                map.set(key, { key, name: row.store_name || "-", rows: [] });
+                map.set(key, { key, name: name || "-", rows: [], tasks: [], storeIds: new Set() });
             }
-            map.get(key).rows.push(row);
+            return map.get(key);
+        };
+        for (const row of ar.rows || []) {
+            const g = ensure(`u_${row.user_id || row.user_name || "-"}`, row.user_name);
+            g.rows.push(row);
+            g.storeIds.add(row.store_id || row.store_name);
+        }
+        // Việc được giao (chưa có phiếu) nằm trong nhóm của ASM được giao
+        for (const pt of ar.pendingTasks || []) {
+            ensure(`u_${pt.assignee_user_id || pt.daily_task_assignee || "-"}`, pt.daily_task_assignee).tasks.push(pt);
         }
         return [...map.values()]
-            .sort((a, b) => a.name.localeCompare(b.name))
-            .map((g) => ({ ...g, open: Boolean(ar.open[g.key]) }));
+            .sort((a, b) => a.name.localeCompare(b.name, "vi"))
+            .map((g) => {
+                // Gộp ô Ngày: các phiếu cùng ngày (liền nhau, đã xếp ngày mới trước) dùng chung 1 ô
+                const rows = [...g.rows].sort((a, b) => (b.work_date || "").localeCompare(a.work_date || ""));
+                const dateSpan = {};
+                const dateCount = {};
+                let head = null;
+                for (const row of rows) {
+                    const n = this.asmRepSubRows(row).length;
+                    if (head && head.work_date === row.work_date) {
+                        dateSpan[head.id] += n;
+                        dateCount[head.id] += 1;
+                    } else {
+                        head = row;
+                        dateSpan[row.id] = n;
+                        dateCount[row.id] = 1;
+                    }
+                }
+                return {
+                    key: g.key,
+                    name: g.name,
+                    rows,
+                    tasks: g.tasks,
+                    storeCount: g.storeIds.size,
+                    dateSpan,
+                    dateCount,
+                    open: Boolean(ar.open[g.key]),
+                };
+            });
     }
 
     toggleAsmRepStore(key) {
@@ -4599,6 +4658,118 @@ export class StoreChecklistShell extends Component {
             check_out_gps: "",
             check_out_note: "",
         };
+        this._loadAsmAssignedTasks([]);
+    }
+
+    /** Hàng chờ (ASM/RSM): bấm "Báo cáo" → mở phiếu mới đã gắn sẵn việc được giao. */
+    onAsmRepFromTask(t) {
+        this.onAsmRepNew();
+        const f = this.state.asmRep.form;
+        f.pending_task_id = t.daily_task_id;
+        f.pending_task_name = t.daily_task_name;
+        f.pending_task_state = t.daily_task_state;
+        if (!f.goal_plan) {
+            f.goal_plan = t.daily_task_name + (t.note ? ` — ${t.note}` : "");
+        }
+    }
+
+    /** Cột Trạng thái (Chưa làm / Đang làm / Hoàn thành) của phiếu báo cáo — đồng bộ sang việc được giao đã liên kết. */
+    async onAsmRepStateChange(row, ev) {
+        const ar = this.state.asmRep;
+        const state = ev.target.value;
+        try {
+            const updated = await this.orm.call("store.asm.work.report", "set_asm_report_state", [row.id, state]);
+            const idx = (ar.rows || []).findIndex((r) => r.id === row.id);
+            if (idx >= 0 && updated) {
+                ar.rows[idx] = updated;
+            }
+            this.notification.add(`Đã chuyển trạng thái: ${updated?.state_label || ""}`, { type: "success" });
+        } catch (error) {
+            ev.target.value = row.state;
+            this.notifyError(error);
+        }
+    }
+
+    /** Cột Trạng thái của dòng việc được giao (chưa có phiếu) — đổi trạng thái việc gốc bên Giao việc. */
+    async onAsmPendingStateChange(pt, ev) {
+        const ar = this.state.asmRep;
+        const state = ev.target.value;
+        try {
+            ar.pendingTasks = await this.orm.call("store.asm.work.report", "set_asm_task_state", [
+                pt.daily_task_id,
+                state,
+                ar.month || false,
+            ]);
+            this.notification.add(
+                state === "done"
+                    ? `Đã hoàn thành việc "${pt.daily_task_name}" (vẫn hiển thị trong danh sách tháng này).`
+                    : `Đã cập nhật trạng thái việc "${pt.daily_task_name}".`,
+                { type: "success" }
+            );
+        } catch (error) {
+            ev.target.value = this.asmTaskRepState(pt.daily_task_state);
+            this.notifyError(error);
+        }
+    }
+
+    /** Cột % hoàn thành của phiếu báo cáo: 0 → Chưa làm, 1–99 → Đang làm, 100 → Hoàn thành. */
+    async onAsmRepPercentChange(row, ev) {
+        const ar = this.state.asmRep;
+        try {
+            const updated = await this.orm.call("store.asm.work.report", "set_asm_report_percent", [row.id, ev.target.value]);
+            const idx = (ar.rows || []).findIndex((r) => r.id === row.id);
+            if (idx >= 0 && updated) {
+                ar.rows[idx] = updated;
+            }
+        } catch (error) {
+            ev.target.value = row.completion_percent || 0;
+            this.notifyError(error);
+        }
+    }
+
+    /** Cột % hoàn thành của dòng việc được giao: ghi vào việc gốc bên Quản lý công việc. */
+    async onAsmPendingPercentChange(pt, ev) {
+        const ar = this.state.asmRep;
+        try {
+            ar.pendingTasks = await this.orm.call("store.asm.work.report", "set_asm_task_percent", [
+                pt.daily_task_id,
+                ev.target.value,
+                ar.month || false,
+            ]);
+        } catch (error) {
+            ev.target.value = pt.completion_percent || 0;
+            this.notifyError(error);
+        }
+    }
+
+    /** Màu thanh % hoàn thành (giống Báo cáo tổng quan bên Quản lý công việc). */
+    asmPctClass(pct) {
+        const n = Number(pct) || 0;
+        return n >= 80 ? "bar-green" : n >= 40 ? "bar-blue" : n > 0 ? "bar-orange" : "bar-gray";
+    }
+
+    /** Trạng thái việc được giao (not_started / in_progress / done) → giá trị ô chọn của bảng (draft / in_progress / done). */
+    asmTaskRepState(taskState) {
+        return { not_started: "draft", in_progress: "in_progress", done: "done" }[taskState] || "draft";
+    }
+
+    async _loadAsmAssignedTasks(includeIds) {
+        const ar = this.state.asmRep;
+        try {
+            ar.assignedTasks = await this.orm.call("store.asm.work.report", "get_asm_assigned_tasks", [includeIds || []]);
+        } catch (error) {
+            ar.assignedTasks = [];
+            this.notifyError(error);
+        }
+    }
+
+    onAsmRepLineTask(ln, ev) {
+        const id = Number(ev.target.value || 0);
+        const t = (this.state.asmRep.assignedTasks || []).find((x) => x.daily_task_id === id);
+        ln.daily_task_id = id;
+        ln.daily_task_name = t ? t.daily_task_name : "";
+        ln.daily_task_state = t ? t.daily_task_state : "";
+        ln.mark_task_done = false;
     }
 
     onAsmRepEdit(row) {
@@ -4615,6 +4786,10 @@ export class StoreChecklistShell extends Component {
             error_detail: ln.error_detail || "",
             rating: ln.rating || "pass",
             photos: [...(ln.photos || [])],
+            daily_task_id: ln.daily_task_id || 0,
+            daily_task_name: ln.daily_task_name || "",
+            daily_task_state: ln.daily_task_state || "",
+            mark_task_done: false,
         }));
         ar.form = {
             id: row.id,
@@ -4648,6 +4823,7 @@ export class StoreChecklistShell extends Component {
         if (!ar.form.lines.length && ar.form.work_task_ids.length) {
             this._syncAsmRepLinesFromTasks();
         }
+        this._loadAsmAssignedTasks(existingLines.map((x) => x.daily_task_id).filter(Boolean));
     }
 
     onAsmRepCancel() {
@@ -4766,7 +4942,19 @@ export class StoreChecklistShell extends Component {
                     error_detail: "",
                     rating: "pass",
                     photos: [],
+                    daily_task_id: 0,
+                    daily_task_name: "",
+                    daily_task_state: "",
+                    mark_task_done: false,
                 });
+            }
+        }
+        if (f.pending_task_id && !next.some((x) => x.daily_task_id === f.pending_task_id)) {
+            const target = next.find((x) => !x.daily_task_id);
+            if (target) {
+                target.daily_task_id = f.pending_task_id;
+                target.daily_task_name = f.pending_task_name || "";
+                target.daily_task_state = f.pending_task_state || "";
             }
         }
         f.lines = next;
@@ -4882,6 +5070,10 @@ export class StoreChecklistShell extends Component {
             error_detail: x.error_detail || "",
             rating: x.rating || "pass",
             photos: [...(x.photos || [])],
+            daily_task_id: x.daily_task_id || 0,
+            daily_task_name: x.daily_task_name || "",
+            daily_task_state: x.daily_task_state || "",
+            mark_task_done: false,
         }));
     }
 
@@ -4985,6 +5177,10 @@ export class StoreChecklistShell extends Component {
         if (!f || ar.saving) {
             return;
         }
+        if (f.pending_task_id && !(f.lines || []).some((x) => x.daily_task_id === f.pending_task_id)) {
+            this.notification.add(`Chọn ít nhất 1 nhóm công việc và liên kết với việc được giao "${f.pending_task_name}".`, { type: "warning" });
+            return;
+        }
         this.onAsmRepTimeBlur("time_in");
         this.onAsmRepTimeBlur("time_out");
         ar.saving = true;
@@ -5067,6 +5263,13 @@ export class StoreChecklistShell extends Component {
                 result_label: ln.result === "ok" ? "Đạt" : (ln.result_label || ""),
                 error_detail: ln.error_detail || "",
                 photos: ln.photos || [],
+                daily_task_id: ln.daily_task_id || 0,
+                daily_task_name: ln.daily_task_name || "",
+                daily_task_state_label: ln.daily_task_state_label || "",
+                daily_task_assigner: ln.daily_task_assigner || "",
+                daily_task_deadline: ln.daily_task_deadline || "",
+                daily_task_priority: ln.daily_task_priority || "",
+                daily_task_priority_label: ln.daily_task_priority_label || "",
             }));
         } else {
             const legacyNames = (row.work_task_names || []).length
@@ -5559,10 +5762,21 @@ export class StoreChecklistShell extends Component {
             : [...base, "|", ["position", "=", false], ["position", "not in", asmPos]];
     }
 
+    /** Dòng con của Checklist CV ASM đang mở. */
+    asmSubActive(id) {
+        const nav = this.state.activeNav;
+        return (id === "asm_tab_check" && nav === "nvbh_asmcv")
+            || (id === "asm_tab_schedule" && nav === "nvbh_schedule" && this.state.job.kind === "asm")
+            || (id === "asm_tab_report" && nav === "nvbh_asm_report");
+    }
+
     navChildClass(child) {
         const cls = ["store-tn-" + child.id];
+        if (["asm_tab_check", "asm_tab_schedule", "asm_tab_report"].includes(child.id) && this.asmSubActive(child.id)) {
+            cls.push("is-active");
+        }
         // mục "Công việc" vẫn sáng khi đang ở tab Lịch làm việc
-        if (this.state.activeNav === child.id || (child.id === ({ cht: "nvbh_cht", asm: "nvbh_asmcv" }[this.state.job.kind] || "nvbh_jobs") && (this.state.activeNav === "nvbh_schedule" || this.state.activeNav === "nvbh_asm_report")) || (child.id === "nvbh_mg_staff" && this.state.activeNav === "nvbh_mg_eval")) {
+        if (child.id === "nvbh_done_asm" ? (this.state.activeNav === "nvbh_done" && this.state.done.kind === "asm") : (this.state.activeNav === child.id && !(child.id === "nvbh_done" && this.state.done.kind === "asm")) || (child.id === ({ cht: "nvbh_cht", asm: "nvbh_asmcv" }[this.state.job.kind] || "nvbh_jobs") && (this.state.activeNav === "nvbh_schedule" || this.state.activeNav === "nvbh_asm_report")) || (child.id === "nvbh_mg_staff" && this.state.activeNav === "nvbh_mg_eval")) {
             cls.push("is-active");
         }
         if (child.sub) {
@@ -5942,7 +6156,7 @@ export class StoreChecklistShell extends Component {
                     : `DOANH THU THEO NGÀY${this.state.rev.data?.date_label ? " · NGÀY " + this.state.rev.data.date_label : ""}`,
             report_nvbh_perf: `BÁO CÁO HIỆU SUẤT NHÂN VIÊN BÁN HÀNG${this.state.perf.data?.month_label ? " · THÁNG " + this.state.perf.data.month_label : ""}`,
             report_nvbh_asm: `BÁO CÁO QUẢN TRỊ KHU VỰC THEO ASM${this.state.kpiAsm.data?.month_label ? " · THÁNG " + this.state.kpiAsm.data.month_label : ""}`,
-            nvbh_done: this.state.done.tab === "total" ? "BẢNG CHECKLIST TỔNG" : "DANH SÁCH CHECKLIST NHÂN VIÊN",
+            nvbh_done: this.state.done.kind === "asm" ? "DANH SÁCH CHECKLIST ASM" : this.state.done.tab === "total" ? "BẢNG CHECKLIST TỔNG" : "DANH SÁCH CHECKLIST NHÂN VIÊN",
             nvbh_mg_staff: "QUẢN LÝ & ĐÁNH GIÁ CHECKLIST NVBH",
             nvbh_mg_eval: "QUẢN LÝ & ĐÁNH GIÁ CHECKLIST NVBH",
             review: "DANH SÁCH PHIẾU ĐÁNH GIÁ CỬA HÀNG",
@@ -6811,10 +7025,20 @@ export class StoreChecklistShell extends Component {
             this.track({ child });
             return this.openJobsPage("cht");
         }
-        if (child?.id === "nvbh_asmcv") {
+        if (child?.id === "nvbh_asmcv" || child?.id === "asm_tab_check") {
             // Checklist CV ASM: trang Công việc check list ở chế độ ASM (cùng giao diện / tính năng với NVBH, CHT)
             this.track({ child });
             return this.openJobsPage("asm");
+        }
+        if (child?.id === "asm_tab_schedule") {
+            // Lịch xếp ca của ASM
+            this.track({ child });
+            this.state.job.kind = "asm";
+            return this.openAction("store_checklist.action_store_nvbh_schedule", "nvbh_schedule");
+        }
+        if (child?.id === "asm_tab_report") {
+            this.track({ child });
+            return this.openAsmReportPage();
         }
         if (child?.id === "nvbh_audit") {
             this.track({ child });
@@ -7608,8 +7832,15 @@ export class StoreChecklistShell extends Component {
         if (navId === "nvbh_cht") {
             return this.openJobsPage("cht");
         }
-        if (navId === "nvbh_asmcv") {
+        if (navId === "nvbh_asmcv" || navId === "asm_tab_check") {
             return this.openJobsPage("asm");
+        }
+        if (navId === "asm_tab_schedule") {
+            this.state.job.kind = "asm";
+            return this.openAction("store_checklist.action_store_nvbh_schedule", "nvbh_schedule");
+        }
+        if (navId === "asm_tab_report" || navId === "nvbh_asm_report") {
+            return this.openAsmReportPage();
         }
         if (navId === "nvbh_audit") {
             return this.openAuditPage();
@@ -7623,8 +7854,8 @@ export class StoreChecklistShell extends Component {
             this.state.embeddedViewProps = null;
             return;
         }
-        if (navId === "nvbh_done") {
-            return this.openDonePage();
+        if (navId === "nvbh_done" || navId === "nvbh_done_asm") {
+            return this.openDonePage(navId === "nvbh_done_asm" ? "asm" : "");
         }
         if (navId === "nvbh_mg_staff" || navId === "nvbh_mg_eval") {
             return this.openManagePage(navId);

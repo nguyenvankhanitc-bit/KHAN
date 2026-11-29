@@ -51,8 +51,9 @@ class StoreAutoCheckin(models.Model):
     role_code = fields.Char('Mã chức vụ', readonly=True, index=True)
     role_label = fields.Char('Chức vụ', readonly=True)
     role_level = fields.Integer('Cấp bậc', readonly=True, index=True)
-    store_id = fields.Many2one('hr.store', string='Cửa hàng', index=True, readonly=True, ondelete='set null')
-    # Miền: theo cửa hàng; chưa xác định được cửa hàng thì theo miền của nhân viên
+    store_id = fields.Many2one('hr.store', string='Cửa hàng nhận diện', index=True, readonly=True, ondelete='set null')
+    # Mã bộ phận + Miền: theo HỒ SƠ NHÂN VIÊN (không theo cửa hàng nhận diện được lúc mở app)
+    ma_bo_phan = fields.Char('Mã bộ phận', index=True, readonly=True)
     mien = fields.Selection(selection='_mien_selection', string='Miền', index=True, readonly=True)
     check_in_at = fields.Datetime('Giờ Check in', readonly=True)
     last_seen_at = fields.Datetime('Lần cuối mở app', readonly=True)
@@ -94,6 +95,18 @@ class StoreAutoCheckin(models.Model):
         for word, key in (('NAM', 'Nam'), ('BẮC', 'Bắc'), ('ĐTT', 'ĐTT'), ('ĐÔNG', 'ĐTT'), ('VĂN PHÒNG', 'VP')):
             if word in dept and key in keys:
                 return key
+        return False
+
+    @api.model
+    def _emp_ma_bo_phan(self, emp):
+        """Mã bộ phận trên hồ sơ nhân viên (vd. LUG_KDV); nhân viên văn phòng thường để trống."""
+        emp = emp.sudo() if emp else emp
+        if not emp:
+            return False
+        if 'ma_bo_phan' in emp._fields and emp.ma_bo_phan:
+            return emp.ma_bo_phan
+        if 'ma_bo_phan_id' in emp._fields and emp.ma_bo_phan_id:
+            return emp.ma_bo_phan_id.display_name
         return False
 
     @api.depends('work_date')
@@ -171,18 +184,28 @@ class StoreAutoCheckin(models.Model):
         stores = lines.filtered(lambda l: key and (l.staff_name or '').strip().casefold() == key).mapped('store_id')
         if stores:
             return stores
+        # Mã bộ phận trên hồ sơ nhân viên trùng mã cửa hàng (vd. LUG_KDV)
+        mbp = self._emp_ma_bo_phan(emp)
+        if mbp and 'code' in Store._fields:
+            stores = Store.search([('code', '=', mbp)], limit=1)
+            if stores:
+                return stores
         ef = emp._fields
         for fname in ('store_id', 'managed_store_ids', 'store_ids', 'checklist_store_ids'):
             if fname in ef and emp[fname]:
                 return emp[fname]
-        # cửa hàng gắn trên tài khoản user (LUG / LinkQ)
+        # cửa hàng gắn trên tài khoản user (LUG / LinkQ): chỉ dùng khi user có ĐÚNG 1 cửa hàng.
+        # (res.users.store_id = cửa hàng đầu tiên trong danh sách phân quyền → người quản nhiều cửa hàng
+        #  như admin / văn phòng từng bị gán nhầm cửa hàng đầu danh sách, vd. AEBD_DDL)
         user = emp.user_id.sudo()
         if user:
             uf = user._fields
-            for fname in ('store_id', 'linkq_store_ids'):
-                if fname in uf and user[fname]:
-                    return user[fname]
-            # ASM / RSM / GS: các cửa hàng trong phạm vi quản lý
+            if 'linkq_store_ids' in uf and len(user.linkq_store_ids) == 1:
+                return user.linkq_store_ids
+            # ASM / RSM / GS: các cửa hàng trong phạm vi quản lý (chỉ áp dụng đúng các chức vụ này;
+            # admin / văn phòng có phạm vi toàn bộ cửa hàng → không đoán cửa hàng)
+            if emp._checklist_effective_level() not in (3, 4, 5):
+                return Store.browse()
             scope = self.env['store.audit'].with_user(user)._user_store_scope()
             if scope:
                 return Store.browse(scope)
@@ -284,7 +307,8 @@ class StoreAutoCheckin(models.Model):
             'role_label': role_label(code),
             'role_level': role_level(code),
             'store_id': store.id or False,
-            'mien': (store.mien if store else False) or self._person_mien(user, emp),
+            'ma_bo_phan': self._emp_ma_bo_phan(emp),
+            'mien': self._person_mien(user, emp) or (store.mien if store else False),
             'check_in_at': now,
             'last_seen_at': now,
             'open_count': 1,
@@ -341,7 +365,21 @@ class StoreAutoCheckin(models.Model):
                                  'distance': res['distance'],
                                  'note': ('Lấy cửa hàng theo lịch ca / phụ trách; %s' % res['note'])[:250]})
             store = self.env['hr.store'].sudo().browse(vals.get('store_id')) if vals.get('store_id') else rec.store_id
-            mien = (store.mien if store else False) or self._person_mien(rec.user_id, emp)
+            mien = self._person_mien(rec.user_id, emp) or (store.mien if store else False)
+            if mien and mien != rec.mien:
+                vals['mien'] = mien
+            if vals:
+                rec.write(vals)
+        # Mã bộ phận + Miền theo hồ sơ nhân viên cho mọi dòng (dòng cũ từng lấy theo cửa hàng nhận diện)
+        for rec in Rec.search([]):
+            emp = rec.employee_id.sudo() or rec.user_id.sudo().employee_id
+            if not emp:
+                continue
+            vals = {}
+            mbp = self._emp_ma_bo_phan(emp)
+            if (mbp or False) != (rec.ma_bo_phan or False):
+                vals['ma_bo_phan'] = mbp
+            mien = self._person_mien(rec.user_id, emp)
             if mien and mien != rec.mien:
                 vals['mien'] = mien
             if vals:
@@ -376,7 +414,7 @@ class StoreAutoCheckin(models.Model):
         if not recs:
             raise UserError('Không có dữ liệu Check in tự động ngày %s.' % day.strftime('%d/%m/%Y'))
         mien_labels = dict(self._mien_selection())
-        recs = recs.sorted(lambda r: (mien_labels.get(r.mien, r.mien or '~'), r.store_id.display_name or '~',
+        recs = recs.sorted(lambda r: (mien_labels.get(r.mien, r.mien or '~'), r.ma_bo_phan or '~',
                                       r.check_in_at or fields.Datetime.now()))
 
         def fmt(dt):
@@ -387,7 +425,7 @@ class StoreAutoCheckin(models.Model):
         for i, r in enumerate(recs, 1):
             rows.append([
                 i, r.work_date_label or '', mien_labels.get(r.mien, r.mien or ''),
-                (r.store_id.code or r.store_id.display_name or '') if r.store_id else '',
+                r.ma_bo_phan or '',
                 r.employee_code or '', r.user_id.name or '', r.role_label or '',
                 fmt(r.check_in_at), fmt(r.last_seen_at), r.open_count or 0,
                 status_labels.get(r.status, ''), r.distance or 0, r.address or '', r.note or '', r.map_url or '',

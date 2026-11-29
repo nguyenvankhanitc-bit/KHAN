@@ -6,6 +6,8 @@ import math
 import re
 from datetime import date, timedelta
 
+from markupsafe import Markup
+
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
 
@@ -28,9 +30,13 @@ RATING_SELECTION = [
 RATING_LABELS = dict(RATING_SELECTION)
 
 STATE_SELECTION = [
-    ('draft', 'Nháp'),
+    ('draft', 'Chưa làm'),
+    ('in_progress', 'Đang làm'),
     ('done', 'Hoàn thành'),
 ]
+# Trạng thái phiếu Báo cáo CV ASM ↔ trạng thái việc được giao (daily.task)
+REPORT_TO_TASK_STATE = {'draft': 'not_started', 'in_progress': 'in_progress', 'done': 'done'}
+TASK_TO_REPORT_STATE = {v: k for k, v in REPORT_TO_TASK_STATE.items()}
 STATE_LABELS = dict(STATE_SELECTION)
 
 LOC_STATUS_SELECTION = [
@@ -141,6 +147,8 @@ class StoreAsmWorkReport(models.Model):
     rating = fields.Selection(RATING_SELECTION, string='Đánh giá', default='pass')
     note = fields.Text('Ghi chú')
     state = fields.Selection(STATE_SELECTION, string='Trạng thái', default='done', required=True)
+    # % hoàn thành (giống Quản lý công việc): 0 = Chưa làm, 1–99 = Đang làm, 100 = Hoàn thành
+    completion_percent = fields.Integer('% hoàn thành', default=0)
     check_in_at = fields.Datetime('Check in')
     check_in_lat = fields.Float('Vĩ độ Check in', digits=(10, 6))
     check_in_lng = fields.Float('Kinh độ Check in', digits=(10, 6))
@@ -189,6 +197,151 @@ class StoreAsmWorkReport(models.Model):
             'gps': gps_str,
             'map_url': f'https://www.google.com/maps?q={lat:.6f},{lng:.6f}' if has_gps else '',
         }
+
+    @api.model
+    def _daily_task_info(self, task):
+        """Thông tin việc được giao (daily.task) gắn vào dòng báo cáo — đọc sudo để ai xem phiếu cũng thấy tên."""
+        task = task.sudo().with_context(active_test=False) if task else task
+        if not task or not task.exists():
+            return {'daily_task_id': 0, 'daily_task_name': '', 'daily_task_state': '',
+                    'daily_task_state_label': '', 'daily_task_deadline': '', 'daily_task_assigner': '',
+                    'daily_task_priority': '', 'daily_task_priority_label': '', 'daily_task_category': '',
+                    'daily_task_assignee': ''}
+        state_labels = dict(task._fields['state'].selection)
+        prio_labels = dict(task._fields['priority'].selection)
+        return {
+            'daily_task_id': task.id,
+            'daily_task_name': task.name or '',
+            'daily_task_state': task.state or '',
+            'daily_task_state_label': state_labels.get(task.state, ''),
+            'daily_task_deadline': task.deadline.strftime('%d/%m/%Y') if task.deadline else '',
+            'daily_task_assigner': task.assigned_by_id.name or '',
+            'daily_task_priority': task.priority or '',
+            'daily_task_priority_label': prio_labels.get(task.priority, ''),
+            'daily_task_category': task.work_group_id.name or '',
+            'daily_task_assignee': task.assignee_id.name or '',
+        }
+
+    @api.model
+    def get_asm_assigned_tasks(self, include_ids=False):
+        """Việc được giao (chưa hoàn thành) của user hiện tại — để chọn liên kết trên phiếu Báo cáo CV ASM.
+        include_ids: các việc đã liên kết sẵn trên phiếu đang sửa (giữ lại dù đã hoàn thành)."""
+        Task = self.env['daily.task'].sudo()
+        tasks = Task.search([
+            ('assignee_user_id', '=', self.env.uid),
+            ('state', '!=', 'done'),
+        ], order='deadline asc, id asc', limit=300)
+        extra_ids = [int(x) for x in (include_ids or []) if str(x).isdigit() and int(x)]
+        if extra_ids:
+            tasks |= Task.with_context(active_test=False).browse(extra_ids).exists()
+        res = []
+        for t in tasks:
+            info = self._daily_task_info(t)
+            info['label'] = '%s%s' % (
+                t.name or '',
+                ' — hạn %s' % info['daily_task_deadline'] if info['daily_task_deadline'] else '',
+            )
+            res.append(info)
+        return res
+
+    @api.model
+    def _is_asm_rsm_user(self, user=None):
+        """Rule rẽ nhánh: người có chức vụ ASM (cấp 3) hoặc RSM (cấp 4) → việc được giao chuyển vào
+        hàng chờ của Báo cáo CV ASM. Cấp lấy theo Lịch xếp ca mới nhất, không có thì theo Chức danh."""
+        user = user or self.env.user
+        emps = self.env['hr.employee'].sudo().search([('user_id', '=', user.id)])
+        return any(e._checklist_effective_level() in (3, 4) for e in emps)
+
+    @api.model
+    def get_asm_pending_tasks(self, month=False):
+        """Việc được giao cho ASM/RSM, chưa gắn vào phiếu Báo cáo CV ASM nào:
+        - chưa hoàn thành: luôn hiện; đã hoàn thành: hiện lại trong tháng hoàn thành (month 'YYYY-MM').
+        Ai thấy: chính ASM/RSM được giao, người giao việc, và quản lý (thấy tất cả)."""
+        today = fields.Date.context_today(self)
+        mkey = (month or '').strip()
+        if not re.match(r'^\d{4}-\d{2}$', mkey):
+            mkey = today.strftime('%Y-%m')
+        y, m = int(mkey[:4]), int(mkey[5:7])
+        d1, d2 = date(y, m, 1), date(y, m, calendar.monthrange(y, m)[1])
+        uid = self.env.uid
+        is_mgr = self._is_manager()
+        domain = [
+            ('assignee_user_id', '!=', False),
+            ('asm_report_line_ids', '=', False),
+            '|', ('state', '!=', 'done'),
+            '&', ('date_done', '>=', d1), ('date_done', '<=', d2),
+        ]
+        if not is_mgr:
+            domain = ['|', ('assignee_user_id', '=', uid), ('assigned_by_id', '=', uid)] + domain
+        tasks = self.env['daily.task'].sudo().search(domain, order='deadline asc, id asc', limit=500)
+        # Rule rẽ nhánh: chỉ việc giao cho người có chức vụ ASM / RSM
+        asm_cache = {}
+
+        def is_asm(user):
+            if user.id not in asm_cache:
+                asm_cache[user.id] = self._is_asm_rsm_user(user)
+            return asm_cache[user.id]
+
+        tasks = tasks.filtered(lambda t: is_asm(t.assignee_user_id))
+        # chưa xong lên trước, đã hoàn thành xuống dưới
+        tasks = tasks.sorted(lambda t: (t.state == 'done', t.deadline or d2, t.id))
+        res = []
+        for t in tasks:
+            info = self._daily_task_info(t)
+            is_mine = t.assignee_user_id.id == uid
+            info['assignee_user_id'] = t.assignee_user_id.id
+            info['assign_date'] = t.assign_date.strftime('%d/%m/%Y') if t.assign_date else ''
+            info['is_mine'] = is_mine
+            info['can_edit'] = bool(is_mine or is_mgr or t.assigned_by_id.id == uid)
+            info['overdue'] = bool(t.deadline and t.deadline < (t.date_done or today))
+            info['note'] = (t.note or '').strip()
+            info['priority'] = t.priority or 'medium'
+            info['priority_label'] = dict(t._fields['priority'].selection).get(t.priority, '')
+            info['completion_percent'] = 100 if t.state == 'done' else max(0, min(100, int(t.completion_percent or 0)))
+            res.append(info)
+        return res
+
+    def _link_daily_tasks(self, prev_links, done_task_ids):
+        """Sau khi lưu phiếu: cập nhật việc được giao đã liên kết.
+        - Liên kết mới: ghi chatter trên việc gốc (kèm phiếu ASM) + Chưa bắt đầu → Đang xử lý.
+        - done_task_ids: người báo cáo tick "Hoàn thành việc giao" → chuyển Đã hoàn thành.
+        Lỗi quyền cập nhật trạng thái thì bỏ qua (chỉ ghi log), không chặn lưu phiếu."""
+        self.ensure_one()
+        for ln in self.line_ids.filtered('daily_task_id'):
+            task = ln.daily_task_id
+            is_new = prev_links.get(ln.id) != task.id
+            want_done = task.id in done_task_ids and task.state != 'done'
+            if not (is_new or want_done):
+                continue
+            # Markup % (...) tự escape giá trị người dùng nhập
+            body_parts = [
+                Markup('Báo cáo CV ASM ngày %s tại <b>%s</b>') % (
+                    self.work_date.strftime('%d/%m/%Y') if self.work_date else '',
+                    self.store_id.display_name or '',
+                ),
+                Markup('Nhóm công việc: %s') % (ln.task_name or '-'),
+            ]
+            if ln.work_content:
+                body_parts.append(Markup('Nội dung: %s') % ln.work_content)
+            body_parts.append(Markup('Kết quả: %s') % RESULT_LABELS.get(ln.result, ''))
+            if ln.error_detail:
+                body_parts.append(Markup('Lỗi: %s') % ln.error_detail)
+            try:
+                if want_done:
+                    task.write({'state': 'done'})
+                    body_parts.append(Markup('→ Đánh dấu <b>Đã hoàn thành</b> từ Báo cáo CV ASM'))
+                elif task.state == 'not_started':
+                    task.write({'state': 'in_progress'})
+            except (AccessError, UserError) as e:
+                _logger.warning('Không cập nhật được trạng thái việc %s từ báo cáo ASM %s: %s', task.id, self.id, e)
+            try:
+                task.sudo().message_post(
+                    body=Markup('<br/>').join(body_parts),
+                    message_type='comment', subtype_xmlid='mail.mt_note',
+                    author_id=self.env.user.partner_id.id,
+                )
+            except Exception as e:  # chatter không được làm hỏng việc lưu phiếu
+                _logger.warning('Không ghi chatter việc %s: %s', task.id, e)
 
     def _serialize(self):
         self.ensure_one()
@@ -270,6 +423,7 @@ class StoreAsmWorkReport(models.Model):
                     'error_detail': ln.error_detail or '',
                     'rating': ln.rating or 'pass',
                     'rating_label': RATING_LABELS.get(ln.rating or 'pass', ''),
+                    **self._daily_task_info(ln.daily_task_id),
                     'photos': [
                         {
                             'id': a.id,
@@ -286,6 +440,7 @@ class StoreAsmWorkReport(models.Model):
             'rating_label': RATING_LABELS.get(self.rating, ''),
             'note': self.note or '',
             'state': self.state or 'done',
+            'completion_percent': self._report_percent(),
             'state_label': STATE_LABELS.get(self.state, 'Hoàn thành'),
             'can_edit': bool(is_mgr or self.user_id.id == uid),
         }
@@ -365,6 +520,7 @@ class StoreAsmWorkReport(models.Model):
             'month': mkey,
             'month_label': f'{m:02d}/{y}',
             'current_user_name': self.env.user.name or '',
+            'pending_tasks': self.get_asm_pending_tasks(mkey),
             'stores': stores,
             'groups': groups,
             'rows': rows,
@@ -401,10 +557,21 @@ class StoreAsmWorkReport(models.Model):
         raw_lines = vals.get('lines')
         has_lines = isinstance(raw_lines, list)
         clean_lines = []
+        done_task_ids = set()
+        DailyTask = self.env['daily.task'].sudo().with_context(active_test=False)
         if has_lines:
             for idx, item in enumerate(raw_lines, 1):
                 if not isinstance(item, dict):
                     continue
+                dtid = int(item.get('daily_task_id') or 0)
+                d_task = DailyTask.browse(dtid).exists() if dtid else DailyTask
+                if d_task and not self._is_manager() and d_task.assignee_user_id.id != self.env.uid:
+                    # Chỉ được liên kết việc được giao cho chính mình (giữ nguyên liên kết cũ đã có)
+                    old_ln = self.env['store.asm.work.report.line'].sudo().browse(int(item.get('id') or 0)).exists()
+                    if not old_ln or old_ln.daily_task_id != d_task:
+                        raise AccessError('Chỉ được liên kết công việc được giao cho chính bạn: %s' % d_task.name)
+                if d_task and item.get('mark_task_done'):
+                    done_task_ids.add(d_task.id)
                 tid = int(item.get('task_id') or 0)
                 t_rec = self.env['store.asm.task'].sudo().browse(tid).exists() if tid else self.env['store.asm.task']
                 l_res = item.get('result') or 'ok'
@@ -420,6 +587,7 @@ class StoreAsmWorkReport(models.Model):
                     'result': l_res,
                     'error_detail': (item.get('error_detail') or '').strip(),
                     'rating': item.get('rating') if item.get('rating') in RATING_LABELS else 'pass',
+                    'daily_task_id': d_task.id or False,
                 })
 
         raw_tids = vals.get('work_task_ids') or []
@@ -467,6 +635,7 @@ class StoreAsmWorkReport(models.Model):
             'rating': rating,
             'note': (vals.get('note') or '').strip(),
             'state': 'done',  # khi lưu phiếu -> Hoàn thành
+            'completion_percent': 100,
         }
         if rec_id:
             rec = self.sudo().browse(rec_id).exists()
@@ -479,6 +648,7 @@ class StoreAsmWorkReport(models.Model):
             write_vals['user_id'] = self.env.uid
             rec = self.sudo().create(write_vals)
 
+        prev_links = {ln.id: ln.daily_task_id.id for ln in rec.line_ids}
         if has_lines:
             Line = self.env['store.asm.work.report.line'].sudo()
             existing_by_id = {ln.id: ln for ln in rec.line_ids}
@@ -497,6 +667,7 @@ class StoreAsmWorkReport(models.Model):
             to_drop = rec.line_ids.filtered(lambda x: x.id not in keep_ids)
             if to_drop:
                 to_drop.unlink()
+            rec._link_daily_tasks(prev_links, done_task_ids)
         return rec._serialize()
 
     def _verify_location(self, lat, lng, accuracy, ip):
@@ -963,6 +1134,99 @@ class StoreAsmWorkReport(models.Model):
         )
 
     @api.model
+    def _sync_task_state(self, tasks, task_state):
+        """Đổi trạng thái việc được giao (kèm % hoàn thành: Chưa bắt đầu 0%, Hoàn thành 100%,
+        Đang xử lý giữ % đang có nếu 1–99); thiếu quyền thì ghi log, không chặn."""
+        for task in tasks:
+            if task.state == task_state:
+                continue
+            cur = int(task.completion_percent or 0)
+            pct = {'done': 100, 'not_started': 0}.get(task_state, cur if 0 < cur < 100 else 0)
+            try:
+                task.write({'state': task_state, 'completion_percent': pct})
+            except (AccessError, UserError) as e:
+                _logger.warning('Không đổi được trạng thái việc %s: %s', task.id, e)
+
+    @api.model
+    def set_asm_report_state(self, rec_id, state):
+        """Cột Trạng thái (Chưa làm / Đang làm / Hoàn thành) trên bảng Báo cáo CV ASM.
+        Đồng bộ luôn sang các việc được giao đã liên kết với phiếu."""
+        if state not in STATE_LABELS:
+            raise UserError('Trạng thái không hợp lệ.')
+        rec = self.sudo().browse(int(rec_id or 0)).exists()
+        if not rec:
+            raise UserError('Không tìm thấy phiếu báo cáo.')
+        if not self._is_manager() and rec.user_id.id != self.env.uid:
+            raise AccessError('Bạn không có quyền đổi trạng thái phiếu báo cáo này.')
+        pct = {'done': 100, 'draft': 0}.get(state, rec._report_percent() if 0 < rec._report_percent() < 100 else 0)
+        rec.write({'state': state, 'completion_percent': pct})
+        self._sync_task_state(rec.line_ids.mapped('daily_task_id'), REPORT_TO_TASK_STATE[state])
+        return rec._serialize()
+
+    def _report_percent(self):
+        """% hoàn thành hiển thị: Hoàn thành luôn 100%, Chưa làm 0%, Đang làm theo số đã nhập."""
+        self.ensure_one()
+        if self.state == 'done':
+            return 100
+        if self.state == 'draft':
+            return 0
+        return max(0, min(100, int(self.completion_percent or 0)))
+
+    @staticmethod
+    def _clamp_pct(pct):
+        try:
+            return max(0, min(100, int(round(float(pct or 0)))))
+        except (TypeError, ValueError):
+            raise UserError('% hoàn thành phải là số từ 0 đến 100.')
+
+    @staticmethod
+    def _state_from_pct(pct):
+        return 'done' if pct >= 100 else ('in_progress' if pct > 0 else 'draft')
+
+    @api.model
+    def set_asm_report_percent(self, rec_id, pct):
+        """Cột % hoàn thành của phiếu: 0 → Chưa làm, 1–99 → Đang làm, 100 → Hoàn thành (giống Quản lý công việc).
+        Đồng bộ % sang các việc được giao đã liên kết với phiếu."""
+        pct = self._clamp_pct(pct)
+        rec = self.sudo().browse(int(rec_id or 0)).exists()
+        if not rec:
+            raise UserError('Không tìm thấy phiếu báo cáo.')
+        if not self._is_manager() and rec.user_id.id != self.env.uid:
+            raise AccessError('Bạn không có quyền sửa phiếu báo cáo này.')
+        rec.write({'completion_percent': pct, 'state': self._state_from_pct(pct)})
+        for task in rec.line_ids.mapped('daily_task_id'):
+            try:
+                task.write({'completion_percent': pct})
+            except (AccessError, UserError) as e:
+                _logger.warning('Không đổi được %% hoàn thành việc %s: %s', task.id, e)
+        return rec._serialize()
+
+    @api.model
+    def set_asm_task_percent(self, task_id, pct, month=False):
+        """Cột % hoàn thành của dòng việc được giao: ghi vào việc gốc (daily.task tự đổi trạng thái theo %)."""
+        pct = self._clamp_pct(pct)
+        task = self.env['daily.task'].sudo().browse(int(task_id or 0)).exists()
+        if not task:
+            raise UserError('Không tìm thấy công việc được giao.')
+        if not self._is_manager() and self.env.uid not in (task.assignee_user_id.id, task.assigned_by_id.id):
+            raise AccessError('Bạn chỉ được sửa việc mình được giao hoặc mình đã giao.')
+        task.write({'completion_percent': pct})
+        return self.get_asm_pending_tasks(month)
+
+    @api.model
+    def set_asm_task_state(self, task_id, state, month=False):
+        """Cột Trạng thái của dòng việc được giao (chưa có phiếu): đổi trạng thái việc gốc (daily.task)."""
+        if state not in REPORT_TO_TASK_STATE:
+            raise UserError('Trạng thái không hợp lệ.')
+        task = self.env['daily.task'].sudo().browse(int(task_id or 0)).exists()
+        if not task:
+            raise UserError('Không tìm thấy công việc được giao.')
+        if not self._is_manager() and self.env.uid not in (task.assignee_user_id.id, task.assigned_by_id.id):
+            raise AccessError('Bạn chỉ được đổi trạng thái việc mình được giao hoặc mình đã giao.')
+        self._sync_task_state(task, REPORT_TO_TASK_STATE[state])
+        return self.get_asm_pending_tasks(month)
+
+    @api.model
     def delete_asm_work_report(self, rec_id):
         rec = self.sudo().browse(int(rec_id or 0)).exists()
         if not rec:
@@ -990,4 +1254,17 @@ class StoreAsmWorkReportLine(models.Model):
     photo_ids = fields.Many2many(
         'ir.attachment', 'store_asm_work_report_line_photo_rel', 'line_id', 'attachment_id',
         string='Hình ảnh sai phạm',
+    )
+    # Liên kết 1 chiều: dòng báo cáo ASM → công việc được giao (Quản lý công việc / Giao việc)
+    daily_task_id = fields.Many2one(
+        'daily.task', string='Việc được giao', ondelete='set null', index=True,
+        help='Công việc được giao (module Công việc hằng ngày) mà dòng báo cáo này thực hiện.',
+    )
+
+
+class DailyTaskAsmLink(models.Model):
+    _inherit = 'daily.task'
+
+    asm_report_line_ids = fields.One2many(
+        'store.asm.work.report.line', 'daily_task_id', string='Báo cáo CV ASM liên kết',
     )

@@ -61,6 +61,7 @@ class StoreAutoCheckin(models.Model):
                            if (rec.latitude or rec.longitude) else False)
 
     # ------------------------------------------------------------------
+    # Chỉ user được cấp quyền Xem mục này (hoặc Quản lý / Admin) mới xem được dữ liệu.
     # Phạm vi xem: NV chỉ thấy của mình; CHT thấy mình + NV cấp 1 tại cửa hàng mình;
     # ASM / RSM / GS theo phạm vi cửa hàng; Quản lý / Admin / phạm vi COMPANY thấy tất cả.
     # ------------------------------------------------------------------
@@ -69,6 +70,10 @@ class StoreAutoCheckin(models.Model):
         user = self.env.user
         if self.env.su or user._is_admin() or user.has_group('store_checklist.group_store_manager'):
             return []
+        # Mục chỉ dành cho user được phân quyền (Phân quyền › Checklist NVBH › Check in tự động: Xem)
+        rights = self.env['store.perm.rule']._rights()
+        if rights is not None and not (rights.get('nvbh_autocheckin') or {}).get('read'):
+            return [('id', '=', 0)]
         if getattr(user.sudo(), 'lug_data_scope', False) == 'company':
             return []
         own = [('user_id', '=', user.id)]

@@ -59,7 +59,6 @@ OPS = ('read', 'create', 'write', 'unlink', 'export')
 # Mục mới chưa có trong ma trận đã lưu thì kế thừa quyền của mục cũ tương ứng (để user hiện có không bị mất quyền sau khi cập nhật)
 PERM_INHERIT = {
     'overview': 'nvbh', 'nvbh_staff': 'nvbh', 'nvbh_jobs': 'nvbh', 'nvbh_done': 'nvbh', 'nvbh_mg': 'nvbh',
-    'nvbh_autocheckin': 'nvbh_today',  # Check in tự động: mặc định theo quyền Lịch ca hôm nay
     'nvbh_today': 'nvbh_jobs',  # Lịch ca hôm nay: mặc định theo quyền Công việc check list
     'nvbh_revenue': 'nvbh_jobs',  # Doanh thu NVBH: mặc định theo quyền Công việc check list
     # 4 tab Doanh thu: mặc định theo quyền mục Doanh thu
@@ -76,7 +75,7 @@ PERM_INHERIT = {
     'report_flow_nvbh': 'report_flow',  # Sơ đồ quy trình checklist NVBH: mặc định theo quyền Sơ đồ quy trình vận hành giám sát  # Báo cáo hiệu suất NVBH: mặc định theo quyền BC Checklist NVBH ASM
 }
 REV_TAB_KEYS = ('nvbh_rev_day', 'nvbh_rev_month', 'nvbh_rev_target', 'nvbh_rev_track')
-NVBH_SUB_KEYS = ('nvbh_staff', 'nvbh_jobs', 'nvbh_today', 'nvbh_autocheckin', 'nvbh_revenue', 'nvbh_done', 'nvbh_mg', 'nvbh_cht') + REV_TAB_KEYS  # quyền gốc 'nvbh' (dữ liệu phiếu NVBH) = có ít nhất một mục con
+NVBH_SUB_KEYS = ('nvbh_staff', 'nvbh_jobs', 'nvbh_today', 'nvbh_revenue', 'nvbh_done', 'nvbh_mg', 'nvbh_cht') + REV_TAB_KEYS  # quyền gốc 'nvbh' (dữ liệu phiếu NVBH) = có ít nhất một mục con
 
 
 def perm_of(perms, key):

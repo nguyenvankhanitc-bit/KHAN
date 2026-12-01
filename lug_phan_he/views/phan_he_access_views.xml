@@ -242,11 +242,11 @@
         <field name="res_model">phan.he.module.access</field>
         <field name="view_mode">list,form</field>
         <field name="mobile_view_mode">list</field>
-        <field name="domain">[('code', 'in', ['internet', 'camera', 'server', 'linkq_nb'])]</field>
+        <field name="domain">[('code', 'in', ['internet', 'camera', 'camera_checklist', 'server', 'linkq_nb'])]</field>
         <field name="context">{'phan_he_service_buckets': True}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Chưa có dịch vụ</p>
-            <p>Chọn Dịch vụ Internet, Dịch vụ Camera, Máy chủ hoặc LinkQ ERP để gán user và phân quyền từng mục menu.</p>
+            <p>Chọn Dịch vụ Internet, Dịch vụ Camera, Checklist Camera, Máy chủ hoặc LinkQ ERP để gán user và phân quyền từng mục menu.</p>
         </field>
     </record>
 

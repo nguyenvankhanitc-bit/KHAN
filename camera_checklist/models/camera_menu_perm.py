@@ -11,7 +11,7 @@ FOLDERS = [
 MENUS = [
     ("overview", "Tổng quan", "work"),
     ("schedule_grid", "Lịch check camera", "work"),
-    ("checklist", "Check list camera", "work"),
+    ("checklist", "Check Camera", "work"),
     ("schedule", "DS kiểm tra Camera", "work"),
     ("schedule_review", "DS đã kiểm tra", "work"),
     ("report_no_sale", "Báo cáo No Sale", "report"),
@@ -19,7 +19,8 @@ MENUS = [
     ("criteria", "Tiêu chí đánh giá", "settings"),
     ("store_setup", "Cài đặt cửa hàng", "settings"),
 ]
-OPS = ("read", "create", "write", "unlink", "export")
+OPS = ("read", "create", "write", "unlink", "export", "approve")
+REGION_OPTIONS = [("south", "Miền Nam"), ("dtt", "Miền ĐTT"), ("north", "Miền Bắc")]
 PERM_INHERIT = {}
 
 
@@ -142,8 +143,33 @@ class CameraPermRule(models.Model):
         }
 
     @api.model
+    def _my_regions(self):
+        """Các miền (south / dtt / north) người dùng hiện tại được xem; None = tất cả."""
+        user = self.env.user
+        if (
+            self.env.su
+            or user.has_group("base.group_system")
+            or user.has_group("camera_checklist.group_camera_manager")
+        ):
+            return None
+        rules = self.sudo().search([("user_ids", "in", user.id)])
+        if not rules:
+            return None
+        allowed = set()
+        for rule in rules:
+            regions = (rule.perms or {}).get("_regions")
+            if regions is None:
+                return None
+            allowed.update(regions)
+        return sorted(allowed)
+
+    @api.model
     def get_my_rights(self):
         return self._rights()
+
+    @api.model
+    def get_my_regions(self):
+        return self._my_regions()
 
     def _manager_only(self):
         if not self.env.user.has_group("camera_checklist.group_camera_manager") and not self.env.is_admin():
@@ -164,6 +190,7 @@ class CameraPermRule(models.Model):
         mgr = self.env.ref("camera_checklist.group_camera_manager")
         users = self.env["res.users"].sudo().search([("share", "=", False), ("id", "not in", [1, 2])])
         return {
+            "region_options": [{"value": v, "label": l} for v, l in REGION_OPTIONS],
             "menus": [{"key": k, "label": l, "folder": f} for k, l, f in MENUS],
             "folders": [{"id": i, "label": l} for i, l in FOLDERS],
             "groups": groups,
@@ -177,6 +204,7 @@ class CameraPermRule(models.Model):
                     "group": r.group_label or "",
                     "users": [{"id": u.id, "name": u.name} for u in r.user_ids],
                     "perms": {k: {**blank, **perm_of(r.perms, k)} for k, _l, _f in MENUS},
+                    "regions": (r.perms or {}).get("_regions"),
                 }
                 for r in self.sudo().search([])
             ],
@@ -203,9 +231,14 @@ class CameraPermRule(models.Model):
         keep = self.sudo().browse([r["id"] for r in cleaned if r.get("id")])
         (self.sudo().search([]) - keep).unlink()
         for r in cleaned:
+            perms = dict(r.get("perms") or {})
+            if r.get("regions") is not None:
+                perms["_regions"] = [v for v in r["regions"] if v in dict(REGION_OPTIONS)]
+            else:
+                perms.pop("_regions", None)
             vals = {
                 "group_label": r.get("group") or False,
-                "perms": r.get("perms") or {},
+                "perms": perms,
                 "user_ids": [(6, 0, r.get("user_ids") or [])],
             }
             if r.get("id"):

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Check Camera",
-    "version": "19.0.1.48.0",
+    "version": "19.0.1.50.0",
     "category": "Operations",
     "summary": "Checklist công việc xem camera hằng ngày",
     "description": """
@@ -48,6 +48,7 @@ Nằm trong app Quản lý dịch vụ.
         "views/camera_schedule_wizard_views.xml",
         "views/camera_check_schedule_views.xml",
         "views/camera_menus.xml",
+        "views/phan_he_service_perm_views.xml",
     ],
     "assets": {
         "web.assets_backend": [
@@ -60,6 +61,8 @@ Nằm trong app Quản lý dịch vụ.
             "camera_checklist/static/src/report/camera_no_sale_report.scss",
             "camera_checklist/static/src/report/camera_no_sale_report.xml",
             "camera_checklist/static/src/report/camera_no_sale_report.js",
+            "camera_checklist/static/src/perm/camera_perm_admin.xml",
+            "camera_checklist/static/src/perm/camera_perm_admin.js",
             "camera_checklist/static/src/shell/camera_shell.scss",
             "camera_checklist/static/src/shell/camera_shell.xml",
             "camera_checklist/static/src/shell/camera_shell.js",

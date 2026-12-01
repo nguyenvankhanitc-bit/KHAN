@@ -1,10 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="camera_checklist.ScheduleListView" t-inherit="web.ListView" t-inherit-mode="primary">
+        <!-- Nút Lưu / Huỷ bỏ chuyển xuống dưới bảng -->
+        <xpath expr="(//t[@t-call='web.ListView.EditableButtons'])[1]" position="replace"/>
+        <xpath expr="//t[@t-component='props.Renderer']" position="after">
+            <div class="o_cam_list_foot" t-if="editedRecord and props.showButtons">
+                <t t-call="web.ListView.EditableButtons"/>
+            </div>
+        </xpath>
         <xpath expr="//t[@t-component='props.Renderer']" position="before">
             <div class="o_cam_list_head">
                 <h2 class="o_cam_list_title"><t t-esc="listTitle"/></h2>
                 <div class="o_cam_list_sub">THÁNG <t t-esc="period.month"/> NĂM <t t-esc="period.year"/></div>
+                <div class="o_cam_list_export" t-if="isReadonlyList and camState.canExport">
+                    <button type="button" class="btn btn-success btn-sm" t-on-click="onExportExcel">
+                        <i class="fa fa-file-excel-o me-1"/>Xuất Excel
+                    </button>
+                </div>
                 <div class="o_cam_list_period">
                     <label>
                         <span>Tháng</span>

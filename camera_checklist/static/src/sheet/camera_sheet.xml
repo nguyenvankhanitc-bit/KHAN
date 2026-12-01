@@ -29,6 +29,9 @@
                     </aside>
 
                     <div class="o_cam_b_main o_cam_xl" t-if="selectedBStore">
+                        <div t-if="viewOnly" class="alert alert-info py-2 mb-2">
+                            <i class="fa fa-eye"/> Chế độ xem: phiếu đã kiểm tra, chỉ Administrator được chỉnh sửa.
+                        </div>
                         <!-- Thanh thao tác gọn trên cùng -->
                         <div class="o_cam_xl_toolbar">
                             <div class="o_cam_xl_meta">
@@ -48,13 +51,6 @@
                                 </button>
                                 <button type="button" class="o_cam_btn_white" t-on-click="onExportExcel">
                                     <i class="fa fa-file-excel-o o_cam_ico_excel"/> Xuất Excel
-                                </button>
-                                <button type="button" class="o_cam_xl_btn_save"
-                                        t-att-disabled="state.saving || locked"
-                                        t-on-click="saveSheet">
-                                    <i class="fa fa-floppy-o"/>
-                                    <t t-if="state.saving">Đang lưu...</t>
-                                    <t t-else="">Lưu phiếu</t>
                                 </button>
                             </div>
                         </div>
@@ -79,7 +75,7 @@
                                 </span>
                             </header>
                             <div class="o_cam_xl_scroll">
-                                <table class="o_cam_xl_table">
+                                <table class="o_cam_xl_table o_cam_xl_plain">
                                     <thead>
                                         <tr>
                                             <th style="width: 48px">STT</th>
@@ -223,7 +219,7 @@
                                 <span>3. NO SALE / CHI TIẾT BÁN HÀNG TOÀN CỬA HÀNG (Nhập chung 1 dòng cho cả cửa hàng)</span>
                             </header>
                             <div class="o_cam_xl_scroll">
-                                <table class="o_cam_xl_table">
+                                <table class="o_cam_xl_table o_cam_xl_plain">
                                     <thead>
                                         <tr>
                                             <th style="min-width: 105px">Số lượt khách</th>
@@ -340,6 +336,37 @@
                                 </table>
                             </div>
                         </section>
+
+                        <!-- Thời gian làm việc + Lưu phiếu (cuối phiếu) -->
+                        <div class="o_cam_xl_footer">
+                            <label class="o_cam_xl_dur">
+                                <span>Số phút</span>
+                                <input type="number" min="0" class="o_cam_xl_in is-center is-num o_cam_xl_dur_in"
+                                       t-att-disabled="locked" placeholder="Nhập số phút"
+                                       t-att-value="storeDurationMinutes(selectedBStore.id) || ''"
+                                       t-on-input="(ev) => this.setStoreDuration(selectedBStore.id, ev)"/>
+                            </label>
+                            <label class="o_cam_xl_dur">
+                                <span>Tổng thời gian</span>
+                                <b class="o_cam_xl_calc" t-esc="storeDurationHours(selectedBStore.id) + ' giờ'"/>
+                            </label>
+                            <button type="button" class="o_cam_xl_btn_save"
+                                    t-att-disabled="state.saving || locked"
+                                    t-on-click="() => this.saveSheet(true)">
+                                <i class="fa fa-floppy-o"/>
+                                <t t-if="state.saving">Đang lưu...</t>
+                                <t t-else="">Lưu phiếu</t>
+                            </button>
+                        </div>
+
+                        <!-- Thông báo giữa màn hình -->
+                        <div class="o_cam_alert_overlay" t-if="state.alertMsg" t-on-click.self="() => this.state.alertMsg = ''">
+                            <div class="o_cam_alert_box">
+                                <div class="o_cam_alert_title"><i class="fa fa-exclamation-triangle"/> Thông báo</div>
+                                <div class="o_cam_alert_msg" t-esc="state.alertMsg"/>
+                                <button type="button" class="o_cam_alert_ok" t-on-click="() => this.state.alertMsg = ''">Đã hiểu</button>
+                            </div>
+                        </div>
                     </div>
                     <div class="o_cam_b_empty" t-else="">
                         <t t-if="allBStoresDone">Đã check xong tất cả cửa hàng được phân lịch trong ngày. Xem lại ở DS kiểm tra Camera.</t>

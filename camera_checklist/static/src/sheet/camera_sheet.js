@@ -167,6 +167,7 @@ export class CameraChecklistSheet extends Component {
             regionBusy: false,
             conclusionDraft: {},
             storeSheetDraft: {},
+            alertMsg: "",
             extra: { schedules: {}, store_results: {} },
             taskStatusOptions: {},
             dirty: false,
@@ -227,8 +228,13 @@ export class CameraChecklistSheet extends Component {
         el.style.height = `${el.scrollHeight}px`;
     }
 
+    get viewOnly() {
+        const rec = this.props.record;
+        return Boolean(rec?.context?.camera_sheet_readonly || rec?.model?.config?.context?.camera_sheet_readonly);
+    }
+
     get locked() {
-        return this.props.record.data.state === "confirmed";
+        return this.props.record.data.state === "confirmed" || this.viewOnly;
     }
 
     get taskList() {
@@ -1228,6 +1234,7 @@ export class CameraChecklistSheet extends Component {
                 tui: 0,
                 giay: 0,
                 goi_co: 0,
+                duration_minutes: 0,
                 note: "",
                 ...(saved.sales || {}),
                 ...(draft.sales || {}),
@@ -1288,6 +1295,20 @@ export class CameraChecklistSheet extends Component {
             return "Cần cải thiện";
         }
         return "Chưa đạt";
+    }
+
+    storeDurationMinutes(storeId) {
+        return Number(this.storeSheetData(storeId).sales.duration_minutes) || 0;
+    }
+
+    storeDurationHours(storeId) {
+        const hours = this.storeDurationMinutes(storeId) / 60;
+        return String(Math.round(hours * 100) / 100);
+    }
+
+    setStoreDuration(storeId, ev) {
+        const minutes = Math.max(0, parseInt(ev.target.value, 10) || 0);
+        this.updateStoreSheet(storeId, "sales", "duration_minutes", minutes);
     }
 
     storeSalesVal(storeId, key) {
@@ -1697,12 +1718,38 @@ export class CameraChecklistSheet extends Component {
         }
     }
 
-    async saveSheet() {
+    /** Các trường bắt buộc còn thiếu của cửa hàng đang chọn (tên hiển thị). */
+    missingRequiredFields(storeId) {
+        const missing = [];
+        const hygiene = this.storeSheetData(storeId).hygiene;
+        for (const it of this.hygieneItems) {
+            if (!hygiene[it.key]) {
+                missing.push(it.label);
+            }
+        }
+        if (!(Number(this.storeSalesVal(storeId, "customer_count")) > 0)) {
+            missing.push("Số lượt khách");
+        }
+        if (this.storeDurationMinutes(storeId) <= 0) {
+            missing.push("Số phút");
+        }
+        return missing;
+    }
+
+    async saveSheet(force = false) {
         if (this.state.saving) {
             return false;
         }
-        if (!this.needsSave) {
+        if (!this.needsSave && force !== true) {
             return true;
+        }
+        const store = this.selectedBStore;
+        if (store) {
+            const missing = this.missingRequiredFields(store.id);
+            if (missing.length) {
+                this.state.alertMsg = "Bạn thiếu trường: " + missing.join(", ") + ".";
+                return false;
+            }
         }
         this.state.saving = true;
         try {

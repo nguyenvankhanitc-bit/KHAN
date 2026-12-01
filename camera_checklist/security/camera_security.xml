@@ -114,9 +114,9 @@
     </record>
 
     <record id="rule_camera_schedule_user" model="ir.rule">
-        <field name="name">Camera: nhân viên chỉ lịch check của mình</field>
+        <field name="name">Camera: lịch check theo ma trận phân quyền (nhóm quyền + miền được xem)</field>
         <field name="model_id" ref="model_camera_check_schedule"/>
-        <field name="domain_force">[('inspector_id.user_id', '=', user.id)]</field>
+        <field name="domain_force">[(1, '=', 1)]</field>
         <field name="groups" eval="[(4, ref('group_camera_user'))]"/>
     </record>
 

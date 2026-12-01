@@ -304,12 +304,17 @@ class CameraDailyCheck(models.Model):
                         else:
                             vals["report_note"] = note or "Đã check chi tiết theo phiếu %s." % (rec.display_name or "")
                     sch.write(vals)
+                    minutes = int(sales.get("duration_minutes") or 0)
+                    if minutes and sch.task_id and sch.task_id.duration_minutes != minutes:
+                        sch.task_id.sudo().write({"duration_minutes": minutes})
                     if not open_state:
                         continue
                     try:
                         with self.env.cr.savepoint():
                             if sch.check_type != "no_sale" or sch.bill_count <= sch.customer_count:
                                 sch.action_submit()
+                                if minutes and sch.task_id:
+                                    sch.task_id.sudo().write({"duration_minutes": minutes})
                     except Exception:
                         _logger.exception("Không chuyển lịch %s sang chờ duyệt", sch.display_name)
 
@@ -546,6 +551,9 @@ class CameraDailyCheck(models.Model):
         """Tab Miền: thêm cửa hàng của miền được chọn vào phiếu (giữ nguyên dữ liệu các miền đã có)."""
         self.ensure_one()
         self._ensure_manager()
+        allowed = self.env["camera.perm.rule"]._my_regions()
+        if allowed is not None and region not in allowed:
+            raise AccessError("Bạn không được xem miền này (phân quyền theo miền).")
         stores = self.env["camera.store"].search([("region", "=", region)])
         missing = stores - self.store_ids
         if missing:
@@ -562,10 +570,11 @@ class CameraDailyCheck(models.Model):
             counts[store.region] = counts.get(store.region, 0) + 1
         present = set(self.store_ids.mapped("region"))
         is_manager = self.env.user.has_group("camera_checklist.group_camera_manager")
+        allowed = self.env["camera.perm.rule"]._my_regions()
         return [
             {"value": value, "label": labels.get(value, value), "count": counts.get(value, 0)}
             for value in wanted
-            if is_manager or value in present
+            if (is_manager or value in present) and (allowed is None or value in allowed)
         ]
 
     def action_start(self):

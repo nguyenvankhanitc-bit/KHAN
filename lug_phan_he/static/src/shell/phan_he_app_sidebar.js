@@ -41,6 +41,7 @@ export class PhanHeAppSidebar extends Component {
             visible: {
                 internet: false,
                 camera: false,
+                camera_checklist: false,
                 attendance: false,
                 server: false,
                 linkq_nb: false,
@@ -148,6 +149,7 @@ export class PhanHeAppSidebar extends Component {
             this.state.visible = {
                 internet: Boolean(rights?.internet?.view),
                 camera: Boolean(rights?.camera?.view),
+                camera_checklist: Boolean(rights?.camera_checklist?.view),
                 attendance: Boolean(rights?.attendance?.view),
                 server: Boolean(rights?.server?.view),
                 linkq_nb: Boolean(rights?.linkq_nb?.view),
@@ -160,7 +162,7 @@ export class PhanHeAppSidebar extends Component {
                 linkqHrAdd: this.menuCan("hr_add") || this.menuCanCreate("hr_add"),
                 linkqHrList: this.menuCan("hr_list") || this.menuCan("hr_group"),
             };
-            this.state.showConfig = ["internet", "camera", "attendance", "server", "linkq_nb"].some(
+            this.state.showConfig = ["internet", "camera", "camera_checklist", "attendance", "server", "linkq_nb"].some(
                 (code) => Boolean(rights?.[code]?.admin)
             );
             this.state.showSystemSettings =
@@ -195,6 +197,7 @@ export class PhanHeAppSidebar extends Component {
             this.state.visible = {
                 internet: false,
                 camera: false,
+                camera_checklist: false,
                 attendance: false,
                 server: false,
                 linkq_nb: false,

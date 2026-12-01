@@ -1,14 +1,36 @@
 /** @odoo-module **/
 // Danh sách lịch check: tab Miền Nam / Miền ĐTT / Miền Bắc phía trên bảng (lọc theo miền)
 
+import { useState } from "@odoo/owl";
 import { registry } from "@web/core/registry";
+import { useService } from "@web/core/utils/hooks";
+import { download } from "@web/core/network/download";
+import { user } from "@web/core/user";
 import { listView } from "@web/views/list/list_view";
 import { ListController } from "@web/views/list/list_controller";
 
+const EXPORT_FIELDS = [
+    ["date", "Ngày phân"],
+    ["region", "Miền"],
+    ["store_id", "Cửa hàng"],
+    ["check_type", "Loại check"],
+    ["inspector_id", "Nhân viên phụ trách"],
+    ["customer_count", "Lượt khách"],
+    ["bill_count", "Số bill"],
+    ["total_sold", "Tổng SP bán"],
+    ["vali_count", "Vali"],
+    ["balo_count", "Balo"],
+    ["accessory_count", "Phụ kiện"],
+    ["bag_count", "Túi"],
+    ["shoes_count", "Giày, dép"],
+    ["review_status", "Trạng thái K.Tra"],
+    ["reviewer_id", "Người kiểm tra"],
+];
+
 const REGION_TABS = [
-    { name: "filter_south", label: "Miền Nam" },
-    { name: "filter_dtt", label: "Miền ĐTT" },
-    { name: "filter_north", label: "Miền Bắc" },
+    { name: "filter_south", label: "Miền Nam", region: "south" },
+    { name: "filter_dtt", label: "Miền ĐTT", region: "dtt" },
+    { name: "filter_north", label: "Miền Bắc", region: "north" },
 ];
 
 // Các bộ lọc / nhóm do tab điều khiển: vẫn áp dụng nhưng không hiện thành ô trong khung tìm kiếm
@@ -19,6 +41,17 @@ export class CameraScheduleListController extends ListController {
 
     setup() {
         super.setup();
+        this.camState = useState({ allowed: null, canExport: false });
+        useService("orm")
+            .call("camera.perm.rule", "get_my_rights", [])
+            .then((rights) => {
+                this.camState.canExport = rights === null || Boolean(rights?.schedule_review?.export);
+            });
+        useService("orm")
+            .call("camera.perm.rule", "get_my_regions", [])
+            .then((regions) => {
+                this.camState.allowed = regions;
+            });
         const model = this.env.searchModel;
         const proto = Object.getPrototypeOf(model);
         const baseFacets = Object.getOwnPropertyDescriptor(proto, "facets")?.get;
@@ -47,6 +80,32 @@ export class CameraScheduleListController extends ListController {
                 },
             });
         }
+    }
+
+    async openRecord(record, params) {
+        // Danh sách chỉ xem: bấm dòng không mở form chỉnh sửa (dùng nút "Xem chi tiết")
+        if (this.isReadonlyList && !user.isAdmin) {
+            return;
+        }
+        return super.openRecord(record, params);
+    }
+
+    get isReadonlyList() {
+        return (this.archInfo?.className || "").includes("o_camera_readonly_list");
+    }
+
+    async onExportExcel() {
+        const root = this.model.root;
+        const payload = {
+            import_compat: false,
+            context: { ...user.context, ...this.props.context },
+            domain: root.domain,
+            fields: EXPORT_FIELDS.map(([name, label]) => ({ name, label })),
+            groupby: [],
+            ids: false,
+            model: "camera.check.schedule",
+        };
+        await download({ data: { data: JSON.stringify(payload) }, url: "/web/export/xlsx" });
     }
 
     get listTitle() {
@@ -116,7 +175,8 @@ export class CameraScheduleListController extends ListController {
 
     get regionTabs() {
         const model = this.env.searchModel;
-        return REGION_TABS.map((tab) => {
+        const allowed = this.camState.allowed;
+        return REGION_TABS.filter((tab) => !allowed || allowed.includes(tab.region)).map((tab) => {
             const item = model.getSearchItems((f) => f.type === "filter" && f.name === tab.name)[0];
             return { ...tab, id: item?.id, active: Boolean(item?.isActive) };
         }).filter((tab) => tab.id);
@@ -143,4 +203,12 @@ export class CameraScheduleListController extends ListController {
 registry.category("views").add("camera_schedule_list", {
     ...listView,
     Controller: CameraScheduleListController,
+    props(genericProps, view) {
+        const props = listView.props(genericProps, view);
+        // DS đã kiểm tra: chỉ xem, chỉ Administrator được chỉnh sửa
+        if ((props.archInfo?.className || "").includes("o_camera_readonly_list") && !user.isAdmin) {
+            props.readonly = true;
+        }
+        return props;
+    },
 });

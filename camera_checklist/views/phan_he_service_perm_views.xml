@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Tổng hợp phân quyền > Checklist Camera: danh sách nhóm quyền + ma trận nằm dưới "Phân quyền Menu" -->
+    <record id="view_phan_he_service_perm_form_camera_checklist" model="ir.ui.view">
+        <field name="name">phan.he.module.access.service.form.camera.checklist</field>
+        <field name="model">phan.he.module.access</field>
+        <field name="inherit_id" ref="lug_phan_he.view_phan_he_service_perm_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='camera_menu_permission_ids']" position="after">
+                <field name="code" widget="camera_perm_admin" nolabel="1" readonly="1"
+                       invisible="code != 'camera_checklist'"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -45,12 +45,11 @@
                        decoration-warning="review_status == 'waiting'"
                        decoration-muted="review_status == 'todo'"/>
                 <field name="reviewer_id" string="Người kiểm tra" width="140px" readonly="1"/>
+                <field name="can_review" column_invisible="1"/>
                 <field name="approved" string="Duyệt" width="80px"
-                       readonly="review_status not in ('waiting', 'approved')"
-                       column_invisible="not context.get('camera_manager')"/>
+                       readonly="review_status not in ('waiting', 'approved') or not can_review"/>
                 <field name="return_task" string="Trả task" width="90px"
-                       readonly="review_status not in ('waiting', 'approved')"
-                       column_invisible="not context.get('camera_manager')"/>
+                       readonly="review_status not in ('waiting', 'approved') or not can_review"/>
                 <field name="admin_note" string="Ghi chú trả" width="120px" optional="hide"/>
                 <field name="return_count" string="Lần trả" optional="hide"/>
                 <field name="submitted_at" optional="hide"/>
@@ -59,6 +58,38 @@
                         title="Xem phiếu check list vừa đánh giá"/>
                 <button name="action_open_detail" type="object" icon="fa-paperclip" title="Hình / clip đính kèm"/>
             </list>
+        </field>
+    </record>
+
+    <!-- DS đã kiểm tra: chỉ đọc (không sửa trực tiếp trên dòng, không thêm / xóa), có nút Xuất Excel -->
+    <record id="view_camera_check_schedule_list_readonly" model="ir.ui.view">
+        <field name="name">camera.check.schedule.list.readonly</field>
+        <field name="model">camera.check.schedule</field>
+        <field name="inherit_id" ref="view_camera_check_schedule_list"/>
+        <field name="mode">primary</field>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="attributes">
+                <attribute name="create">0</attribute>
+                <attribute name="delete">0</attribute>
+                <attribute name="import">0</attribute>
+                <attribute name="class">o_camera_schedule_list o_camera_readonly_list</attribute>
+            </xpath>
+            <!-- Ngày hiển thị dd/mm/yyyy, cửa hàng không mở được form (chỉ xem) -->
+            <xpath expr="//field[@name='date']" position="replace">
+                <field name="date_group" string="Ngày phân"/>
+                <field name="is_system_admin" column_invisible="1"/>
+            </xpath>
+            <xpath expr="//field[@name='store_id']" position="attributes">
+                <attribute name="options">{'no_open': True, 'no_create': True}</attribute>
+                <attribute name="readonly">1</attribute>
+            </xpath>
+            <!-- Chỉ Administrator được chỉnh sửa trong DS đã kiểm tra -->
+            <xpath expr="//field[@name='approved']" position="attributes">
+                <attribute name="readonly">review_status not in ('waiting', 'approved') or not is_system_admin</attribute>
+            </xpath>
+            <xpath expr="//field[@name='return_task']" position="attributes">
+                <attribute name="readonly">review_status not in ('waiting', 'approved') or not is_system_admin</attribute>
+            </xpath>
         </field>
     </record>
 
@@ -164,7 +195,7 @@
             <search>
                 <field name="store_id"/>
                 <field name="inspector_id"/>
-                <filter name="filter_mine" string="Của tôi" domain="[('inspector_id.user_id', '=', uid)]"/>
+                <filter name="filter_mine" string="Của tôi" domain="['|', ('inspector_id.user_id', '=', uid), ('create_uid', '=', uid)]"/>
                 <separator/>
                 <filter name="filter_today" string="Hôm nay" domain="[('date', '=', context_today().strftime('%Y-%m-%d'))]"/>
                 <filter name="filter_date" string="Ngày" date="date" start_year="-3" end_year="0" start_month="-11" end_month="0"/>
@@ -197,10 +228,10 @@
 
     <!-- Nhân viên: lịch của tôi -->
     <record id="action_camera_check_schedule_my" model="ir.actions.act_window">
-        <field name="name">Lịch check của tôi</field>
+        <field name="name">DS chờ Admin K.Tra</field>
         <field name="res_model">camera.check.schedule</field>
         <field name="view_mode">list,calendar,form</field>
-        <field name="context">{'search_default_filter_mine': 1, 'search_default_filter_todo': 1, 'search_default_group_date': 1}</field>
+        <field name="context">{'search_default_filter_mine': 1, 'search_default_filter_todo': 1, 'search_default_filter_date': 1, 'search_default_group_date_label': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Chưa có lượt check nào được giao.</p>
             <p>Admin lập lịch No sale / Chi tiết theo cửa hàng, lịch sẽ hiện ở đây.</p>
@@ -221,7 +252,10 @@
         <field name="name">DS đã kiểm tra</field>
         <field name="res_model">camera.check.schedule</field>
         <field name="view_mode">list,form</field>
-        <field name="context">{'camera_manager': 1, 'camera_list_title': 'DANH SÁCH ĐÃ KIỂM TRA CHECK LIST CAMERA', 'search_default_filter_date': 1, 'search_default_filter_approved': 1, 'search_default_filter_south': 1, 'search_default_group_date_label': 1}</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_camera_check_schedule_list_readonly')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('view_camera_check_schedule_form')})]"/>
+        <field name="context">{'camera_manager': 1, 'camera_readonly': 1, 'camera_list_title': 'DANH SÁCH ĐÃ KIỂM TRA CHECK LIST CAMERA', 'search_default_filter_date': 1, 'search_default_filter_approved': 1, 'search_default_filter_south': 1, 'search_default_group_date_label': 1}</field>
         <field name="group_ids" eval="[(6, 0, [ref('group_camera_user')])]"/>
     </record>
 

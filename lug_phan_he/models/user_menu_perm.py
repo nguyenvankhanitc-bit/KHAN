@@ -29,6 +29,7 @@ def _build_unified_tree():
         ("app_internet", "DỊCH VỤ INTERNET", "internet", False, True),
         ("app_attendance", "MÁY CHẤM CÔNG", "attendance", False, True),
         ("app_camera", "DỊCH VỤ CAMERA", "camera", False, True),
+        ("app_camera_checklist", "CHECKLIST CAMERA", "camera_checklist", False, True),
         ("app_server", "MÁY CHỦ", "server", False, True),
         ("app_linkq", "LINKQ ERP", "linkq_nb", False, True),
     ]
@@ -49,6 +50,18 @@ def _build_unified_tree():
         ("camera_payment", "Thanh toán", "app_camera"),
     ):
         rows.append((code, name, "camera", parent, False))
+    # Checklist Camera — menu thực tế của module camera_checklist
+    for code, name in (
+        ("ccl_schedule_grid", "Lịch check camera"),
+        ("ccl_checklist", "Check Camera"),
+        ("ccl_schedule", "DS kiểm tra Camera"),
+        ("ccl_schedule_review", "DS đã kiểm tra"),
+        ("ccl_report_no_sale", "Báo cáo No Sale"),
+        ("ccl_config", "Tên công việc Bảng A"),
+        ("ccl_criteria", "Tiêu chí đánh giá"),
+        ("ccl_store_setup", "Cài đặt cửa hàng"),
+    ):
+        rows.append((code, name, "camera_checklist", "app_camera_checklist", False))
     # Máy chấm công — menu thực tế
     for code, name, parent in (
         ("attendance_overview", "Tổng quan", "app_attendance"),
@@ -86,6 +99,7 @@ UNIFIED_MENU_TREE = _build_unified_tree()
 APP_LABELS = {
     "internet": "Dịch vụ Internet",
     "camera": "Dịch vụ Camera",
+    "camera_checklist": "Checklist Camera",
     "attendance": "Máy chấm công",
     "server": "Máy chủ",
     "linkq_nb": "LinkQ ERP",
@@ -93,6 +107,7 @@ APP_LABELS = {
 # Cột tổng hợp theo mẫu Excel (User × quyền truy cập ứng dụng)
 SUMMARY_APPS = (
     ("internet", "Internet", "app_internet"),
+    ("camera_checklist", "Checklist", "app_camera_checklist"),
     ("attendance", "Máy chấm", "app_attendance"),
     ("server", "Máy chủ", "app_server"),
     ("linkq_nb", "LinkQERP", "app_linkq"),
@@ -100,6 +115,10 @@ SUMMARY_APPS = (
 SUMMARY_APP_CODES = tuple(code for code, _l, _root in SUMMARY_APPS)
 SUMMARY_APP_ROOT = {code: root for code, _l, root in SUMMARY_APPS}
 PERM_FIELDS = ("can_view", "can_create", "can_edit", "can_delete", "can_admin")
+PERM_FIELDS_LINE = (
+    "perm_view", "perm_create", "perm_edit", "perm_delete", "perm_approve",
+    "perm_export", "perm_import", "perm_print", "perm_admin",
+)
 # Map mã catalog → mã quyền runtime (internet / server / linkq)
 RUNTIME_CODE_MAP = {
     _server_catalog_code_of(code): code
@@ -642,6 +661,46 @@ class PhanHeModuleAccessUserMatrix(models.Model):
                 result[code]["unlink"] = bool(flags.get("unlink"))
             return _fold_parent_rights(result)
         return super().get_user_linkq_menu_rights(user_id)
+
+    @api.model
+    def _migrate_camera_checklist_service(self):
+        """Tách quyền "Checklist Camera" khỏi "Dịch vụ Camera" (chạy một lần khi nâng cấp):
+        ai đang có quyền Dịch vụ Camera thì giữ nguyên quyền ở Checklist Camera để không ai bị mất truy cập."""
+        params = self.env["ir.config_parameter"].sudo()
+        key = "lug_phan_he.camera_checklist_service_migrated"
+        if params.get_param(key):
+            return
+        self.sudo()._ensure_service_buckets()
+        Access = self.sudo().with_context(skip_service_buckets=True, phan_he_service_buckets=False)
+        for rec in Access.search([]):
+            rec._ensure_module_lines()
+            cam = rec.line_ids.filtered(lambda l: l.service_code == "camera")[:1]
+            chk = rec.line_ids.filtered(lambda l: l.service_code == "camera_checklist")[:1]
+            if cam and chk and not any(chk[f] for f in PERM_FIELDS_LINE):
+                chk.sudo().write({f: cam[f] for f in PERM_FIELDS_LINE})
+        cam_group = Access.search([("code", "=", "camera")], limit=1)
+        chk_group = Access.search([("code", "=", "camera_checklist")], limit=1)
+        if cam_group and chk_group and cam_group.custom_user_ids:
+            chk_group.write({"custom_user_ids": [(4, uid) for uid in cam_group.custom_user_ids.ids]})
+        # Ma trận theo user: ai đã được cấu hình xem Dịch vụ Camera thì cho xem luôn Checklist Camera
+        self.env["phan.he.perm.menu"]._ensure_catalog()
+        Menu = self.env["phan.he.perm.menu"].sudo()
+        Perm = self.env["phan.he.user.menu.perm"].sudo()
+        root = Menu.search([("code", "=", "app_camera_checklist")], limit=1)
+        cam_root = Menu.search([("code", "=", "app_camera")], limit=1)
+        if root and cam_root:
+            for line in Perm.search([("menu_id", "=", cam_root.id), ("can_view", "=", True)]):
+                if not Perm.search_count([("user_id", "=", line.user_id.id), ("menu_id", "=", root.id)]):
+                    Perm.create({
+                        "user_id": line.user_id.id,
+                        "menu_id": root.id,
+                        "can_view": True,
+                        "can_create": line.can_create,
+                        "can_edit": line.can_edit,
+                        "can_delete": line.can_delete,
+                        "can_admin": line.can_admin,
+                    })
+        params.set_param(key, "1")
 
     @api.model
     def _phan_he_extend_module_rights(self, result, user_id):

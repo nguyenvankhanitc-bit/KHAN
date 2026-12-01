@@ -46,6 +46,7 @@ export class CameraScheduleGrid extends Component {
                 regions: [],
                 default_region: "south",
                 is_manager: false,
+                can_edit: false,
             },
         });
         onWillStart(() => this.load());
@@ -249,8 +250,9 @@ export class CameraScheduleGrid extends Component {
             }
             return Boolean(cell && cell.locked_done && !this.state.editMode);
         }
-        // Sau 20:00 khóa cả bảng (chỉ Administrator sửa); công việc đã Hoàn thành hoặc đã có báo cáo thì khóa ô
-        return Boolean(this.state.data.time_locked || (cell && (cell.state !== "todo" || cell.locked)));
+        // Sau 20:00 chỉ khóa các ô ĐÃ phân (chỉ Administrator sửa); ô trống vẫn phân được.
+        // Công việc đã Hoàn thành hoặc đã có báo cáo thì khóa ô
+        return Boolean(cell && (this.state.data.time_locked || cell.state !== "todo" || cell.locked));
     }
 
     async onCellChange(day, store, ev) {

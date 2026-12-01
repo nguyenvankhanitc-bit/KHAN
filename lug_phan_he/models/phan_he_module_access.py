@@ -9,6 +9,7 @@ import logging
 SERVICE_MODULES = [
     ("internet", "Dịch vụ Internet", "/lug_phan_he/static/description/icon_hub_internet.png"),
     ("camera", "Dịch vụ Camera", "/lug_phan_he/static/description/icon_hub_camera.png"),
+    ("camera_checklist", "Checklist Camera", "/lug_phan_he/static/description/icon_hub_camera.png"),
     ("attendance", "Máy chấm công", "/lug_phan_he/static/description/icon_hub_attendance.png"),
     ("server", "Máy chủ", "/lug_phan_he/static/description/icon_hub_server.png"),
     ("linkq_nb", "LinkQ ERP", "/lug_phan_he/static/description/icon_hub_erp.png"),
@@ -18,7 +19,7 @@ SERVICE_SELECTION = [(code, name) for code, name, _icon in SERVICE_MODULES]
 SERVICE_ICON_MAP = {code: icon for code, _name, icon in SERVICE_MODULES}
 SERVICE_NAME_MAP = {code: name for code, name, _icon in SERVICE_MODULES}
 
-NON_LINKQ_SERVICES = ("internet", "camera", "attendance", "server")
+NON_LINKQ_SERVICES = ("internet", "camera", "camera_checklist", "attendance", "server")
 LINKQ_SCOPE_CODES = frozenset(
     {
         "preset_view",
@@ -56,6 +57,7 @@ class PhanHeModuleAccess(models.Model):
     SERVICE_BUCKETS = (
         ("internet", "Dịch vụ Internet", 10),
         ("camera", "Dịch vụ Camera", 20),
+        ("camera_checklist", "Checklist Camera", 25),
         ("server", "Máy chủ", 30),
         ("linkq_nb", "LinkQ ERP", 40),
     )

@@ -1997,3 +1997,112 @@
         &.active { background: #714b67; border-color: #714b67; color: #fff; }
     }
 }
+
+.o_cam_xl_footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 12px 22px;
+    margin: 12px 0 4px;
+    padding: 10px 14px;
+    border: 1px solid #cfe3d0;
+    border-radius: 8px;
+    background: #f4faf4;
+
+    .o_cam_xl_dur {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        font-weight: 600;
+        font-size: 13px;
+
+        input { width: 90px; }
+    }
+}
+
+.o_cam_xl_footer .o_cam_xl_dur input.o_cam_xl_dur_in {
+    width: 120px;
+    height: 32px;
+    border: 2px solid #2f7d32;
+    border-radius: 6px;
+    background: #fff;
+    font-weight: 700;
+
+    &:focus { outline: none; border-color: #1b5e20; box-shadow: 0 0 0 3px rgba(47, 125, 50, 0.2); }
+}
+.o_cam_xl_btn_save[disabled] { opacity: 0.5; cursor: not-allowed; }
+
+/* Bảng nhân viên & bảng bán hàng: nền trắng, chữ đen (kể cả ô tính sẵn, ô gợi ý, ô bị khóa) */
+.o_cam_xl_table.o_cam_xl_plain {
+    tbody td:not(.o_cam_xl_lbl),
+    tbody td.o_cam_xl_calc {
+        background: #fff !important;
+        color: #000 !important;
+    }
+
+    tbody td:not(.o_cam_xl_lbl) {
+        input,
+        select,
+        textarea {
+            color: #000 !important;
+            -webkit-text-fill-color: #000;
+            opacity: 1;
+            background: transparent;
+        }
+
+        input::placeholder,
+        textarea::placeholder {
+            color: #000 !important;
+            -webkit-text-fill-color: #000;
+            opacity: 0.55;
+        }
+    }
+}
+
+.o_cam_alert_overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 23, 42, 0.45);
+
+    .o_cam_alert_box {
+        min-width: 340px;
+        max-width: 520px;
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.3);
+        overflow: hidden;
+        text-align: center;
+    }
+
+    .o_cam_alert_title {
+        padding: 12px 16px;
+        background: #f59e0b;
+        color: #fff;
+        font-size: 16px;
+        font-weight: 700;
+    }
+
+    .o_cam_alert_msg {
+        padding: 22px 24px 14px;
+        font-size: 15px;
+        font-weight: 600;
+        color: #1f2937;
+    }
+
+    .o_cam_alert_ok {
+        margin: 6px 0 20px;
+        padding: 7px 26px;
+        border: 0;
+        border-radius: 6px;
+        background: #2f7d32;
+        color: #fff;
+        font-weight: 600;
+        cursor: pointer;
+    }
+}

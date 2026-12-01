@@ -9,3 +9,4 @@ from . import camera_daily_check
 from . import camera_daily_task_line
 from . import camera_daily_staff_line
 from . import camera_check_schedule
+from . import daily_task_camera

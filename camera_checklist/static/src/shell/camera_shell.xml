@@ -17,145 +17,7 @@
                 navChildClass.bind="navChildClass">
             <CameraScheduleGrid t-if="state.contentMode === 'schedule'"/>
             <CameraNoSaleReport t-elif="state.contentMode === 'report_no_sale'"/>
-            <div class="o_cam_perm" t-elif="state.contentMode === 'perm' and state.perm">
-                <div class="o_cam_perm_head">
-                    <div>
-                        <h2><i class="fa fa-shield"/> Quản trị phân quyền</h2>
-                        <p class="text-muted">Chọn nhóm quyền rồi thiết lập ma trận Xem / Thêm / Sửa / Xóa cho từng chức năng. Quản lý và Admin luôn đủ quyền; user chưa thuộc nhóm nào sẽ không thấy mục nào.</p>
-                    </div>
-                    <button type="button" class="btn btn-primary" t-on-click="() => this.onPermOpen(null)">+ Thêm nhóm quyền</button>
-                </div>
-                <input class="o_cam_perm_search" placeholder="Tìm kiếm nhóm quyền..." t-model="state.permQ"/>
-                <h4 class="o_cam_perm_listtitle">Danh sách nhóm quyền</h4>
-                <table class="o_cam_perm_grid o_cam_perm_rules">
-                    <thead>
-                        <tr>
-                            <th style="width: 50px">STT</th>
-                            <th style="width: 220px">Tên nhóm quyền</th>
-                            <th>Người dùng</th>
-                            <th style="width: 110px">Số người dùng</th>
-                            <th style="width: 150px">Thao tác</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr t-foreach="permList" t-as="r" t-key="r.id">
-                            <td class="text-center" t-esc="r_index + 1"/>
-                            <td>
-                                <span class="o_cam_perm_ico"><i class="fa fa-users"/></span>
-                                <b t-if="r.group" t-esc="r.group"/>
-                                <span t-else="" class="text-muted fst-italic">(Chưa đặt tên)</span>
-                            </td>
-                            <td>
-                                <span class="o_cam_perm_chip" t-foreach="r.users" t-as="u" t-key="u.id" t-esc="u.name"/>
-                                <span t-if="!r.users.length" class="text-muted">Chưa có user</span>
-                            </td>
-                            <td class="text-center" t-esc="r.users.length"/>
-                            <td class="text-center">
-                                <button type="button" class="btn btn-outline-primary btn-sm" t-on-click="() => this.onPermOpen(r)">
-                                    <i class="fa fa-cog"/> Thiết lập quyền
-                                </button>
-                            </td>
-                        </tr>
-                        <tr t-if="!permList.length">
-                            <td colspan="5" class="text-center text-muted">Chưa có nhóm quyền nào.</td>
-                        </tr>
-                    </tbody>
-                </table>
-                <datalist id="camera_perm_users">
-                    <option t-foreach="state.perm.users" t-as="u" t-key="u.id" t-att-value="u.name"/>
-                </datalist>
-                <datalist id="camera_perm_groups">
-                    <option t-foreach="state.perm.groups" t-as="g" t-key="g.name" t-att-value="g.name"/>
-                </datalist>
-                <div class="o_cam_perm_overlay" t-if="state.permEdit" t-on-click.self="onPermClose">
-                    <div class="o_cam_perm_modal">
-                        <div class="o_cam_perm_mhead">
-                            <span><i class="fa fa-shield"/> Thiết lập quyền nhóm</span>
-                            <a href="#" t-on-click.prevent="onPermClose">✕</a>
-                        </div>
-                        <div class="o_cam_perm_mbody">
-                            <div class="o_cam_perm_box">
-                                <label class="o_cam_perm_name">
-                                    <span>Tên phân quyền</span>
-                                    <input type="text"
-                                           placeholder="vd. Nhóm Nhân viên Camera, Nhóm Giám sát..."
-                                           t-att-value="state.permEdit.group"
-                                           t-on-input="(ev) => this.state.permEdit.group = ev.target.value"/>
-                                </label>
-                                <div class="o_cam_perm_users">
-                                    <span class="o_cam_perm_tag" t-foreach="state.permEdit.users" t-as="u" t-key="u.id">
-                                        <t t-esc="u.name"/>
-                                        <a href="#" t-on-click.prevent="() => this.onPermUserRemove(u)">×</a>
-                                    </span>
-                                    <input list="camera_perm_users" placeholder="Chọn user (gõ tên để tìm)..." t-on-change="onPermUserAdd"/>
-                                    <input t-if="state.perm.groups.length" list="camera_perm_groups" placeholder="Thêm cả nhóm LUG Permission..." t-on-change="onPermLugGroup"/>
-                                </div>
-                                <small class="text-muted">Áp dụng cho: <t t-esc="state.permEdit.users.length"/> User</small>
-                                <div class="o_cam_perm_overlap" t-if="permOverlaps.length">
-                                    <div>
-                                        <i class="fa fa-exclamation-triangle"/> <b>Lưu ý:</b> mỗi user chỉ thuộc <b>một</b> nhóm quyền. User dưới đây đang ở nhóm khác —
-                                        bấm <b>Lưu thay đổi</b> thì sẽ được <b>chuyển sang nhóm này</b> và chỉ còn đúng quyền đang tích ở đây
-                                        (ô có dấu <i class="fa fa-info-circle"/> là quyền nhóm cũ đang mở, sẽ mất sau khi lưu nếu không tích).
-                                    </div>
-                                    <div class="ov_row" t-foreach="permOverlaps" t-as="o" t-key="o.rule.id">
-                                        <span><t t-esc="o.users.map((u) => u.name).join(', ')"/> → nhóm "<b t-esc="o.label"/>"</span>
-                                        <button type="button" class="btn btn-sm btn-outline-warning"
-                                                t-on-click="() => this.onPermOpenOther(o.rule)"
-                                                title="Mở nhóm này (thay đổi chưa lưu ở nhóm hiện tại sẽ mất)">
-                                            <i class="fa fa-external-link"/> Mở nhóm đó
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            <table class="o_cam_perm_table">
-                                <thead>
-                                    <tr>
-                                        <th>Chức năng</th>
-                                        <th t-foreach="permOps" t-as="op" t-key="op[0]">
-                                            <i t-attf-class="fa {{op[2]}}"/><br/><t t-esc="op[1]"/>
-                                            <br/><input type="checkbox" t-on-change="(ev) => this.onPermColumn(op[0], ev)"/>
-                                        </th>
-                                        <th>Tất cả</th>
-                                    </tr>
-                                </thead>
-                                <tbody t-foreach="permFolders" t-as="f" t-key="f.id">
-                                    <tr class="o_cam_perm_folder" t-on-click="() => this.toggleFolder(f.id)">
-                                        <td>
-                                            <i t-attf-class="fa {{state.permClosed[f.id] ? 'fa-chevron-right' : 'fa-chevron-down'}}"/>
-                                            <b class="ms-1" t-esc="f.label"/>
-                                        </td>
-                                        <td t-foreach="permOps" t-as="op" t-key="op[0]" t-on-click.stop="() => {}">
-                                            <input type="checkbox" t-att-checked="folderChecked(f, op[0])" t-on-change="(ev) => this.onPermFolder(f, op[0], ev)"/>
-                                        </td>
-                                        <td/>
-                                    </tr>
-                                    <t t-foreach="state.permClosed[f.id] ? [] : f.menus" t-as="m" t-key="m.key">
-                                        <tr>
-                                            <td class="o_cam_perm_menu o_cam_perm_leaf" t-esc="m.label"/>
-                                            <td t-foreach="permOps" t-as="op" t-key="op[0]">
-                                                <input type="checkbox" t-att-checked="state.permEdit.perms[m.key][op[0]]" t-on-change="(ev) => this.onPermToggle(m.key, op[0], ev)"/>
-                                                <t t-set="og" t-value="state.permEdit.perms[m.key][op[0]] ? [] : permOtherGrant(m.key, op[0])"/>
-                                                <i t-if="og.length" class="fa fa-info-circle o_cam_perm_other"
-                                                   t-att-title="'Nhóm cũ đang mở quyền này: ' + og.join('; ') + ' — lưu nhóm này mà không tích thì user sẽ mất quyền'"/>
-                                            </td>
-                                            <td>
-                                                <input type="checkbox" t-att-checked="permAll(state.permEdit, m.key)" t-on-change="(ev) => this.onPermToggle(m.key, 'all', ev)"/>
-                                            </td>
-                                        </tr>
-                                    </t>
-                                </tbody>
-                            </table>
-                        </div>
-                        <div class="o_cam_perm_mfoot">
-                            <button type="button" class="btn btn-light" t-on-click="onPermReset"><i class="fa fa-undo"/> Khôi phục mặc định</button>
-                            <button type="button" class="btn btn-light text-danger" t-if="state.permEdit.id" t-on-click="onPermDelete"><i class="fa fa-trash"/> Xóa nhóm</button>
-                            <span class="flex-grow-1"/>
-                            <button type="button" class="btn btn-light" t-on-click="onPermClose">Hủy</button>
-                            <button type="button" class="btn btn-primary" t-on-click="onPermSave"><i class="fa fa-floppy-o"/> Lưu thay đổi</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <CameraPermAdmin t-elif="state.contentMode === 'perm'"/>
             <div t-elif="!showOverview" class="o_camera_shell_home">
                 <div class="o_camera_shell_empty">
                     Bạn chưa được cấp quyền truy cập mục nào trong Check Camera. Vui lòng liên hệ Quản lý để được phân quyền.
@@ -210,7 +72,7 @@
                     </table>
                 </div>
                 <div class="o_camera_shell_empty" t-else="">
-                    Chưa có phiếu check cho hôm nay. Mở Check list camera để tạo phiếu.
+                    Chưa có phiếu check cho hôm nay. Mở Check Camera để tạo phiếu.
                 </div>
             </div>
         </PhanHeInternetShell>

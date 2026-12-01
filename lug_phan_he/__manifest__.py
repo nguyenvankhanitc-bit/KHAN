@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Quản lý dịch vụ",
-    "version": "19.0.2.614.0",
+    "version": "19.0.2.615.0",
     "category": "Operations",
     "summary": "Quản lý dịch vụ: Internet, Camera, Máy chấm công, LinkQ ERP, Máy chủ",
     "description": """
@@ -66,6 +66,7 @@ Quản lý dịch vụ
         "views/phan_he_access_action.xml",
         "data/phan_he_access_group_data.xml",
         "data/linkq_access_presets.xml",
+        "data/phan_he_camera_checklist_service.xml",
         "views/linkq_employee_views.xml",
         "views/linkq_today_shift_views.xml",
         "views/phan_he_menus.xml",

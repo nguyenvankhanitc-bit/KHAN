@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="0">
+    <!-- Tách quyền Checklist Camera khỏi Dịch vụ Camera (chạy một lần, giữ nguyên quyền hiện có) -->
+    <function model="phan.he.module.access" name="_migrate_camera_checklist_service"/>
+</odoo>

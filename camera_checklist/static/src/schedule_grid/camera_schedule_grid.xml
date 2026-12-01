@@ -91,6 +91,10 @@
                 <span class="state-returned">Bị trả lại</span>
             </div>
 
+            <div t-if="state.data.time_locked and !state.data.is_admin" class="alert alert-warning py-2 mb-2">
+                <i class="fa fa-lock"/> Sau 20:00 (giờ Việt Nam) các ô đã phân lịch bị khóa, chỉ Administrator được sửa. Ô còn trống vẫn phân bình thường.
+            </div>
+
             <div t-if="state.loading" class="o_camera_grid_empty">Đang tải...</div>
             <div t-elif="!visibleStores.length" class="o_camera_grid_empty">
                 <t t-if="state.region">
@@ -132,7 +136,7 @@
                             <td t-foreach="visibleStores" t-as="store" t-key="store.id"
                                 t-att-class="cellClass(day, store)" t-att-title="cellTitle(day, store)">
                                 <t t-set="c" t-value="cell(day, store)"/>
-                                <t t-if="state.data.is_manager and !isLocked(day, store)">
+                                <t t-if="state.data.can_edit and !isLocked(day, store)">
                                     <select t-on-change="(ev) => this.onCellChange(day, store, ev)">
                                         <option value="" t-att-selected="!c">-</option>
                                         <option value="no_sale" t-att-selected="c and c.type === 'no_sale'">No sale</option>

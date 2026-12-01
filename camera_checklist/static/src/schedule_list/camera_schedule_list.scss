@@ -153,7 +153,14 @@
         cursor: pointer;
 
         &:disabled { border-color: #94a3b8; opacity: 1; cursor: not-allowed; }
-        &:checked { background-color: #714b67; border-color: #714b67; }
+        &:checked {
+            background-color: #714b67;
+            border-color: #714b67;
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: 14px 14px;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3.5' d='m5 10.5 3.5 3.5L15 6.5'/%3e%3c/svg%3e");
+        }
     }
 }
 
@@ -186,4 +193,30 @@
         label > span { font-size: .85rem; color: #64748b; }
         select { min-width: 170px; }
     }
+}
+
+.o_cam_list_export {
+    display: flex;
+    justify-content: center;
+    margin: 6px 0;
+}
+
+.o_cam_list_foot {
+    display: flex;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 10px 16px;
+    background: #fff;
+    border-top: 1px solid #e5e7eb;
+}
+
+// Dòng tổng cuối bảng: chữ "Tổng" ở ô trống bên trái (trước các số tổng)
+.o_camera_schedule_list .o_list_table tfoot tr td:first-child::before {
+    content: "Tổng";
+    display: block;
+    text-align: left;
+    padding-left: 100px;
+    font-weight: 700;
+    font-size: 15px;
+    color: #1f2937;
 }

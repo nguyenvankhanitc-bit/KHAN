@@ -194,6 +194,47 @@ class CameraCheckSchedule(models.Model):
         if not self._is_camera_manager():
             raise AccessError("Chỉ admin / quản lý camera mới được duyệt hoặc trả báo cáo.")
 
+    @api.model
+    def _can_edit_grid(self):
+        """Được phân lịch trên bảng lịch tháng: Quản lý hoặc nhóm quyền có Thêm + Sửa ở mục "Lịch check camera"."""
+        if self._is_camera_manager() or self.env.su:
+            return True
+        rights = self.env["camera.perm.rule"]._rights()
+        if rights is None:
+            return False
+        grid = rights.get("schedule_grid", {})
+        return bool(grid.get("create") and grid.get("write"))
+
+    can_review = fields.Boolean(string="Được duyệt / trả task", compute="_compute_can_review")
+
+    def _can_review(self):
+        """Quyền Duyệt / Trả task một lượt check: Quản lý, người phân lịch (người tạo lượt check),
+        hoặc nhóm quyền được tick "Duyệt / Trả task" ở mục DS kiểm tra Camera."""
+        self.ensure_one()
+        if self.env.su or self._is_camera_manager():
+            return True
+        if self.create_uid == self.env.user:
+            return True
+        rights = self.env["camera.perm.rule"]._rights()
+        return bool(rights and any(rights.get(k, {}).get("approve") for k in ("schedule", "schedule_review")))
+
+    is_system_admin = fields.Boolean(string="Là Administrator", compute="_compute_is_system_admin")
+
+    def _compute_is_system_admin(self):
+        is_admin = self._is_administrator()
+        for rec in self:
+            rec.is_system_admin = is_admin
+
+    def _compute_can_review(self):
+        for rec in self:
+            rec.can_review = rec._can_review()
+
+    def _ensure_reviewer(self):
+        if not all(rec._can_review() for rec in self):
+            raise AccessError(
+                "Chỉ người phân lịch, Quản lý hoặc user được cấp quyền Duyệt / Trả task mới được duyệt hoặc trả báo cáo."
+            )
+
     _MANAGER_FIELDS = {"date", "store_id", "check_type", "inspector_id", "admin_note"}
     _REPORT_FIELDS = {"customer_count", "bill_count", "bill_detail", "report_note", "attachment_ids"}
 
@@ -209,7 +250,7 @@ class CameraCheckSchedule(models.Model):
         """Sau 20:00 (Asia/Ho_Chi_Minh) bảng lịch khóa với mọi tài khoản trừ Administrator."""
         if self._is_administrator():
             return False
-        now = fields.Datetime.context_timestamp(self.with_context(tz="Asia/Ho_Chi_Minh"), datetime.now())
+        now = fields.Datetime.context_timestamp(self.with_context(tz="Asia/Ho_Chi_Minh"), fields.Datetime.now())
         return now.hour >= self._LOCK_HOUR
 
     @api.model
@@ -230,9 +271,18 @@ class CameraCheckSchedule(models.Model):
                     "%s: nhân viên đã bấm Hoàn thành công việc, lịch bị khóa không chỉnh sửa được." % rec.display_name
                 )
 
+    @api.model
+    def _search(self, domain, offset=0, limit=None, order=None, **kwargs):
+        """User được phân quyền theo miền chỉ thấy lịch của miền đó."""
+        if not self.env.su:
+            allowed = self.env["camera.perm.rule"]._my_regions()
+            if allowed is not None:
+                domain = list(domain or []) + [("region", "in", allowed)]
+        return super()._search(domain, offset=offset, limit=limit, order=order, **kwargs)
+
     @api.model_create_multi
     def create(self, vals_list):
-        self._check_time_lock()
+        # Sau 20:00 vẫn phân được cho ô còn trống; chỉ khóa sửa/xóa các ô đã phân (xem write/unlink)
         records = super().create(vals_list)
         records._sync_daily_task()
         return records
@@ -241,6 +291,9 @@ class CameraCheckSchedule(models.Model):
         if self._SCHEDULE_FIELDS & set(vals):
             self._check_schedule_editable()
         return_flag = vals.pop("return_task", None) if "return_task" in vals else None
+        if ("approved" in vals or return_flag) and not self.env.su:
+            self._ensure_reviewer()
+            self = self.sudo()  # đã kiểm quyền duyệt / trả ở trên
         res = self._write_checked(vals)
         if return_flag:
             self.filtered(lambda r: r.review_status in ("waiting", "approved"))._return_to_inspector(
@@ -367,8 +420,10 @@ class CameraCheckSchedule(models.Model):
 
     def _write_checked(self, vals):
         if not self.env.su and not self._is_camera_manager():
-            if self._MANAGER_FIELDS & set(vals) or "approved" in vals or vals.get("state") == "approved":
+            if self._MANAGER_FIELDS & set(vals):
                 raise AccessError("Nhân viên không được sửa lịch hoặc tự duyệt báo cáo.")
+            if "approved" in vals or vals.get("state") == "approved":
+                self._ensure_reviewer()
             if self._REPORT_FIELDS & set(vals) and self.filtered(lambda r: r.state in ("submitted", "approved")):
                 raise UserError("Báo cáo đã gửi, chờ admin duyệt hoặc trả lại mới được sửa.")
         # Tích chọn "Duyệt" ngay trên danh sách
@@ -428,12 +483,16 @@ class CameraCheckSchedule(models.Model):
             "view_mode": "form",
             "views": [(False, "form")],
             "target": "current",
-            "context": {"camera_store_id": self.store_id.id},
+            "context": {
+                "camera_store_id": self.store_id.id,
+                # Mở từ "DS đã kiểm tra": chỉ xem, chỉ Administrator được chỉnh sửa
+                "camera_sheet_readonly": bool(self.env.context.get("camera_readonly")) and not self._is_administrator(),
+            },
         }
 
     # ----- Admin -----
     def action_approve(self):
-        self._ensure_manager()
+        self._ensure_reviewer()
         self.write({"approved": True})
 
     def _mark_approved(self):
@@ -453,7 +512,7 @@ class CameraCheckSchedule(models.Model):
             rec.message_post(body="Admin đã duyệt báo cáo.")
 
     def action_open_return_wizard(self):
-        self._ensure_manager()
+        self._ensure_reviewer()
         return {
             "type": "ir.actions.act_window",
             "name": "Trả lại báo cáo",
@@ -465,7 +524,7 @@ class CameraCheckSchedule(models.Model):
 
     def _return_to_inspector(self, note):
         """Trả task về nhân viên kèm ghi chú, tạo việc cần làm cho họ."""
-        self._ensure_manager()
+        self._ensure_reviewer()
         for rec in self:
             super(CameraCheckSchedule, rec).write({
                 "state": "returned",
@@ -503,7 +562,7 @@ class CameraCheckSchedule(models.Model):
                 )
 
     def action_reset_todo(self):
-        self._ensure_manager()
+        self._ensure_reviewer()
         super(CameraCheckSchedule, self).write({"state": "todo", "approved": False, "reviewer_id": False, "reviewed_at": False})
         self._sync_daily_task_state()
 
@@ -517,6 +576,9 @@ class CameraCheckSchedule(models.Model):
         first = date(int(year), int(month), 1)
         last = first + relativedelta(months=1, days=-1)
         domain = [("date", ">=", first), ("date", "<=", last)]
+        allowed = self.env["camera.perm.rule"]._my_regions()
+        if allowed is not None:
+            domain.append(("region", "in", allowed))
         if region:
             domain.append(("region", "=", region))
         stats = {}
@@ -547,7 +609,11 @@ class CameraCheckSchedule(models.Model):
             }
             for i, r in enumerate(rows, 1)
         ]
-        regions = [{"value": v, "label": labels.get(v, v)} for v in ("south", "dtt", "north")]
+        regions = [
+            {"value": v, "label": labels.get(v, v)}
+            for v in ("south", "dtt", "north")
+            if allowed is None or v in allowed
+        ]
         return {
             "rows": lines,
             "total_no_sale": sum(r["no_sale"] for r in lines),
@@ -563,7 +629,12 @@ class CameraCheckSchedule(models.Model):
         """Dữ liệu cho bảng lịch tháng: cửa hàng (cột), ngày (dòng), ô = loại check đã phân."""
         first = date(int(year), int(month), 1)
         last = first + relativedelta(months=1, days=-1)
+        allowed = self.env["camera.perm.rule"]._my_regions()
+        if allowed is not None and region and region not in allowed:
+            region = allowed[0] if allowed else False
         store_domain = [("region", "=", region)] if region else []
+        if allowed is not None:
+            store_domain.append(("region", "in", allowed))
         stores = self.env["camera.store"].search(store_domain)
         schedules = self.search([
             ("date", ">=", first),
@@ -584,7 +655,10 @@ class CameraCheckSchedule(models.Model):
         days = []
         day = first
         today = fields.Date.context_today(self)
-        while day <= last:
+        # Người dùng thường chỉ thấy các ngày từ đầu tháng đến hôm nay (qua ngày mới thì hiện thêm ngày đó);
+        # Administrator thấy cả tháng để lên lịch trước.
+        end_day = last if self._is_administrator() else min(last, today)
+        while day <= end_day:
             days.append({
                 "date": day.isoformat(),
                 "label": day.strftime("%d/%m/%Y"),
@@ -607,12 +681,13 @@ class CameraCheckSchedule(models.Model):
         regions = [
             {"value": key, "label": label, "count": region_counts.get(key, 0)}
             for key, label in region_labels.items()
-            if region_counts.get(key, 0)
+            if region_counts.get(key, 0) and (allowed is None or key in allowed)
         ]
         return {
             "year": first.year,
             "month": first.month,
             "is_manager": self._is_camera_manager(),
+            "can_edit": self._can_edit_grid(),
             "time_locked": self._is_time_locked(),
             "is_admin": self._is_administrator(),
             "regions": regions,
@@ -632,9 +707,16 @@ class CameraCheckSchedule(models.Model):
     @api.model
     def set_month_cell(self, date_str, store_id, check_type=False):
         """Admin chọn No sale / Chi tiết / "-" cho một ô trên bảng lịch tháng."""
-        self._ensure_manager()
+        if not self._can_edit_grid():
+            raise AccessError("Bạn không có quyền phân lịch check camera (cần quyền Thêm + Sửa ở mục Lịch check camera).")
         if check_type and check_type not in dict(CHECK_TYPES):
             raise UserError("Loại check không hợp lệ.")
+        store = self.env["camera.store"].browse(int(store_id)).exists()
+        allowed = self.env["camera.perm.rule"]._my_regions()
+        if allowed is not None and store.region not in allowed:
+            raise AccessError("Bạn không được phân lịch cho miền này (phân quyền theo miền).")
+        # Quyền đã kiểm ở trên (ma trận Lịch check camera) → thao tác bằng sudo để không vướng quyền Xóa/mục khác
+        self = self.sudo()
         recs = self.search([("date", "=", date_str), ("store_id", "=", int(store_id))])
         locked = recs.filtered(lambda r: r.state != "todo")
         if locked:

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Chạy một lần (cờ ir.config_parameter): tạo công việc cho các lịch check camera đã phân từ trước -->
+    <function model="camera.check.schedule" name="_backfill_daily_tasks"/>
+</odoo>

@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Danh sách lịch check: nhân viên nhập kết quả, admin tích Duyệt / Trả lại ngay trên dòng -->
+    <record id="view_camera_check_schedule_list" model="ir.ui.view">
+        <field name="name">camera.check.schedule.list</field>
+        <field name="model">camera.check.schedule</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" class="o_camera_schedule_list" js_class="camera_schedule_list"
+                  decoration-success="task_status == 'done'"
+                  decoration-warning="task_status == 'in_progress'"
+                  decoration-danger="task_status == 'overdue'">
+                <field name="date" string="Ngày phân" readonly="id"/>
+                <field name="region" optional="hide"/>
+                <field name="store_id" widget="many2one" options="{'no_create': True}"
+                       readonly="id"/>
+                <field name="check_type" widget="badge"
+                       decoration-warning="check_type == 'no_sale'"
+                       decoration-info="check_type == 'detail'"
+                       readonly="id"/>
+                <field name="inspector_id" widget="many2one_avatar_employee" width="150px" readonly="id"/>
+                <field name="customer_count" string="Lượt khách" sum="Tổng" readonly="1"/>
+                <field name="bill_count" string="Số bill" sum="Tổng" readonly="1"/>
+                <field name="total_sold" string="Tổng SP bán" sum="Tổng" readonly="1"/>
+                <field name="vali_count" sum="Tổng" readonly="1"/>
+                <field name="balo_count" sum="Tổng" readonly="1"/>
+                <field name="accessory_count" sum="Tổng" readonly="1"/>
+                <field name="bag_count" sum="Tổng" readonly="1"/>
+                <field name="shoes_count" sum="Tổng" readonly="1"/>
+                <field name="conversion_rate" string="% chốt" optional="hide" invisible="check_type != 'no_sale'"/>
+                <field name="bill_detail" optional="hide" readonly="state in ('submitted', 'approved')"/>
+                <field name="report_note" optional="hide" readonly="state in ('submitted', 'approved')"/>
+                <field name="state" widget="badge" string="Trạng thái báo cáo" width="120px" optional="hide"
+                       decoration-success="state == 'approved'"
+                       decoration-danger="state == 'returned'"
+                       decoration-info="state == 'submitted'"
+                       decoration-muted="state == 'todo'"/>
+                <field name="task_status" widget="badge" string="Trạng thái công việc" width="140px"
+                       decoration-success="task_status == 'done'"
+                       decoration-warning="task_status == 'in_progress'"
+                       decoration-danger="task_status == 'overdue'"
+                       decoration-muted="task_status == 'not_started'"/>
+                <field name="review_status" widget="badge" string="Trạng thái K.Tra" width="130px"
+                       decoration-success="review_status == 'approved'"
+                       decoration-danger="review_status == 'returned'"
+                       decoration-warning="review_status == 'waiting'"
+                       decoration-muted="review_status == 'todo'"/>
+                <field name="reviewer_id" string="Người kiểm tra" width="140px" readonly="1"/>
+                <field name="approved" string="Duyệt" width="80px"
+                       readonly="review_status not in ('waiting', 'approved')"
+                       column_invisible="not context.get('camera_manager')"/>
+                <field name="return_task" string="Trả task" width="90px"
+                       readonly="review_status not in ('waiting', 'approved')"
+                       column_invisible="not context.get('camera_manager')"/>
+                <field name="admin_note" string="Ghi chú trả" width="120px" optional="hide"/>
+                <field name="return_count" string="Lần trả" optional="hide"/>
+                <field name="submitted_at" optional="hide"/>
+                <field name="task_id" widget="camera_task_discuss" string="Thảo luận" readonly="1" width="90px"/>
+                <button name="action_view_sheet" type="object" icon="fa-eye" string="Xem chi tiết"
+                        title="Xem phiếu check list vừa đánh giá"/>
+                <button name="action_open_detail" type="object" icon="fa-paperclip" title="Hình / clip đính kèm"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_camera_check_schedule_form" model="ir.ui.view">
+        <field name="name">camera.check.schedule.form</field>
+        <field name="model">camera.check.schedule</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_submit" string="Gửi báo cáo" type="object" class="btn-primary"
+                            invisible="state not in ('todo', 'returned')"/>
+                    <button name="action_approve" string="Duyệt" type="object" class="btn-success"
+                            invisible="state != 'submitted'" groups="camera_checklist.group_camera_manager"/>
+                    <button name="action_open_return_wizard" string="Trả lại" type="object" class="btn-danger"
+                            invisible="state not in ('submitted', 'approved')" groups="camera_checklist.group_camera_manager"/>
+                    <button name="action_reset_todo" string="Về chờ check" type="object"
+                            invisible="state == 'todo'" groups="camera_checklist.group_camera_manager"/>
+                    <field name="state" widget="statusbar" statusbar_visible="todo,submitted,approved"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-danger" role="alert" invisible="state != 'returned'">
+                        <strong>Admin trả lại:</strong> <field name="admin_note" readonly="1" class="oe_inline"/>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="display_name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Lịch check">
+                            <field name="date" readonly="state != 'todo'"/>
+                            <field name="store_id" options="{'no_create': True}" readonly="state != 'todo'"/>
+                            <field name="region"/>
+                            <field name="check_type" widget="radio" options="{'horizontal': true}" readonly="state != 'todo'"/>
+                            <field name="inspector_id" widget="many2one_avatar_employee"/>
+                        </group>
+                        <group string="Kết quả No sale" invisible="check_type != 'no_sale'">
+                            <field name="customer_count" readonly="state in ('submitted', 'approved')"/>
+                            <field name="bill_count" readonly="state in ('submitted', 'approved')"/>
+                            <field name="conversion_rate"/>
+                            <field name="total_sold" readonly="state in ('submitted', 'approved')"/>
+                            <field name="vali_count" readonly="state in ('submitted', 'approved')"/>
+                            <field name="balo_count" readonly="state in ('submitted', 'approved')"/>
+                            <field name="accessory_count" readonly="state in ('submitted', 'approved')"/>
+                            <field name="bag_count" readonly="state in ('submitted', 'approved')"/>
+                            <field name="shoes_count" readonly="state in ('submitted', 'approved')"/>
+                        </group>
+                    </group>
+                    <group string="Báo cáo">
+                        <field name="bill_detail" invisible="check_type != 'no_sale'"
+                               placeholder="Mỗi dòng 1 bill, vd: 1 valy 14:36"
+                               readonly="state in ('submitted', 'approved')"/>
+                        <field name="report_note" placeholder="Nội dung check, vi phạm phát hiện..."
+                               readonly="state in ('submitted', 'approved')"/>
+                        <field name="attachment_ids" widget="many2many_binary"
+                               readonly="state in ('submitted', 'approved')"/>
+                    </group>
+                    <group string="Admin kiểm tra">
+                        <group>
+                            <field name="submitted_at"/>
+                            <field name="reviewer_id"/>
+                            <field name="reviewed_at"/>
+                        </group>
+                        <group>
+                            <field name="return_count"/>
+                            <field name="admin_note" readonly="1" invisible="state == 'returned'"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_camera_check_schedule_calendar" model="ir.ui.view">
+        <field name="name">camera.check.schedule.calendar</field>
+        <field name="model">camera.check.schedule</field>
+        <field name="arch" type="xml">
+            <calendar date_start="date" mode="month" color="store_id" quick_create="0" event_open_popup="1">
+                <field name="store_id" filters="1"/>
+                <field name="check_type" filters="1"/>
+                <field name="inspector_id" filters="1"/>
+                <field name="state"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="view_camera_check_schedule_pivot" model="ir.ui.view">
+        <field name="name">camera.check.schedule.pivot</field>
+        <field name="model">camera.check.schedule</field>
+        <field name="arch" type="xml">
+            <pivot string="Bảng lịch tháng">
+                <field name="date" interval="day" type="row"/>
+                <field name="store_id" type="col"/>
+                <field name="customer_count" type="measure"/>
+                <field name="bill_count" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_camera_check_schedule_search" model="ir.ui.view">
+        <field name="name">camera.check.schedule.search</field>
+        <field name="model">camera.check.schedule</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="store_id"/>
+                <field name="inspector_id"/>
+                <filter name="filter_mine" string="Của tôi" domain="[('inspector_id.user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="filter_today" string="Hôm nay" domain="[('date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="filter_date" string="Ngày" date="date" start_year="-3" end_year="0" start_month="-11" end_month="0"/>
+                <separator/>
+                <filter name="filter_no_sale" string="No sale" domain="[('check_type', '=', 'no_sale')]"/>
+                <filter name="filter_detail" string="Chi tiết" domain="[('check_type', '=', 'detail')]"/>
+                <separator/>
+                <filter name="filter_todo" string="Cần làm" domain="[('state', 'in', ('todo', 'returned'))]"/>
+                <filter name="filter_submitted" string="Chờ duyệt" domain="[('state', '=', 'submitted')]"/>
+                <filter name="filter_not_returned" string="Ẩn lịch bị trả lại / đã duyệt" domain="[('state', 'not in', ('returned', 'approved'))]"/>
+                <filter name="filter_returned" string="Bị trả lại" domain="[('state', '=', 'returned')]"/>
+                <filter name="filter_approved" string="Đã duyệt" domain="[('state', '=', 'approved')]"/>
+                <separator/>
+                <filter name="filter_south" string="Miền Nam" domain="[('region', '=', 'south')]"/>
+                <filter name="filter_dtt" string="Miền ĐTT" domain="[('region', '=', 'dtt')]"/>
+                <filter name="filter_north" string="Miền Bắc" domain="[('region', '=', 'north')]"/>
+                <filter name="filter_central" string="Miền Trung" domain="[('region', '=', 'central')]"/>
+                <group>
+                    <filter name="group_date" string="Ngày" context="{'group_by': 'date:day'}"/>
+                    <filter name="group_date_label" string="Ngày (dd/mm/yyyy)" context="{'group_by': 'date_group'}"/>
+                    <filter name="group_region" string="Miền" context="{'group_by': 'region'}"/>
+                    <filter name="group_store" string="Cửa hàng" context="{'group_by': 'store_id'}"/>
+                    <filter name="group_inspector" string="Nhân viên" context="{'group_by': 'inspector_id'}"/>
+                    <filter name="group_type" string="Loại check" context="{'group_by': 'check_type'}"/>
+                    <filter name="group_state" string="Trạng thái" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Nhân viên: lịch của tôi -->
+    <record id="action_camera_check_schedule_my" model="ir.actions.act_window">
+        <field name="name">Lịch check của tôi</field>
+        <field name="res_model">camera.check.schedule</field>
+        <field name="view_mode">list,calendar,form</field>
+        <field name="context">{'search_default_filter_mine': 1, 'search_default_filter_todo': 1, 'search_default_group_date': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Chưa có lượt check nào được giao.</p>
+            <p>Admin lập lịch No sale / Chi tiết theo cửa hàng, lịch sẽ hiện ở đây.</p>
+        </field>
+    </record>
+
+    <!-- Admin: lập lịch và quản lý -->
+    <record id="action_camera_check_schedule" model="ir.actions.act_window">
+        <field name="name">DS kiểm tra Camera</field>
+        <field name="res_model">camera.check.schedule</field>
+        <field name="view_mode">list,calendar,pivot,form</field>
+        <field name="context">{'camera_manager': 1, 'search_default_filter_date': 1, 'search_default_filter_not_returned': 1, 'search_default_filter_south': 1, 'search_default_group_date_label': 1}</field>
+        <field name="group_ids" eval="[(6, 0, [ref('group_camera_user')])]"/>
+    </record>
+
+    <!-- Admin: duyệt báo cáo -->
+    <record id="action_camera_check_schedule_review" model="ir.actions.act_window">
+        <field name="name">DS đã kiểm tra</field>
+        <field name="res_model">camera.check.schedule</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'camera_manager': 1, 'camera_list_title': 'DANH SÁCH ĐÃ KIỂM TRA CHECK LIST CAMERA', 'search_default_filter_date': 1, 'search_default_filter_approved': 1, 'search_default_filter_south': 1, 'search_default_group_date_label': 1}</field>
+        <field name="group_ids" eval="[(6, 0, [ref('group_camera_user')])]"/>
+    </record>
+
+</odoo>

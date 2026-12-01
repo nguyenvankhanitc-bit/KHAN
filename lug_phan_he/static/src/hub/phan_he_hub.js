@@ -23,7 +23,7 @@ const SERVICE_APPS = [
     {
         code: "camera_checklist",
         rightCode: "camera",
-        name: "Check Camera",
+        name: "Checklist Camera",
         icon: "/lug_phan_he/static/description/icon_hub_camera.png",
         action: "camera_checklist.action_camera_shell",
         enabled: true,

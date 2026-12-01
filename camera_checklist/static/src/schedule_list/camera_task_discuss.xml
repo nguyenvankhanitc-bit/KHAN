@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="camera_checklist.TaskDiscussField">
+        <button type="button" class="o_cam_discuss_btn" t-att-disabled="!task" t-on-click="open"
+                t-att-title="task ? 'Thảo luận: ' + task.name : 'Chưa có công việc giao'">
+            <i class="fa fa-comments"/>
+        </button>
+    </t>
+
+    <t t-name="camera_checklist.TaskChatPanel">
+        <div class="o_cam_chat_panel">
+            <header class="o_cam_chat_head">
+                <div class="o_cam_chat_head_text">
+                    <strong><i class="fa fa-comments"/> Thảo luận: <t t-esc="state.taskName"/></strong>
+                    <span class="o_cam_chat_sub" t-if="state.assigneeName" t-esc="state.assigneeName"/>
+                </div>
+                <button type="button" class="o_cam_chat_close" title="Đóng" t-on-click="props.close">
+                    <i class="fa fa-times"/>
+                </button>
+            </header>
+            <div class="o_cam_chat_body" t-ref="chatBody">
+                <t t-if="state.loading">
+                    <div class="o_cam_chat_empty"><i class="fa fa-spinner fa-spin"/> Đang tải...</div>
+                </t>
+                <t t-elif="!state.messages.length">
+                    <div class="o_cam_chat_empty">Chưa có tin nhắn. Hãy bắt đầu thảo luận về việc này.</div>
+                </t>
+                <t t-else="">
+                    <t t-foreach="state.messages" t-as="msg" t-key="msg.id">
+                        <div t-att-class="'o_cam_chat_msg' + (msg.is_mine ? ' mine' : '')">
+                            <img class="o_cam_chat_avatar" t-att-src="msg.author_avatar" alt=""/>
+                            <div class="o_cam_chat_bubble">
+                                <div class="o_cam_chat_meta">
+                                    <strong t-esc="msg.author_name"/>
+                                    <span t-esc="msg.date_display"/>
+                                </div>
+                                <div class="o_cam_chat_text" t-esc="msg.body_text"/>
+                            </div>
+                        </div>
+                    </t>
+                </t>
+            </div>
+            <footer class="o_cam_chat_foot">
+                <textarea class="form-control o_cam_chat_input" rows="2"
+                          placeholder="Nhập tin nhắn... (Enter để gửi)"
+                          t-model="state.draft" t-on-keydown="onKeydown"
+                          t-att-disabled="state.sending ? 'disabled' : undefined"/>
+                <button type="button" class="btn btn-primary o_cam_chat_send"
+                        t-att-disabled="state.sending || !(state.draft || '').trim()" t-on-click="send">
+                    <i t-att-class="state.sending ? 'fa fa-spinner fa-spin' : 'fa fa-paper-plane'"/>
+                </button>
+            </footer>
+        </div>
+    </t>
+</templates>

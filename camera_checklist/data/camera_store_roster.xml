@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <function model="camera.store" name="_apply_store_roster"/>
+</odoo>

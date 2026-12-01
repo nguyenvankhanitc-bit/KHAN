@@ -1,0 +1,1999 @@
+.o_camera_check_form {
+    width: 100%;
+
+    .o_form_renderer,
+    .o_form_sheet_bg,
+    .o_form_sheet {
+        max-width: none !important;
+        width: 100%;
+        margin-left: 0;
+        margin-right: 0;
+    }
+}
+
+.o_cam_section {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 16px 0 8px;
+    padding: 6px 10px;
+    background: #1f4e79;
+    color: #fff;
+    font-weight: 700;
+}
+
+.o_cam_section_actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 0 0 auto;
+
+    span {
+        color: #fde68a;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .btn {
+        background: #fff;
+        color: #1f4e79;
+        font-weight: 700;
+        border: 0;
+        padding: 2px 16px;
+    }
+
+    .btn:disabled {
+        opacity: 0.55;
+    }
+}
+
+.o_cam_banner {
+    margin-bottom: 12px;
+    padding: 12px 16px;
+    border: 1px solid #c5d4e8;
+    background: #f7fbff;
+}
+
+.o_cam_banner h2 {
+    margin: 0 0 10px;
+    text-align: center;
+    color: #1f4e79;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.o_cam_banner_sub {
+    text-align: center;
+    color: #607d8b;
+    margin-bottom: 8px;
+}
+
+.o_cam_meta {
+    display: grid;
+    grid-template-columns: 180px 1fr 180px 1fr;
+    gap: 6px 12px;
+    align-items: center;
+}
+
+.o_cam_meta .o_form_label {
+    font-weight: 700;
+    margin: 0;
+}
+
+.o_cam_sheet {
+    margin-top: 8px;
+}
+
+.o_cam_store_drop {
+    cursor: pointer;
+
+    td {
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    /* Tên cửa hàng luôn thấy được khi kéo ngang bảng */
+    .o_cam_drop_label {
+        position: sticky;
+        left: 8px;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    i {
+        margin-right: 8px;
+    }
+}
+
+.o_cam_drop_count {
+    margin-left: 6px;
+    font-weight: 600;
+    opacity: 0.9;
+}
+
+.o_cam_scroll {
+    overflow: auto;
+    max-height: 62vh;
+    border: 1px solid #b7c3d0;
+    background: #fff;
+}
+
+.o_cam_table {
+    border-collapse: separate;
+    border-spacing: 0;
+    min-width: 100%;
+    font-size: 13px;
+}
+
+.o_cam_table th,
+.o_cam_table td {
+    border: 1px solid #b7c3d0;
+    padding: 4px 6px;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+.o_cam_table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    background: #d6e3f0;
+    text-align: center;
+    font-weight: 700;
+    box-shadow: 0 1px 0 #b7c3d0;
+}
+
+/* Bảng B có 2 dòng tiêu đề: dòng phụ dính ngay dưới dòng chính. */
+.o_cam_staff thead tr:nth-child(2) th {
+    top: 33px;
+    z-index: 4;
+}
+
+.o_cam_all {
+    width: 52px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.o_cam_all input,
+.o_cam_table td input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin-left: 4px;
+    vertical-align: middle;
+    cursor: pointer;
+}
+
+.o_cam_table .o_cam_task,
+.o_cam_table .o_cam_note {
+    min-width: 220px;
+    white-space: normal;
+}
+
+.o_cam_table select,
+.o_cam_table input {
+    width: 100%;
+    min-width: 88px;
+    border: 1px solid #c5d0dc;
+    background: #fff;
+    border-radius: 2px;
+    padding: 2px 4px;
+}
+
+/* Odoo hay đặt appearance:none — buộc hiện dropdown thật */
+.o_cam_sheet select,
+.o_cam_table select,
+.o_cam_b_layout select,
+.o_cam_conclusion select {
+    -webkit-appearance: menulist !important;
+    -moz-appearance: menulist !important;
+    appearance: auto !important;
+    cursor: pointer;
+    min-height: 30px;
+    padding-right: 22px !important;
+    background-color: #fff !important;
+    background-image: linear-gradient(45deg, transparent 50%, #475569 50%),
+        linear-gradient(135deg, #475569 50%, transparent 50%) !important;
+    background-position: calc(100% - 12px) calc(50% + 2px), calc(100% - 7px) calc(50% + 2px) !important;
+    background-size: 5px 5px, 5px 5px !important;
+    background-repeat: no-repeat !important;
+}
+
+.o_cam_table .o_cam_name {
+    min-width: 140px;
+}
+
+.o_cam_table .o_cam_desc {
+    min-width: 240px;
+    width: 240px;
+}
+
+.o_cam_table .o_cam_desc input {
+    min-width: 220px;
+}
+
+.o_cam_table .o_cam_note_col {
+    min-width: 280px;
+    width: 280px;
+    white-space: normal;
+    vertical-align: top;
+}
+
+.o_cam_table textarea.o_cam_note_box {
+    display: block;
+    width: 100%;
+    min-width: 260px;
+    min-height: 32px;
+    box-sizing: border-box;
+    border: 1px solid #c5d0dc;
+    background: #fff;
+    border-radius: 2px;
+    padding: 4px 6px;
+    line-height: 1.35;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    resize: none;
+    overflow: hidden;
+    field-sizing: content;
+}
+
+.o_cam_time24 {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    white-space: nowrap;
+
+    select {
+        width: 66px;
+        min-width: 66px;
+        text-align: left;
+        padding-left: 8px !important;
+        padding-right: 20px !important;
+    }
+}
+
+.o_cam_time_sep {
+    font-weight: 700;
+    padding: 0 1px;
+}
+
+.o_cam_status_done {
+    background: #c6efce;
+
+    select {
+        background: #c6efce;
+        border-color: #7dcea0;
+    }
+}
+
+.o_cam_status_correct {
+    background: #e8f8ef;
+}
+
+.o_cam_status_violation {
+    background: #ffc7ce;
+}
+
+.o_cam_status_khong {
+    background: #f3f4f6;
+}
+
+.o_cam_status_pending {
+    background: #fff;
+
+    select {
+        background: #fff;
+        border-color: #c5d0dc;
+    }
+}
+
+.o_cam_status_na {
+    background: #f3f4f6;
+    color: #9ca3af;
+    text-align: center;
+}
+
+.o_cam_na {
+    display: inline-block;
+    min-width: 1.5em;
+    color: #9ca3af;
+    font-weight: 600;
+}
+
+.o_cam_sched_badge {
+    display: inline-block;
+    min-width: 72px;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.3;
+}
+
+.o_cam_sched_badge.is-no_sale {
+    background: #fef08a;
+    color: #854d0e;
+}
+
+.o_cam_sched_badge.is-detail {
+    background: #c7d2fe;
+    color: #3730a3;
+}
+
+.o_cam_cell_sched {
+    vertical-align: middle;
+    text-align: center;
+}
+
+.o_cam_status_violation select {
+    background: #ffc7ce;
+    border-color: #e74c3c;
+}
+
+.o_cam_crit_blank select,
+.o_cam_crit_blank input {
+    background: #fff;
+    border-color: #c5d0dc;
+}
+
+.o_cam_crit_correct select,
+.o_cam_crit_correct input {
+    background: #e8f8ef;
+}
+
+.o_cam_crit_violation select,
+.o_cam_crit_violation input {
+    background: #ffc7ce;
+    border-color: #e74c3c;
+}
+
+.o_cam_crit_done select {
+    background: #c6efce;
+    border-color: #7dcea0;
+}
+
+.o_cam_crit_khong select {
+    background: #eef2f7;
+    border-color: #94a3b8;
+}
+
+.o_cam_bad select {
+    background: #ffc7ce;
+    border-color: #e74c3c;
+}
+
+.o_cam_center {
+    text-align: center;
+}
+
+.o_cam_bold {
+    font-weight: 700;
+}
+
+.o_cam_total td {
+    background: #eef3f8;
+    font-weight: 700;
+}
+
+.o_cam_sticky {
+    position: sticky;
+    background: #fff;
+    z-index: 2;
+}
+
+.o_cam_table thead .o_cam_sticky {
+    background: #d6e3f0;
+    z-index: 6;
+}
+
+.o_cam_sticky_stt {
+    left: 0;
+    min-width: 44px;
+    width: 44px;
+}
+
+.o_cam_sticky_time {
+    left: 44px;
+    min-width: 96px;
+    width: 96px;
+}
+
+.o_cam_sticky_task {
+    left: 140px;
+    min-width: 200px;
+}
+
+.o_cam_sticky_mins {
+    left: 340px;
+    min-width: 88px;
+    width: 88px;
+    white-space: normal;
+    line-height: 1.2;
+    font-size: 11px;
+}
+
+.o_cam_sticky_status {
+    left: 428px;
+    min-width: 120px;
+    width: 120px;
+    box-shadow: 2px 0 4px rgba(0, 0, 0, 0.08);
+    white-space: nowrap;
+    font-size: 11px;
+}
+
+.o_cam_staff_stt {
+    left: 0;
+    min-width: 44px;
+    width: 44px;
+}
+
+/* Bảng B chỉ ghim STT + Tên: ghim thêm Có mặt / Giờ vào ca sẽ che mất các cột tiêu chí khi kéo ngang. */
+.o_cam_staff_name {
+    left: 44px;
+    min-width: 150px;
+    width: 150px;
+    box-shadow: 3px 0 4px rgba(15, 23, 42, 0.12);
+}
+
+.o_cam_staff_att {
+    min-width: 100px;
+    width: 100px;
+}
+
+.o_cam_staff_checkin {
+    min-width: 120px;
+    width: 120px;
+}
+
+.o_cam_staff_total_label {
+    left: 0;
+    white-space: normal;
+    box-shadow: 3px 0 4px rgba(15, 23, 42, 0.12);
+}
+
+.o_cam_staff .o_cam_staff_stt,
+.o_cam_staff .o_cam_staff_name {
+    background-clip: padding-box;
+}
+
+.o_cam_actions {
+    white-space: nowrap;
+}
+
+.o_cam_add {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.o_cam_add .btn {
+    border: 0;
+}
+
+.o_cam_empty {
+    padding: 24px;
+    text-align: center;
+    color: #607d8b;
+}
+
+/* ===== Bảng A: công việc theo cửa hàng (chỉ xem) ===== */
+.o_cam_hint {
+    font-weight: 400;
+    font-size: 12px;
+    opacity: 0.85;
+}
+
+.o_cam_legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    color: #374151;
+
+    span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+}
+
+.o_cam_chip {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+}
+
+.o_cam_dash {
+    color: #9ca3af;
+}
+
+.o_cam_chip.is-done,
+.o_cam_chip_label.is-done {
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+}
+
+.o_cam_chip.is-correct,
+.o_cam_chip_label.is-correct {
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+}
+
+.o_cam_chip.is-violation,
+.o_cam_chip_label.is-violation {
+    background: #fce4ec;
+    color: #ad1457;
+    border: 1px solid #f8bbd0;
+}
+
+.o_cam_chip.is-todo,
+.o_cam_chip_label.is-todo {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fcd34d;
+}
+
+.o_cam_chip.is-review,
+.o_cam_chip_label.is-review {
+    background: #dbeafe;
+    color: #1e40af;
+    border: 1px solid #93c5fd;
+}
+
+.o_cam_chip.is-pending,
+.o_cam_chip_label.is-pending {
+    background: #f3f4f6;
+    color: #4b5563;
+    border: 1px solid #d1d5db;
+}
+
+.o_cam_chip.is-nosale {
+    background: #fef08a;
+    color: #854d0e;
+    border: 1px solid #fde047;
+}
+
+.o_cam_chip.is-detail {
+    background: #c7d2fe;
+    color: #3730a3;
+    border: 1px solid #a5b4fc;
+}
+
+.o_cam_chip_label {
+    display: inline-block;
+    min-width: 76px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.o_cam_chip_label.is-none {
+    color: #9ca3af;
+    border: 1px solid transparent;
+}
+
+.o_cam_scroll_a {
+    max-height: none;
+}
+
+.o_cam_board {
+    .o_cam_board_store {
+        left: 0;
+        min-width: 170px;
+        text-align: left;
+        white-space: nowrap;
+        box-shadow: 3px 0 4px rgba(15, 23, 42, 0.12);
+    }
+
+    .o_cam_board_task {
+        min-width: 104px;
+        white-space: normal;
+        line-height: 1.25;
+    }
+
+    .o_cam_board_task_name {
+        display: block;
+    }
+
+    .o_cam_board_task_time {
+        display: block;
+        font-weight: 400;
+        font-size: 11px;
+        color: #4b5563;
+    }
+
+    .o_cam_board_rate {
+        min-width: 140px;
+        white-space: nowrap;
+
+        b {
+            margin-left: 8px;
+        }
+    }
+
+    .o_cam_board_row {
+        cursor: pointer;
+
+        &:hover td {
+            background: #f5f8ff;
+        }
+
+        &.is-selected td {
+            background: #e8f0ff;
+        }
+
+        &.is-selected .o_cam_board_store {
+            box-shadow: inset 4px 0 0 #2563eb, 3px 0 4px rgba(15, 23, 42, 0.12);
+        }
+    }
+}
+
+.o_cam_store_dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 8px;
+    border-radius: 50%;
+    vertical-align: middle;
+}
+
+.o_cam_bar {
+    display: inline-block;
+    width: 70px;
+    height: 8px;
+    border-radius: 4px;
+    background: #e5e7eb;
+    overflow: hidden;
+    vertical-align: middle;
+
+    span {
+        display: block;
+        height: 100%;
+        background: #2563eb;
+    }
+}
+
+/* ===== Bảng B: chi tiết cửa hàng đang chọn ===== */
+.o_cam_b {
+    border: 1px solid #b7c3d0;
+    background: #fff;
+}
+
+.o_cam_b_head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 10px 12px;
+    background: #f8fafc;
+    border-bottom: 1px solid #e5e7eb;
+
+    strong {
+        font-size: 15px;
+    }
+}
+
+.o_cam_b_head_rate {
+    margin-left: auto;
+    color: #4b5563;
+}
+
+.o_cam_badge {
+    padding: 2px 10px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+
+    &.is-no_sale {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    &.is-detail {
+        background: #e0e7ff;
+        color: #3730a3;
+    }
+}
+
+.o_cam_muted {
+    color: #6b7280;
+}
+
+.o_cam_empty_box {
+    padding: 10px;
+    background: #f9fafb;
+    border-radius: 6px;
+}
+
+.o_cam_b_grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    gap: 12px;
+    padding: 12px;
+}
+
+.o_cam_card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+.o_cam_card_title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 700;
+    color: #1f3864;
+}
+
+.o_cam_mini {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+
+    td {
+        padding: 3px 4px;
+        border-bottom: 1px solid #eef0f3;
+        vertical-align: middle;
+    }
+
+    select,
+    input {
+        width: 100%;
+        min-width: 0;
+        border: 1px solid #c5d0dc;
+        border-radius: 2px;
+        padding: 2px 4px;
+    }
+
+    .o_cam_cell {
+        width: 104px;
+    }
+}
+
+.o_cam_mini_time {
+    width: 92px;
+    color: #4b5563;
+    white-space: nowrap;
+}
+
+.o_cam_mini_name {
+    white-space: normal;
+}
+
+.o_cam_sched {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 10px;
+    border-bottom: 1px dashed #e2e8f0;
+
+    &:last-child {
+        border-bottom: 0;
+        padding-bottom: 0;
+    }
+
+    label {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 12px;
+        color: #374151;
+    }
+}
+
+.o_cam_sched_head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.o_cam_state {
+    font-size: 12px;
+    font-weight: 600;
+
+    &.is-todo { color: #92400e; }
+    &.is-submitted { color: #1e40af; }
+    &.is-approved { color: #166534; }
+    &.is-returned { color: #991b1b; }
+}
+
+.o_cam_returned {
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: #fee2e2;
+    color: #991b1b;
+    font-size: 13px;
+}
+
+.o_cam_sched_nums {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+
+    input {
+        width: 100%;
+        min-width: 0;
+        height: 32px;
+        border: 1px solid #c5d0dc;
+        border-radius: 4px;
+        padding: 0 8px;
+    }
+}
+
+.o_cam_readonly {
+    display: flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 8px;
+    border-radius: 4px;
+    background: #f3f4f6;
+    font-weight: 700;
+    color: #1f2937;
+}
+
+.o_cam_textarea {
+    width: 100%;
+    min-height: 52px;
+    box-sizing: border-box;
+    border: 1px solid #c5d0dc;
+    border-radius: 4px;
+    padding: 6px 8px;
+    font: inherit;
+    resize: vertical;
+}
+
+.o_cam_sched_actions {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.o_cam_store_crit {
+    display: grid;
+    grid-template-columns: minmax(90px, 120px) auto minmax(0, 1fr);
+    gap: 8px;
+    align-items: center;
+
+    input {
+        width: 100%;
+        min-width: 0;
+        height: 32px;
+        border: 1px solid #c5d0dc;
+        border-radius: 4px;
+        padding: 0 8px;
+    }
+}
+
+.o_cam_seg {
+    display: inline-flex;
+    border: 1px solid #c5d0dc;
+    border-radius: 6px;
+    overflow: hidden;
+
+    button {
+        height: 32px;
+        padding: 0 12px;
+        border: 0;
+        border-left: 1px solid #e5e7eb;
+        background: #fff;
+        color: #374151;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+
+        &:first-child {
+            border-left: 0;
+        }
+
+        &.is-on-ok {
+            background: #16a34a;
+            color: #fff;
+        }
+
+        &.is-on-bad {
+            background: #dc2626;
+            color: #fff;
+        }
+
+        &:disabled {
+            cursor: default;
+            opacity: 0.6;
+        }
+    }
+}
+
+.o_cam_section_sub {
+    background: #2b5a8a;
+}
+
+/* ===== Ph?n B theo m?u I�V + K?t lu?n ===== */
+.o_cam_b_layout {
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    gap: 12px;
+    align-items: start;
+    margin-top: 8px;
+}
+
+.o_cam_b_stores {
+    background: #f8fafc;
+    border: 1px solid #dbe3ee;
+    border-radius: 8px;
+    padding: 8px;
+    max-height: 70vh;
+    overflow: auto;
+}
+
+.o_cam_b_stores_title {
+    font-size: 11px;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+}
+
+.o_cam_b_store_btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 2px;
+
+    &:hover { background: #e8eef6; }
+    &.is-active {
+        background: #1d4ed8;
+        color: #fff;
+    }
+}
+
+.o_cam_b_dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+}
+
+.o_cam_b_main {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.o_cam_b_empty {
+    padding: 24px;
+    color: #64748b;
+    border: 1px dashed #cbd5e1;
+    border-radius: 8px;
+}
+
+.o_cam_b_card {
+    border: 1px solid #dbe3ee;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #fff;
+}
+
+.o_cam_b_card_head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    color: #fff;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    user-select: none;
+
+    > .fa {
+        width: 12px;
+        text-align: center;
+        opacity: 0.95;
+    }
+
+    &:hover {
+        filter: brightness(1.05);
+    }
+}
+
+.o_cam_b_card.is-collapsed .o_cam_b_card_head {
+    border-radius: 10px;
+}
+
+.o_cam_b_card_meta {
+    font-weight: 500;
+    font-size: 12px;
+    opacity: 0.95;
+}
+
+.o_cam_b_card.is-staff .o_cam_b_card_head { background: #2563eb; }
+.o_cam_b_card.is-goods .o_cam_b_card_head { background: #16a34a; }
+.o_cam_b_card.is-business .o_cam_b_card_head { background: #ea580c; }
+.o_cam_b_card.is-store .o_cam_b_card_head { background: #7c3aed; }
+.o_cam_b_card.is-ops .o_cam_b_card_head { background: #0f766e; }
+.o_cam_b_card.is-conclusion .o_cam_b_card_head { background: #0f172a; }
+
+.o_cam_section_table {
+    margin: 0;
+}
+
+.o_cam_result_badge {
+    display: inline-block;
+    min-width: 52px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+}
+.o_cam_result_badge.is-pass { background: #dcfce7; color: #166534; }
+.o_cam_result_badge.is-fail { background: #fee2e2; color: #991b1b; }
+
+.o_cam_conclusion {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding: 14px;
+}
+
+.o_cam_conclusion_row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    label { font-size: 12px; font-weight: 600; color: #475569; }
+    select {
+        height: 34px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        padding: 0 8px;
+    }
+}
+
+.o_cam_conclusion_note {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    label { font-size: 12px; font-weight: 600; color: #475569; }
+    textarea {
+        min-height: 88px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        padding: 8px;
+        resize: vertical;
+    }
+}
+
+@media (max-width: 960px) {
+    .o_cam_b_layout { grid-template-columns: 1fr; }
+}
+
+.o_cam_table input.o_cam_time_input {
+    width: 96px;
+    min-width: 96px;
+    text-align: center;
+}
+
+
+/* ===== Phiếu Check Camera (theo mẫu chuẩn) ===== */
+.o_cam_phieu {
+    background: #f4f5fa;
+    border-radius: 12px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+}
+
+.o_cam_phieu_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.o_cam_phieu_title_wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    h2 {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 700;
+        color: #2d2b52;
+        line-height: 1.25;
+    }
+
+    p {
+        margin: 2px 0 0;
+        font-size: 12.5px;
+        color: #64748b;
+    }
+}
+
+.o_cam_phieu_icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: #6154a4;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+    flex: 0 0 auto;
+    box-shadow: 0 2px 6px rgba(97, 84, 164, 0.3);
+}
+
+.o_cam_phieu_actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.o_cam_btn_white {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #fff;
+    color: #374151;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+
+    &:hover:not(:disabled) {
+        background: #f9fafb;
+        border-color: #9ca3af;
+    }
+
+    .o_cam_ico_excel {
+        color: #1d6f42;
+        font-size: 14px;
+    }
+}
+
+.o_cam_btn_purple {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #6356a8;
+    color: #fff;
+    border: 1px solid #6356a8;
+    border-radius: 8px;
+    padding: 7px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(99, 86, 168, 0.3);
+
+    &:hover:not(:disabled) {
+        background: #524596;
+        border-color: #524596;
+    }
+
+    &:disabled {
+        opacity: 0.6;
+        cursor: default;
+    }
+}
+
+/* Info strip 5 cột */
+.o_cam_phieu_info {
+    display: grid;
+    grid-template-columns: 1.1fr 1.05fr 1.35fr 1.1fr 1fr;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    overflow: hidden;
+}
+
+.o_cam_info_cell {
+    padding: 10px 14px;
+    border-right: 1px solid #eceef3;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+
+    &:last-child {
+        border-right: 0;
+    }
+}
+
+.o_cam_info_lbl {
+    font-size: 12px;
+    color: #64748b;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    i {
+        color: #6356a8;
+        font-size: 13px;
+    }
+}
+
+.o_cam_info_val {
+    font-size: 14px;
+    font-weight: 700;
+    color: #1e293b;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 28px;
+}
+
+.o_cam_info_select {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    font-size: 14px;
+    font-weight: 700;
+    color: #1e293b;
+    padding: 0;
+    cursor: pointer;
+    outline: none;
+}
+
+.o_cam_info_date {
+    justify-content: space-between;
+
+    .o_cam_info_cal_ico {
+        color: #94a3b8;
+        font-size: 14px;
+    }
+}
+
+.o_cam_info_person {
+    .o_cam_info_avatar {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 1px solid #e2e8f0;
+        flex: 0 0 auto;
+    }
+
+    span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+.o_cam_pill_gray {
+    display: inline-flex;
+    align-items: center;
+    background: #f1f5f9;
+    color: #334155;
+    border-radius: 999px;
+    padding: 3px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.o_cam_pill_state {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border-radius: 999px;
+    padding: 3px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+
+    &.is-done {
+        background: #dcfce7;
+        color: #15803d;
+    }
+
+    &.is-progress {
+        background: #fef3c7;
+        color: #b45309;
+    }
+
+    &.is-draft {
+        background: #e2e8f0;
+        color: #475569;
+    }
+}
+
+/* 4 Card xanh lá theo mẫu */
+.o_cam_phieu_card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.o_cam_phieu_card_hd {
+    background: #2e9b47;
+    color: #fff;
+    padding: 9px 14px;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    .o_cam_hd_add {
+        background: rgba(255, 255, 255, 0.18);
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.45);
+        border-radius: 6px;
+        padding: 3px 10px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+
+        &:hover {
+            background: rgba(255, 255, 255, 0.28);
+        }
+    }
+}
+
+.o_cam_phieu_scroll {
+    overflow-x: auto;
+}
+
+.o_cam_phieu_table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+
+    thead th {
+        background: #d8f3dc;
+        color: #1f2937;
+        font-weight: 600;
+        text-align: center;
+        vertical-align: middle;
+        padding: 8px 8px;
+        border: 1px solid #c6e6cb;
+        white-space: nowrap;
+    }
+
+    thead th.o_cam_sub_th {
+        font-weight: 500;
+        font-size: 12.5px;
+    }
+
+    tbody td {
+        background: #fff;
+        color: #1f2937;
+        padding: 7px 8px;
+        border: 1px solid #e5e7eb;
+        vertical-align: middle;
+    }
+
+    tbody tr:hover td {
+        background: #f9fafb;
+    }
+
+    .o_cam_emp_lbl {
+        font-weight: 500;
+        color: #1e293b;
+        padding-left: 12px;
+        white-space: nowrap;
+    }
+}
+
+.o_cam_cell_in {
+    width: 100%;
+    border: 1px solid transparent;
+    background: transparent;
+    border-radius: 5px;
+    padding: 3px 6px;
+    font-size: 13px;
+    color: #1f2937;
+    outline: none;
+
+    &:hover:not(:disabled) {
+        border-color: #d1d5db;
+        background: #fff;
+    }
+
+    &:focus {
+        border-color: #2e9b47;
+        background: #fff;
+    }
+
+    &.is-center { text-align: center; }
+    &.is-left { text-align: left; }
+    &.is-bold { font-weight: 600; }
+    &.is-num { width: 64px; margin: 0 auto; display: block; }
+    &.is-time { width: 88px; margin: 0 auto; display: block; }
+}
+
+.o_cam_chk {
+    width: 17px;
+    height: 17px;
+    accent-color: #2563eb;
+    cursor: pointer;
+    vertical-align: middle;
+}
+
+.o_cam_bb_cell {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+}
+
+.o_cam_btn_view {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #f5f3ff;
+    color: #5b4b9e;
+    border: 1px solid #c4b5fd;
+    border-radius: 6px;
+    padding: 3px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+
+    &:hover {
+        background: #ede9fe;
+        border-color: #a78bfa;
+    }
+}
+
+.o_cam_btn_del {
+    background: transparent;
+    border: 0;
+    color: #ef4444;
+    padding: 2px 4px;
+    cursor: pointer;
+    opacity: 0.65;
+
+    &:hover {
+        opacity: 1;
+    }
+}
+
+/* 4. Nhận xét & Hướng xử lý */
+.o_cam_phieu_remark {
+    display: grid;
+    grid-template-columns: 1.7fr 1.25fr 0.75fr;
+    gap: 16px;
+    padding: 14px 16px;
+    align-items: start;
+
+    label {
+        display: block;
+        font-size: 13px;
+        font-weight: 700;
+        color: #1e293b;
+        margin-bottom: 6px;
+    }
+}
+
+.o_cam_remark_note textarea {
+    width: 100%;
+    min-height: 64px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13px;
+    resize: vertical;
+    outline: none;
+
+    &:focus {
+        border-color: #2e9b47;
+    }
+}
+
+.o_cam_video_row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.o_cam_video_thumb {
+    width: 112px;
+    height: 64px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #334155 0%, #1e293b 50%, #475569 100%);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex: 0 0 auto;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+
+    .o_cam_video_play {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.92);
+        color: #1e293b;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        padding-left: 2px;
+    }
+}
+
+.o_cam_btn_video {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #f3f0ff;
+    color: #5e50a1;
+    border: 1px solid #ddd6fe;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+
+    &:hover {
+        background: #ede9fe;
+    }
+}
+
+.o_cam_btn_link_edit {
+    background: #fff;
+    border: 1px solid #d1d5db;
+    color: #64748b;
+    border-radius: 8px;
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+
+    &:hover {
+        color: #5e50a1;
+        border-color: #c4b5fd;
+    }
+}
+
+.o_cam_remark_action select {
+    width: 100%;
+    height: 38px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    padding: 0 10px;
+    font-size: 13px;
+    color: #1e293b;
+    background: #fff;
+    outline: none;
+
+    &:focus {
+        border-color: #2e9b47;
+    }
+}
+
+/* Footer */
+.o_cam_phieu_foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-top: 8px;
+    border-top: 1px solid #e5e7eb;
+}
+
+.o_cam_foot_meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: #64748b;
+
+    i {
+        color: #2e9b47;
+        font-size: 14px;
+    }
+}
+
+.o_cam_foot_btns {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+@media (max-width: 1100px) {
+    .o_cam_phieu_info {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .o_cam_phieu_remark {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* ===== Mẫu bảng Excel 4 phần xanh lá (#2F7D32 / #E8F5E9 / #DCFCE7 / #E0F2FE) ===== */
+.o_cam_xl {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+}
+
+.o_cam_xl_toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: #fff;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    padding: 8px 12px;
+}
+
+.o_cam_xl_meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: #334155;
+
+    .o_cam_xl_store {
+        font-size: 14px;
+        color: #1b5e20;
+    }
+
+    .o_cam_xl_sep {
+        color: #cbd5e1;
+    }
+
+    .o_cam_xl_dirty {
+        color: #d97706;
+        font-weight: 600;
+        font-size: 12.5px;
+    }
+}
+
+.o_cam_xl_btns {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.o_cam_xl_btn_save {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #2f7d32;
+    color: #fff;
+    border: 1px solid #256428;
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+        background: #256428;
+    }
+
+    &:disabled {
+        opacity: 0.6;
+        cursor: default;
+    }
+}
+
+.o_cam_xl_block {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    overflow: hidden;
+}
+
+.o_cam_xl_head {
+    background: #2f7d32;
+    color: #fff;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.o_cam_xl_hd_btn {
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 4px;
+    padding: 2px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+
+    &:hover {
+        background: rgba(255, 255, 255, 0.28);
+    }
+}
+
+.o_cam_xl_scroll {
+    overflow-x: auto;
+}
+
+.o_cam_xl_table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+
+    thead th {
+        background: #e8f5e9;
+        color: #1f2937;
+        font-weight: 700;
+        text-align: center;
+        vertical-align: middle;
+        padding: 8px 8px;
+        border: 1px solid #d1d5db;
+        white-space: nowrap;
+    }
+
+    tbody td {
+        background: #fff;
+        color: #1f2937;
+        padding: 6px 8px;
+        border: 1px solid #d1d5db;
+        vertical-align: middle;
+    }
+
+    tbody td.o_cam_xl_lbl {
+        background: #e8f5e9;
+        font-weight: 700;
+        color: #1f2937;
+        white-space: nowrap;
+    }
+
+    tbody td.o_cam_xl_hyg.is-yes {
+        background: #dcfce7;
+
+        select {
+            color: #15803d;
+        }
+    }
+
+    tbody td.o_cam_xl_hyg.is-no {
+        background: #fee2e2;
+
+        select {
+            color: #b91c1c;
+        }
+    }
+
+    tbody td.o_cam_xl_calc {
+        background: #e0f2fe;
+        color: #0f172a;
+    }
+}
+
+.o_cam_xl_in,
+.o_cam_xl_sel {
+    width: 100%;
+    border: 1px solid transparent;
+    background: transparent;
+    border-radius: 4px;
+    padding: 3px 6px;
+    font-size: 13px;
+    color: #1f2937;
+    outline: none;
+
+    &:hover:not(:disabled) {
+        border-color: #cbd5e1;
+        background: rgba(255, 255, 255, 0.7);
+    }
+
+    &:focus {
+        border-color: #2f7d32;
+        background: #fff;
+    }
+
+    &.is-center { text-align: center; }
+    &.is-left { text-align: left; }
+    &.is-bold { font-weight: 700; }
+    &.is-italic { font-style: italic; color: #475569; }
+    &.is-num { width: 68px; margin: 0 auto; display: block; }
+    &.is-time { width: 84px; margin: 0 auto; display: block; }
+}
+
+.o_cam_xl_textarea {
+    width: 100%;
+    min-height: 46px;
+    border: 1px solid transparent;
+    background: transparent;
+    border-radius: 4px;
+    padding: 4px 6px;
+    font-size: 13px;
+    color: #1f2937;
+    resize: vertical;
+    outline: none;
+
+    &:hover:not(:disabled) {
+        border-color: #cbd5e1;
+    }
+
+    &:focus {
+        border-color: #2f7d32;
+        background: #fff;
+    }
+}
+
+.o_cam_xl_note_cell {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.o_cam_xl_del {
+    background: transparent;
+    border: 0;
+    color: #dc2626;
+    padding: 2px 4px;
+    cursor: pointer;
+    opacity: 0.55;
+    flex: 0 0 auto;
+
+    &:hover {
+        opacity: 1;
+    }
+}
+
+
+.o_cam_xl_files {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.o_cam_xl_upload_btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #e8f5e9;
+    color: #1b5e20;
+    border: 1px solid #a5d6a7;
+    border-radius: 5px;
+    padding: 3px 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    margin: 0;
+    white-space: nowrap;
+
+    &:hover {
+        background: #dcfce7;
+        border-color: #2f7d32;
+    }
+}
+
+.o_cam_xl_file_list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    min-width: 0;
+}
+
+.o_cam_xl_file_chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 2px 7px;
+    font-size: 12px;
+    max-width: 220px;
+}
+
+.o_cam_xl_file_link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: #1e40af;
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
+.o_cam_xl_file_dl {
+    color: #475569;
+    text-decoration: none;
+    flex: 0 0 auto;
+
+    &:hover {
+        color: #1b5e20;
+    }
+}
+
+.o_cam_xl_file_del {
+    border: 0;
+    background: transparent;
+    color: #dc2626;
+    font-weight: 700;
+    padding: 0 2px;
+    cursor: pointer;
+    line-height: 1;
+    flex: 0 0 auto;
+}
+
+// Phiếu check list: ẩn thanh điều khiển (Mới, phân trang) và thanh trạng thái (Bắt đầu check, Nháp…)
+.o_camera_check_form .o_control_panel {
+    display: none !important;
+}
+
+.o_camera_check_form .o_form_statusbar {
+    display: none !important;
+}
+
+// Tab miền trên phiếu check list
+.o_cam_sheet_region_tabs {
+    display: flex;
+    gap: 4px;
+    padding: 4px 0 0;
+    margin-bottom: 10px;
+    border-bottom: 2px solid #e2e8f0;
+
+    .o_cam_region_tab {
+        border: 1px solid #cbd5e1;
+        border-bottom: 0;
+        border-radius: 8px 8px 0 0;
+        background: #f1f5f9;
+        color: #334155;
+        font-weight: 600;
+        padding: 8px 22px;
+        margin-bottom: -2px;
+
+        &:hover { background: #e2e8f0; }
+        &.active { background: #714b67; border-color: #714b67; color: #fff; }
+    }
+}

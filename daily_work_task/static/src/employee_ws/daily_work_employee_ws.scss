@@ -4013,6 +4013,22 @@ body.o_ews_resizing {
         max-width: 134px;
     }
 
+    // Chữ "Trễ hạn N ngày" nằm ngay dưới trạng thái
+    table .o_ews_col_state .o_ews_late_note {
+        margin-top: 4px;
+        max-width: 134px;
+        padding: 2px 6px;
+        border: 1px solid #f87171;
+        border-radius: 6px;
+        background: #fee2e2;
+        color: #b91c1c;
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 1.3;
+        text-align: center;
+        white-space: nowrap;
+    }
+
     table .o_ews_col_state .o_ews_state_select.o_ews_state_overdue {
         padding-left: 0.25rem;
         padding-right: 1.1rem !important;

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Chạy mỗi lần nâng cấp; hàm tự bỏ qua khi đã chuyển xong -->
+    <function model="camera.criterion" name="_migrate_store_scope"/>
+    <function model="camera.task.template" name="_migrate_restore_afternoon_tasks"/>
+    <function model="camera.task.template" name="_migrate_task_kinds"/>
+    <function model="camera.task.template" name="_migrate_task_status_options"/>
+</odoo>

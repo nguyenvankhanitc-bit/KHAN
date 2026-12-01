@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="task_open_store" model="camera.task.template">
+            <field name="sequence">1</field>
+            <field name="name">Check giờ mở cửa</field>
+            <field name="time_from">8.5</field>
+            <field name="time_to">9.5</field>
+        </record>
+        <record id="task_camera_broken" model="camera.task.template">
+            <field name="sequence">2</field>
+            <field name="name">Check cam hư hỏng cửa hàng</field>
+            <field name="time_from">9.0</field>
+            <field name="time_to">10.0</field>
+        </record>
+        <record id="task_no_sale" model="camera.task.template">
+            <field name="sequence">3</field>
+            <field name="name">Check no sale</field>
+            <field name="time_from">10.0</field>
+            <field name="time_to">12.0</field>
+            <field name="task_kind">no_sale</field>
+        </record>
+        <record id="task_detail" model="camera.task.template">
+            <field name="sequence">4</field>
+            <field name="name">Check chi tiết</field>
+            <field name="time_from">13.0</field>
+            <field name="time_to">15.5</field>
+            <field name="task_kind">detail</field>
+        </record>
+        <record id="task_live" model="camera.task.template">
+            <field name="sequence">5</field>
+            <field name="name">Check trực tiếp</field>
+            <field name="time_from">15.5</field>
+            <field name="time_to">16.0</field>
+        </record>
+        <record id="task_ecommerce" model="camera.task.template">
+            <field name="sequence">6</field>
+            <field name="name">Check record cam sàn TMĐT</field>
+            <field name="time_from">16.0</field>
+            <field name="time_to">16.5</field>
+        </record>
+        <record id="task_goods" model="camera.task.template">
+            <field name="sequence">7</field>
+            <field name="name">Check cam đối chiếu hàng hóa cho AD và kế toán</field>
+            <field name="time_from">16.5</field>
+            <field name="time_to">17.0</field>
+        </record>
+        <record id="task_report" model="camera.task.template">
+            <field name="sequence">8</field>
+            <field name="name">Lập biên bản, gửi email cửa hàng, nhập biên bản lên HRM</field>
+            <field name="time_from">17.0</field>
+            <field name="time_to">17.5</field>
+        </record>
+    </data>
+</odoo>

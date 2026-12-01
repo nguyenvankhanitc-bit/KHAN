@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="cell_option_pending" model="camera.task.cell.option">
+            <field name="sequence">1</field>
+            <field name="name">-</field>
+            <field name="code">pending</field>
+        </record>
+        <record id="cell_option_khong" model="camera.task.cell.option">
+            <field name="sequence">2</field>
+            <field name="name">Không</field>
+            <field name="code">khong</field>
+        </record>
+        <record id="cell_option_violation" model="camera.task.cell.option">
+            <field name="sequence">3</field>
+            <field name="name">Vi phạm</field>
+            <field name="code">violation</field>
+        </record>
+        <record id="cell_option_correct" model="camera.task.cell.option">
+            <field name="sequence">4</field>
+            <field name="name">Đúng</field>
+            <field name="code">correct</field>
+        </record>
+        <record id="cell_option_done" model="camera.task.cell.option">
+            <field name="sequence">5</field>
+            <field name="name">Xong</field>
+            <field name="code">done</field>
+        </record>
+    </data>
+</odoo>

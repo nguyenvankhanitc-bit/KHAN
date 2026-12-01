@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_camera_violation" model="ir.actions.report">
+        <field name="name">Biên bản vi phạm</field>
+        <field name="model">camera.daily.check</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">camera_checklist.report_camera_violation_document</field>
+        <field name="report_file">camera_checklist.report_camera_violation_document</field>
+        <field name="print_report_name">'Bien ban vi pham - %s' % ((object.name or 'phieu').replace('/', '-'))</field>
+        <field name="binding_model_id" ref="model_camera_daily_check"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_camera_violation_document">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.basic_layout">
+                    <div class="page" style="font-family: DejaVu Sans, Arial, sans-serif; color: #111; font-size: 13px;">
+                        <t t-set="report_data" t-value="o._report_violation_data()"/>
+                        <h2 style="text-align:center; margin: 0 0 4px;">BIÊN BẢN VI PHẠM</h2>
+                        <h4 style="text-align:center; margin: 0 0 16px; font-weight: 500;">Checklist camera theo ngày</h4>
+
+                        <table style="width:100%; border-collapse: collapse; margin-bottom: 16px;">
+                            <tr>
+                                <td style="width:28%; padding: 3px 0;"><strong>Số phiếu</strong></td>
+                                <td style="padding: 3px 0;"><span t-esc="o.name"/></td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 3px 0;"><strong>Ngày</strong></td>
+                                <td style="padding: 3px 0;"><span t-field="o.date"/></td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 3px 0;"><strong>Nhân viên camera</strong></td>
+                                <td style="padding: 3px 0;"><span t-esc="o.inspector_id.name"/></td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 3px 0;"><strong>Khu vực</strong></td>
+                                <td style="padding: 3px 0;"><span t-field="o.region"/></td>
+                            </tr>
+                        </table>
+
+                        <t t-if="not report_data['stores']">
+                            <p style="padding: 12px; border: 1px solid #f59e0b; background: #fffbeb;">
+                                Không có vi phạm trong phạm vi biên bản này.
+                            </p>
+                        </t>
+
+                        <t t-foreach="report_data['stores']" t-as="block">
+                            <h3 style="margin: 18px 0 8px; font-size: 15px;">
+                                Cửa hàng: <span t-esc="block['store_name']"/>
+                                <t t-if="block['store_code']"> (<span t-esc="block['store_code']"/>)</t>
+                            </h3>
+                            <p t-if="block['store_email']" style="margin: 0 0 4px;">
+                                Email: <span t-esc="block['store_email']"/>
+                            </p>
+                            <p t-if="block['store_manager']" style="margin: 0 0 8px;">
+                                Quản lý cửa hàng: <span t-esc="block['store_manager']"/>
+                            </p>
+
+                            <t t-if="block['staff_rows']">
+                                <table style="width:100%; border-collapse: collapse; margin-bottom: 10px;">
+                                    <thead>
+                                        <tr>
+                                            <th style="border:1px solid #999; padding:6px; background:#f3f4f6; text-align:left;">Nhân viên</th>
+                                            <th style="border:1px solid #999; padding:6px; background:#f3f4f6; text-align:left;">Tiêu chí vi phạm</th>
+                                            <th style="border:1px solid #999; padding:6px; background:#f3f4f6; text-align:left;">Thời điểm</th>
+                                            <th style="border:1px solid #999; padding:6px; background:#f3f4f6; text-align:left;">Mô tả</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="block['staff_rows']" t-as="row">
+                                            <tr>
+                                                <td style="border:1px solid #999; padding:6px;"><span t-esc="row['employee']"/></td>
+                                                <td style="border:1px solid #999; padding:6px;"><span t-esc="row['criteria']"/></td>
+                                                <td style="border:1px solid #999; padding:6px;"><span t-esc="row['time']"/></td>
+                                                <td style="border:1px solid #999; padding:6px; white-space:pre-wrap;"><span t-esc="row['description']"/></td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </t>
+
+                            <t t-if="block['store_rows']">
+                                <table style="width:100%; border-collapse: collapse; margin-bottom: 10px;">
+                                    <thead>
+                                        <tr>
+                                            <th style="border:1px solid #999; padding:6px; background:#fef2f2; text-align:left;">Tiêu chí cửa hàng</th>
+                                            <th style="border:1px solid #999; padding:6px; background:#fef2f2; text-align:left;">Ghi chú</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="block['store_rows']" t-as="row">
+                                            <tr>
+                                                <td style="border:1px solid #999; padding:6px;"><span t-esc="row['criterion']"/></td>
+                                                <td style="border:1px solid #999; padding:6px;"><span t-esc="row['note']"/></td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </t>
+                        </t>
+
+                        <table style="width:100%; margin-top:48px; border-collapse: collapse;">
+                            <tr>
+                                <td style="width:50%; text-align:center; vertical-align:top;">
+                                    <strong>Nhân viên camera</strong>
+                                    <div>(Ký, ghi rõ họ tên)</div>
+                                    <div style="margin-top:72px;">
+                                        <span t-esc="o.inspector_id.name or ''"/>
+                                    </div>
+                                </td>
+                                <td style="width:50%; text-align:center; vertical-align:top;">
+                                    <strong>Quản lý xác nhận</strong>
+                                    <div>(Ký, ghi rõ họ tên)</div>
+                                    <div style="margin-top:72px;">&#160;</div>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

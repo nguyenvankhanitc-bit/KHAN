@@ -1,0 +1,27 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_camera_store_user,camera.store user,model_camera_store,group_camera_user,1,1,1,1
+access_camera_store_manager,camera.store manager,model_camera_store,group_camera_manager,1,1,1,1
+access_camera_task_template_user,camera.task.template user,model_camera_task_template,group_camera_user,1,1,1,1
+access_camera_task_template_manager,camera.task.template manager,model_camera_task_template,group_camera_manager,1,1,1,1
+access_camera_task_cell_option_user,camera.task.cell.option user,model_camera_task_cell_option,group_camera_user,1,0,0,0
+access_camera_task_cell_option_manager,camera.task.cell.option manager,model_camera_task_cell_option,group_camera_manager,1,1,1,1
+access_camera_criterion_user,camera.criterion user,model_camera_criterion,group_camera_user,1,1,1,1
+access_camera_criterion_manager,camera.criterion manager,model_camera_criterion,group_camera_manager,1,1,1,1
+access_camera_staff_criterion_line_user,camera.staff.criterion.line user,model_camera_staff_criterion_line,group_camera_user,1,1,1,1
+access_camera_staff_criterion_line_manager,camera.staff.criterion.line manager,model_camera_staff_criterion_line,group_camera_manager,1,1,1,1
+access_camera_daily_check_user,camera.daily.check user,model_camera_daily_check,group_camera_user,1,1,1,1
+access_camera_daily_check_manager,camera.daily.check manager,model_camera_daily_check,group_camera_manager,1,1,1,1
+access_camera_daily_task_line_user,camera.daily.task.line user,model_camera_daily_task_line,group_camera_user,1,1,1,1
+access_camera_daily_task_line_manager,camera.daily.task.line manager,model_camera_daily_task_line,group_camera_manager,1,1,1,1
+access_camera_daily_staff_line_user,camera.daily.staff.line user,model_camera_daily_staff_line,group_camera_user,1,1,1,1
+access_camera_daily_staff_line_manager,camera.daily.staff.line manager,model_camera_daily_staff_line,group_camera_manager,1,1,1,1
+access_hr_employee_camera_user,hr.employee camera read,hr.model_hr_employee,group_camera_user,1,0,0,0
+access_camera_check_schedule_user,camera.check.schedule user,model_camera_check_schedule,group_camera_user,1,1,1,1
+access_camera_check_schedule_manager,camera.check.schedule manager,model_camera_check_schedule,group_camera_manager,1,1,1,1
+access_camera_schedule_return_wizard_manager,camera.schedule.return.wizard manager,model_camera_schedule_return_wizard,group_camera_manager,1,1,1,1
+access_camera_schedule_plan_wizard_manager,camera.schedule.plan.wizard manager,model_camera_schedule_plan_wizard,group_camera_manager,1,1,1,1
+access_camera_schedule_import_wizard_manager,camera.schedule.import.wizard manager,model_camera_schedule_import_wizard,group_camera_manager,1,1,1,1
+access_camera_store_criterion_line_user,camera.store.criterion.line user,model_camera_store_criterion_line,group_camera_user,1,1,1,1
+access_camera_store_criterion_line_manager,camera.store.criterion.line manager,model_camera_store_criterion_line,group_camera_manager,1,1,1,1
+access_camera_perm_rule_user,camera.perm.rule user,model_camera_perm_rule,group_camera_user,1,0,0,0
+access_camera_perm_rule_manager,camera.perm.rule manager,model_camera_perm_rule,group_camera_manager,1,1,1,1

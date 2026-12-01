@@ -1,0 +1,414 @@
+/* Hiện lại nút Mới / Lưu trên list Cài đặt (shell Internet đang ẩn breadcrumb + nút). */
+.o_phan_he_shell.o_internet_master .o_internet_content {
+    .o_control_panel_breadcrumbs {
+        display: flex !important;
+        align-items: center;
+        gap: 8px;
+        height: auto !important;
+        min-height: 32px;
+    }
+
+    .o_control_panel_main_buttons {
+        display: flex !important;
+        align-items: center;
+        gap: 8px;
+        height: auto !important;
+        min-height: 32px;
+    }
+
+    /* Ẩn chữ breadcrumb, chỉ giữ nút thao tác. */
+    .o_breadcrumb,
+    .o_last_breadcrumb_item {
+        display: none !important;
+    }
+
+    .o_list_button_add,
+    .o_list_button_save,
+    .o_list_button_discard,
+    .o_form_button_create,
+    .o_form_button_save,
+    .o_form_button_cancel,
+    .o_form_button_edit {
+        display: inline-flex !important;
+        align-items: center;
+    }
+}
+
+.o_camera_shell_home {
+    padding: 20px 24px 32px;
+    color: #1f2937;
+
+    h1 {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 700;
+        color: #1f4e79;
+    }
+
+    .o_camera_shell_head p {
+        margin: 4px 0 16px;
+        color: #64748b;
+    }
+}
+
+.o_camera_shell_cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.o_camera_shell_card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 14px 16px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    border-top: 3px solid #94a3b8;
+
+    span {
+        display: block;
+        font-size: 13px;
+        color: #64748b;
+    }
+
+    strong {
+        display: block;
+        margin-top: 6px;
+        font-size: 26px;
+        line-height: 1.1;
+    }
+
+    &.is-blue { border-top-color: #2563eb; strong { color: #1d4ed8; } }
+    &.is-green { border-top-color: #16a34a; strong { color: #15803d; } }
+    &.is-red { border-top-color: #dc2626; strong { color: #b91c1c; } }
+    &.is-amber { border-top-color: #d97706; strong { color: #b45309; } }
+}
+
+.o_camera_shell_table {
+    background: #fff;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    th, td {
+        padding: 10px 14px;
+        text-align: left;
+        border-bottom: 1px solid #eef2f7;
+    }
+
+    th {
+        font-size: 12px;
+        color: #64748b;
+        font-weight: 600;
+        background: #f8fafc;
+    }
+
+    tr {
+        cursor: pointer;
+    }
+
+    tbody tr:hover {
+        background: #f8fbff;
+    }
+
+    .is-num {
+        text-align: right;
+    }
+}
+
+.o_camera_shell_empty {
+    background: #fff;
+    border-radius: 12px;
+    padding: 28px 16px;
+    text-align: center;
+    color: #64748b;
+}
+
+@media (max-width: 991.98px) {
+    .o_camera_shell_cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+
+/* Quản trị phân quyền (ma trận giống Checklist Audit) */
+.o_cam_perm {
+    padding: 16px 20px;
+    background: #fff;
+    border-radius: 10px;
+    margin: 12px;
+    max-width: 1100px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+
+    .o_cam_perm_head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        margin-bottom: 12px;
+
+        h2 {
+            font-size: 20px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        p {
+            margin: 4px 0 0;
+            font-size: 13px;
+        }
+    }
+
+    .o_cam_perm_search {
+        width: 100%;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        padding: 8px 12px;
+        margin-bottom: 8px;
+    }
+
+    .o_cam_perm_listtitle {
+        font-size: 15px;
+        font-weight: 700;
+        margin: 12px 0 8px;
+    }
+
+    .o_cam_perm_grid {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 8px;
+
+        th, td {
+            border: 1px solid #e5e7eb;
+            padding: 8px 10px;
+            font-size: 13px;
+            vertical-align: middle;
+        }
+
+        thead th {
+            background: #f1f5f9;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        tbody tr:hover {
+            background: #f8fafc;
+        }
+    }
+
+    .o_cam_perm_rules {
+        .o_cam_perm_ico {
+            width: 28px;
+            height: 28px;
+            font-size: 0.8rem;
+            margin-right: 8px;
+            border-radius: 50%;
+            background: #2563eb;
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            vertical-align: middle;
+        }
+    }
+
+    .o_cam_perm_chip {
+        display: inline-block;
+        background: #eff6ff;
+        border: 1px solid #bfdbfe;
+        color: #1e3a8a;
+        border-radius: 12px;
+        padding: 1px 8px;
+        margin: 2px;
+        font-size: 12px;
+    }
+
+    .o_cam_perm_overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.45);
+        z-index: 1050;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 12px;
+    }
+
+    .o_cam_perm_modal {
+        background: #fff;
+        border-radius: 12px;
+        width: 980px;
+        max-width: 100%;
+        max-height: 92vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+
+        .o_cam_perm_mhead {
+            background: #2563eb;
+            color: #fff;
+            padding: 12px 16px;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+
+            a {
+                color: #fff;
+                text-decoration: none;
+            }
+        }
+
+        .o_cam_perm_mbody {
+            padding: 14px 16px;
+            overflow: auto;
+        }
+
+        .o_cam_perm_box {
+            background: #eff6ff;
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+
+            .o_cam_perm_name {
+                display: block;
+                font-weight: 600;
+                font-size: 14px;
+                margin: 0 0 6px;
+            }
+
+            input {
+                width: 100%;
+                border: 1px solid #d1d5db;
+                border-radius: 6px;
+                padding: 5px 8px;
+                margin-top: 6px;
+                background: #fff;
+            }
+        }
+
+        .o_cam_perm_tag {
+            display: inline-block;
+            background: #dcfce7;
+            border: 1px solid #86efac;
+            border-radius: 12px;
+            padding: 1px 8px;
+            margin: 2px;
+            font-size: 13px;
+
+            a {
+                color: #166534;
+                text-decoration: none;
+                margin-left: 4px;
+                font-weight: 700;
+            }
+        }
+
+        .o_cam_perm_overlap {
+            margin-top: 8px;
+            padding: 8px 10px;
+            background: #fffbeb;
+            border: 1px solid #fcd34d;
+            border-radius: 6px;
+            font-size: 12.5px;
+            color: #92400e;
+
+            .ov_row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                margin-top: 6px;
+            }
+        }
+
+        .o_cam_perm_table {
+            border-collapse: collapse;
+            width: 100%;
+
+            th, td {
+                border: 1px solid #e5e7eb;
+                padding: 6px 10px;
+                text-align: center;
+                vertical-align: middle;
+                font-size: 13px;
+            }
+
+            thead th {
+                background: #f1f5f9;
+            }
+
+            td.o_cam_perm_menu {
+                text-align: left;
+            }
+
+            .o_cam_perm_folder {
+                background: #eef2ff;
+                cursor: pointer;
+
+                td:first-child {
+                    text-align: left;
+                }
+            }
+
+            .o_cam_perm_leaf {
+                padding-left: 28px !important;
+            }
+
+            .o_cam_perm_other {
+                color: #d97706;
+                margin-left: 4px;
+                cursor: help;
+            }
+        }
+
+        .o_cam_perm_mfoot {
+            display: flex;
+            gap: 8px;
+            padding: 12px 16px;
+            border-top: 1px solid #e5e7eb;
+        }
+    }
+}
+
+@media (max-width: 767.98px) {
+    .o_cam_perm {
+        margin: 6px;
+        padding: 10px;
+
+        .o_cam_perm_head {
+            flex-wrap: wrap;
+        }
+
+        .o_cam_perm_overlay {
+            padding: 0;
+            align-items: stretch;
+        }
+
+        .o_cam_perm_modal {
+            width: 100%;
+            max-height: 100vh;
+            border-radius: 0;
+
+            .o_cam_perm_mbody {
+                padding: 10px;
+            }
+
+            .o_cam_perm_table {
+                min-width: 520px;
+            }
+
+            .o_cam_perm_mfoot {
+                flex-wrap: wrap;
+
+                > * {
+                    flex: 1 1 40%;
+                }
+            }
+        }
+    }
+}

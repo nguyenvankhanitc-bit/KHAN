@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="camera_checklist.ScheduleGrid">
+        <div class="o_camera_grid">
+            <div class="o_camera_grid_head">
+                <h2 class="o_camera_grid_head_title">LỊCH CHECK CAMERA</h2>
+                <div class="o_camera_grid_head_period">
+                    <label>
+                        <span>Tháng</span>
+                        <select class="form-select" t-on-change="onMonthSelect">
+                            <t t-foreach="monthOptions" t-as="m" t-key="m">
+                                <option t-att-value="m" t-att-selected="m === state.month">Tháng <t t-esc="m"/></option>
+                            </t>
+                        </select>
+                    </label>
+                    <label>
+                        <span>Năm</span>
+                        <select class="form-select" t-on-change="onYearSelect">
+                            <t t-foreach="yearOptions" t-as="y" t-key="y">
+                                <option t-att-value="y" t-att-selected="y === state.year"><t t-esc="y"/></option>
+                            </t>
+                        </select>
+                    </label>
+                    <label>
+                        <span>Cửa hàng</span>
+                        <select class="form-select" t-on-change="onStoreFilter" t-att-value="state.storeId">
+                            <option value="0">Tất cả cửa hàng miền này</option>
+                            <t t-foreach="storeGroups" t-as="group" t-key="group.value">
+                                <t t-if="group.label">
+                                    <optgroup t-att-label="group.label">
+                                        <t t-foreach="group.stores" t-as="store" t-key="store.id">
+                                            <option t-att-value="store.id"
+                                                    t-att-selected="state.storeId === store.id"
+                                                    t-esc="store.code"/>
+                                        </t>
+                                    </optgroup>
+                                </t>
+                                <t t-else="">
+                                    <t t-foreach="group.stores" t-as="store" t-key="store.id">
+                                        <option t-att-value="store.id"
+                                                t-att-selected="state.storeId === store.id"
+                                                t-esc="store.code"/>
+                                    </t>
+                                </t>
+                            </t>
+                        </select>
+                    </label>
+                </div>
+            </div>
+
+            <div class="o_camera_grid_tabsbar">
+                <div class="o_cam_region_tabs">
+                    <t t-foreach="state.data.regions" t-as="region" t-key="region.value">
+                        <button type="button"
+                                t-att-class="'o_cam_region_tab' + (state.region === region.value ? ' active' : '')"
+                                t-on-click="() => this.setRegion(region.value)">
+                            <t t-esc="region.label"/>
+                            <span class="o_camera_grid_region_count" t-esc="region.count"/>
+                        </button>
+                    </t>
+                    <button type="button"
+                            t-att-class="'o_cam_region_tab' + (!state.region ? ' active' : '')"
+                            t-on-click="() => this.setRegion('')">
+                        Tất cả
+                    </button>
+                </div>
+                <div class="o_camera_grid_actions">
+                    <span t-if="state.data.is_admin and !state.editMode" class="text-muted small me-2">
+                        <i class="fa fa-lock me-1"/>Ô đã hoàn thành đang khóa
+                    </span>
+                    <span t-if="state.data.is_admin and state.editMode" class="text-success small me-2">
+                        <i class="fa fa-unlock me-1"/>Đã mở khóa các ô đã hoàn thành
+                    </span>
+                    <button t-if="state.data.is_admin"
+                            t-att-class="'btn btn-sm ' + (state.editMode ? 'btn-warning' : 'btn-primary')"
+                            t-on-click="toggleEditMode">
+                        <i t-att-class="'fa me-1 ' + (state.editMode ? 'fa-lock' : 'fa-pencil')"/>
+                        <t t-esc="state.editMode ? 'Khóa lại' : 'Chỉnh sửa'"/>
+                    </button>
+                    <button t-if="state.data.is_manager" class="btn btn-secondary btn-sm" t-on-click="openImport">
+                        <i class="fa fa-upload me-1"/>Nhập lịch Excel
+                    </button>
+                </div>
+            </div>
+
+            <div class="o_camera_grid_legend">
+                <span class="is-no_sale">No sale: <b t-esc="summary.noSale"/></span>
+                <span class="is-detail">Chi tiết: <b t-esc="summary.detail"/></span>
+                <span class="state-submitted">Chờ duyệt: <b t-esc="summary.pending"/></span>
+                <span class="state-approved">Đã duyệt: <b t-esc="summary.approved"/></span>
+                <span class="state-returned">Bị trả lại</span>
+            </div>
+
+            <div t-if="state.loading" class="o_camera_grid_empty">Đang tải...</div>
+            <div t-elif="!visibleStores.length" class="o_camera_grid_empty">
+                <t t-if="state.region">
+                    Miền này chưa có cửa hàng. Chọn miền khác hoặc vào Cài đặt cửa hàng.
+                </t>
+                <t t-elif="state.data.stores.length">
+                    Không có cửa hàng phù hợp bộ lọc.
+                </t>
+                <t t-else="">
+                    Chưa có cửa hàng nào. Vào Cài đặt cửa hàng để thêm.
+                </t>
+            </div>
+            <div t-else="" class="o_camera_grid_scroll">
+                <table class="o_camera_grid_table">
+                    <thead>
+                        <tr t-if="showRegionBands" class="o_camera_grid_region_bands">
+                            <th class="is-date" t-att-rowspan="headerRowspan">Ngày thực tế check camera</th>
+                            <th class="is-weekday" t-att-rowspan="headerRowspan">Thứ</th>
+                            <t t-foreach="visibleStoreGroups" t-as="group" t-key="group.value">
+                                <th class="is-region-band" t-att-colspan="group.stores.length" t-esc="group.label"/>
+                            </t>
+                        </tr>
+                        <tr>
+                            <th t-if="!showRegionBands" class="is-date" rowspan="2">Ngày thực tế check camera</th>
+                            <th t-if="!showRegionBands" class="is-weekday" rowspan="2">Thứ</th>
+                            <th t-foreach="visibleStores" t-as="store" t-key="store.id"
+                                class="is-store" t-att-style="storeHeaderStyle(store)" t-esc="store.code"/>
+                        </tr>
+                        <tr>
+                            <th t-foreach="visibleStores" t-as="store" t-key="store.id"
+                                class="is-inspector" t-esc="store.inspector or '-'"/>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="state.data.days" t-as="day" t-key="day.date"
+                            t-att-class="(day.is_sunday ? 'is-sunday' : '') + (day.is_today ? ' is-today' : '')">
+                            <td class="is-date" t-esc="day.label"/>
+                            <td class="is-weekday" t-esc="day.weekday"/>
+                            <td t-foreach="visibleStores" t-as="store" t-key="store.id"
+                                t-att-class="cellClass(day, store)" t-att-title="cellTitle(day, store)">
+                                <t t-set="c" t-value="cell(day, store)"/>
+                                <t t-if="state.data.is_manager and !isLocked(day, store)">
+                                    <select t-on-change="(ev) => this.onCellChange(day, store, ev)">
+                                        <option value="" t-att-selected="!c">-</option>
+                                        <option value="no_sale" t-att-selected="c and c.type === 'no_sale'">No sale</option>
+                                        <option value="detail" t-att-selected="c and c.type === 'detail'">Chi tiết</option>
+                                    </select>
+                                </t>
+                                <t t-elif="c">
+                                    <a href="#" t-on-click.prevent="() => this.openCell(day, store)"
+                                       t-esc="typeLabels[c.type]"/>
+                                </t>
+                                <t t-else="">-</t>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </t>
+</templates>

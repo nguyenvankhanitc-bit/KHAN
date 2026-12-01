@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_camera_store_list" model="ir.ui.view">
+        <field name="name">camera.store.list</field>
+        <field name="model">camera.store</field>
+        <field name="arch" type="xml">
+            <list default_group_by="region">
+                <field name="sequence" widget="handle"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="region"/>
+                <field name="color" widget="color"/>
+                <field name="email"/>
+                <field name="manager_id" widget="many2one_avatar_employee"/>
+                <field name="inspector_id" widget="many2one_avatar_employee"/>
+                <field name="active" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_camera_store_form" model="ir.ui.view">
+        <field name="name">camera.store.form</field>
+        <field name="model">camera.store</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Đã lưu trữ" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="Tên cửa hàng"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="code"/>
+                            <field name="alias_names" placeholder="vd: LĐH, LUG LDH"/>
+                            <field name="region"/>
+                            <field name="color" widget="color"/>
+                            <field name="sequence"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="email" widget="email"/>
+                            <field name="manager_id" widget="many2one_avatar_employee"/>
+                            <field name="inspector_id" widget="many2one_avatar_employee"/>
+                        </group>
+                    </group>
+                    <group string="Nhân viên cửa hàng">
+                        <field name="employee_ids" widget="many2many_tags" nolabel="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_camera_store_search" model="ir.ui.view">
+        <field name="name">camera.store.search</field>
+        <field name="model">camera.store</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="inspector_id"/>
+                <field name="manager_id"/>
+                <filter name="filter_south" string="Miền Nam" domain="[('region', '=', 'south')]"/>
+                <filter name="filter_dtt" string="Miền ĐTT" domain="[('region', '=', 'dtt')]"/>
+                <filter name="filter_north" string="Miền Bắc" domain="[('region', '=', 'north')]"/>
+                <filter name="filter_central" string="Miền Trung" domain="[('region', '=', 'central')]"/>
+                <filter name="filter_archived" string="Đã lưu trữ" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_region" string="Miền" context="{'group_by': 'region'}"/>
+                    <filter name="group_inspector" string="Nhân viên camera" context="{'group_by': 'inspector_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_camera_store" model="ir.actions.act_window">
+        <field name="name">Cửa hàng</field>
+        <field name="res_model">camera.store</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_group_region': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Thêm cửa hàng cần giám sát camera.</p>
+        </field>
+    </record>
+</odoo>

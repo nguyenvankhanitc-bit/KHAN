@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <delete model="ir.ui.menu" id="menu_camera_daily_check"/>
+    <delete model="ir.ui.menu" id="menu_camera_daily_check_list"/>
+    <delete model="ir.ui.menu" id="menu_camera_staff_line"/>
+    <delete model="ir.ui.menu" id="menu_camera_store"/>
+    <delete model="ir.ui.menu" id="menu_camera_task_template"/>
+    <delete model="ir.ui.menu" id="menu_camera_config"/>
+
+    <record id="action_camera_shell" model="ir.actions.client">
+        <field name="name">Checklist Camera</field>
+        <field name="tag">camera_checklist_shell</field>
+    </record>
+
+    <record id="action_camera_groups" model="ir.actions.act_window">
+        <field name="name">Phân quyền hệ thống</field>
+        <field name="res_model">res.groups</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain" eval="[('privilege_id', '=', ref('res_groups_privilege_camera'))]"/>
+        <field name="group_ids" eval="[(4, ref('group_camera_manager'))]"/>
+    </record>
+
+    <menuitem id="menu_camera_checklist_root"
+              name="Checklist Camera"
+              parent="lug_phan_he.menu_phan_he_root"
+              action="action_camera_shell"
+              sequence="25"
+              groups="camera_checklist.group_camera_user"/>
+</odoo>

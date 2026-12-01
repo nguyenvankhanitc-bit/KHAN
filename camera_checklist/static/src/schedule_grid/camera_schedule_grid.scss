@@ -1,0 +1,318 @@
+.o_camera_grid {
+    padding: 20px 24px 32px;
+    color: #1f2937;
+
+    .o_camera_grid_toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 20px;
+        margin-bottom: 12px;
+    }
+
+    .o_camera_grid_title {
+        flex: 1 1 320px;
+
+        h1 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 700;
+            color: #1f3864;
+        }
+
+        p {
+            margin: 4px 0 0;
+            color: #6b7280;
+        }
+    }
+
+    .o_camera_grid_month {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        strong {
+            min-width: 120px;
+            text-align: center;
+            font-size: 16px;
+        }
+    }
+
+    .o_camera_grid_filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 14px;
+    }
+
+    .o_camera_grid_regions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+
+        .o_camera_grid_region_count {
+            display: inline-block;
+            margin-left: 6px;
+            padding: 0 6px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.12);
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .btn-primary .o_camera_grid_region_count {
+            background: rgba(255, 255, 255, 0.22);
+        }
+    }
+
+    .o_camera_grid_store_filter {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        font-size: 13px;
+        color: #4b5563;
+
+        span {
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        select {
+            min-width: 180px;
+            max-width: 260px;
+            height: 32px;
+            padding: 0 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            background: #fff;
+            color: #1f2937;
+        }
+    }
+
+    .o_camera_grid_legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 10px;
+
+        span {
+            padding: 2px 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 12px;
+            background: #fff;
+            font-size: 12px;
+        }
+    }
+
+    .o_camera_grid_empty {
+        padding: 32px;
+        text-align: center;
+        color: #6b7280;
+    }
+
+    .o_camera_grid_scroll {
+        overflow: auto;
+        max-height: calc(100vh - 230px);
+        border: 1px solid #cbd5e1;
+        background: #fff;
+    }
+
+    .o_camera_grid_table {
+        border-collapse: separate;
+        border-spacing: 0;
+        font-size: 13px;
+
+        th,
+        td {
+            border-right: 1px solid #d1d5db;
+            border-bottom: 1px solid #d1d5db;
+            padding: 0;
+            white-space: nowrap;
+            text-align: center;
+            height: 28px;
+        }
+
+        thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: #f3f4f6;
+            font-weight: 700;
+            padding: 6px 8px;
+        }
+
+        thead tr.o_camera_grid_region_bands th.is-region-band {
+            top: 0;
+            z-index: 2;
+            background: #1f3864;
+            color: #fff;
+            font-size: 12px;
+            letter-spacing: 0.02em;
+        }
+
+        thead tr.o_camera_grid_region_bands + tr th {
+            top: 30px;
+        }
+
+        thead tr.o_camera_grid_region_bands + tr + tr th,
+        thead tr:not(.o_camera_grid_region_bands):first-child + tr th {
+            top: 63px;
+            font-weight: 500;
+            font-size: 11px;
+            color: #4b5563;
+        }
+
+        thead tr:not(.o_camera_grid_region_bands):first-child + tr th {
+            top: 33px;
+        }
+
+        .is-store {
+            min-width: 92px;
+        }
+
+        .is-date,
+        .is-weekday {
+            position: sticky;
+            left: 0;
+            z-index: 1;
+            background: #fff;
+            padding: 0 10px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .is-weekday {
+            left: 108px;
+            min-width: 44px;
+        }
+
+        .is-date {
+            min-width: 108px;
+        }
+
+        thead .is-date,
+        thead .is-weekday {
+            z-index: 3;
+            background: #f3f4f6;
+            white-space: normal;
+        }
+
+        // Chủ nhật: chỉ tô nền ô chữ "CN", các ô khác trong dòng không tô
+        tbody tr.is-sunday td.is-weekday {
+            background: #fecaca;
+            color: #b91c1c;
+            font-weight: 700;
+        }
+
+        tbody tr.is-today td.is-date,
+        tbody tr.is-today td.is-weekday {
+            background: #dbeafe;
+            font-weight: 700;
+        }
+
+        tbody tr:hover td {
+            box-shadow: inset 0 0 0 9999px rgba(37, 99, 235, 0.05);
+        }
+
+        select {
+            width: 100%;
+            height: 28px;
+            border: 0;
+            background: transparent;
+            text-align: center;
+            text-align-last: center;
+            cursor: pointer;
+            color: inherit;
+        }
+
+        td.is-empty {
+            color: #9ca3af;
+        }
+
+        a {
+            display: block;
+            line-height: 28px;
+            color: inherit;
+            text-decoration: none;
+        }
+
+        td.is-saving {
+            opacity: 0.5;
+        }
+    }
+
+    // Màu nền ô theo trạng thái công việc của người được giao (Quản lý công việc); chưa có công việc: nền trắng
+    .o_camera_grid_table td.task-not_started {
+        background: #fff;
+    }
+
+    .o_camera_grid_table td.task-in_progress {
+        background: #fde68a;
+        font-weight: 600;
+    }
+
+    .o_camera_grid_table td.task-done {
+        background: #86efac;
+        font-weight: 600;
+    }
+
+    .o_camera_grid_table td.task-overdue {
+        background: #fecaca;
+        font-weight: 600;
+    }
+}
+
+// Tiêu đề lịch giống DS kiểm tra Camera
+.o_camera_grid {
+    .o_camera_grid_head {
+        text-align: center;
+        padding: 4px 0 12px;
+    }
+    .o_camera_grid_head_title {
+        margin: 0;
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: #1e293b;
+        letter-spacing: .02em;
+    }
+    .o_camera_grid_head_sub {
+        margin-top: 4px;
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #714b67;
+    }
+    .o_camera_grid_head_period {
+        display: inline-flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+        margin-top: 12px;
+        text-align: left;
+
+        label { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+        label > span { font-size: .85rem; color: #64748b; }
+        select { min-width: 170px; }
+    }
+    .o_camera_grid_tabsbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 10px;
+        border-bottom: 2px solid #e2e8f0;
+
+        .o_cam_region_tabs { border-bottom: 0; padding: 0; background: transparent; }
+        .o_camera_grid_actions { display: flex; align-items: center; gap: 8px; padding-bottom: 6px; }
+        .o_camera_grid_region_count {
+            display: inline-block;
+            margin-left: 6px;
+            padding: 0 6px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.12);
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .o_cam_region_tab.active .o_camera_grid_region_count { background: rgba(255, 255, 255, 0.25); }
+    }
+}

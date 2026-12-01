@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="store_lug_kdv" model="camera.store">
+            <field name="sequence">1</field>
+            <field name="name">LUG_KDV</field>
+            <field name="code">LUG_KDV</field>
+            <field name="region">south</field>
+            <field name="color">4</field>
+        </record>
+        <record id="store_lug_dc" model="camera.store">
+            <field name="sequence">2</field>
+            <field name="name">LUG_DC</field>
+            <field name="code">LUG_DC</field>
+            <field name="region">south</field>
+            <field name="color">10</field>
+        </record>
+        <record id="store_lug_ldh" model="camera.store">
+            <field name="sequence">3</field>
+            <field name="name">LUG_LDH</field>
+            <field name="code">LUG_LDH</field>
+            <field name="region">south</field>
+            <field name="color">2</field>
+        </record>
+        <record id="store_lug_ntt" model="camera.store">
+            <field name="sequence">4</field>
+            <field name="name">LUG_NTT</field>
+            <field name="code">LUG_NTT</field>
+            <field name="region">south</field>
+            <field name="color">11</field>
+        </record>
+        <record id="store_taka" model="camera.store">
+            <field name="sequence">5</field>
+            <field name="name">TAKA</field>
+            <field name="code">TAKA</field>
+            <field name="region">south</field>
+            <field name="color">7</field>
+        </record>
+    </data>
+</odoo>

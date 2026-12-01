@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mail_template_violation" model="mail.template">
+        <field name="name">Check Camera: Biên bản vi phạm</field>
+        <field name="model_id" ref="model_camera_daily_staff_line"/>
+        <field name="subject">Biên bản vi phạm camera {{ object.store_id.name }} ngày {{ object.check_date }}</field>
+        <field name="email_to">{{ object.store_id.email }}</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="body_html" type="html">
+            <div>
+                <p>Kính gửi cửa hàng <strong t-out="object.store_id.name"/>,</p>
+                <p>
+                    Nhân viên camera <strong t-out="object.check_id.inspector_id.name"/>
+                    gửi biên bản vi phạm ngày <strong t-out="object.check_date"/>.
+                </p>
+                <p>Chi tiết nằm trong file PDF đính kèm.</p>
+                <p>Mô tả: <t t-out="object.description"/></p>
+                <p>File PDF biên bản được đính kèm email này.</p>
+            </div>
+        </field>
+    </record>
+</odoo>

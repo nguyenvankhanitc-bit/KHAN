@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="camera_checklist.ScheduleListView" t-inherit="web.ListView" t-inherit-mode="primary">
+        <xpath expr="//t[@t-component='props.Renderer']" position="before">
+            <div class="o_cam_list_head">
+                <h2 class="o_cam_list_title"><t t-esc="listTitle"/></h2>
+                <div class="o_cam_list_sub">THÁNG <t t-esc="period.month"/> NĂM <t t-esc="period.year"/></div>
+                <div class="o_cam_list_period">
+                    <label>
+                        <span>Tháng</span>
+                        <select class="form-select" t-on-change="onMonthChange">
+                            <t t-foreach="monthOptions" t-as="m" t-key="m">
+                                <option t-att-value="m" t-att-selected="m === period.month">Tháng <t t-esc="m"/></option>
+                            </t>
+                        </select>
+                    </label>
+                    <label>
+                        <span>Năm</span>
+                        <select class="form-select" t-on-change="onYearChange">
+                            <t t-foreach="yearOptions" t-as="y" t-key="y">
+                                <option t-att-value="y" t-att-selected="y === period.year"><t t-esc="y"/></option>
+                            </t>
+                        </select>
+                    </label>
+                </div>
+            </div>
+            <div class="o_cam_region_tabs">
+                <t t-foreach="regionTabs" t-as="tab" t-key="tab.name">
+                    <button type="button" t-att-class="'o_cam_region_tab' + (tab.active ? ' active' : '')"
+                            t-on-click="() => this.selectRegion(tab)">
+                        <t t-esc="tab.label"/>
+                    </button>
+                </t>
+            </div>
+        </xpath>
+    </t>
+</templates>

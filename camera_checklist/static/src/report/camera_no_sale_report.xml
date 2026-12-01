@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="camera_checklist.NoSaleReport">
+        <div class="o_camera_grid o_cam_report">
+            <div class="o_camera_grid_head">
+                <h2 class="o_camera_grid_head_title">BÁO CÁO NO SALE</h2>
+                <div class="o_camera_grid_head_period">
+                    <label>
+                        <span>Tháng</span>
+                        <select class="form-select" t-on-change="onMonth">
+                            <t t-foreach="monthOptions" t-as="m" t-key="m">
+                                <option t-att-value="m" t-att-selected="m === state.month">Tháng <t t-esc="m"/></option>
+                            </t>
+                        </select>
+                    </label>
+                    <label>
+                        <span>Năm</span>
+                        <select class="form-select" t-on-change="onYear">
+                            <t t-foreach="yearOptions" t-as="y" t-key="y">
+                                <option t-att-value="y" t-att-selected="y === state.year"><t t-esc="y"/></option>
+                            </t>
+                        </select>
+                    </label>
+                </div>
+            </div>
+
+            <div class="o_camera_grid_tabsbar">
+                <div class="o_cam_region_tabs">
+                    <button type="button" t-att-class="'o_cam_region_tab' + (!state.region ? ' active' : '')"
+                            t-on-click="() => this.setRegion('')">Tất cả</button>
+                    <t t-foreach="state.data.regions" t-as="region" t-key="region.value">
+                        <button type="button"
+                                t-att-class="'o_cam_region_tab' + (state.region === region.value ? ' active' : '')"
+                                t-on-click="() => this.setRegion(region.value)">
+                            <t t-esc="region.label"/>
+                        </button>
+                    </t>
+                </div>
+                <div class="o_camera_grid_actions">
+                    <button type="button" class="btn btn-success btn-sm" t-on-click="exportExcel">
+                        <i class="fa fa-file-excel-o me-1"/>Xuất Excel
+                    </button>
+                </div>
+            </div>
+
+            <div t-if="state.loading" class="o_camera_grid_empty">Đang tải...</div>
+            <div t-elif="!state.data.rows.length" class="o_camera_grid_empty">
+                Tháng <t t-esc="state.month"/>/<t t-esc="state.year"/> chưa có lượt check No Sale nào đã báo cáo.
+            </div>
+            <table t-else="" class="o_cam_report_table">
+                <thead>
+                    <tr>
+                        <th style="width: 70px">STT</th>
+                        <th style="width: 180px">Miền</th>
+                        <th>Cửa hàng</th>
+                        <th style="width: 180px">Tổng No Sale</th>
+                        <th style="width: 200px">Tổng lượng khách</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="state.data.rows" t-as="row" t-key="row.stt">
+                        <td class="text-center" t-esc="row.stt"/>
+                        <td t-esc="row.region"/>
+                        <td class="fw-semibold" t-esc="row.store"/>
+                        <td class="text-end" t-esc="row.no_sale"/>
+                        <td class="text-end" t-esc="row.customers"/>
+                    </tr>
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="3" class="text-end">TỔNG CỘNG</td>
+                        <td class="text-end" t-esc="state.data.total_no_sale"/>
+                        <td class="text-end" t-esc="state.data.total_customers"/>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </t>
+</templates>

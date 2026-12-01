@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_camera_criterion_list" model="ir.ui.view">
+        <field name="name">camera.criterion.list</field>
+        <field name="model">camera.criterion</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" create="1" edit="1" delete="1" string="Tiêu chí đánh giá">
+                <field name="sequence" widget="handle"/>
+                <field name="name" string="Tiêu chí"/>
+                <field name="content" string="Nội dung kiểm tra"/>
+                <field name="scope" string="Nhóm phần B"/>
+                <field name="active" string="Đang dùng" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_camera_criterion_form" model="ir.ui.view">
+        <field name="name">camera.criterion.form</field>
+        <field name="model">camera.criterion</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="sequence"/>
+                        <field name="name"/>
+                        <field name="content"/>
+                        <field name="scope" widget="radio"/>
+                        <field name="active"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_camera_criterion" model="ir.actions.act_window">
+        <field name="name">Tiêu chí đánh giá</field>
+        <field name="res_model">camera.criterion</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p>Thêm tiêu chí theo nhóm I–V của phần B. Nhóm nhân viên hiện thành cột trên bảng nhân sự; các nhóm còn lại hiện thành dòng kiểm tra theo cửa hàng.</p>
+        </field>
+    </record>
+</odoo>

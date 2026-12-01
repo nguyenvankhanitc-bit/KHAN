@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_camera_daily_check_list" model="ir.ui.view">
+        <field name="name">camera.daily.check.list</field>
+        <field name="model">camera.daily.check</field>
+        <field name="arch" type="xml">
+            <list>
+                <header>
+                    <button name="action_run_today_cron" type="object" string="Tạo phiếu hôm nay"
+                            groups="camera_checklist.group_camera_manager"/>
+                </header>
+                <field name="name"/>
+                <field name="date"/>
+                <field name="inspector_id" widget="many2one_avatar_employee"/>
+                <field name="region"/>
+                <field name="store_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                <field name="completion_rate" widget="progressbar"/>
+                <field name="violation_count"/>
+                <field name="pending_hrm_count"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'draft'"
+                       decoration-warning="state == 'in_progress'"
+                       decoration-success="state == 'done'"
+                       decoration-primary="state == 'confirmed'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_camera_daily_check_form" model="ir.ui.view">
+        <field name="name">camera.daily.check.form</field>
+        <field name="model">camera.daily.check</field>
+        <field name="arch" type="xml">
+            <form class="o_camera_check_form">
+                <header>
+                    <button name="action_start" type="object" string="Bắt đầu check"
+                            class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_done" type="object" string="Hoàn thành"
+                            class="btn-primary" invisible="state != 'in_progress'"/>
+                    <button name="action_confirm" type="object" string="Xác nhận"
+                            class="btn-primary" invisible="state != 'done'"
+                            groups="camera_checklist.group_camera_manager"/>
+                    <button name="action_back_to_progress" type="object" string="Quay lại đang check"
+                            invisible="state != 'done'"/>
+                    <button name="action_back_to_done" type="object" string="Bỏ xác nhận"
+                            invisible="state != 'confirmed'"
+                            groups="camera_checklist.group_camera_manager"/>
+                    <button name="action_send_violation_emails" type="object" string="Gửi email biên bản"
+                            invisible="state == 'draft' or violation_count == 0"/>
+                    <button name="%(camera_checklist.action_report_camera_violation)d" type="action"
+                            string="In biên bản" invisible="violation_count == 0"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,in_progress,done,confirmed"/>
+                </header>
+                <sheet>
+                    <field name="violation_count" invisible="1"/>
+                    <div class="o_cam_banner">
+                        <h2>CHECKLIST CÔNG VIỆC CAMERA THEO NGÀY</h2>
+                        <div class="o_cam_banner_sub">
+                            <field name="name" readonly="1"/>
+                        </div>
+                        <div class="o_cam_meta">
+                            <label for="inspector_id" string="Nhân viên camera"/>
+                            <field name="inspector_id" nolabel="1" widget="many2one_avatar_employee"
+                                   readonly="state == 'confirmed'"/>
+                            <label for="date" string="Ngày"/>
+                            <field name="date" nolabel="1" readonly="state == 'confirmed'"/>
+                            <label for="mien_names" string="Miền"/>
+                            <field name="mien_names" nolabel="1" readonly="1"/>
+                            <field name="region" invisible="1"/>
+                        </div>
+                    </div>
+                    <div class="d-none">
+                    <field name="conclusion_action"/>
+                    <field name="conclusion_level"/>
+                    <field name="conclusion_note"/>
+                    <field name="conclusion_video_url"/>
+                    <field name="store_sheet_json"/>
+                    <field name="task_line_ids">
+                        <list limit="500">
+                            <field name="store_id"/>
+                            <field name="store_color"/>
+                            <field name="store_sequence"/>
+                            <field name="store_region"/>
+                            <field name="task_template_id"/>
+                            <field name="sequence"/>
+                            <field name="time_from"/>
+                            <field name="time_to"/>
+                            <field name="task_kind"/>
+                            <field name="status_options_json"/>
+                            <field name="status"/>
+                            <field name="note"/>
+                        </list>
+                    </field>
+                    <field name="staff_line_ids">
+                        <list limit="500">
+                            <field name="store_id"/>
+                            <field name="store_color"/>
+                            <field name="store_sequence"/>
+                            <field name="store_region"/>
+                            <field name="employee_id"/>
+                            <field name="employee_code"/>
+                            <field name="employee_name"/>
+                            <field name="job_position"/>
+                            <field name="shift_code"/>
+                            <field name="uniform_type"/>
+                            <field name="attendance"/>
+                            <field name="checkin_time"/>
+                            <field name="checkout_time"/>
+                            <field name="actual_checkin_time"/>
+                            <field name="counter_handover"/>
+                            <field name="detail_eval_json"/>
+                            <field name="nosale_detail_json"/>
+                            <field name="c_bo_quay"/>
+                            <field name="c_dong_phuc"/>
+                            <field name="c_an_uong"/>
+                            <field name="c_ngu"/>
+                            <field name="c_kho"/>
+                            <field name="c_trung_bay"/>
+                            <field name="criterion_line_ids">
+                                <list limit="100">
+                                    <field name="criterion_id"/>
+                                    <field name="result"/>
+                                </list>
+                            </field>
+                            <field name="violation_count"/>
+                            <field name="violation_time"/>
+                            <field name="description"/>
+                            <field name="video_link"/>
+                            <field name="report_state"/>
+                            <field name="email_state"/>
+                            <field name="hrm_state"/>
+                            <field name="note"/>
+                        </list>
+                    </field>
+                    </div>
+                    <widget name="camera_checklist_sheet"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_camera_daily_check_kanban" model="ir.ui.view">
+        <field name="name">camera.daily.check.kanban</field>
+        <field name="model">camera.daily.check</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" class="o_kanban_small_column"
+                    records_draggable="0" group_create="0">
+                <field name="state"/>
+                <field name="completion_rate"/>
+                <field name="violation_count"/>
+                <progressbar field="state" colors='{"draft": "200", "in_progress": "warning", "done": "success", "confirmed": "info"}'/>
+                <templates>
+                    <t t-name="card">
+                        <field name="name" class="fw-bold"/>
+                        <div>
+                            <field name="date"/> — <field name="inspector_id"/>
+                        </div>
+                        <field name="store_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                        <field name="completion_rate" widget="progressbar"/>
+                        <div>Vi phạm: <field name="violation_count"/></div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_camera_daily_check_search" model="ir.ui.view">
+        <field name="name">camera.daily.check.search</field>
+        <field name="model">camera.daily.check</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="inspector_id"/>
+                <field name="store_ids"/>
+                <field name="date"/>
+                <filter name="filter_today" string="Hôm nay" domain="[('date', '=', 'today')]"/>
+                <filter name="filter_violation" string="Có vi phạm" domain="[('violation_count', '&gt;', 0)]"/>
+                <filter name="filter_hrm" string="BB chưa nhập HRM" domain="[('pending_hrm_count', '&gt;', 0)]"/>
+                <separator/>
+                <filter name="filter_draft" string="Nháp" domain="[('state', '=', 'draft')]"/>
+                <filter name="filter_progress" string="Đang check" domain="[('state', '=', 'in_progress')]"/>
+                <filter name="filter_done" string="Hoàn thành" domain="[('state', '=', 'done')]"/>
+                <filter name="filter_confirmed" string="Quản lý xác nhận" domain="[('state', '=', 'confirmed')]"/>
+                <filter name="filter_date" string="Ngày" date="date"/>
+                <group>
+                    <filter name="group_store" string="Cửa hàng" context="{'group_by': 'store_ids'}"/>
+                    <filter name="group_date" string="Ngày" context="{'group_by': 'date'}"/>
+                    <filter name="group_inspector" string="Nhân viên camera" context="{'group_by': 'inspector_id'}"/>
+                    <filter name="group_state" string="Trạng thái" context="{'group_by': 'state'}"/>
+                    <filter name="group_region" string="Khu vực" context="{'group_by': 'region'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_open_today_sheet" model="ir.actions.server">
+        <field name="name">Phiếu check ngày</field>
+        <field name="model_id" ref="model_camera_daily_check"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_open_today_sheet()</field>
+    </record>
+
+    <record id="action_camera_daily_check" model="ir.actions.act_window">
+        <field name="name">Phiếu check ngày</field>
+        <field name="res_model">camera.daily.check</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="context">{}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Tạo phiếu check camera cho hôm nay.</p>
+            <p>Mỗi nhân viên camera một phiếu mỗi ngày. Chọn cửa hàng để sinh lịch công việc và danh sách nhân sự.</p>
+        </field>
+    </record>
+</odoo>

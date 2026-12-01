@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_camera_staff_line_list" model="ir.ui.view">
+        <field name="name">camera.daily.staff.line.list</field>
+        <field name="model">camera.daily.staff.line</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" default_order="store_id, id"
+                  default_group_by="store_id" expand="1"
+                  decoration-danger="violation_count &gt; 0"
+                  decoration-warning="attendance == 'late'">
+                <field name="check_date"/>
+                <field name="store_color" widget="color" readonly="1"/>
+                <field name="store_id"/>
+                <field name="employee_name"/>
+                <field name="employee_id" widget="many2one_avatar_employee" optional="hide"/>
+                <field name="inspector_id" widget="many2one_avatar_employee" optional="hide"/>
+                <field name="attendance"/>
+                <field name="checkin_time" widget="float_time"/>
+                <field name="c_bo_quay"/>
+                <field name="c_dong_phuc"/>
+                <field name="c_an_uong"/>
+                <field name="c_ngu"/>
+                <field name="c_kho"/>
+                <field name="c_trung_bay"/>
+                <field name="violation_count"/>
+                <field name="violation_time" widget="float_time" optional="show"/>
+                <field name="description" optional="show"/>
+                <field name="video_link" widget="url" optional="hide"/>
+                <field name="report_state"/>
+                <field name="email_state"/>
+                <field name="hrm_state"/>
+                <button name="action_send_violation_email" type="object" icon="fa-envelope"
+                        title="Gửi email biên bản" invisible="violation_count == 0"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_camera_staff_line_form" model="ir.ui.view">
+        <field name="name">camera.daily.staff.line.form</field>
+        <field name="model">camera.daily.staff.line</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_send_violation_email" type="object" string="Gửi email biên bản"
+                            class="btn-primary" invisible="violation_count == 0"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="check_id"/>
+                            <field name="check_date"/>
+                            <field name="store_color" widget="color" readonly="1"/>
+                            <field name="store_id"/>
+                            <field name="employee_name"/>
+                            <field name="employee_id" widget="many2one_avatar_employee"/>
+                        </group>
+                        <group>
+                            <field name="attendance"/>
+                            <field name="checkin_time" widget="float_time"/>
+                            <field name="violation_count"/>
+                            <field name="violation_time" widget="float_time"/>
+                        </group>
+                    </group>
+                    <group string="Tiêu chí đánh giá">
+                        <group>
+                            <field name="c_bo_quay"/>
+                            <field name="c_dong_phuc"/>
+                            <field name="c_an_uong"/>
+                        </group>
+                        <group>
+                            <field name="c_ngu"/>
+                            <field name="c_kho"/>
+                            <field name="c_trung_bay"/>
+                        </group>
+                    </group>
+                    <group string="Chi tiết vi phạm">
+                        <field name="description"/>
+                        <field name="video_link" widget="url"/>
+                        <field name="attachment_ids" widget="many2many_binary"/>
+                    </group>
+                    <group string="Xử lý">
+                        <group>
+                            <field name="report_state"/>
+                            <field name="email_state"/>
+                            <field name="hrm_state"/>
+                        </group>
+                        <group>
+                            <field name="note"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_camera_staff_line_pivot" model="ir.ui.view">
+        <field name="name">camera.daily.staff.line.pivot</field>
+        <field name="model">camera.daily.staff.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Tổng hợp vi phạm" sample="0">
+                <field name="store_id" type="row"/>
+                <field name="n_bo_quay" type="measure" string="Bỏ quầy"/>
+                <field name="n_dong_phuc" type="measure" string="Đồng phục"/>
+                <field name="n_an_uong" type="measure" string="Ăn uống"/>
+                <field name="n_ngu" type="measure" string="Ngủ"/>
+                <field name="n_kho" type="measure" string="Kho"/>
+                <field name="n_trung_bay" type="measure" string="Trưng bày"/>
+                <field name="violation_count" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_camera_staff_line_graph" model="ir.ui.view">
+        <field name="name">camera.daily.staff.line.graph</field>
+        <field name="model">camera.daily.staff.line</field>
+        <field name="arch" type="xml">
+            <graph string="Vi phạm theo cửa hàng" type="bar" sample="0">
+                <field name="store_id"/>
+                <field name="violation_count" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_camera_staff_line_search" model="ir.ui.view">
+        <field name="name">camera.daily.staff.line.search</field>
+        <field name="model">camera.daily.staff.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="store_id"/>
+                <field name="employee_id"/>
+                <field name="inspector_id"/>
+                <field name="check_id"/>
+                <filter name="filter_today" string="Hôm nay" domain="[('check_date', '=', 'today')]"/>
+                <filter name="filter_violation" string="Có vi phạm" domain="[('violation_count', '&gt;', 0)]"/>
+                <filter name="filter_hrm" string="BB chưa nhập HRM"
+                        domain="[('violation_count', '&gt;', 0), ('hrm_state', '=', 'pending')]"/>
+                <filter name="filter_absent" string="Vắng / trễ"
+                        domain="[('attendance', 'in', ('absent', 'late'))]"/>
+                <filter name="filter_date" string="Ngày" date="check_date"/>
+                <group>
+                    <filter name="group_store" string="Cửa hàng" context="{'group_by': 'store_id'}"/>
+                    <filter name="group_date" string="Ngày" context="{'group_by': 'check_date'}"/>
+                    <filter name="group_inspector" string="Nhân viên camera" context="{'group_by': 'inspector_id'}"/>
+                    <filter name="group_attendance" string="Có mặt" context="{'group_by': 'attendance'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_camera_staff_line" model="ir.actions.act_window">
+        <field name="name">Tổng hợp nhân sự</field>
+        <field name="res_model">camera.daily.staff.line</field>
+        <field name="view_mode">list,pivot,graph,form</field>
+        <field name="search_view_id" ref="view_camera_staff_line_search"/>
+        <field name="context">{'search_default_filter_today': 1, 'search_default_group_store': 1}</field>
+        <field name="help" type="html">
+            <p>Tổng hợp điểm danh và vi phạm. Mở Pivot để xem cửa hàng theo từng tiêu chí.</p>
+        </field>
+    </record>
+</odoo>

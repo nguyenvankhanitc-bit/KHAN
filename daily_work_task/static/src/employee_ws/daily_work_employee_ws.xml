@@ -512,20 +512,20 @@
                                                         </div>
                                                     </td>
                                                     <td class="o_ews_col_state">
-                                                        <select t-att-class="'form-select form-select-sm o_ews_state_select ' + (stateLateDays(task) ? 'o_ews_state_overdue' : stateSelectClass(task.state))"
-                                                                t-att-value="stateLateDays(task) ? '__late' : task.state"
+                                                        <select t-att-class="'form-select form-select-sm o_ews_state_select ' + stateSelectClass(task.state)"
+                                                                t-att-value="task.state"
                                                                 t-att-title="stateLateDays(task) ? 'Trễ hạn ' + stateLateDays(task) + ' ngày (Deadline ' + task.deadline_display + ') — nhập 100% hoặc chọn Đã hoàn thành' : ''"
                                                                 t-on-change="(ev) => this.onStateChange(task, ev)">
                                                             <t t-foreach="state.states" t-as="s" t-key="s.value">
                                                                 <option t-att-value="s.value"
-                                                                        t-att-selected="!stateLateDays(task) and s.value === task.state"
+                                                                        t-att-selected="s.value === task.state"
                                                                         t-esc="s.label"/>
                                                             </t>
-                                                            <!-- Trễ hạn: tự động khi chưa hoàn thành và hôm nay > Deadline (không lưu thành trạng thái) -->
-                                                            <option t-if="stateLateDays(task)" value="__late" selected="selected"
-                                                                    t-esc="'⚠ Trễ hạn (' + stateLateDays(task) + ')'"/>
-                                                            <option t-else="" value="__late" disabled="disabled">Trễ hạn (tự động)</option>
                                                         </select>
+                                                        <!-- Trễ hạn tự động (chưa hoàn thành, quá Deadline): hiện dưới trạng thái thật, ví dụ Đang xử lý / Trễ hạn 25 ngày -->
+                                                        <div class="o_ews_late_note" t-if="stateLateDays(task)">
+                                                            <i class="fa fa-exclamation-triangle"/> Trễ hạn <t t-esc="stateLateDays(task)"/> ngày
+                                                        </div>
                                                     </td>
                                                     <td class="o_ews_col_note">
                                                         <textarea t-if="task.can_edit_note !== false"

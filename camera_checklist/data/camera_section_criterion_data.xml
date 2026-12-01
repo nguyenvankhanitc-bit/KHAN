@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- II. Hàng hóa -->
+        <record id="criterion_goods_stock" model="camera.criterion">
+            <field name="sequence">20</field>
+            <field name="name">Tồn kho / vị trí hàng</field>
+            <field name="content">Kiểm tra hàng đúng vị trí, không thiếu mẫu trưng bày</field>
+            <field name="scope">goods</field>
+        </record>
+        <record id="criterion_goods_price" model="camera.criterion">
+            <field name="sequence">21</field>
+            <field name="name">Giá / tem niêm yết</field>
+            <field name="content">Tem giá rõ ràng, đúng chương trình sale</field>
+            <field name="scope">goods</field>
+        </record>
+        <record id="criterion_goods_display" model="camera.criterion">
+            <field name="sequence">22</field>
+            <field name="name">Trưng bày hàng hóa</field>
+            <field name="content">Kệ gọn, đủ mẫu, không hàng lỗi mặt</field>
+            <field name="scope">goods</field>
+        </record>
+
+        <!-- III. Kinh doanh -->
+        <record id="criterion_biz_upsell" model="camera.criterion">
+            <field name="sequence">30</field>
+            <field name="name">Tư vấn / upsell</field>
+            <field name="content">NV chào hỏi, tư vấn đúng quy trình</field>
+            <field name="scope">business</field>
+        </record>
+        <record id="criterion_biz_checkout" model="camera.criterion">
+            <field name="sequence">31</field>
+            <field name="name">Thu ngân / xuất hóa đơn</field>
+            <field name="content">Đúng quy trình thanh toán, không bỏ sót bill</field>
+            <field name="scope">business</field>
+        </record>
+        <record id="criterion_biz_promo" model="camera.criterion">
+            <field name="sequence">32</field>
+            <field name="name">Chương trình KM</field>
+            <field name="content">Áp đúng KM đang chạy, biển hiệu rõ</field>
+            <field name="scope">business</field>
+        </record>
+
+        <!-- IV. Cửa hàng — cập nhật Kho / Trưng bày nếu đã có; thêm mới vệ sinh -->
+        <record id="criterion_store_clean" model="camera.criterion">
+            <field name="sequence">40</field>
+            <field name="name">Vệ sinh / ánh sáng</field>
+            <field name="content">Sàn sạch, đèn đủ, lối đi thông thoáng</field>
+            <field name="scope">store</field>
+        </record>
+        <record id="criterion_store_security" model="camera.criterion">
+            <field name="sequence">41</field>
+            <field name="name">An ninh cửa</field>
+            <field name="content">Cửa chính / cửa kho đóng mở đúng quy định</field>
+            <field name="scope">store</field>
+        </record>
+
+        <!-- V. Vận hành bảo trì -->
+        <record id="criterion_ops_cam" model="camera.criterion">
+            <field name="sequence">50</field>
+            <field name="name">Camera hoạt động</field>
+            <field name="content">Hình ảnh rõ, góc quay đủ, không đen màn</field>
+            <field name="scope">ops</field>
+        </record>
+        <record id="criterion_ops_device" model="camera.criterion">
+            <field name="sequence">51</field>
+            <field name="name">Thiết bị tại quầy</field>
+            <field name="content">Máy tính / máy in / loa hoạt động bình thường</field>
+            <field name="scope">ops</field>
+        </record>
+        <record id="criterion_ops_network" model="camera.criterion">
+            <field name="sequence">52</field>
+            <field name="name">Mạng / điện</field>
+            <field name="content">Wifi/LAN ổn định, không mất điện cục bộ</field>
+            <field name="scope">ops</field>
+        </record>
+    </data>
+
+    <function model="camera.criterion" name="_migrate_section_scopes"/>
+</odoo>

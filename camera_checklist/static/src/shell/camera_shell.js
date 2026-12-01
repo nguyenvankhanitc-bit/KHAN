@@ -58,13 +58,18 @@ export class CameraChecklistShell extends Component {
             ]);
             this.state.isManager = isManager;
             this.state.rights = rights;
-            if (this.showOverview) {
-                await this.loadOverview();
-            } else {
-                const firstChild = this.navSections.flatMap((s) => s.children || [])[0];
-                if (firstChild) {
-                    await this.onNavChild(firstChild);
+            // Lỗi tải số liệu / màn hình đầu không làm sập cả màn Check Camera: báo lỗi rồi vẫn mở menu
+            try {
+                if (this.showOverview) {
+                    await this.loadOverview();
+                } else {
+                    const firstChild = this.navSections.flatMap((s) => s.children || [])[0];
+                    if (firstChild) {
+                        await this.onNavChild(firstChild);
+                    }
                 }
+            } catch (error) {
+                this.notifyError(error);
             }
         });
     }

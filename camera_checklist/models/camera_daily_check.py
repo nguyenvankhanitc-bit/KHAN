@@ -874,7 +874,8 @@ class CameraDailyCheck(models.Model):
                     "completion_rate": round(check.completion_rate or 0.0, 1),
                     "violation_count": check.violation_count,
                 }
-                for check in checks
+                # sudo: tên người check có thể thuộc nhân viên mà tài khoản đang xem không đọc được (quy tắc hr.employee)
+                for check in checks.sudo()
             ],
         }
 

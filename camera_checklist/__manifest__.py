@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Check Camera",
-    "version": "19.0.1.51.0",
+    "version": "19.0.1.52.0",
     "category": "Operations",
     "summary": "Checklist công việc xem camera hằng ngày",
     "description": """

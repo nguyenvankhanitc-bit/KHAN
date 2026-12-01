@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Danh sách công việc NVBH / CHT / ASM: nhóm theo số đầu tên 01, 02, 03... tăng dần (chạy một lần, cờ ir.config_parameter) -->
+    <function model="store.nvbh.task.group" name="_resequence_by_number"/>
+    <function model="store.cht.task.group" name="_resequence_by_number"/>
+    <function model="store.asm.task.group" name="_resequence_by_number"/>
+</odoo>

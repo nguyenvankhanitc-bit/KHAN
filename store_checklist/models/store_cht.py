@@ -136,6 +136,32 @@ class StoreChtTaskGroup(models.Model):
     sequence = fields.Integer(string='Thứ tự', default=10)
     active = fields.Boolean(default=True)
 
+    @api.model
+    def _resequence_by_number(self):
+        """Chạy một lần: sắp lại thứ tự nhóm theo số đầu tên (01, 02, 03... tăng dần); nhóm không có số
+        (I., II....) giữ thứ tự cũ và xếp sau. Sau đó người dùng vẫn tự đổi "Thứ tự" như bình thường."""
+        import re
+        key = 'store_checklist.group_seq_by_number.%s' % self._name
+        params = self.env['ir.config_parameter'].sudo()
+        if params.get_param(key):
+            return
+        groups = self.sudo().with_context(active_test=False).search([], order='sequence, id')
+        numbered, others = [], []
+        for g in groups:
+            m = re.match(r'\s*(\d+)', g.name or '')
+            (numbered if m else others).append((int(m.group(1)) if m else 0, g))
+        numbered.sort(key=lambda x: (x[0], x[1].id))
+        seq = 0
+        for num, g in numbered:
+            seq = num * 10 if num * 10 > seq else seq + 1
+            if g.sequence != seq:
+                g.sequence = seq
+        for _n, g in others:
+            seq += 10
+            if g.sequence != seq:
+                g.sequence = seq
+        params.set_param(key, '1')
+
     def action_edit_popup(self):
         """Nút bút chì trên dòng nhóm của Danh sách công việc CHT: sửa tên / thứ tự nhóm trong popup."""
         self.ensure_one()

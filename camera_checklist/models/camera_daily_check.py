@@ -283,7 +283,7 @@ class CameraDailyCheck(models.Model):
                 evaluated = customers or bills or note or any(hygiene.values())
                 if not evaluated:
                     continue
-                schedules = Schedule.search([("date", "=", rec.date), ("store_id", "=", int(sid))])
+                schedules = rec._sheet_schedules(Schedule, [int(sid)])
                 numbers = dict(
                     customer_count=customers,
                     bill_count=bills,
@@ -747,13 +747,27 @@ class CameraDailyCheck(models.Model):
                 "store_ids": [Command.set(inspector_stores.ids)],
             })
 
+    def _sheet_schedules(self, Schedule, store_ids):
+        """Lịch No sale / Chi tiết của phiếu: đúng ngày phiếu; phiếu của hôm nay còn nhận thêm
+        các lịch những ngày trước (trong 14 ngày) chưa làm / bị trả lại để nhân viên không bị sót."""
+        self.ensure_one()
+        from datetime import timedelta
+        domain = [("store_id", "in", list(store_ids))]
+        if self.date == fields.Date.context_today(self):
+            domain += [
+                "|", ("date", "=", self.date),
+                "&", "&", ("date", "<", self.date),
+                ("date", ">=", self.date - timedelta(days=14)),
+                ("state", "in", ("todo", "returned")),
+            ]
+        else:
+            domain.append(("date", "=", self.date))
+        return Schedule.search(domain)
+
     def get_sheet_extra(self):
         """Dữ liệu thêm cho phiếu: lịch No sale / Chi tiết trong ngày và kết quả tiêu chí cửa hàng."""
         self.ensure_one()
-        schedules = self.env["camera.check.schedule"].search([
-            ("date", "=", self.date),
-            ("store_id", "in", self.store_ids.ids),
-        ])
+        schedules = self._sheet_schedules(self.env["camera.check.schedule"], self.store_ids.ids)
         state_labels = dict(self.env["camera.check.schedule"]._fields["state"]._description_selection(self.env))
         by_store = {}
         for rec in schedules:

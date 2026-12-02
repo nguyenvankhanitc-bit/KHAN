@@ -1116,10 +1116,14 @@ export class CameraChecklistSheet extends Component {
             this.storeSalesTotalItems(store.id),
             ...this.salesProductCols.map((c) => this.storeSalesVal(store.id, c.key)),
         ].map(esc).join(","));
+        lines.push([
+            "Thời gian bán hàng:", "", "", "",
+            ...this.salesProductCols.map((c) => this.storeSalesVal(store.id, "time_" + c.key) || ""),
+        ].map(esc).join(","));
         lines.push(["Ghi chú bán hàng:", this.storeSalesVal(store.id, "note") || ""].map(esc).join(","));
         lines.push("");
-        lines.push(["4. NHẬN XÉT CHUNG & HƯỚNG XỬ LÝ"].map(esc).join(","));
-        lines.push(["Nhận xét chung:", this.storeRemarkVal(store.id, "general_note"), "Hướng xử lý:", this.storeRemarkVal(store.id, "handling_action")].map(esc).join(","));
+        lines.push(["4. NHẬN XÉT CHUNG & BIÊN BẢN"].map(esc).join(","));
+        lines.push(["Nhận xét chung:", this.storeRemarkVal(store.id, "general_note"), "Số biên bản:", this.storeRemarkVal(store.id, "report_no")].map(esc).join(","));
         lines.push(["Minh chứng Camera:", this.storeRemarkVal(store.id, "evidence"), "File Video/Ảnh:", this.storeRemarkVal(store.id, "video_file")].map(esc).join(","));
         const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
@@ -1235,6 +1239,12 @@ export class CameraChecklistSheet extends Component {
                 giay: 0,
                 goi_co: 0,
                 duration_minutes: 0,
+                time_vali: "",
+                time_balo: "",
+                time_phu_kien: "",
+                time_tui: "",
+                time_giay: "",
+                time_goi_co: "",
                 note: "",
                 ...(saved.sales || {}),
                 ...(draft.sales || {}),
@@ -1243,8 +1253,10 @@ export class CameraChecklistSheet extends Component {
                 general_note: "",
                 evidence: "",
                 handling_action: "Đạt chuẩn / Khen thưởng",
+                report_no: "",
                 video_file: "",
                 files: [],
+                report_files: [],
                 ...(saved.remark || {}),
                 ...(draft.remark || {}),
             },
@@ -1350,8 +1362,8 @@ export class CameraChecklistSheet extends Component {
         }
     }
 
-    storeMediaFiles(storeId) {
-        const files = this.storeSheetData(storeId).remark?.files;
+    storeMediaFiles(storeId, kind = "evidence") {
+        const files = this.storeSheetData(storeId).remark?.[kind === "report" ? "report_files" : "files"];
         return Array.isArray(files) ? files : [];
     }
 
@@ -1363,7 +1375,7 @@ export class CameraChecklistSheet extends Component {
         return `/web/content/${file.id}?download=true`;
     }
 
-    async onUploadStoreMedia(storeId, ev) {
+    async onUploadStoreMedia(storeId, ev, kind = "evidence") {
         const input = ev.target;
         const selected = Array.from(input.files || []);
         input.value = "";
@@ -1394,15 +1406,15 @@ export class CameraChecklistSheet extends Component {
                 const item = await this.orm.call(
                     "camera.daily.check",
                     "action_upload_store_media",
-                    [[checkId], storeId, file.name, b64, file.type || ""]
+                    [[checkId], storeId, file.name, b64, file.type || "", kind]
                 );
                 if (item) {
                     added.push(item);
                 }
             }
             if (added.length) {
-                const cur = this.storeMediaFiles(storeId);
-                this.updateStoreSheet(storeId, "remark", "files", [...cur, ...added]);
+                const cur = this.storeMediaFiles(storeId, kind);
+                this.updateStoreSheet(storeId, "remark", kind === "report" ? "report_files" : "files", [...cur, ...added]);
                 await this.props.record.load();
                 this.notification.add(`Đã tải lên ${added.length} tệp.`, { type: "success" });
             }
@@ -1411,7 +1423,7 @@ export class CameraChecklistSheet extends Component {
         }
     }
 
-    async onDeleteStoreMedia(storeId, file) {
+    async onDeleteStoreMedia(storeId, file, kind = "evidence") {
         const checkId = this.props.record.resId;
         if (!checkId || !file?.id) {
             return;
@@ -1420,10 +1432,10 @@ export class CameraChecklistSheet extends Component {
             await this.orm.call(
                 "camera.daily.check",
                 "action_delete_store_media",
-                [[checkId], storeId, file.id]
+                [[checkId], storeId, file.id, kind]
             );
-            const next = this.storeMediaFiles(storeId).filter((f) => f.id !== file.id);
-            this.updateStoreSheet(storeId, "remark", "files", next);
+            const next = this.storeMediaFiles(storeId, kind).filter((f) => f.id !== file.id);
+            this.updateStoreSheet(storeId, "remark", kind === "report" ? "report_files" : "files", next);
             await this.props.record.load();
             this.notification.add("Đã xóa tệp đính kèm.", { type: "info" });
         } catch (error) {
@@ -1431,12 +1443,30 @@ export class CameraChecklistSheet extends Component {
         }
     }
 
-    storeScheduleBadge(storeId) {
+    /** Ngày N-1 theo Lịch ca của cửa hàng (dd/mm/yyyy); chưa có dữ liệu lịch thì tính từ ngày phiếu - 1. */
+    staffScheduleDate(storeId) {
         const info = this.state.extra?.schedule_dates?.[String(storeId)];
-        if (!info) {
+        if (info?.date) {
+            return info.date;
+        }
+        const raw = this.props.record?.data?.date;
+        if (!raw) {
             return "";
         }
-        return info.exact ? `Lịch ca: ${info.date}` : `Lịch ca gần nhất: ${info.date}`;
+        const d = typeof raw === "object" && typeof raw.minus === "function" ? raw.minus({ days: 1 }) : null;
+        if (d) {
+            return d.toFormat("dd/MM/yyyy");
+        }
+        const [y, m, day] = String(raw).slice(0, 10).split("-").map(Number);
+        const prev = new Date(y, m - 1, day - 1);
+        const pad = (n) => String(n).padStart(2, "0");
+        return `${pad(prev.getDate())}/${pad(prev.getMonth() + 1)}/${prev.getFullYear()}`;
+    }
+
+    storeScheduleBadge(storeId) {
+        const info = this.state.extra?.schedule_dates?.[String(storeId)];
+        // Chỉ nhắc khi không có lịch đúng ngày N-1 (đang dùng ngày gần nhất)
+        return info && !info.exact ? "Lịch ca gần nhất" : "";
     }
 
     async syncScheduleStaff() {

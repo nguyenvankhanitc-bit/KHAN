@@ -4,7 +4,7 @@
         <field name="name">camera.store.list</field>
         <field name="model">camera.store</field>
         <field name="arch" type="xml">
-            <list default_group_by="region">
+            <list js_class="camera_store_list">
                 <field name="sequence" widget="handle"/>
                 <field name="code"/>
                 <field name="name"/>
@@ -78,7 +78,7 @@
         <field name="name">Cửa hàng</field>
         <field name="res_model">camera.store</field>
         <field name="view_mode">list,form</field>
-        <field name="context">{'search_default_group_region': 1}</field>
+        <field name="context">{'search_default_filter_south': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Thêm cửa hàng cần giám sát camera.</p>
         </field>

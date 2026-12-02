@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="camera_checklist.StoreListView" t-inherit="web.ListView" t-inherit-mode="primary">
+        <xpath expr="//t[@t-component='props.Renderer']" position="before">
+            <div class="o_cam_region_tabs">
+                <t t-foreach="regionTabs" t-as="tab" t-key="tab.name">
+                    <button type="button" t-att-class="'o_cam_region_tab' + (tab.active ? ' active' : '')"
+                            t-on-click="() => this.selectRegion(tab)">
+                        <t t-esc="tab.label"/>
+                    </button>
+                </t>
+            </div>
+        </xpath>
+    </t>
+</templates>

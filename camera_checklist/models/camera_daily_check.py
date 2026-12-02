@@ -382,7 +382,8 @@ class CameraDailyCheck(models.Model):
     def _schedule_staff_by_store(self, with_meta=False):
         """Nhân sự đi làm theo Lịch ca (Checklist NVBH > Lịch ca hôm nay) đúng ngày của phiếu.
 
-        Ưu tiên đúng work_date == self.date; nếu cửa hàng chưa nhập lịch ngày đó thì tự lấy
+        Check No sale / Chi tiết là xem lại playback nên lấy Lịch ca của ngày N-1 (ngày trước ngày phiếu).
+        Ưu tiên đúng work_date == N-1; nếu cửa hàng chưa nhập lịch ngày đó thì tự lấy
         ngày lịch ca gần nhất trước đó (trong vòng 31 ngày) để không bị trống danh sách NV.
         Trả {camera.store.id: [(name, shift, start, end, pos, emp_code), ...]} (hoặc kèm meta ngày).
         """
@@ -423,7 +424,10 @@ class CameraDailyCheck(models.Model):
                     out.append(it)
             return out
 
-        today_lines = Line.sudo().search([("work_date", "=", self.date)], order="store_id, sequence, id")
+        from datetime import timedelta
+
+        ref_date = self.date - timedelta(days=1)  # N-1: lịch ca của ngày được xem lại playback
+        today_lines = Line.sudo().search([("work_date", "=", ref_date)], order="store_id, sequence, id")
         by_key = _extract_by_key(today_lines)
 
         result = {}
@@ -433,15 +437,14 @@ class CameraDailyCheck(models.Model):
             items = by_key.get(self._norm_store_code(store.code)) or by_key.get(self._norm_store_code(store.name)) or []
             if items:
                 result[store.id] = _dedupe(items)
-                meta[str(store.id)] = {"date": self.date.strftime("%d/%m/%Y"), "exact": True}
+                meta[str(store.id)] = {"date": ref_date.strftime("%d/%m/%Y"), "exact": True}
             else:
                 missing_stores.append(store)
 
         if missing_stores:
-            from datetime import timedelta
-            min_date = self.date - timedelta(days=31)
+            min_date = ref_date - timedelta(days=31)
             recent_lines = Line.sudo().search(
-                [("work_date", "<", self.date), ("work_date", ">=", min_date)],
+                [("work_date", "<", ref_date), ("work_date", ">=", min_date)],
                 order="work_date desc, store_id, sequence, id",
             )
             by_key_date = {}
@@ -784,8 +787,13 @@ class CameraDailyCheck(models.Model):
             "saved_at": write_dt.strftime("%d/%m/%Y %H:%M") if write_dt else "",
         }
 
-    def action_upload_store_media(self, store_id, filename, data_b64, mimetype=None):
-        """Tải tệp Video/Ảnh minh chứng cho một cửa hàng trên phiếu (lưu ir.attachment)."""
+    @staticmethod
+    def _media_key(kind):
+        """'evidence' = Minh chứng Camera (Video/Ảnh), 'report' = Biên bản (mọi loại tệp)."""
+        return "report_files" if kind == "report" else "files"
+
+    def action_upload_store_media(self, store_id, filename, data_b64, mimetype=None, kind="evidence"):
+        """Tải tệp minh chứng / biên bản cho một cửa hàng trên phiếu (lưu ir.attachment)."""
         self.ensure_one()
         if self.state == "confirmed":
             raise UserError(_("Phiếu đã được quản lý xác nhận, không thể tải tệp."))
@@ -801,16 +809,17 @@ class CameraDailyCheck(models.Model):
         sheet = dict(self.store_sheet_json or {})
         store_data = dict(sheet.get(sid) or {})
         remark = dict(store_data.get("remark") or {})
-        files = list(remark.get("files") or [])
+        key = self._media_key(kind)
+        files = list(remark.get(key) or [])
         item = {"id": att.id, "name": att.name, "mimetype": att.mimetype or ""}
         files.append(item)
-        remark["files"] = files
+        remark[key] = files
         store_data["remark"] = remark
         sheet[sid] = store_data
         self.write({"store_sheet_json": sheet})
         return item
 
-    def action_delete_store_media(self, store_id, attachment_id):
+    def action_delete_store_media(self, store_id, attachment_id, kind="evidence"):
         """Xóa một tệp Video/Ảnh minh chứng của cửa hàng khỏi phiếu."""
         self.ensure_one()
         if self.state == "confirmed":
@@ -820,8 +829,9 @@ class CameraDailyCheck(models.Model):
         sheet = dict(self.store_sheet_json or {})
         store_data = dict(sheet.get(sid) or {})
         remark = dict(store_data.get("remark") or {})
-        files = [f for f in (remark.get("files") or []) if int(f.get("id") or 0) != att_id]
-        remark["files"] = files
+        key = self._media_key(kind)
+        files = [f for f in (remark.get(key) or []) if int(f.get("id") or 0) != att_id]
+        remark[key] = files
         store_data["remark"] = remark
         sheet[sid] = store_data
         self.write({"store_sheet_json": sheet})

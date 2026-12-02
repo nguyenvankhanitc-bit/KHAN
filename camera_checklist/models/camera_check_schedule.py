@@ -572,6 +572,8 @@ class CameraCheckSchedule(models.Model):
         """Báo cáo No Sale theo tháng, mỗi cửa hàng một dòng:
         - Tổng No Sale: số lượt No sale được phân trong Lịch check camera.
         - Tổng lượng khách: lượng khách ghi nhận ở các lượt đã check list (chờ duyệt / đã duyệt),
+          mỗi ngày của một cửa hàng chỉ tính một lần.
+        - Số biên bản: tổng "Số biên bản" nhập ở phiếu Check Camera (mục 4) của cửa hàng trong tháng,
           mỗi ngày của một cửa hàng chỉ tính một lần."""
         first = date(int(year), int(month), 1)
         last = first + relativedelta(months=1, days=-1)
@@ -592,7 +594,36 @@ class CameraCheckSchedule(models.Model):
                 per_day[key] = max(per_day.get(key, 0), rec.customer_count)
         for (store_id, _day), customers in per_day.items():
             stats[store_id]["customers"] += customers
-        stats = {k: v for k, v in stats.items() if v["no_sale"] or v["customers"]}
+        for row in stats.values():
+            row["reports"] = 0
+        # Số biên bản nhập ở phiếu Check Camera (store_sheet_json[store_id].remark.report_no)
+        per_day_reports = {}
+        checks = self.env["camera.daily.check"].sudo().search([("date", ">=", first), ("date", "<=", last)])
+        for check in checks:
+            for sid, data in (check.store_sheet_json or {}).items():
+                if not str(sid).isdigit() or not isinstance(data, dict):
+                    continue
+                try:
+                    count = int(float(((data.get("remark") or {}).get("report_no")) or 0))
+                except (TypeError, ValueError):
+                    count = 0
+                if count > 0:
+                    key = (int(sid), check.date)
+                    per_day_reports[key] = max(per_day_reports.get(key, 0), count)
+        report_store_ids = {sid for sid, _day in per_day_reports}
+        missing = report_store_ids - set(stats)
+        if missing:
+            store_domain = [("id", "in", list(missing))]
+            if allowed is not None:
+                store_domain.append(("region", "in", allowed))
+            if region:
+                store_domain.append(("region", "=", region))
+            for store in self.env["camera.store"].sudo().search(store_domain):
+                stats[store.id] = {"store": store, "no_sale": 0, "customers": 0, "reports": 0}
+        for (store_id, _day), count in per_day_reports.items():
+            if store_id in stats:
+                stats[store_id]["reports"] += count
+        stats = {k: v for k, v in stats.items() if v["no_sale"] or v["customers"] or v["reports"]}
         labels = dict(self.env["camera.store"]._fields["region"]._description_selection(self.env))
         region_order = {key: i for i, key in enumerate(("south", "dtt", "north", "central"))}
         rows = sorted(
@@ -606,6 +637,7 @@ class CameraCheckSchedule(models.Model):
                 "store": r["store"].code or r["store"].name,
                 "no_sale": r["no_sale"],
                 "customers": r["customers"],
+                "reports": r["reports"],
             }
             for i, r in enumerate(rows, 1)
         ]
@@ -618,6 +650,7 @@ class CameraCheckSchedule(models.Model):
             "rows": lines,
             "total_no_sale": sum(r["no_sale"] for r in lines),
             "total_customers": sum(r["customers"] for r in lines),
+            "total_reports": sum(r["reports"] for r in lines),
             "regions": regions,
         }
 

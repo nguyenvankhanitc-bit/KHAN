@@ -55,6 +55,7 @@
                         <th>Cửa hàng</th>
                         <th style="width: 180px">Tổng No Sale</th>
                         <th style="width: 200px">Tổng lượng khách</th>
+                        <th style="width: 160px">Số biên bản</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -64,13 +65,15 @@
                         <td class="fw-semibold" t-esc="row.store"/>
                         <td class="text-end" t-esc="row.no_sale"/>
                         <td class="text-end" t-esc="row.customers"/>
+                        <td class="text-end" t-esc="row.reports"/>
                     </tr>
                 </tbody>
                 <tfoot>
                     <tr>
-                        <td colspan="3" class="text-end">TỔNG CỘNG</td>
+                        <td colspan="3" class="text-center">TỔNG CỘNG</td>
                         <td class="text-end" t-esc="state.data.total_no_sale"/>
                         <td class="text-end" t-esc="state.data.total_customers"/>
+                        <td class="text-end" t-esc="state.data.total_reports"/>
                     </tr>
                 </tfoot>
             </table>

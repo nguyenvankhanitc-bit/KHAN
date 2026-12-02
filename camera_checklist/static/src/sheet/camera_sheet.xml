@@ -59,7 +59,7 @@
                         <section class="o_cam_xl_block">
                             <header class="o_cam_xl_head">
                                 <span>
-                                    1. THÔNG TIN NHÂN VIÊN &amp; ĐỒNG PHỤC (Đánh giá riêng theo từng nhân viên)
+                                    1. THÔNG TIN NHÂN VIÊN &amp; ĐỒNG PHỤC (Ngày <t t-esc="staffScheduleDate(selectedBStore.id)"/>)
                                     <span t-if="storeScheduleBadge(selectedBStore.id)" class="ms-2 badge bg-light text-success fw-semibold"
                                           t-esc="storeScheduleBadge(selectedBStore.id)"/>
                                 </span>
@@ -183,8 +183,6 @@
                                             <t t-foreach="hygieneItems" t-as="it" t-key="it.key">
                                                 <th style="min-width: 105px" t-esc="it.label"/>
                                             </t>
-                                            <th style="min-width: 145px">Số tiêu chí đạt</th>
-                                            <th style="min-width: 165px">Xếp loại vệ sinh CH</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -203,10 +201,6 @@
                                                     </select>
                                                 </td>
                                             </t>
-                                            <td class="o_cam_center o_cam_bold">
-                                                <t t-esc="hygienePassCount(selectedBStore.id)"/> / <t t-esc="hygieneItems.length"/> tiêu chí
-                                            </td>
-                                            <td class="o_cam_center o_cam_bold" t-esc="hygieneRank(selectedBStore.id)"/>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -258,6 +252,17 @@
                                                 </td>
                                             </t>
                                         </tr>
+                                        <tr class="o_cam_xl_time_row">
+                                            <td class="o_cam_xl_lbl" colspan="4">Thời gian bán hàng:</td>
+                                            <t t-foreach="salesProductCols" t-as="col" t-key="col.key">
+                                                <td class="o_cam_center">
+                                                    <input type="text" maxlength="30" class="o_cam_xl_in is-center"
+                                                           t-att-disabled="locked" placeholder="vd: 09h45"
+                                                           t-att-value="storeSalesVal(selectedBStore.id, 'time_' + col.key) || ''"
+                                                           t-on-change="(ev) => this.setStoreSalesVal(selectedBStore.id, 'time_' + col.key, false, ev)"/>
+                                                </td>
+                                            </t>
+                                        </tr>
                                         <tr>
                                             <td class="o_cam_xl_lbl">Ghi chú bán hàng:</td>
                                             <td colspan="9">
@@ -275,7 +280,7 @@
                         <!-- 4. NHẬN XÉT CHUNG & HƯỚNG XỬ LÝ -->
                         <section class="o_cam_xl_block">
                             <header class="o_cam_xl_head">
-                                <span>4. NHẬN XÉT CHUNG &amp; HƯỚNG XỬ LÝ</span>
+                                <span>4. NHẬN XÉT CHUNG &amp; BIÊN BẢN</span>
                             </header>
                             <div class="o_cam_xl_scroll">
                                 <table class="o_cam_xl_table o_cam_xl_remark_tbl">
@@ -288,22 +293,46 @@
                                                           t-att-value="storeRemarkVal(selectedBStore.id, 'general_note')"
                                                           t-on-change="(ev) => this.setStoreRemarkVal(selectedBStore.id, 'general_note', ev)"/>
                                             </td>
-                                            <td class="o_cam_xl_lbl" style="width: 135px">Hướng xử lý:</td>
-                                            <td style="width: 260px">
-                                                <select class="o_cam_xl_sel is-center is-bold" t-att-disabled="locked"
-                                                        t-att-value="storeRemarkVal(selectedBStore.id, 'handling_action')"
-                                                        t-on-change="(ev) => this.setStoreRemarkVal(selectedBStore.id, 'handling_action', ev)">
-                                                    <t t-foreach="handlingOptions" t-as="opt" t-key="opt">
-                                                        <option t-att-value="opt"
-                                                                t-att-selected="storeRemarkVal(selectedBStore.id, 'handling_action') === opt"
-                                                                t-esc="opt"/>
-                                                    </t>
-                                                </select>
+                                            <td class="o_cam_xl_lbl" style="width: 135px">Số biên bản:</td>
+                                            <td style="width: 200px">
+                                                <input type="number" min="0" class="o_cam_xl_in is-center is-bold is-num"
+                                                       t-att-disabled="locked" placeholder="Nhập số"
+                                                       t-att-value="storeRemarkVal(selectedBStore.id, 'report_no')"
+                                                       t-on-input="(ev) => this.setStoreRemarkVal(selectedBStore.id, 'report_no', ev)"/>
+                                            </td>
+                                            <td class="o_cam_xl_lbl" style="width: 110px">Biên bản:</td>
+                                            <td style="width: 300px">
+                                                <div class="o_cam_xl_files">
+                                                    <label t-if="!locked" class="o_cam_xl_upload_btn">
+                                                        <i class="fa fa-upload"/> Tải tệp
+                                                        <input type="file" multiple="multiple" class="d-none"
+                                                               t-on-change="(ev) => this.onUploadStoreMedia(selectedBStore.id, ev, 'report')"/>
+                                                    </label>
+                                                    <div class="o_cam_xl_file_list" t-if="storeMediaFiles(selectedBStore.id, 'report').length">
+                                                        <span class="o_cam_xl_file_chip"
+                                                              t-foreach="storeMediaFiles(selectedBStore.id, 'report')" t-as="f" t-key="f.id">
+                                                            <a t-att-href="mediaPreviewUrl(f)" target="_blank" rel="noopener"
+                                                               class="o_cam_xl_file_link" t-att-title="f.name">
+                                                                <i class="fa fa-file-o"/>
+                                                                <span t-esc="f.name"/>
+                                                            </a>
+                                                            <a t-att-href="mediaDownloadUrl(f)" class="o_cam_xl_file_dl" title="Tải xuống">
+                                                                <i class="fa fa-download"/>
+                                                            </a>
+                                                            <button t-if="!locked" type="button" class="o_cam_xl_file_del"
+                                                                    title="Xóa tệp"
+                                                                    t-on-click="() => this.onDeleteStoreMedia(selectedBStore.id, f, 'report')">
+                                                                ×
+                                                            </button>
+                                                        </span>
+                                                    </div>
+                                                    <span t-elif="locked" class="text-muted small">Chưa có tệp</span>
+                                                </div>
                                             </td>
                                         </tr>
                                         <tr>
                                             <td class="o_cam_xl_lbl">Minh chứng Camera:</td>
-                                            <td colspan="3">
+                                            <td colspan="5">
                                                 <div class="o_cam_xl_files">
                                                     <label t-if="!locked" class="o_cam_xl_upload_btn">
                                                         <i class="fa fa-upload"/> Tải tệp

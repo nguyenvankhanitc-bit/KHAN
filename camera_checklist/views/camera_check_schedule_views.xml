@@ -9,7 +9,8 @@
                   decoration-success="task_status == 'done'"
                   decoration-warning="task_status == 'in_progress'"
                   decoration-danger="task_status == 'overdue'">
-                <field name="date" string="Ngày phân" readonly="id"/>
+                <field name="date_group" string="Ngày phân" readonly="1" invisible="not id"/>
+                <field name="date" string="Ngày phân" readonly="id" invisible="id" optional="show"/>
                 <field name="region" optional="hide"/>
                 <field name="store_id" widget="many2one" options="{'no_create': True}"
                        readonly="id"/>
@@ -76,7 +77,6 @@
             </xpath>
             <!-- Ngày hiển thị dd/mm/yyyy, cửa hàng không mở được form (chỉ xem) -->
             <xpath expr="//field[@name='date']" position="replace">
-                <field name="date_group" string="Ngày phân"/>
                 <field name="is_system_admin" column_invisible="1"/>
             </xpath>
             <xpath expr="//field[@name='store_id']" position="attributes">

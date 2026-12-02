@@ -111,14 +111,14 @@
                 <table class="o_camera_grid_table">
                     <thead>
                         <tr t-if="showRegionBands" class="o_camera_grid_region_bands">
-                            <th class="is-date" t-att-rowspan="headerRowspan">Ngày thực tế check camera</th>
+                            <th class="is-date" t-att-rowspan="headerRowspan">Ngày phân</th>
                             <th class="is-weekday" t-att-rowspan="headerRowspan">Thứ</th>
                             <t t-foreach="visibleStoreGroups" t-as="group" t-key="group.value">
                                 <th class="is-region-band" t-att-colspan="group.stores.length" t-esc="group.label"/>
                             </t>
                         </tr>
                         <tr>
-                            <th t-if="!showRegionBands" class="is-date" rowspan="2">Ngày thực tế check camera</th>
+                            <th t-if="!showRegionBands" class="is-date" rowspan="2">Ngày phân</th>
                             <th t-if="!showRegionBands" class="is-weekday" rowspan="2">Thứ</th>
                             <th t-foreach="visibleStores" t-as="store" t-key="store.id"
                                 class="is-store" t-att-style="storeHeaderStyle(store)" t-esc="store.code"/>

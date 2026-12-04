@@ -598,9 +598,7 @@ class StoreNvbhScheduleLine(models.Model):
                     errors.append('Dòng %s, N%s: Mã ca "%s" không tồn tại' % (n, d, sc))
                     continue
                 day = first.replace(day=d)
-                if day < ref:
-                    skipped_past += 1  # ngày đã qua: giữ nguyên dữ liệu trên hệ thống, file sửa cũng không ghi đè
-                    continue
+                is_past = day < ref  # ngày đã qua: chỉ bổ sung ô còn trống, ô đã có lịch giữ nguyên (không ghi đè)
                 vals = {'staff_name': name, 'employee_code': emp_id, 'shift_id': shift.id}
                 if pos:
                     vals['position'] = pos
@@ -612,12 +610,18 @@ class StoreNvbhScheduleLine(models.Model):
                 try:
                     with self.env.cr.savepoint():
                         key = (row_store.id, day)
+                        SchedulePast = Schedule.sudo() if is_past else Schedule
                         if key not in schedules:
-                            schedules[key] = Schedule.search([('store_id', '=', row_store.id), ('work_date', '=', day)], limit=1) \
-                                or Schedule.create({'store_id': row_store.id, 'work_date': day})
+                            schedules[key] = SchedulePast.search([('store_id', '=', row_store.id), ('work_date', '=', day)], limit=1) \
+                                or SchedulePast.create({'store_id': row_store.id, 'work_date': day})
                         sch = schedules[key]
                         line = sch.line_ids.filtered(
                             lambda l: (emp_id and l.employee_code == emp_id) or (not emp_id and (l.staff_name or '').casefold() == name.casefold()))[:1]
+                        if line and is_past:
+                            skipped_past += 1  # đã có lịch của ngày đã qua: giữ nguyên
+                            kept |= line
+                            file_stores |= row_store
+                            continue
                         if line:
                             chk_state = self._import_check_state(line).get(line.id)
                             if chk_state == 'locked':
@@ -640,7 +644,7 @@ class StoreNvbhScheduleLine(models.Model):
                         else:
                             vals['sequence'] = max(sch.line_ids.mapped('sequence') or [0]) + 10
                             vals['schedule_id'] = sch.id
-                            line = self.with_context(schedule_import=True).create(vals)
+                            line = (self.sudo() if is_past else self).with_context(schedule_import=True).create(vals)
                             created += 1
                             changed[line.id] = ''
                         kept |= line

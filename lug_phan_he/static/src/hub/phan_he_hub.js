@@ -59,6 +59,12 @@ const CONFIG_ITEMS = [
         action: "lug_phan_he.action_phan_he_provider",
     },
     {
+        code: "store",
+        name: "Cửa hàng",
+        fa: "fa-shopping-bag",
+        action: "lug_phan_he.action_phan_he_store",
+    },
+    {
         code: "config",
         name: "Cấu hình chung",
         fa: "fa-cog",

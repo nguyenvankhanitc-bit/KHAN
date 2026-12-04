@@ -41,7 +41,7 @@
                     <group>
                         <group string="Người dùng">
                             <field name="user_id"/>
-                            <field name="employee_id"/>
+                            <field name="employee_name"/>
                             <field name="employee_code"/>
                             <field name="role_label"/>
                             <field name="work_date"/>

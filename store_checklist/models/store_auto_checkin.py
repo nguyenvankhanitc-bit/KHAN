@@ -47,6 +47,8 @@ class StoreAutoCheckin(models.Model):
     work_date_label = fields.Char('Ngày (dd/mm/yyyy)', compute='_compute_work_date_label', store=True, index=True)
     user_id = fields.Many2one('res.users', string='Người dùng', required=True, index=True, readonly=True, ondelete='cascade')
     employee_id = fields.Many2one('hr.employee', string='Nhân viên', index=True, readonly=True, ondelete='set null')
+    # Tên nhân viên đọc bằng quyền hệ thống: không lỗi khi user xem không có quyền với hồ sơ hr.employee đó
+    employee_name = fields.Char('Nhân viên', compute='_compute_employee_name')
     employee_code = fields.Char('ID HRM', readonly=True)
     role_code = fields.Char('Mã chức vụ', readonly=True, index=True)
     role_label = fields.Char('Chức vụ', readonly=True)
@@ -108,6 +110,11 @@ class StoreAutoCheckin(models.Model):
         if 'ma_bo_phan_id' in emp._fields and emp.ma_bo_phan_id:
             return emp.ma_bo_phan_id.display_name
         return False
+
+    @api.depends('employee_id')
+    def _compute_employee_name(self):
+        for rec in self:
+            rec.employee_name = rec.sudo().employee_id.name or False
 
     @api.depends('work_date')
     def _compute_work_date_label(self):

@@ -312,14 +312,41 @@ class CameraCheckSchedule(models.Model):
     _TASK_DONE_STATES = ("submitted", "approved")
 
     # Hạng mục trong Quản lý công việc: Camera > "Check No sale" / "Check camera chi tiết"
-    _TASK_GROUP_NAMES = {"no_sale": "Check No sale", "detail": "Check camera chi tiết"}
+    _TASK_GROUP_NAMES = {
+        "no_sale": ("Check No sale",),
+        "detail": ("Check chi tiết", "Check camera chi tiết"),
+    }
 
     def _task_work_group(self):
+        """Hạng mục công việc: Camera > "Check No sale" / "Check chi tiết" (không phân biệt hoa thường,
+        tên nhóm chỉ cần chứa chữ "camera", vd. "I. CAMERA")."""
         self.ensure_one()
-        task_name = self._TASK_GROUP_NAMES.get(self.check_type)
-        return self.env["daily.task.work.group"].sudo().search(
-            [("name", "=ilike", "camera"), ("task_name", "=", task_name), ("active", "=", True)], limit=1
-        )
+        Group = self.env["daily.task.work.group"].sudo()
+        for task_name in self._TASK_GROUP_NAMES.get(self.check_type, ()):
+            base = [("task_name", "=ilike", task_name), ("active", "=", True)]
+            group = Group.search(base + [("name", "ilike", "camera")], limit=1) or Group.search(base, limit=1)
+            if group:
+                return group
+        return Group
+
+    @api.model
+    def _fix_task_groups_once(self):
+        """Chạy một lần: gán Hạng mục cho các công việc check camera đã tạo nhưng chưa có hạng mục."""
+        params = self.env["ir.config_parameter"].sudo()
+        if params.get_param("camera_checklist.task_groups_fixed"):
+            return
+        for rec in self.sudo().with_context(active_test=False).search([("task_id", "!=", False)]):
+            try:
+                with self.env.cr.savepoint():
+                    group = rec._task_work_group()
+                    if group and not rec.task_id.work_group_id:
+                        vals = {"work_group_id": group.id}
+                        if group.department_id and not rec.task_id.department_id:
+                            vals["department_id"] = group.department_id.id
+                        rec.task_id.sudo().write(vals)
+            except Exception:
+                _logger.exception("Không gán hạng mục cho công việc của %s", rec.display_name)
+        params.set_param("camera_checklist.task_groups_fixed", "1")
 
     def _daily_task_vals(self):
         self.ensure_one()
@@ -329,8 +356,9 @@ class CameraCheckSchedule(models.Model):
         group = self._task_work_group()
         return {
             "name": "check camera %s %s" % (label, self.store_id.code or self.store_id.name),
-            "assign_date": self.date,
-            "deadline": self.date,
+            # Ngày phân = ngày được check playback (N-1); công việc làm vào ngày hôm sau (N)
+            "assign_date": self.date + timedelta(days=1),
+            "deadline": self.date + timedelta(days=1),
             "assignee_id": bridge.id,
             "department_id": (group.department_id.id if group else False) or (emp.department_id.id if emp.department_id else False),
             "work_group_id": group.id if group else False,
@@ -379,6 +407,24 @@ class CameraCheckSchedule(models.Model):
                             task._notify_assignee_assigned()
             except Exception:
                 _logger.exception("Không tạo được công việc cho lịch check %s", rec.display_name)
+
+    @api.model
+    def _shift_task_dates_once(self):
+        """Chạy một lần: công việc của các lịch chưa làm / bị trả lại chuyển Ngày bắt đầu + Deadline sang ngày phân + 1."""
+        params = self.env["ir.config_parameter"].sudo()
+        if params.get_param("camera_checklist.task_dates_shifted"):
+            return
+        for rec in self.sudo().with_context(active_test=False).search(
+            [("task_id", "!=", False), ("state", "in", ("todo", "returned"))]
+        ):
+            try:
+                with self.env.cr.savepoint():
+                    nxt = rec.date + timedelta(days=1)
+                    if rec.task_id.assign_date != nxt or rec.task_id.deadline != nxt:
+                        rec.task_id.sudo().write({"assign_date": nxt, "deadline": nxt})
+            except Exception:
+                _logger.exception("Không đổi ngày công việc của %s", rec.display_name)
+        params.set_param("camera_checklist.task_dates_shifted", "1")
 
     @api.model
     def _backfill_daily_tasks(self):
@@ -469,7 +515,8 @@ class CameraCheckSchedule(models.Model):
         """Mở phiếu check list đã đánh giá của cửa hàng này trong ngày."""
         self.ensure_one()
         Check = self.env["camera.daily.check"]
-        domain = [("date", "=", self.date), ("store_ids", "in", self.store_id.ids)]
+        # Phiếu làm vào ngày hôm sau ngày phân (ngày phân 03/12 -> phiếu 04/12)
+        domain = [("date", "=", self.date + timedelta(days=1)), ("store_ids", "in", self.store_id.ids)]
         check = Check.search(domain + [("inspector_id", "=", self.inspector_id.id)], limit=1) or Check.search(
             domain, limit=1
         )

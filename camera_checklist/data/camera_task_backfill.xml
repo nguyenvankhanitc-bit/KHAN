@@ -2,4 +2,6 @@
 <odoo>
     <!-- Chạy một lần (cờ ir.config_parameter): tạo công việc cho các lịch check camera đã phân từ trước -->
     <function model="camera.check.schedule" name="_backfill_daily_tasks"/>
+    <function model="camera.check.schedule" name="_shift_task_dates_once"/>
+    <function model="camera.check.schedule" name="_fix_task_groups_once"/>
 </odoo>

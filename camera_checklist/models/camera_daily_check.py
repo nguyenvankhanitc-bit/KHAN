@@ -748,20 +748,21 @@ class CameraDailyCheck(models.Model):
             })
 
     def _sheet_schedules(self, Schedule, store_ids):
-        """Lịch No sale / Chi tiết của phiếu: đúng ngày phiếu; phiếu của hôm nay còn nhận thêm
-        các lịch những ngày trước (trong 14 ngày) chưa làm / bị trả lại để nhân viên không bị sót."""
+        """Lịch No sale / Chi tiết của phiếu: ngày phân = ngày phiếu - 1 (check playback của ngày hôm trước).
+        Phiếu của hôm nay còn nhận thêm các lịch những ngày trước (trong 14 ngày) chưa làm / bị trả lại."""
         self.ensure_one()
         from datetime import timedelta
+        target = self.date - timedelta(days=1)
         domain = [("store_id", "in", list(store_ids))]
         if self.date == fields.Date.context_today(self):
             domain += [
-                "|", ("date", "=", self.date),
-                "&", "&", ("date", "<", self.date),
-                ("date", ">=", self.date - timedelta(days=14)),
+                "|", ("date", "=", target),
+                "&", "&", ("date", "<", target),
+                ("date", ">=", target - timedelta(days=14)),
                 ("state", "in", ("todo", "returned")),
             ]
         else:
-            domain.append(("date", "=", self.date))
+            domain.append(("date", "=", target))
         return Schedule.search(domain)
 
     def get_sheet_extra(self):

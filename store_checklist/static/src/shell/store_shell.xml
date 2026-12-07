@@ -3283,7 +3283,7 @@
                                             <b t-esc="line.group"/> <span class="cnt">(<t t-esc="gi.count"/>)</span>
                                         </td>
                                         <td class="c" t-on-click.stop="() => {}">
-                                            <input type="checkbox" t-if="line_index === 0" t-att-checked="jobAllDone" t-att-disabled="jobInputsLocked" t-on-change="onJobAll" title="Chọn tất cả"/>
+                                            
                                         </td>
                                         <td colspan="3"><span class="prog"><t t-esc="gi.done"/>/<t t-esc="gi.count"/> đã làm</span></td>
                                     </tr>

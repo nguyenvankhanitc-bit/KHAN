@@ -416,6 +416,8 @@ class StoreNvbhCheckWeek(models.Model):
             pre = STEP_PREFIX[step['no'] - 1]
             changes, missing = [], set()
             for l in c.line_ids:
+                if l[pre + 'eval_result']:
+                    continue  # ASM đã chấm công việc này theo ngày: loại khỏi bảng tuần, không chấm lại / không ghi đè
                 k = '%s|%s' % (group_norm(l.sub_category), pkey)
                 if k not in results:
                     missing.add('%s – %s' % (l.sub_category or 'Khác', c.staff_name or ''))
@@ -423,6 +425,8 @@ class StoreNvbhCheckWeek(models.Model):
                 changes.append({'id': l.id, 'result': results[k], 'detail': l[pre + 'error_detail'] or ''})
             if missing:
                 raise UserError(_('Chưa chọn KQ đánh giá cho: %s') % '; '.join(sorted(missing)))
+            if not changes:
+                continue  # mọi công việc của phiếu đã được ASM chấm theo ngày
             self.save_step_evaluation(c.id, step['no'], changes)
             evaluated |= c
         if not evaluated:

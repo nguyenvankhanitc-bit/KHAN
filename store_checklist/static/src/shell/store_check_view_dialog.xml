@@ -36,7 +36,7 @@
                         <tr>
                             <th class="c" rowspan="2">STT</th><th rowspan="2">Tên công việc</th><th class="c" rowspan="2">Thời gian</th><th class="c" rowspan="2">Điểm</th>
                             <th class="c" rowspan="2">Có làm</th><th class="c" rowspan="2">Trạng thái</th><th rowspan="2">Ghi chú</th><th class="c" rowspan="2">Hình ảnh</th><th class="c" rowspan="2">Số lỗi</th>
-                            <th t-foreach="steps" t-as="st" t-key="st.no" colspan="3" t-att-class="'c sx-head ' + stepClass(st_index)"><t t-esc="st.label"/></th>
+                            <th t-foreach="steps" t-as="st" t-key="st.no" colspan="4" t-att-class="'c sx-head ' + stepClass(st_index)"><t t-esc="st.label"/></th>
                         </tr>
                         <tr>
                             <t t-foreach="steps" t-as="st" t-key="st.no">
@@ -50,6 +50,7 @@
                                     </div>
                                 </th>
                                 <th t-att-class="'c sx-head ' + stepClass(st_index)">Chi tiết lỗi</th>
+                                <th t-att-class="'c sx-head ' + stepClass(st_index)">Hình ảnh</th>
                             </t>
                         </tr>
                     </thead>
@@ -70,6 +71,7 @@
                                         </label>
                                     </td>
                                     <td class="sx-col sx-grp"><span class="prog" t-if="st_index === 0"><t t-esc="gi.done"/>/<t t-esc="gi.count"/> đã làm</span></td>
+                                    <td class="sx-col sx-grp"/>
                                 </t>
                             </tr>
                             <tr t-att-class="'is-' + line.status + (lineErrors(line) ? ' has-err' : '') + (line.staff_edited ? ' is-edited' : '')"
@@ -101,6 +103,25 @@
                                         </label>
                                     </td>
                                     <td t-att-class="'sx-col' + cc" t-att-data-label="st.label + ' · Chi tiết lỗi'"><textarea class="note ev-detail" rows="1" t-att-disabled="!st.can_edit or lineLocked(line)" t-att-value="line.ev[st_index].detail" placeholder="Mỗi dòng là một lỗi..." t-on-input="(ev) => this.setDetail(line, st_index, ev)"/></td>
+                                    <td t-att-class="'c sx-col o_store_job_photo jp_big' + cc">
+                                        <div class="jp_thumbs" t-if="(line.ev[st_index].photos || []).length">
+                                            <span class="jp_thumb" t-foreach="line.ev[st_index].photos" t-as="ph" t-key="ph.id">
+                                                <a t-att-href="ph.url" target="_blank" t-att-title="ph.name"><img t-att-src="ph.url" t-att-alt="ph.name"/></a>
+                                                <button type="button" class="jp_rm" t-if="st.can_edit" title="Xóa ảnh" t-on-click="() => this.removeStepPhoto(line, st, ph)"><i class="fa fa-times"/></button>
+                                            </span>
+                                        </div>
+                                        <span class="text-muted" t-elif="!st.can_edit">—</span>
+                                        <div class="jp_btns" t-if="st.can_edit">
+                                            <label class="jp_btn" title="Chụp ảnh bằng camera">
+                                                <i t-att-class="state.uploading === (line.id + '_' + st.no) ? 'fa fa-spinner fa-spin' : 'fa fa-camera'"/> Chụp
+                                                <input type="file" accept="image/*" capture="environment" t-on-change="(ev) => this.uploadStepPhoto(line, st, ev)"/>
+                                            </label>
+                                            <label class="jp_btn" title="Chọn tệp ảnh có sẵn">
+                                                <i class="fa fa-paperclip"/> Tệp
+                                                <input type="file" accept="image/*" multiple="multiple" t-on-change="(ev) => this.uploadStepPhoto(line, st, ev)"/>
+                                            </label>
+                                        </div>
+                                    </td>
                                 </t>
                             </tr>
                         </t>

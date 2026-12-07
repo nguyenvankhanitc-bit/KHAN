@@ -20,6 +20,7 @@ export class StoreCheckViewDialog extends Component {
             lines: JSON.parse(JSON.stringify(this.props.payload.lines || [])),
             meta: this.metaOf(this.props.payload),
             saving: false,
+            uploading: "",
         });
         this.lockUndone();
         this.snap = this.snapshot();
@@ -200,6 +201,64 @@ export class StoreCheckViewDialog extends Component {
 
     sel(a, b) {
         return String(a) === String(b);
+    }
+
+    // ---- Hình ảnh của cấp đánh giá (cột Hình ảnh trong khối của từng cấp) ----
+    _readBase64(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || "").split(",")[1] || "");
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+        });
+    }
+
+    _applyStepPhotos(payload) {
+        // chỉ cập nhật ảnh, giữ nguyên kết quả đánh giá chưa lưu
+        const byId = new Map((payload.lines || []).map((l) => [l.id, l.ev]));
+        for (const line of this.state.lines) {
+            const evs = byId.get(line.id) || [];
+            line.ev.forEach((e, i) => {
+                e.photos = evs[i]?.photos || [];
+            });
+        }
+    }
+
+    async uploadStepPhoto(line, st, ev) {
+        const files = [...(ev.target.files || [])];
+        ev.target.value = "";
+        if (!files.length || !st.can_edit) {
+            return;
+        }
+        this.state.uploading = `${line.id}_${st.no}`;
+        try {
+            let payload = null;
+            for (const file of files) {
+                const data = await this._readBase64(file);
+                if (data) {
+                    payload = await this.orm.call("store.nvbh.check", "upload_step_photo", [line.id, st.no, file.name, data]);
+                }
+            }
+            if (payload) {
+                this._applyStepPhotos(payload);
+                this.notification.add("Đã gửi hình ảnh", { type: "success" });
+            }
+        } catch (error) {
+            this.notification.add(error?.data?.message || error?.message || "Không gửi được hình ảnh", { type: "danger" });
+        } finally {
+            this.state.uploading = "";
+        }
+    }
+
+    async removeStepPhoto(line, st, ph) {
+        if (!st.can_edit) {
+            return;
+        }
+        try {
+            this._applyStepPhotos(await this.orm.call("store.nvbh.check", "remove_step_photo", [line.id, st.no, ph.id]));
+        } catch (error) {
+            this.notification.add(error?.data?.message || error?.message || "Không xóa được hình ảnh", { type: "danger" });
+        }
     }
 
     // ---- Đánh giá theo bước k (0-based) ----

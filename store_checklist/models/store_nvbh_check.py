@@ -430,11 +430,14 @@ class StoreNvbhCheck(models.Model):
             order = {label: i for i, (_k, label) in enumerate(TASK_GROUPS)}
         # theo nhóm công việc (I, II, III...) rồi theo thứ tự trong bảng công việc NVBH
         lines = self.line_ids.sorted(lambda l: (order.get(l.sub_category, len(order)), l.sequence, l.id))
-        photos = {}
+        photos = {}  # ảnh của người thực hiện: {line_id: [...]}; ảnh của cấp đánh giá (description 'stepN'): {(line_id, N): [...]}
         if lines:
             for a in self.env['ir.attachment'].sudo().search(
                     [('res_model', '=', 'store.nvbh.check.line'), ('res_id', 'in', lines.ids)], order='id'):
-                photos.setdefault(a.res_id, []).append({
+                key = a.res_id
+                if (a.description or '').startswith('step'):
+                    key = (a.res_id, (a.description or '')[4:])
+                photos.setdefault(key, []).append({
                     'id': a.id, 'name': a.name or '', 'url': '/web/image/%s' % a.id, 'thumb_url': '/web/image/%s/120x120' % a.id})
         return {
             'id': self.id,
@@ -455,7 +458,8 @@ class StoreNvbhCheck(models.Model):
                 'reviewer_id': l.reviewer_id.id or 0, 'eval_result': l.eval_result or '', 'error_detail': l.error_detail or '',
                 'actual_score': l.actual_score, 'error_count': l.error_count,
                 'ev': [{'result': l[p + 'eval_result'] or '', 'detail': l[p + 'error_detail'] or '',
-                        'reviewer_id': l[p + 'reviewer_id'].id or 0} for p in STEP_PREFIX],
+                        'reviewer_id': l[p + 'reviewer_id'].id or 0, 'photos': photos.get((l.id, str(n)), [])}
+                       for n, p in enumerate(STEP_PREFIX, 1)],
             } for i, l in enumerate(lines, 1)],
         }
 
@@ -474,13 +478,44 @@ class StoreNvbhCheck(models.Model):
         return line.check_id._checklist_payload()
 
     @api.model
+    def upload_step_photo(self, line_id, step_no, name, data):
+        """Hình ảnh của cấp đánh giá (CHT / ASM...) cho một công việc: chỉ người đang được phép đánh giá bước đó."""
+        line = self.env['store.nvbh.check.line'].browse(int(line_id or 0)).exists()
+        if not line:
+            raise UserError(_('Không tìm thấy dòng công việc.'))
+        self._assert_step_editable(line.check_id, step_no)
+        if not data:
+            raise UserError(_('Không có dữ liệu hình ảnh.'))
+        self.env['ir.attachment'].sudo().create({
+            'name': (name or 'hinh_anh.jpg').strip()[:180], 'datas': data, 'description': 'step%d' % int(step_no),
+            'res_model': 'store.nvbh.check.line', 'res_id': line.id})
+        return line.check_id._checklist_payload()
+
+    @api.model
+    def remove_step_photo(self, line_id, step_no, attachment_id):
+        line = self.env['store.nvbh.check.line'].browse(int(line_id or 0)).exists()
+        if not line:
+            raise UserError(_('Không tìm thấy dòng công việc.'))
+        self._assert_step_editable(line.check_id, step_no)
+        self.env['ir.attachment'].sudo().search([
+            ('id', '=', int(attachment_id or 0)), ('res_model', '=', 'store.nvbh.check.line'), ('res_id', '=', line.id),
+            ('description', '=', 'step%d' % int(step_no))]).unlink()
+        return line.check_id._checklist_payload()
+
+    def _assert_step_editable(self, check, step_no):
+        step = next((s for s in check._role_info()['chain'] if s['no'] == int(step_no)), None)
+        if not step or not step['can_edit']:
+            raise AccessError(_('Chưa đến lượt hoặc bạn không phải người được phân công đánh giá ở cấp này.'))
+
+    @api.model
     def remove_line_photo(self, line_id, attachment_id):
         line = self.env['store.nvbh.check.line'].browse(int(line_id or 0)).exists()
         if not line:
             raise UserError(_('Không tìm thấy dòng công việc.'))
         line.check_id._assert_can_execute()
         self.env['ir.attachment'].sudo().search([
-            ('id', '=', int(attachment_id or 0)), ('res_model', '=', 'store.nvbh.check.line'), ('res_id', '=', line.id)]).unlink()
+            ('id', '=', int(attachment_id or 0)), ('res_model', '=', 'store.nvbh.check.line'), ('res_id', '=', line.id),
+            '|', ('description', '=', False), ('description', 'not like', 'step%')]).unlink()
         return line.check_id._checklist_payload()
 
     @api.model

@@ -87,6 +87,10 @@ class StoreNvbhRevenue(models.Model):
         tz = tz or self._user_tz()
         return pytz.utc.localize(dt_utc).astimezone(tz).strftime('%H:%M %d/%m/%Y')
 
+    def _lock_bypass(self):
+        """Quản trị hệ thống (administrator) vẫn được chỉnh sửa doanh thu sau khi hệ thống đã tự khóa."""
+        return self.env.user.has_group('base.group_system')
+
     def _lock_info(self, now_utc=None, tz=None):
         """Trả về (is_locked, deadline_utc, lock_label): tự động khóa sau 48h."""
         self.ensure_one()
@@ -119,6 +123,8 @@ class StoreNvbhRevenue(models.Model):
         st = self.store_id
         sname = st.display_name or st.name or '-'
         is_locked, _dl, lock_label = self._lock_info(now_utc=now_utc, tz=tz)
+        if is_locked and self._lock_bypass():
+            is_locked = False  # administrator được sửa dù đã quá 48h
         return {
             'id': self.id,
             'staff_name': self.staff_name or '',
@@ -521,7 +527,7 @@ class StoreNvbhRevenue(models.Model):
             if scope_dom and not self.sudo().search_count([('id', '=', rec.id)] + list(scope_dom)):
                 raise UserError(_('Bạn không có quyền cập nhật cửa hàng của nhân viên "%s".') % rec.staff_name)
             is_locked, _dl, lock_label = rec._lock_info(now_utc=now_utc, tz=tz)
-            if is_locked:
+            if is_locked and not rec._lock_bypass():
                 raise UserError(_('Doanh thu của "%s" đã tự động khóa sau 48h (khóa lúc %s), không thể chỉnh sửa.') % (rec.staff_name, lock_label))
             val = max(0.0, round(float(item.get('revenue') or 0.0)))
             validated.append((rec, val))

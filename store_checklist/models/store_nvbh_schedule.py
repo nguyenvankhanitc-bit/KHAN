@@ -32,12 +32,13 @@ class StoreNvbhSchedule(models.Model):
     @api.depends('work_date')
     def _compute_is_past(self):
         today = self.env['store.nvbh.schedule.line']._import_ref_date()
+        admin = self.env.user.has_group('base.group_system')  # administrator được sửa cả lịch ngày đã qua
         for rec in self:
-            rec.is_past = bool(rec.work_date) and rec.work_date < today
+            rec.is_past = bool(rec.work_date) and rec.work_date < today and not admin
 
     def _guard_past(self, action):
         """Không thêm / sửa / xóa lịch ca của ngày đã qua (theo giờ Việt Nam); luồng nội bộ chạy sudo được bỏ qua."""
-        if self.env.su:
+        if self.env.su or self.env.user.has_group('base.group_system'):
             return
         today = self.env['store.nvbh.schedule.line']._import_ref_date()
         past = self.filtered(lambda r: r.work_date and r.work_date < today)
@@ -280,12 +281,13 @@ class StoreNvbhScheduleLine(models.Model):
     def _compute_is_locked(self):
         today = self._import_ref_date()
         states = self._import_check_state(self.filtered('id'))
+        admin = self.env.user.has_group('base.group_system')  # administrator được sửa khi hệ thống đã khóa
         for ln in self:
-            ln.is_locked = bool(ln.work_date and ln.work_date < today) or states.get(ln.id) == 'locked'
+            ln.is_locked = (not admin) and (bool(ln.work_date and ln.work_date < today) or states.get(ln.id) == 'locked')
 
     def _guard_locked(self, action):
         """Dòng lịch ngày đã qua, hoặc nhân viên đã check list / bấm Lưu / đã duyệt: không được thêm / sửa / xóa."""
-        if self.env.su or not self:
+        if self.env.su or not self or self.env.user.has_group('base.group_system'):
             return
         today = self._import_ref_date()
         past = self.filtered(lambda l: l.work_date and l.work_date < today)
@@ -379,6 +381,7 @@ class StoreNvbhScheduleLine(models.Model):
         first, ndays = self._month_range(month)
         lines = self.search(domain or [], order='store_id, sequence, id')
         states = self._import_check_state(lines)
+        admin_edit = self.env.user.has_group('base.group_system')
         rows = []
         for gi, (g_code, g_name, g_mien, g_lines) in enumerate(self._matrix_groups(lines)):
             rows.append({'kind': 'store', 'key': 's%s' % gi, 'mien': g_mien, 'store_code': g_code,
@@ -392,11 +395,13 @@ class StoreNvbhScheduleLine(models.Model):
                     'staff_name': ln.staff_name or '', 'position': ln.position or '', 'work_status': ln.work_status or '', 'days': {}})
                 person['days'][ln.work_date.day] = {'code': ln.shift_id.code or '', 'schedule_id': ln.schedule_id.id,
                                                     'changed': ln.import_changed, 'prev': ln.import_prev_code or '',
-                                                    'locked': states.get(ln.id) == 'locked'}
+                                                    'locked': states.get(ln.id) == 'locked' and not admin_edit}
             rows.extend(people.values())
         today = self._import_ref_date()
         # số ngày đầu tháng đã qua (làm mờ trên lưới): cả tháng đã qua = ndays, tháng tương lai = 0
         past_days = ndays if first.replace(day=ndays) < today else (today.day - 1 if first <= today else 0)
+        if admin_edit:
+            past_days = 0  # administrator: không làm mờ / không khóa ngày đã qua
         return {'ndays': ndays, 'rows': rows, 'month': month, 'past_days': past_days}
 
     @api.model
@@ -598,7 +603,7 @@ class StoreNvbhScheduleLine(models.Model):
                     errors.append('Dòng %s, N%s: Mã ca "%s" không tồn tại' % (n, d, sc))
                     continue
                 day = first.replace(day=d)
-                is_past = day < ref  # ngày đã qua: chỉ bổ sung ô còn trống, ô đã có lịch giữ nguyên (không ghi đè)
+                is_past = day < ref and not self.env.user.has_group('base.group_system')  # ngày đã qua (administrator ghi đè được): chỉ bổ sung ô còn trống, ô đã có lịch giữ nguyên (không ghi đè)
                 vals = {'staff_name': name, 'employee_code': emp_id, 'shift_id': shift.id}
                 if pos:
                     vals['position'] = pos

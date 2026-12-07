@@ -5675,3 +5675,16 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
         box-sizing: border-box;
     }
 }
+
+.o_store_sched_input {
+    width: 100%;
+    min-width: 34px;
+    box-sizing: border-box;
+    padding: 0 2px;
+    border: 2px solid #f97316;
+    border-radius: 3px;
+    text-align: center;
+    font-size: inherit;
+    text-transform: uppercase;
+    background: #fff;
+}

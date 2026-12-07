@@ -86,7 +86,7 @@ export class StoreChecklistShell extends Component {
             supPage: 0,
             personal: null,
             canCreate: false,
-            sched: { ndays: 30, rows: [], loading: false, editMode: false },
+            sched: { ndays: 30, rows: [], loading: false, editMode: false, editing: null, draft: "" },
             personalTab: "activity",
             reportOpen: {},
             rights: null,
@@ -7173,7 +7173,65 @@ export class StoreChecklistShell extends Component {
             return;
         }
         const cell = row.days?.[day];
-        return this.openScheduleForm(cell ? cell.schedule_id : false);
+        if (cell?.locked) {
+            this.notification?.add?.("Nhân viên đã check list / bấm Lưu: không được đổi ca", { type: "warning" });
+            return;
+        }
+        this.state.sched.editing = { key: row.key, day };
+        this.state.sched.draft = cell ? cell.code : "";
+        // focus ô nhập sau khi OWL vẽ xong
+        setTimeout(() => {
+            const el = document.querySelector(".o_store_sched_input");
+            if (el) {
+                el.focus();
+                el.select();
+            }
+        }, 30);
+    }
+
+    isSchedEditing(row, day) {
+        const ed = this.state.sched.editing;
+        return Boolean(ed && ed.key === row.key && ed.day === day);
+    }
+
+    onSchedInputKey(ev, row, day) {
+        if (ev.key === "Enter") {
+            ev.preventDefault();
+            this.commitSchedCell(row, day);
+        } else if (ev.key === "Escape") {
+            ev.preventDefault();
+            this.state.sched.editing = null;
+        }
+    }
+
+    async commitSchedCell(row, day) {
+        const sc = this.state.sched;
+        if (!this.isSchedEditing(row, day)) {
+            return;
+        }
+        const code = (sc.draft || "").trim();
+        const old = row.days?.[day];
+        sc.editing = null;
+        if (code.toLowerCase() === (old?.code || "").toLowerCase()) {
+            return;
+        }
+        if (!old && !code) {
+            return;
+        }
+        if (!row.sample_line_id) {
+            return;
+        }
+        try {
+            const res = await this.orm.call("store.nvbh.schedule.line", "set_cell",
+                [row.sample_line_id, this.state.listFilters.month, day, code]);
+            if (res.cell) {
+                row.days[day] = res.cell;
+            } else {
+                delete row.days[day];
+            }
+        } catch (error) {
+            this.notifyError(error);
+        }
     }
 
     openScheduleForm(resId = false) {

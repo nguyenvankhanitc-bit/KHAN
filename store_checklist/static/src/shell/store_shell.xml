@@ -3395,7 +3395,7 @@
                     <div class="o_store_job_empty" t-if="state.sched.empty"><i class="fa fa-info-circle"/> <t t-esc="state.sched.empty"/></div>
                     <div class="o_store_job_empty" t-elif="!state.sched.rows.length and !state.sched.loading"><i class="fa fa-info-circle"/> Chưa có lịch xếp ca trong tháng này.</div>
                     <div class="o_store_sched_scroll" t-else="" t-att-class="state.sched.editMode ? 'is-editing' : ''">
-                        <div class="o_store_sched_editbar" t-if="state.sched.editMode"><i class="fa fa-info-circle"/> Đang ở chế độ chỉnh sửa: bấm vào ô ca (từ hôm nay trở đi) để đổi ca hoặc thêm ca. Bấm "Xong" để thoát.</div>
+                        <div class="o_store_sched_editbar" t-if="state.sched.editMode"><i class="fa fa-info-circle"/> Đang ở chế độ chỉnh sửa: bấm vào ô (từ hôm nay trở đi), gõ Mã ca rồi Enter để lưu (xóa trắng = bỏ ca, Esc = hủy). Bấm "Xong" để thoát.</div>
                         <table class="o_store_sched_table">
                             <thead>
                                 <tr>
@@ -3427,7 +3427,10 @@
                                         <td t-esc="row.position"/>
                                         <td t-esc="row.work_status"/>
                                         <td t-foreach="schedDays" t-as="d" t-key="d" class="c-day" t-att-class="schedCellClass(row, d)" t-att-title="schedCellTitle(row, d)" t-on-click="() => this.onSchedCell(row, d)">
-                                            <t t-esc="row.days[d] ? row.days[d].code : ''"/>
+                                            <input t-if="isSchedEditing(row, d)" class="o_store_sched_input" type="text" maxlength="10"
+                                                   t-model="state.sched.draft" t-on-click.stop="" t-on-keydown="(ev) => this.onSchedInputKey(ev, row, d)"
+                                                   t-on-blur="() => this.commitSchedCell(row, d)"/>
+                                            <t t-else="" t-esc="row.days[d] ? row.days[d].code : ''"/>
                                         </td>
                                     </tr>
                                 </t>

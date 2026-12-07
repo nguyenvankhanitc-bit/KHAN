@@ -391,7 +391,7 @@ class StoreNvbhScheduleLine(models.Model):
                 key = (ln.employee_code or '').strip() or (ln.staff_name or '').strip().casefold()
                 person = people.setdefault(key, {
                     'kind': 'emp', 'key': 'e%s_%s' % (gi, len(people)), 'mien': g_mien,
-                    'store_code': g_code, 'employee_code': ln.employee_code or '',
+                    'store_code': g_code, 'employee_code': ln.employee_code or '', 'sample_line_id': ln.id,
                     'staff_name': ln.staff_name or '', 'position': ln.position or '', 'work_status': ln.work_status or '', 'days': {}})
                 person['days'][ln.work_date.day] = {'code': ln.shift_id.code or '', 'schedule_id': ln.schedule_id.id,
                                                     'changed': ln.import_changed, 'prev': ln.import_prev_code or '',
@@ -403,6 +403,54 @@ class StoreNvbhScheduleLine(models.Model):
         if admin_edit:
             past_days = 0  # administrator: không làm mờ / không khóa ngày đã qua
         return {'ndays': ndays, 'rows': rows, 'month': month, 'past_days': past_days}
+
+    @api.model
+    def set_cell(self, sample_line_id, month, day, code):
+        """Điền / đổi / xóa trực tiếp Mã ca của một nhân viên trong một ngày ngay trên lưới Lịch xếp ca.
+        sample_line_id: một dòng lịch bất kỳ của nhân viên đó (cho biết cửa hàng, ID, họ tên, chức vụ...).
+        code rỗng = xóa ca của ngày đó. Cùng quy tắc khóa như nhập Excel / form (ngày đã qua, đã check list)."""
+        Schedule = self.env['store.nvbh.schedule']
+        if not Schedule.has_access('create'):
+            raise UserError(_('Bạn không có quyền sửa Lịch xếp ca.'))
+        first, ndays = self._month_range(month)
+        day = int(day)
+        if not 1 <= day <= ndays:
+            raise UserError(_('Ngày không hợp lệ.'))
+        sample = self.browse(int(sample_line_id)).exists()
+        if not sample:
+            raise UserError(_('Không tìm thấy nhân viên trên lịch, hãy tải lại trang.'))
+        work_date = first.replace(day=day)
+        code = (code or '').strip()
+        emp_id = (sample.employee_code or '').strip()
+        name = (sample.staff_name or '').strip()
+        sch = Schedule.search([('store_id', '=', sample.store_id.id), ('work_date', '=', work_date)], limit=1)
+        line = sch.line_ids.filtered(
+            lambda l: (emp_id and l.employee_code == emp_id) or (not emp_id and (l.staff_name or '').casefold() == name.casefold()))[:1]
+        if not code:
+            if line:
+                if self._import_check_state(line).get(line.id) == 'empty':
+                    self.env['store.nvbh.check'].sudo().search([('schedule_line_id', '=', line.id)]).unlink()
+                line.unlink()
+                if not sch.line_ids:
+                    sch.unlink()
+            return {'cell': False}
+        shift = self.env['store.shift'].search([('code', '=ilike', code)], limit=1)
+        if not shift:
+            raise UserError(_('Mã ca "%s" không tồn tại (xem Cài đặt > Mã ca).') % code)
+        if line:
+            if line.shift_id != shift:
+                if self._import_check_state(line).get(line.id) == 'empty':
+                    self.env['store.nvbh.check'].sudo().search([('schedule_line_id', '=', line.id)]).unlink()
+                line.write({'shift_id': shift.id})
+        else:
+            if not sch:
+                sch = Schedule.create({'store_id': sample.store_id.id, 'work_date': work_date})
+            line = self.create({
+                'schedule_id': sch.id, 'shift_id': shift.id, 'staff_name': sample.staff_name, 'employee_code': sample.employee_code,
+                'position': sample.position, 'work_status': sample.work_status, 'dept_code': sample.dept_code,
+                'dept_name': sample.dept_name, 'sequence': max(sch.line_ids.mapped('sequence') or [0]) + 10})
+        return {'cell': {'code': line.shift_id.code or '', 'schedule_id': line.schedule_id.id, 'changed': line.import_changed,
+                         'prev': line.import_prev_code or '', 'locked': False}}
 
     @api.model
     def export_xlsx(self, domain, month):

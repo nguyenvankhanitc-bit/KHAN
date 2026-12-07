@@ -2190,9 +2190,9 @@
                             <!-- Đính kèm tệp -->
                             <div class="ar_cf_att">
                                 <div class="ar_cf_att_hd">
-                                    <span class="ar_lbl"><i class="fa fa-paperclip"/> Đính kèm tệp</span>
+                                    <span class="ar_lbl"><i class="fa fa-paperclip"/> Tệp đính kèm</span>
                                     <label class="ar_att_btn" title="Chọn tệp đính kèm (PDF, Word, Excel, hình ảnh...)">
-                                        <i t-att-class="ar.uploading === 'form_att' ? 'fa fa-spinner fa-spin' : 'fa fa-upload'"/> Đính kèm tệp
+                                        <i t-att-class="ar.uploading === 'form_att' ? 'fa fa-spinner fa-spin' : 'fa fa-upload'"/> Chọn tệp
                                         <input type="file" multiple="multiple" t-on-change="onAsmRepFormAttach"/>
                                     </label>
                                 </div>

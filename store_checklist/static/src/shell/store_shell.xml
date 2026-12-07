@@ -255,7 +255,7 @@
                         <thead>
                             <tr>
                                 <th>Nhân viên / Ngày công</th><th class="c">3 ngày gần nhất</th><th class="c">Tổng công việc</th>
-                                <th class="c">Số lỗi</th><th class="c">Trạng thái</th><th class="c" title="Như Bảng checklist Tổng: trung bình Điểm ASM đánh giá (các ngày ASM đã chấm đủ) và trung bình Tỷ lệ đạt % (các ngày đã đánh giá xong)">Điểm ASM TB / Tỷ lệ đạt</th><th class="c">Thao tác</th>
+                                <th class="c">Số lỗi</th><th class="c">Trạng thái</th><th class="c" title="Như Bảng checklist Tổng: trung bình Điểm ASM đánh giá (các ngày ASM đã chấm đủ) và trung bình Tỷ lệ đạt % (các ngày đã đánh giá xong)">Điểm ASM TB / Tỷ lệ đạt/Ngày</th><th class="c">Thao tác</th>
                             </tr>
                         </thead>
                         <tbody>

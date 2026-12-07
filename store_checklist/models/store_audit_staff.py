@@ -72,7 +72,7 @@ class StoreAuditStaff(models.Model):
 STAFF_MENUS = [
     ('nvbh_staff', 'Nhân sự'),
     ('nvbh_jobs', 'Công việc check list'),
-    ('nvbh_done', 'Danh sách checklist NV'),
+    ('nvbh_done', 'Đánh giá checklist NV'),
     ('nvbh_mg', 'Quản lý & đánh giá'),
     ('nvbh_autocheckin', 'Check in tự động'),
 ]

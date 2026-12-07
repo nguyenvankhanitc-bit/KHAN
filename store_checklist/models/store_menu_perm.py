@@ -23,7 +23,7 @@ MENUS = [
     ('nvbh_rev_target', 'Checklist NVBH › Doanh thu › Phân Bổ Target', 'audit'),
     ('nvbh_rev_track', 'Checklist NVBH › Doanh thu › Theo Dõi Target', 'audit'),
     ('nvbh_jobs', 'Checklist NVBH › Công việc check list', 'audit'),
-    ('nvbh_done', 'Checklist NVBH › Danh sách checklist NV', 'audit'),
+    ('nvbh_done', 'Checklist NVBH › Đánh giá checklist NV', 'audit'),
     ('nvbh_mg', 'Checklist NVBH › Quản lý & đánh giá', 'audit'),
     ('nvbh_cht', 'Checklist NVBH › Checklist CV CHT', 'audit'),
     ('nvbh_asmcv', 'Checklist NVBH › Checklist CV ASM', 'audit'),

@@ -78,7 +78,7 @@
         <field name="name">store.nvbh.check.done.list</field>
         <field name="model">store.nvbh.check</field>
         <field name="arch" type="xml">
-            <list string="Danh sách checklist NV" create="false" edit="false" delete="false" default_order="work_date desc, submit_date desc, id desc">
+            <list string="Đánh giá checklist NV" create="false" edit="false" delete="false" default_order="work_date desc, submit_date desc, id desc">
                 <field name="staff_name" string="Nhân viên"/>
                 <field name="store_id"/>
                 <field name="work_date" options="{'numeric': true}"/>
@@ -92,7 +92,7 @@
     </record>
 
     <record id="action_store_nvbh_done" model="ir.actions.act_window">
-        <field name="name">Danh sách checklist NV</field>
+        <field name="name">Đánh giá checklist NV</field>
         <field name="res_model">store.nvbh.check</field>
         <field name="view_mode">list</field>
         <field name="view_id" ref="view_store_nvbh_done_list"/>

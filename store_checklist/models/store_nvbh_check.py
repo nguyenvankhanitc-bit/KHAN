@@ -430,6 +430,12 @@ class StoreNvbhCheck(models.Model):
             order = {label: i for i, (_k, label) in enumerate(TASK_GROUPS)}
         # theo nhóm công việc (I, II, III...) rồi theo thứ tự trong bảng công việc NVBH
         lines = self.line_ids.sorted(lambda l: (order.get(l.sub_category, len(order)), l.sequence, l.id))
+        photos = {}
+        if lines:
+            for a in self.env['ir.attachment'].sudo().search(
+                    [('res_model', '=', 'store.nvbh.check.line'), ('res_id', 'in', lines.ids)], order='id'):
+                photos.setdefault(a.res_id, []).append({
+                    'id': a.id, 'name': a.name or '', 'url': '/web/image/%s' % a.id, 'thumb_url': '/web/image/%s/120x120' % a.id})
         return {
             'id': self.id,
             'name': self.name,
@@ -445,12 +451,37 @@ class StoreNvbhCheck(models.Model):
             'lines': [{
                 'id': l.id, 'stt': i, 'name': l.name, 'group': l.sub_category or 'Khác', 'time_slot': l.time_slot or '', 'score': l.max_score,
                 'is_done': l.is_done, 'status': l.status, 'note': l.note or '', 'staff_edited': l.staff_edited,
+                'photos': photos.get(l.id, []),
                 'reviewer_id': l.reviewer_id.id or 0, 'eval_result': l.eval_result or '', 'error_detail': l.error_detail or '',
                 'actual_score': l.actual_score, 'error_count': l.error_count,
                 'ev': [{'result': l[p + 'eval_result'] or '', 'detail': l[p + 'error_detail'] or '',
                         'reviewer_id': l[p + 'reviewer_id'].id or 0} for p in STEP_PREFIX],
             } for i, l in enumerate(lines, 1)],
         }
+
+    @api.model
+    def upload_line_photo(self, line_id, name, data):
+        """Chụp / gửi hình ảnh cho một công việc của checklist (cột Hình ảnh ở trang Công việc check list)."""
+        line = self.env['store.nvbh.check.line'].browse(int(line_id or 0)).exists()
+        if not line:
+            raise UserError(_('Không tìm thấy dòng công việc.'))
+        line.check_id._assert_can_execute()
+        if not data:
+            raise UserError(_('Không có dữ liệu hình ảnh.'))
+        self.env['ir.attachment'].sudo().create({
+            'name': (name or 'hinh_anh.jpg').strip()[:180], 'datas': data,
+            'res_model': 'store.nvbh.check.line', 'res_id': line.id})
+        return line.check_id._checklist_payload()
+
+    @api.model
+    def remove_line_photo(self, line_id, attachment_id):
+        line = self.env['store.nvbh.check.line'].browse(int(line_id or 0)).exists()
+        if not line:
+            raise UserError(_('Không tìm thấy dòng công việc.'))
+        line.check_id._assert_can_execute()
+        self.env['ir.attachment'].sudo().search([
+            ('id', '=', int(attachment_id or 0)), ('res_model', '=', 'store.nvbh.check.line'), ('res_id', '=', line.id)]).unlink()
+        return line.check_id._checklist_payload()
 
     @api.model
     def save_checklist(self, check_id, changes):

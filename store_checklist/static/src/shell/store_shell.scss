@@ -1957,6 +1957,7 @@
     .o_store_job_cardtbl tbody tr td:nth-child(6){grid-column: 2; grid-row: 3;}
     .o_store_job_cardtbl tbody tr td:nth-child(7){grid-column: 3 / 5; grid-row: 3;}
     .o_store_job_cardtbl tbody tr td:nth-child(7) input{width: 100%;}
+    .o_store_job_cardtbl tbody tr td:nth-child(8){grid-column: 2 / 5; grid-row: 4;}
     .o_store_job_cardtbl tbody tr.o_store_job_group{display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; background: #e8eef7; border-color: #bfd3f2;}
     .o_store_job_cardtbl tbody tr.o_store_job_group td{grid-column: auto; font-weight: 700;}
     .o_store_job_cardtbl tbody tr.o_store_job_group td::before{content: none !important;}
@@ -5687,4 +5688,17 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
     font-size: inherit;
     text-transform: uppercase;
     background: #fff;
+}
+
+.o_store_job_page .o_store_job_table td.o_store_job_photo { min-width: 150px; }
+.o_store_job_photo {
+    .jp_btns { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; }
+    .jp_btn {
+        position: relative; display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 2px 8px; font-size: 11px; font-weight: 600;
+        border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: #1e3a8a; cursor: pointer;
+        input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+    }
+    .jp_thumbs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; justify-content: center; }
+    .jp_thumb { position: relative; display: inline-block; img { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; } }
+    .jp_rm { position: absolute; top: -5px; right: -5px; width: 16px; height: 16px; padding: 0; border: 0; border-radius: 50%; background: #dc2626; color: #fff; font-size: 9px; line-height: 16px; cursor: pointer; }
 }

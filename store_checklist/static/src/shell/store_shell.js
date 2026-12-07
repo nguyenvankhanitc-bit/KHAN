@@ -53,7 +53,7 @@ export class StoreChecklistShell extends Component {
                 list: { month: "", storeId: "", mien: "", q: "", rows: [], stores: [], closed: {}, canCreate: false, busy: false } },
             chtm: { mode: "month", month: "", storeId: "", key: "", options: [], staff: false, data: null, tab: "worked", sheet: "", detail: null, pick: false, busy: false,
                 week: null, wdata: null, results: {}, wopen: {}, wbusy: false, comment: "", visit: "", editMode: false, mien: "", swStore: "", sw: null, swNotes: {}, swNotes0: "{}", view: "one", ov: null, ovOpen: {}, hasList: false },
-            job: { kind: "nvbh", editMode: false, date: "", storeId: "", stores: [], staff: [], off: [], storeStaff: 0, lineId: "", check: null, snap: "", closed: {} },
+            job: { kind: "nvbh", editMode: false, uploading: 0, date: "", storeId: "", stores: [], staff: [], off: [], storeStaff: 0, lineId: "", check: null, snap: "", closed: {} },
             done: { month: "", storeId: "", mien: "", mienOpen: {}, rowMienOpen: {}, rowStoreOpen: {}, storeStatus: {}, q: "", today: false, errors: false, rows: [], open: {}, all: {}, popup: "", dayPick: "", tab: "list", staff: "", monthly: null, onlyWork: true, kind: "" },
             needStore: false,
             auditStoreIds: [],
@@ -4390,6 +4390,53 @@ export class StoreChecklistShell extends Component {
 
     onJobNote(line, ev) {
         line.note = ev.target.value;
+    }
+
+    // Cột Hình ảnh của Công việc check list: chụp / chọn ảnh, gửi lên ngay (không cần bấm Lưu)
+    _applyJobPayload(payload) {
+        const cur = this.state.job.check;
+        // chỉ cập nhật danh sách ảnh, giữ nguyên các thay đổi tick / ghi chú chưa lưu
+        const byId = new Map((payload.lines || []).map((l) => [l.id, l.photos || []]));
+        for (const l of cur.lines) {
+            l.photos = byId.get(l.id) || [];
+        }
+    }
+
+    async onJobPhoto(line, ev) {
+        const files = [...(ev.target.files || [])];
+        ev.target.value = "";
+        if (!files.length || this.jobInputsLocked) {
+            return;
+        }
+        this.state.job.uploading = line.id;
+        try {
+            let payload = null;
+            for (const file of files) {
+                const data = await this._readAsmPhotoBase64(file);
+                if (data) {
+                    payload = await this.orm.call("store.nvbh.check", "upload_line_photo", [line.id, file.name, data]);
+                }
+            }
+            if (payload) {
+                this._applyJobPayload(payload);
+                this.notification.add("Đã gửi hình ảnh", { type: "success" });
+            }
+        } catch (error) {
+            this.notifyError(error);
+        } finally {
+            this.state.job.uploading = 0;
+        }
+    }
+
+    async onJobPhotoRemove(line, ph) {
+        if (this.jobInputsLocked) {
+            return;
+        }
+        try {
+            this._applyJobPayload(await this.orm.call("store.nvbh.check", "remove_line_photo", [line.id, ph.id]));
+        } catch (error) {
+            this.notifyError(error);
+        }
     }
 
     onJobAll(ev) {

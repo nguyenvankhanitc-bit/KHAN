@@ -3271,7 +3271,7 @@
                             <thead>
                                 <tr>
                                     <th class="c">STT</th><th>Tên công việc</th><th class="c">Thời gian</th><th class="c">Điểm</th><th class="c">Có làm</th>
-                                    <th class="c">Trạng thái</th><th>Ghi chú</th>
+                                    <th class="c">Trạng thái</th><th>Ghi chú</th><th class="c">Hình ảnh</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -3285,7 +3285,7 @@
                                         <td class="c" t-on-click.stop="() => {}">
                                             <input type="checkbox" t-if="line_index === 0" t-att-checked="jobAllDone" t-att-disabled="jobInputsLocked" t-on-change="onJobAll" title="Chọn tất cả"/>
                                         </td>
-                                        <td colspan="2"><span class="prog"><t t-esc="gi.done"/>/<t t-esc="gi.count"/> đã làm</span></td>
+                                        <td colspan="3"><span class="prog"><t t-esc="gi.done"/>/<t t-esc="gi.count"/> đã làm</span></td>
                                     </tr>
                                     <tr t-if="!state.job.closed[line.group]" t-att-class="'is-' + jobLineStatus(line) + (line.staff_edited ? ' is-edited' : '')">
                                         <td class="c" t-esc="line.stt"/>
@@ -3295,6 +3295,24 @@
                                         <td class="c"><input type="checkbox" t-att-checked="line.is_done" t-att-disabled="jobInputsLocked" t-on-change="() => this.onJobToggle(line)"/></td>
                                         <td class="c"><span t-att-class="'st st-' + jobLineStatus(line)" t-esc="jobStatusLabel(jobLineStatus(line))"/></td>
                                         <td><input type="text" class="note" t-att-value="line.note" placeholder="Nhập ghi chú..." t-att-disabled="jobInputsLocked" t-on-input="(ev) => this.onJobNote(line, ev)"/></td>
+                                        <td class="o_store_job_photo">
+                                            <div class="jp_thumbs" t-if="(line.photos || []).length">
+                                                <span class="jp_thumb" t-foreach="line.photos" t-as="ph" t-key="ph.id">
+                                                    <a t-att-href="ph.url" target="_blank" t-att-title="ph.name"><img t-att-src="ph.thumb_url" t-att-alt="ph.name"/></a>
+                                                    <button type="button" class="jp_rm" t-if="!jobInputsLocked" title="Xóa ảnh" t-on-click="() => this.onJobPhotoRemove(line, ph)"><i class="fa fa-times"/></button>
+                                                </span>
+                                            </div>
+                                            <div class="jp_btns" t-if="!jobInputsLocked">
+                                                <label class="jp_btn" title="Chụp ảnh bằng camera">
+                                                    <i t-att-class="state.job.uploading === line.id ? 'fa fa-spinner fa-spin' : 'fa fa-camera'"/> Chụp
+                                                    <input type="file" accept="image/*" capture="environment" t-on-change="(ev) => this.onJobPhoto(line, ev)"/>
+                                                </label>
+                                                <label class="jp_btn" title="Chọn tệp ảnh có sẵn">
+                                                    <i class="fa fa-paperclip"/> Tệp
+                                                    <input type="file" accept="image/*" multiple="multiple" t-on-change="(ev) => this.onJobPhoto(line, ev)"/>
+                                                </label>
+                                            </div>
+                                        </td>
                                     </tr>
                                 </t>
                             </tbody>

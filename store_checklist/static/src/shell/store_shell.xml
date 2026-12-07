@@ -255,18 +255,18 @@
                         <thead>
                             <tr>
                                 <th>Nhân viên / Ngày công</th><th class="c">3 ngày gần nhất</th><th class="c">Tổng công việc</th>
-                                <th class="c">Số lỗi</th><th class="c">Trạng thái</th><th class="c" title="Như Bảng checklist Tổng: trung bình Điểm ASM đánh giá (các ngày ASM đã chấm đủ) và trung bình Tỷ lệ đạt % (các ngày đã đánh giá xong)">Điểm ASM TB / Tỷ lệ đạt</th><th class="c">Xếp loại</th><th class="c">Thao tác</th>
+                                <th class="c">Số lỗi</th><th class="c">Trạng thái</th><th class="c" title="Như Bảng checklist Tổng: trung bình Điểm ASM đánh giá (các ngày ASM đã chấm đủ) và trung bình Tỷ lệ đạt % (các ngày đã đánh giá xong)">Điểm ASM TB / Tỷ lệ đạt</th><th class="c">Thao tác</th>
                             </tr>
                         </thead>
                         <tbody>
                             <t t-foreach="doneDisplayRows" t-as="it" t-key="it.key">
                                 <!-- dòng Miền / Cửa hàng (dropdown) khi chưa chọn cửa hàng -->
                                 <tr class="grp_mien" t-if="it.type === 'mien'" t-on-click="() => this.toggleDoneRowMien(it.gkey)">
-                                    <td colspan="8"><i t-attf-class="fa #{it.open ? 'fa-caret-down' : 'fa-caret-right'}"/> <i class="fa fa-map-marker"/> <b t-esc="it.label"/>
+                                    <td colspan="7"><i t-attf-class="fa #{it.open ? 'fa-caret-down' : 'fa-caret-right'}"/> <i class="fa fa-map-marker"/> <b t-esc="it.label"/>
                                         <span class="cnt"><t t-esc="it.stores"/> cửa hàng · <t t-esc="it.count"/> nhân viên</span></td>
                                 </tr>
                                 <tr class="grp_store" t-if="it.type === 'store'" t-on-click="() => this.toggleDoneRowStore(it.id)">
-                                    <td colspan="8"><i t-attf-class="fa #{it.open ? 'fa-caret-down' : 'fa-caret-right'}"/> <i class="fa fa-building"/> <b t-esc="it.label"/>
+                                    <td colspan="7"><i t-attf-class="fa #{it.open ? 'fa-caret-down' : 'fa-caret-right'}"/> <i class="fa fa-building"/> <b t-esc="it.label"/>
                                         <span class="cnt"><t t-esc="it.count"/> nhân viên</span></td>
                                 </tr>
                                 <t t-if="it.type === 'emp'">
@@ -296,10 +296,6 @@
                                         <div class="pts_top"><t t-esc="emp.asm_avg == null ? '—' : fmtNum(emp.asm_avg)"/> điểm</div>
                                         <div class="pts_bar"><span t-attf-style="width: #{Math.min(emp.rate_avg || 0, 100)}%"/></div>
                                         <div class="pts_sub">Tỷ lệ đạt: <t t-esc="emp.rate_avg == null ? '—' : fmtNum(emp.rate_avg) + '%'"/></div>
-                                    </td>
-                                    <td class="c emp_status">
-                                        <div t-att-class="'st_ok ' + (emp.status === 'Đã đánh giá' ? 'is-done' : 'is-wait')"><i t-attf-class="fa #{emp.status === 'Đã đánh giá' ? 'fa-check-circle' : 'fa-clock-o'}"/> <t t-esc="emp.status"/></div>
-                                        <span t-att-class="'rate rate-' + emp.rating_key"><i class="fa fa-trophy" t-if="emp.rating_key !== 'wait'"/> <t t-esc="emp.rating"/></span>
                                     </td>
                                     <td class="c"><button type="button" class="o_store_btn_view o_store_btn_toggle" t-on-click.stop="() => this.toggleDoneEmp(emp.key)"><i class="fa fa-eye"/> Xem chi tiết</button>
                                         <t t-if="isAdminUser">

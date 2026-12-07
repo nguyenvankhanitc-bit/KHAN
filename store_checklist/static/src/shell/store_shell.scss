@@ -2418,9 +2418,8 @@ body:has(.o_internet_master) .modal .modal-header{display: flex; align-items: ce
   .o_store_done_page table.o_store_done_summary tr.emp > td:nth-child(4)::before{content: "Số lỗi"; display: block; font-size: .65rem; font-weight: 600; color: #64748b;}
   .o_store_done_page table.o_store_done_summary tr.emp > td:nth-child(5){font-size: .8rem;}
   .o_store_done_page table.o_store_done_summary tr.emp > td:nth-child(6){text-align: left !important;}
-  .o_store_done_page table.o_store_done_summary tr.emp > td:nth-child(7){grid-column: 1 / -1; display: flex !important; align-items: center; justify-content: space-between; gap: 8px;}
-  .o_store_done_page table.o_store_done_summary tr.emp > td:nth-child(8){grid-column: 1 / -1;}
-  .o_store_done_page table.o_store_done_summary tr.emp > td:nth-child(8) .o_store_btn_toggle{width: 100%; padding: 9px; border-radius: 10px;}
+  .o_store_done_page table.o_store_done_summary tr.emp > td:nth-child(7){grid-column: 1 / -1;}
+  .o_store_done_page table.o_store_done_summary tr.emp > td:nth-child(7) .o_store_btn_toggle{width: 100%; padding: 9px; border-radius: 10px;}
   .o_store_done_page table.o_store_done_summary .emp_pts .pts_bar{width: 100%;}
 }
 

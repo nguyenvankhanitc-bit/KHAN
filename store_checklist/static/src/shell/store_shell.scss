@@ -4510,6 +4510,7 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
         .tg_target { width: 160px; font-size: 14px; }
         .tg_pct_wrap { display: inline-flex; align-items: center; gap: 4px; span { color: #1d4ed8; font-weight: 700; } }
         .tg_pct { width: 80px; }
+        .tg_amt { width: 150px; text-align: right; }
         .tg_val { color: #1d4ed8; }
         tr.tg_sum_row td { background: #e2e8f0; color: #1e293b; }
         td.tg_ok { color: #15803d; }
@@ -5654,3 +5655,18 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
 
 /* Báo cáo CV ASM (máy tính): cột Nội dung công việc căn giữa ô */
 .o_store_asm_rep_page .ar_table td.ar_col_cnt { text-align: center !important; vertical-align: middle !important; }
+
+/* Sidebar Checklist Audit: mọi thư mục / mục nằm dưới tiêu đề "Checklist Audit" thụt vào bên phải để thể hiện là mục con */
+.o_internet_master.is-internet-nav .o_internet_sidebar.o_phan_he_sidebar .o_phan_he_sidebar_nav:has([class*="store-tn-"]) {
+    .o_phan_he_nav_sub {
+        margin-left: 18px;
+        width: calc(100% - 18px);
+        box-sizing: border-box;
+    }
+
+    .o_phan_he_nav_group:not(:first-of-type) > .o_phan_he_nav_section {
+        margin-left: 18px;
+        width: calc(100% - 18px);
+        box-sizing: border-box;
+    }
+}

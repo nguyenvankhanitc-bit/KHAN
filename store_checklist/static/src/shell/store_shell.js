@@ -1972,7 +1972,7 @@ export class StoreChecklistShell extends Component {
             rv.tgStores = (res.stores || []).map((s) => ({
                 ...s,
                 targetStr: this.fmtRevMoney(s.target),
-                lines: s.lines.map((l) => ({ ...l, pctStr: this.fmtTgPct(l.pct) })),
+                lines: s.lines.map((l) => ({ ...l, pctStr: this.fmtTgPct(l.pct), amountStr: l.amount ? this.fmtRevDisplay(l.amount) : "" })),
             }));
             rv.tgDirty = false;
         } finally {
@@ -1984,12 +1984,19 @@ export class StoreChecklistShell extends Component {
         return this.parseTgMoney(st.targetStr);
     }
 
+    // Target NV = số tiền nhập tay; % phân bổ tự tính theo số tiền / Target cửa hàng
     tgAmount(st, l) {
-        return Math.round((this.tgTarget(st) * this.parseTgPct(l.pctStr)) / 100);
+        return this.parseTgMoney(l.amountStr);
+    }
+
+    tgLinePct(st, l) {
+        const t = this.tgTarget(st);
+        return t ? Math.round((this.tgAmount(st, l) * 10000) / t) / 100 : 0;
     }
 
     tgStorePct(st) {
-        return Math.round(st.lines.reduce((s, l) => s + this.parseTgPct(l.pctStr), 0) * 100) / 100;
+        const t = this.tgTarget(st);
+        return t ? Math.round((this.tgStoreAmount(st) * 10000) / t) / 100 : 0;
     }
 
     tgStoreAmount(st) {
@@ -2030,14 +2037,11 @@ export class StoreChecklistShell extends Component {
         this.state.rev.tgDirty = true;
     }
 
-    onTgPctInput(l, ev) {
-        l.pctStr = String(ev.target.value || "").replace(/[^\d,.]/g, "");
-        ev.target.value = l.pctStr;
+    onTgAmountInput(l, ev) {
+        const n = this.parseTgMoney(ev.target.value);
+        l.amountStr = n ? this.fmtRevDisplay(n) : "";
+        ev.target.value = l.amountStr;
         this.state.rev.tgDirty = true;
-    }
-
-    onTgPctBlur(l) {
-        l.pctStr = this.fmtTgPct(this.parseTgPct(l.pctStr));
     }
 
     onTgSplitEven(st) {
@@ -2045,19 +2049,21 @@ export class StoreChecklistShell extends Component {
         if (!n) {
             return;
         }
-        const base = Math.floor(10000 / n) / 100;
-        const rest = Math.round((100 - base * n) * 100) / 100;
+        const total = this.tgTarget(st);
+        const base = Math.floor(total / n);
+        const rest = total - base * n;
         st.lines.forEach((l, i) => {
-            l.pctStr = this.fmtTgPct(i === 0 ? Math.round((base + rest) * 100) / 100 : base);
+            const amt = i === 0 ? base + rest : base;
+            l.amountStr = amt ? this.fmtRevDisplay(amt) : "";
         });
         this.state.rev.tgDirty = true;
     }
 
     async onTgSave() {
         const rv = this.state.rev;
-        const over = (rv.tgStores || []).find((st) => this.tgStorePct(st) > 100);
+        const over = (rv.tgStores || []).find((st) => this.tgTarget(st) > 0 && this.tgStoreAmount(st) > this.tgTarget(st));
         if (over) {
-            this.notification.add(`Tổng tỷ trọng cửa hàng ${over.store} đang là ${this.fmtTgPct(this.tgStorePct(over))}%, vượt quá 100%.`, { type: "danger" });
+            this.notification.add(`Tổng Target NV của cửa hàng ${over.store} (${this.fmtRevDisplay(this.tgStoreAmount(over))}) vượt quá Target cửa hàng (${this.fmtRevDisplay(this.tgTarget(over))}).`, { type: "danger" });
             return;
         }
         const payload = (rv.tgStores || []).map((st) => ({
@@ -2069,7 +2075,9 @@ export class StoreChecklistShell extends Component {
                 employee_code: l.employee_code,
                 position: l.position,
                 is_cht: l.is_cht,
-                pct: this.parseTgPct(l.pctStr),
+                pct: this.tgLinePct(st, l),
+                amount: this.tgAmount(st, l),
+                amount_set: true,
             })),
         }));
         rv.tgSaving = true;

@@ -946,7 +946,7 @@ class StoreNvbhCheckKpi(models.Model):
             if t:
                 line = (code and t.line_ids.filtered(lambda l: (l.employee_code or '').strip() == code)[:1]) \
                     or t.line_ids.filtered(lambda l: norm(l.staff_name) == norm(row['name']))[:1]
-            tg_nv = round((t.target or 0) * (line.pct or 0) / 100.0) if (t and line) else 0
+            tg_nv = round(line.amount or (t.target or 0) * (line.pct or 0) / 100.0) if (t and line) else 0
             rev = (rev_code.get((sid, code), 0.0) if code else 0.0) + rev_name.get((sid, norm(row['name'])), 0.0)
             row['target_nv'] = tg_nv
             row['revenue'] = round(rev)

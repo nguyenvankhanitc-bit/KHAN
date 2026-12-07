@@ -100,7 +100,8 @@ class StoreNvbhTarget(models.Model):
             lines = []
             for key, s in staff.items():
                 l = saved.get(key)
-                lines.append(dict(s, pct=round(l.pct, 2) if l else 0.0))
+                tg_amount = (l.amount or round((tg.target or 0) * (l.pct or 0) / 100.0)) if l else 0
+                lines.append(dict(s, pct=round(l.pct, 2) if l else 0.0, amount=round(tg_amount)))
             lines.sort(key=lambda x: (0 if x['is_cht'] else 1, x['staff_name'].casefold()))
             smien = st.mien or ''
             stores.append({
@@ -137,18 +138,29 @@ class StoreNvbhTarget(models.Model):
             if sid not in allowed_ids:
                 raise UserError(_('Bạn không có quyền phân bổ target cho cửa hàng này (ID=%s).') % sid)
             lines = s.get('lines') or []
+            s_target = max(0.0, round(float(s.get('target') or 0.0)))
+            total_amount = sum(max(0.0, round(float(l.get('amount') or 0.0))) for l in lines)
+            if s_target and total_amount > s_target:
+                raise UserError(_('Tổng Target NV của cửa hàng %s là %s, vượt quá Target cửa hàng %s.') % (
+                    names.get(sid, sid), '{:,.0f}'.format(total_amount), '{:,.0f}'.format(s_target)))
             total_pct = round(sum(max(0.0, float(l.get('pct') or 0.0)) for l in lines), 2)
-            if total_pct > 100.0:
+            if not s_target and total_pct > 100.0:
                 raise UserError(_('Tổng tỷ trọng phân bổ của cửa hàng %s là %s%%, vượt quá 100%%.') % (names.get(sid, sid), total_pct))
         for s in stores or []:
             sid = int(s['store_id'])
             tg = self.sudo().search([('store_id', '=', sid), ('month', '=', m_key)], limit=1)
             if not tg:
                 tg = self.sudo().create({'store_id': sid, 'month': m_key})
-            tg.write({'target': max(0.0, round(float(s.get('target') or 0.0)))})
+            s_target = max(0.0, round(float(s.get('target') or 0.0)))
+            tg.write({'target': s_target})
             tg.line_ids.unlink()
             vals = []
             for i, l in enumerate(s.get('lines') or [], 1):
+                # Số tiền Target NV là gốc; % tự tính = số tiền / Target cửa hàng
+                amount = max(0.0, round(float(l.get('amount') or 0.0)))
+                if not amount and not l.get('amount_set') and l.get('pct') and s_target:
+                    amount = round(s_target * float(l.get('pct') or 0.0) / 100.0)
+                pct_val = round(min(100.0, amount * 100.0 / s_target), 2) if s_target else round(max(0.0, min(100.0, float(l.get('pct') or 0.0))), 2)
                 vals.append({
                     'target_id': tg.id,
                     'sequence': i,
@@ -157,7 +169,8 @@ class StoreNvbhTarget(models.Model):
                     'employee_code': l.get('employee_code') or '',
                     'position': l.get('position') or '',
                     'is_cht': bool(l.get('is_cht')),
-                    'pct': round(max(0.0, min(100.0, float(l.get('pct') or 0.0))), 2),
+                    'pct': pct_val,
+                    'amount': amount,
                 })
             if vals:
                 self.env['store.nvbh.target.line'].sudo().create(vals)
@@ -244,7 +257,7 @@ class StoreNvbhTarget(models.Model):
 
         staff = []
         for i, l in enumerate(lines, 1):
-            tg_nv = round(target * (l.get('pct') or 0) / 100.0)
+            tg_nv = round(l.get('amount') or target * (l.get('pct') or 0) / 100.0)
             done = round(sum(l['days'].values()))
             staff.append(dict(metrics(tg_nv, done), stt=i, staff_key=l['staff_key'], staff_name=l['staff_name'],
                               employee_code=l.get('employee_code') or '', position=l.get('position') or '',
@@ -567,7 +580,11 @@ class StoreNvbhTarget(models.Model):
             payload.append({
                 'store_id': sid,
                 'target': e['target'] if e['target'] is not None else s['target'],
-                'lines': [dict(l, pct=e['pcts'].get(l['staff_key'], l['pct'])) for l in s['lines']],
+                'lines': [
+                    dict(l, pct=e['pcts'][l['staff_key']], amount=0, amount_set=False)
+                    if l['staff_key'] in e['pcts'] else l
+                    for l in s['lines']
+                ],
             })
         self.save_target_batch(page['month'], payload)
         return {'stores': len(payload), 'staff': sum(len(e['pcts']) for e in found.values()), 'skipped': skipped[:20]}
@@ -625,7 +642,7 @@ class StoreNvbhTarget(models.Model):
             s_pct = 0.0
             for l in s['lines']:
                 stt += 1
-                amt = round(s['target'] * l['pct'] / 100.0)
+                amt = round(l.get('amount') or s['target'] * l['pct'] / 100.0)
                 s_amount += amt
                 s_pct += l['pct']
                 ws.write_number(r, 0, stt, f_c)
@@ -677,3 +694,4 @@ class StoreNvbhTargetLine(models.Model):
     position = fields.Char(string='Chức vụ')
     is_cht = fields.Boolean(string='CHT')
     pct = fields.Float(string='Tỷ trọng (%)', digits=(6, 2))
+    amount = fields.Float(string='Target NV (VNĐ)', digits=(16, 0))

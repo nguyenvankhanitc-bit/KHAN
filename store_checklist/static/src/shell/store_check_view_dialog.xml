@@ -35,7 +35,7 @@
                     <thead>
                         <tr>
                             <th class="c" rowspan="2">STT</th><th rowspan="2">Tên công việc</th><th class="c" rowspan="2">Thời gian</th><th class="c" rowspan="2">Điểm</th>
-                            <th class="c" rowspan="2">Có làm</th><th class="c" rowspan="2">Trạng thái</th><th rowspan="2">Ghi chú</th><th class="c" rowspan="2">Số lỗi</th>
+                            <th class="c" rowspan="2">Có làm</th><th class="c" rowspan="2">Trạng thái</th><th rowspan="2">Ghi chú</th><th class="c" rowspan="2">Hình ảnh</th><th class="c" rowspan="2">Số lỗi</th>
                             <th t-foreach="steps" t-as="st" t-key="st.no" colspan="3" t-att-class="'c sx-head ' + stepClass(st_index)"><t t-esc="st.label"/></th>
                         </tr>
                         <tr>
@@ -56,7 +56,7 @@
                     <tbody>
                         <t t-foreach="state.lines" t-as="line" t-key="line.id">
                             <tr t-if="groupStart(line_index)" class="o_store_job_group">
-                                <td t-att-colspan="steps.length ? 9 : 8">
+                                <td t-att-colspan="steps.length ? 10 : 9">
                                     <t t-set="gi" t-value="groupInfo(line.group)"/>
                                     <b t-esc="line.group"/> <span class="cnt">(<t t-esc="gi.count"/>)</span>
                                     <span class="prog" t-if="!steps.length"><t t-esc="gi.done"/>/<t t-esc="gi.count"/> đã làm</span>
@@ -81,6 +81,14 @@
                                 <td class="c"><input type="checkbox" disabled="disabled" t-att-checked="line.is_done"/></td>
                                 <td class="c"><span t-att-class="'st st-' + line.status" t-esc="statusLabel(line.status)"/></td>
                                 <td t-esc="line.note"/>
+                                <td class="c o_store_job_photo">
+                                    <div class="jp_thumbs" t-if="(line.photos || []).length">
+                                        <span class="jp_thumb" t-foreach="line.photos" t-as="ph" t-key="ph.id">
+                                            <a t-att-href="ph.url" target="_blank" t-att-title="ph.name"><img t-att-src="ph.thumb_url" t-att-alt="ph.name"/></a>
+                                        </span>
+                                    </div>
+                                    <span class="text-muted" t-else="">—</span>
+                                </td>
                                 <td class="c"><span t-att-class="'err-count' + (lineErrors(line) ? ' has' : '')" t-esc="lineErrors(line)"/></td>
                                 <t t-foreach="steps" t-as="st" t-key="st.no">
                                     <t t-set="cc" t-value="(!st.can_edit and !st.done ? ' sx-off' : '') + (line.ev[st_index].result ? '' : ' sx-unrated')"/>

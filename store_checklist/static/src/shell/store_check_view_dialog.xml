@@ -81,10 +81,10 @@
                                 <td class="c"><input type="checkbox" disabled="disabled" t-att-checked="line.is_done"/></td>
                                 <td class="c"><span t-att-class="'st st-' + line.status" t-esc="statusLabel(line.status)"/></td>
                                 <td t-esc="line.note"/>
-                                <td class="c o_store_job_photo">
+                                <td class="c o_store_job_photo jp_big">
                                     <div class="jp_thumbs" t-if="(line.photos || []).length">
                                         <span class="jp_thumb" t-foreach="line.photos" t-as="ph" t-key="ph.id">
-                                            <a t-att-href="ph.url" target="_blank" t-att-title="ph.name"><img t-att-src="ph.thumb_url" t-att-alt="ph.name"/></a>
+                                            <a t-att-href="ph.url" target="_blank" t-att-title="ph.name"><img t-att-src="ph.url" t-att-alt="ph.name"/></a>
                                         </span>
                                     </div>
                                     <span class="text-muted" t-else="">—</span>

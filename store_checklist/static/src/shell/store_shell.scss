@@ -5702,3 +5702,8 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
     .jp_thumb { position: relative; display: inline-block; img { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; } }
     .jp_rm { position: absolute; top: -5px; right: -5px; width: 16px; height: 16px; padding: 0; border: 0; border-radius: 50%; background: #dc2626; color: #fff; font-size: 9px; line-height: 16px; cursor: pointer; }
 }
+.o_store_job_photo.jp_big {
+    min-width: 200px; width: 220px; padding: 4px !important;
+    .jp_thumbs { flex-direction: column; gap: 4px; align-items: stretch; margin: 0; }
+    .jp_thumb { display: block; width: 100%; img { width: 100%; height: auto; max-height: 220px; object-fit: contain; background: #f8fafc; } }
+}

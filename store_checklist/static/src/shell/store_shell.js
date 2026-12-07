@@ -2037,10 +2037,13 @@ export class StoreChecklistShell extends Component {
         this.state.rev.tgDirty = true;
     }
 
-    onTgAmountInput(l, ev) {
+    onTgAmountInput(st, l, ev) {
         const n = this.parseTgMoney(ev.target.value);
         l.amountStr = n ? this.fmtRevDisplay(n) : "";
         ev.target.value = l.amountStr;
+        // Target Cửa Hàng tự chạy = tổng Target NV đã nhập; % phân bổ = số tiền NV / Target cửa hàng
+        const total = st.lines.reduce((sum, x) => sum + this.parseTgMoney(x.amountStr), 0);
+        st.targetStr = total ? this.fmtRevDisplay(total) : "";
         this.state.rev.tgDirty = true;
     }
 

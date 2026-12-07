@@ -1605,7 +1605,7 @@
                                                     </td>
                                                     <td class="r" data-label="Target NV">
                                                         <input t-if="tg.can_edit" type="text" inputmode="numeric" class="tg_in tg_amt" placeholder="0"
-                                                               t-att-value="row.l.amountStr" t-on-input="(ev) => this.onTgAmountInput(row.l, ev)"/>
+                                                               t-att-value="row.l.amountStr" t-on-input="(ev) => this.onTgAmountInput(g.st, row.l, ev)"/>
                                                         <b t-else="" t-esc="fmtRevDisplay(tgAmount(g.st, row.l))"/>
                                                     </td>
                                                 </tr>

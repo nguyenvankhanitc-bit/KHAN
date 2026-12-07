@@ -5300,13 +5300,13 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
 /* Báo cáo CV ASM: form tạo / sửa hiện dạng popup */
 .o_store_asm_rep_page .ar_modal {
     position: fixed; inset: 0; z-index: 1050; background: rgba(15, 23, 42, .45);
-    display: flex; align-items: flex-start; justify-content: center; padding: 3vh 16px; overflow-y: auto;
+    display: flex; align-items: flex-start; justify-content: center; padding: 1.5vh 8px; overflow-y: auto;
     .ar_form_card {
-        width: 94vw; max-width: 1180px; margin: 0; box-shadow: 0 20px 50px rgba(15, 23, 42, .35); border-radius: 14px;
+        width: 98vw; max-width: 1700px; margin: 0; box-shadow: 0 20px 50px rgba(15, 23, 42, .35); border-radius: 14px;
         display: flex; flex-direction: column; font-size: 14px; background: #f1f5f9; overflow: hidden;
     }
     .ar_form_hd { font-size: 16px; padding: 13px 20px !important; background: #1e3a8a; color: #fff; border-bottom: 0; .ar_form_x { color: #fff; opacity: .85; &:hover { opacity: 1; color: #fecaca; } } }
-    .ar_cf_body { padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; max-height: 78vh; overflow-y: auto; }
+    .ar_cf_body { padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; max-height: 88vh; overflow-y: auto; }
     .ar_cf_top {
         display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap;
         label { display: flex; flex-direction: column; gap: 4px; margin: 0; font-size: 12px; font-weight: 700; color: #334155; }

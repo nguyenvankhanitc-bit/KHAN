@@ -1053,6 +1053,12 @@ export class StoreChecklistShell extends Component {
 
     // bấm Xem chi tiết: mở popup công việc theo ngày của đúng nhân viên đó
     toggleDoneEmp(key) {
+        // mở thẳng bảng checklist công việc của ngày gần nhất (các ngày khác bấm ở cột "3 ngày gần nhất")
+        const emp = (this.state.done.rows || []).find((r) => r.key === key);
+        const day = emp?.days?.[0];
+        if (day?.id) {
+            return this.onDoneDay(day);
+        }
         this.state.done.popup = key;
         this.state.done.dayPick = "";
     }

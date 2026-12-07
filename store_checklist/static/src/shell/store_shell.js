@@ -86,7 +86,7 @@ export class StoreChecklistShell extends Component {
             supPage: 0,
             personal: null,
             canCreate: false,
-            sched: { ndays: 30, rows: [], loading: false },
+            sched: { ndays: 30, rows: [], loading: false, editMode: false },
             personalTab: "activity",
             reportOpen: {},
             rights: null,
@@ -5921,6 +5921,15 @@ export class StoreChecklistShell extends Component {
         return !this.state.rights || Boolean(this.state.rights.nvbh?.create);
     }
 
+    get canEditSchedule() {
+        return !this.state.rights || Boolean(this.state.rights.nvbh?.write || this.state.rights.nvbh?.create);
+    }
+
+    // Bật / tắt chế độ chỉnh sửa lịch xếp ca: chỉ khi bật mới bấm vào ô ca để sửa được
+    onToggleSchedEdit() {
+        this.state.sched.editMode = !this.state.sched.editMode;
+    }
+
     get canExportSchedule() {
         return !this.state.rights || Boolean(this.state.rights.nvbh?.export);
     }
@@ -7116,6 +7125,9 @@ export class StoreChecklistShell extends Component {
     schedCellClass(row, d) {
         const cell = row.days?.[d];
         const cls = [];
+        if (this.state.sched.editMode) {
+            cls.push("is-editable");
+        }
         if (d <= (this.state.sched.pastDays || 0)) {
             cls.push("is-past");
         }
@@ -7153,6 +7165,13 @@ export class StoreChecklistShell extends Component {
     }
 
     onSchedCell(row, day) {
+        if (!this.state.sched.editMode) {
+            return;
+        }
+        if (day <= (this.state.sched.pastDays || 0)) {
+            this.notification?.add?.("Lịch quá khứ: chỉ xem, không được chỉnh sửa", { type: "warning" });
+            return;
+        }
         const cell = row.days?.[day];
         return this.openScheduleForm(cell ? cell.schedule_id : false);
     }

@@ -1705,6 +1705,11 @@
 .o_store_sch_btn i{margin-right: 6px;}
 .o_store_sch_btn.is-import{background: #fff; color: #2563eb; border: 1px solid #2563eb;}
 .o_store_sch_btn.is-export{background: #16a34a; color: #fff;}
+.o_store_sch_btn.is-edit{background: #fff; color: #ea580c; border: 1px solid #ea580c;}
+.o_store_sch_btn.is-edit.is-on{background: #ea580c; color: #fff;}
+.o_store_sched_editbar{background: #fff7ed; color: #9a3412; border: 1px dashed #fb923c; border-radius: 6px; padding: 6px 12px; margin-bottom: 8px; font-size: .85rem;}
+.o_store_sched_table td.c-day.is-editable:not(.is-past){cursor: pointer; outline: 1px dashed #fb923c; outline-offset: -2px;}
+.o_store_sched_table td.c-day.is-editable:not(.is-past):hover{background: #ffedd5;}
 .o_store_sched{margin-top: 12px;}
 .o_store_sched_scroll{overflow: auto; max-height: calc(100vh - 360px); background: #fff; border: 1px solid #cbd5e1; border-radius: 10px;}
 .o_store_sched_table{border-collapse: collapse; font-size: .85rem; white-space: nowrap;}

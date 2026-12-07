@@ -3355,6 +3355,10 @@
                                 t-att-selected="('' + mg.id) === state.mgrFilter" t-esc="mg.name"/>
                     </select>
                     <button type="button" class="o_store_sch_btn is-import" t-if="isScheduleNav and canImportSchedule and state.canCreate and (!state.rights or (state.rights[permKey] and state.rights[permKey].create))" t-on-click="onImportBenchmark"><i class="fa fa-upload"/> Nhập Excel</button>
+                    <button type="button" t-if="isScheduleNav and canEditSchedule" t-att-class="'o_store_sch_btn is-edit' + (state.sched.editMode ? ' is-on' : '')" t-on-click="onToggleSchedEdit"
+                            t-att-title="state.sched.editMode ? 'Bấm để thoát chế độ chỉnh sửa' : 'Bấm vào ô ca trên lưới để sửa'">
+                        <i t-att-class="state.sched.editMode ? 'fa fa-check' : 'fa fa-pencil'"/> <t t-esc="state.sched.editMode ? 'Xong' : 'Chỉnh sửa'"/>
+                    </button>
                     <button type="button" class="o_store_sch_btn is-export" t-if="isScheduleNav and canExportSchedule" t-on-click="onExportBenchmark"><i class="fa fa-file-excel-o"/> Xuất Excel</button>
                     <button type="button" class="o_store_print_btn" t-if="canExport" t-on-click="onPrint"><i class="fa fa-print"/> In</button>
                     <button type="button" class="o_store_export_btn" t-if="canExport" t-on-click="onExport"><i class="fa fa-file-excel-o"/> Xuất Excel</button>
@@ -3390,7 +3394,8 @@
                 <div class="o_store_sched" t-elif="isScheduleNav">
                     <div class="o_store_job_empty" t-if="state.sched.empty"><i class="fa fa-info-circle"/> <t t-esc="state.sched.empty"/></div>
                     <div class="o_store_job_empty" t-elif="!state.sched.rows.length and !state.sched.loading"><i class="fa fa-info-circle"/> Chưa có lịch xếp ca trong tháng này.</div>
-                    <div class="o_store_sched_scroll" t-else="">
+                    <div class="o_store_sched_scroll" t-else="" t-att-class="state.sched.editMode ? 'is-editing' : ''">
+                        <div class="o_store_sched_editbar" t-if="state.sched.editMode"><i class="fa fa-info-circle"/> Đang ở chế độ chỉnh sửa: bấm vào ô ca (từ hôm nay trở đi) để đổi ca hoặc thêm ca. Bấm "Xong" để thoát.</div>
                         <table class="o_store_sched_table">
                             <thead>
                                 <tr>

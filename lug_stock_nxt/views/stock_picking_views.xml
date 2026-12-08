@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- 0. Nút Import Excel ngay cạnh nút Mới trên danh sách Nhập kho / Xuất kho / Chuyển kho -->
+    <record id="view_picking_list_nxt_import_btn" model="ir.ui.view">
+        <field name="name">stock.picking.list.nxt.import.btn</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.vpicktree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list/header" position="inside">
+                <button name="%(lug_stock_nxt.action_stock_nxt_picking_import)d"
+                        type="action"
+                        string="Import Excel"
+                        display="always"
+                        class="btn-primary"/>
+            </xpath>
+            <xpath expr="//field[@name='origin']" position="after">
+                <field name="nxt_product_summary" string="Sản phẩm" optional="show"/>
+                <field name="nxt_line_count" string="Số mặt hàng" optional="show"/>
+                <field name="nxt_total_qty" string="Tổng SL" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- 1. Form nhập liệu riêng cho PHIẾU XUẤT KHO đúng bố cục mẫu Sáng Tâm -->
+    <record id="view_picking_nxt_issue_form" model="ir.ui.view">
+        <field name="name">stock.picking.nxt.issue.form</field>
+        <field name="model">stock.picking</field>
+        <field name="priority">30</field>
+        <field name="arch" type="xml">
+            <form string="Phiếu Xuất Kho">
+                <header>
+                    <button name="action_confirm"
+                            string="Đánh dấu việc cần làm"
+                            type="object"
+                            class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="button_validate"
+                            string="Xác nhận xuất kho"
+                            type="object"
+                            class="btn-primary"
+                            invisible="state in ('done', 'cancel')"/>
+                    <button name="action_print_nxt_stock_issue"
+                            string="In Phiếu Xuất Kho"
+                            type="object"
+                            class="btn-info"/>
+                    <button name="action_cancel"
+                            string="Hủy"
+                            type="object"
+                            invisible="state in ('done', 'cancel')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,assigned,done"/>
+                </header>
+                <sheet>
+                    <field name="company_id" invisible="1"/>
+                    <field name="picking_type_code" invisible="1"/>
+                    <field name="is_locked" invisible="1"/>
+                    <field name="move_type" invisible="1"/>
+
+                    <div class="text-center mb-3 pb-2 border-bottom">
+                        <h2 class="fw-bold mb-1" style="letter-spacing: 0.5px;">PHIẾU XUẤT KHO</h2>
+                        <div class="text-muted small">
+                            Số phiếu hệ thống: <field name="name" readonly="1" class="fw-bold d-inline"/>
+                        </div>
+                    </div>
+
+                    <group>
+                        <group string="Thông tin kho &amp; Người nhận">
+                            <field name="nxt_src_warehouse_id"
+                                   string="Xuất tại kho"
+                                   placeholder="Chọn kho xuất hàng..."
+                                   options="{'no_create': True}"/>
+                            <field name="nxt_dest_warehouse_id"
+                                   string="Nhập tại kho"
+                                   placeholder="Chọn kho nhận (nếu xuất nội bộ/cửa hàng)..."
+                                   options="{'no_create': True}"/>
+                            <field name="nxt_receiver_name"
+                                   string="Họ tên người nhận hàng"
+                                   placeholder="VD: TTTM LUG VINCOM XUÂN KHÁNH"/>
+                            <field name="nxt_receiver_phone"
+                                   string="Điện thoại"
+                                   placeholder="Số điện thoại người nhận"/>
+                            <field name="nxt_department_code"
+                                   string="Mã bộ phận"
+                                   placeholder="VD: SANGTAM, LUG_VC304_L3, LUG_HVP"/>
+                            <field name="nxt_issue_reason"
+                                   string="Lý do xuất kho"
+                                   placeholder="VD: KHO_VP05 xuất 1 USB 8GB cho LUG_VC304 sử dụng."/>
+                        </group>
+                        <group string="Chứng từ &amp; Định khoản">
+                            <field name="scheduled_date" string="Ngày xuất"/>
+                            <field name="nxt_doc_type" string="Mã CT" placeholder="PX"/>
+                            <field name="nxt_doc_number" string="Số CT" placeholder="VD: 0043 (để trống = lấy theo số phiếu)"/>
+                            <field name="nxt_debit_account" string="TK Nợ" placeholder="6413"/>
+                            <field name="nxt_credit_account" string="TK Có" placeholder="153"/>
+                            <field name="nxt_attached_docs" string="Số chứng từ gốc kèm theo"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Chi tiết mặt hàng" name="nxt_move_lines">
+                            <field name="move_ids"
+                                   context="{'default_company_id': company_id, 'default_location_id': location_id, 'default_location_dest_id': location_dest_id, 'default_picking_type_id': picking_type_id}">
+                                <list editable="bottom" string="Chi tiết mặt hàng">
+                                    <field name="company_id" column_invisible="True"/>
+                                    <field name="location_id" column_invisible="True"/>
+                                    <field name="location_dest_id" column_invisible="True"/>
+                                    <field name="picking_type_id" column_invisible="True"/>
+                                    <field name="state" column_invisible="True"/>
+                                    <field name="nxt_stt" string="STT" readonly="1"/>
+                                    <field name="nxt_product_code" string="Mã vật tư" readonly="1"/>
+                                    <field name="product_id" string="Tên vật tư / Sản phẩm" required="1" context="{'display_default_code': False}"/>
+                                    <field name="product_uom" string="ĐVT"/>
+                                    <field name="product_uom_qty" string="Số lượng" sum="Tổng SL"/>
+                                    <field name="nxt_unit_price" string="Giá"/>
+                                </list>
+                            </field>
+
+                            <group class="mt-3">
+                                <group>
+                                    <field name="nxt_amount_words" string="Tổng số tiền (Viết bằng chữ)" readonly="1"/>
+                                </group>
+                                <group class="oe_subtotal_footer">
+                                    <field name="nxt_total_qty" string="Tổng số lượng" readonly="1"/>
+                                    <field name="nxt_total_amount" string="Tổng cộng" readonly="1" class="fw-bold"/>
+                                </group>
+                            </group>
+                        </page>
+
+                        <page string="Thông tin kho (Odoo)" name="nxt_odoo_tech">
+                            <group>
+                                <group>
+                                    <field name="partner_id" string="Đối tác / Liên hệ"/>
+                                    <field name="picking_type_id" string="Loại hoạt động" required="1"/>
+                                    <field name="origin" string="Chứng từ gốc"/>
+                                </group>
+                                <group>
+                                    <field name="location_id" string="Vị trí nguồn" required="1"/>
+                                    <field name="location_dest_id" string="Vị trí đích" required="1"/>
+                                </group>
+                            </group>
+                            <field name="note" placeholder="Ghi chú nội bộ..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- 1b. Form riêng cho PHIẾU NHẬP KHO: bảng Chi tiết mặt hàng gồm STT, Mã vật tư, Tên vật tư / Sản phẩm, ĐVT, Số lượng, Giá -->
+    <record id="view_picking_nxt_receipt_form" model="ir.ui.view">
+        <field name="name">stock.picking.nxt.receipt.form</field>
+        <field name="model">stock.picking</field>
+        <field name="priority">31</field>
+        <field name="arch" type="xml">
+            <form string="Phiếu Nhập Kho">
+                <header>
+                    <button name="action_confirm" string="Đánh dấu việc cần làm" type="object" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="button_validate" string="Xác nhận nhập kho" type="object" class="btn-primary"
+                            invisible="state in ('done', 'cancel')"/>
+                    <button name="action_cancel" string="Hủy" type="object" invisible="state in ('done', 'cancel')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,assigned,done"/>
+                </header>
+                <sheet>
+                    <field name="company_id" invisible="1"/>
+                    <field name="picking_type_code" invisible="1"/>
+                    <field name="is_locked" invisible="1"/>
+                    <field name="move_type" invisible="1"/>
+                    <div class="text-center mb-3 pb-2 border-bottom">
+                        <h2 class="fw-bold mb-1" style="letter-spacing: 0.5px;">PHIẾU NHẬP KHO</h2>
+                        <div class="text-muted small">
+                            Số phiếu hệ thống: <field name="name" readonly="1" class="fw-bold d-inline"/>
+                        </div>
+                    </div>
+                    <group>
+                        <group string="Thông tin nhập kho">
+                            <field name="partner_id" string="Đối tác / Nhà cung cấp"/>
+                            <field name="picking_type_id" string="Loại hoạt động" required="1"/>
+                            <field name="origin" string="Chứng từ gốc"/>
+                        </group>
+                        <group string="Kho &amp; Ngày">
+                            <field name="scheduled_date" string="Ngày nhập"/>
+                            <field name="location_id" string="Vị trí nguồn" required="1"/>
+                            <field name="location_dest_id" string="Vị trí đích" required="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Chi tiết mặt hàng" name="nxt_move_lines">
+                            <field name="move_ids"
+                                   context="{'default_company_id': company_id, 'default_location_id': location_id, 'default_location_dest_id': location_dest_id, 'default_picking_type_id': picking_type_id}">
+                                <list editable="bottom" string="Chi tiết mặt hàng">
+                                    <field name="company_id" column_invisible="True"/>
+                                    <field name="location_id" column_invisible="True"/>
+                                    <field name="location_dest_id" column_invisible="True"/>
+                                    <field name="picking_type_id" column_invisible="True"/>
+                                    <field name="state" column_invisible="True"/>
+                                    <field name="nxt_stt" string="STT" readonly="1"/>
+                                    <field name="nxt_product_code" string="Mã vật tư" readonly="1"/>
+                                    <field name="product_id" string="Tên vật tư / Sản phẩm" required="1" context="{'display_default_code': False}"/>
+                                    <field name="product_uom" string="ĐVT"/>
+                                    <field name="product_uom_qty" string="Số lượng" sum="Tổng SL"/>
+                                    <field name="nxt_unit_price" string="Giá"/>
+                                </list>
+                            </field>
+                            <group class="mt-3">
+                                <group class="oe_subtotal_footer">
+                                    <field name="nxt_total_qty" string="Tổng số lượng" readonly="1"/>
+                                    <field name="nxt_total_amount" string="Tổng cộng" readonly="1" class="fw-bold"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- 2. Bổ sung nút In & tab Thông tin Phiếu Xuất Kho trên form stock.picking mặc định -->
+    <record id="view_picking_form_nxt_inherit" model="ir.ui.view">
+        <field name="name">stock.picking.form.nxt.inherit</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_print_nxt_stock_issue"
+                        string="In Phiếu Xuất Kho"
+                        type="object"
+                        class="btn-secondary"/>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Thông tin Phiếu Xuất Kho" name="nxt_issue_info">
+                    <group>
+                        <group string="Kho &amp; Chứng từ">
+                            <field name="nxt_src_warehouse_id"/>
+                            <field name="nxt_dest_warehouse_id"/>
+                            <field name="nxt_doc_type" placeholder="PX"/>
+                            <field name="nxt_doc_number" placeholder="Để trống = tự lấy theo số phiếu"/>
+                            <field name="nxt_debit_account" placeholder="6413"/>
+                            <field name="nxt_credit_account" placeholder="153"/>
+                        </group>
+                        <group string="Người nhận &amp; Lý do xuất">
+                            <field name="nxt_receiver_name" placeholder="Để trống = lấy theo Đối tác"/>
+                            <field name="nxt_receiver_phone" placeholder="Số điện thoại người nhận"/>
+                            <field name="nxt_issue_reason" placeholder="VD: KHO_VP05 xuất 1 USB 8GB cho LUG_VC304 sử dụng."/>
+                            <field name="nxt_attached_docs" placeholder="Số chứng từ gốc kèm theo"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

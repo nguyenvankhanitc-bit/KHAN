@@ -76,12 +76,19 @@ class StockMove(models.Model):
         digits=(16, 0),
         default=0.0,
     )
+    nxt_stt = fields.Integer(string="STT", compute="_compute_nxt_stt")
     nxt_subtotal = fields.Float(
         string="Thành tiền",
         compute="_compute_nxt_subtotal",
         store=True,
         digits=(16, 0),
     )
+
+    @api.depends("sequence", "picking_id.move_ids")
+    def _compute_nxt_stt(self):
+        for move in self:
+            moves = list(move.picking_id.move_ids.sorted(lambda m: (m.sequence, m.id))) if move.picking_id else []
+            move.nxt_stt = (moves.index(move) + 1) if move in moves else len(moves) + 1
 
     @api.depends("product_uom_qty", "quantity", "nxt_unit_price")
     def _compute_nxt_subtotal(self):
@@ -102,12 +109,12 @@ class StockPicking(models.Model):
     _inherit = "stock.picking"
 
     def _nxt_form_view_id(self):
-        """Id form riêng của Phiếu xuất kho / chuyển kho; phiếu nhập kho dùng form mặc định (False)."""
+        """Id form riêng: Phiếu xuất kho / chuyển kho và Phiếu nhập kho."""
         self.ensure_one()
-        if self.picking_type_code in ("outgoing", "internal"):
-            view = self.env.ref("lug_stock_nxt.view_picking_nxt_issue_form", raise_if_not_found=False)
-            return view.id if view else False
-        return False
+        xmlid = {"outgoing": "view_picking_nxt_issue_form", "internal": "view_picking_nxt_issue_form",
+                 "incoming": "view_picking_nxt_receipt_form"}.get(self.picking_type_code)
+        view = self.env.ref("lug_stock_nxt.%s" % xmlid, raise_if_not_found=False) if xmlid else False
+        return view.id if view else False
 
     def get_formview_id(self, access_uid=None):
         # mở phiếu từ mọi nơi (danh sách, liên kết, ô chọn...) đều dùng form riêng cho xuất / chuyển kho

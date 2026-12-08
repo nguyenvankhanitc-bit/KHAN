@@ -220,10 +220,11 @@ class StockNxtService(models.AbstractModel):
         if picking_type:
             ctx["default_picking_type_id"] = picking_type.id
         form_view_id = False
-        if code in ("outgoing", "internal"):
-            issue_view = self.env.ref("lug_stock_nxt.view_picking_nxt_issue_form", raise_if_not_found=False)
-            if issue_view:
-                form_view_id = issue_view.id
+        xmlid = {"outgoing": "view_picking_nxt_issue_form", "internal": "view_picking_nxt_issue_form",
+                 "incoming": "view_picking_nxt_receipt_form"}.get(code)
+        issue_view = self.env.ref("lug_stock_nxt.%s" % xmlid, raise_if_not_found=False) if xmlid else False
+        if issue_view:
+            form_view_id = issue_view.id
         return {
             "type": "ir.actions.act_window",
             "name": {
@@ -273,10 +274,11 @@ class StockNxtService(models.AbstractModel):
             if picking_type:
                 ctx["default_picking_type_id"] = picking_type.id
             form_view_id = False
-            if target_key in ("outgoing", "internal"):
-                issue_view = self.env.ref("lug_stock_nxt.view_picking_nxt_issue_form", raise_if_not_found=False)
-                if issue_view:
-                    form_view_id = issue_view.id
+            xmlid = {"outgoing": "view_picking_nxt_issue_form", "internal": "view_picking_nxt_issue_form",
+                     "incoming": "view_picking_nxt_receipt_form"}[target_key]
+            issue_view = self.env.ref("lug_stock_nxt.%s" % xmlid, raise_if_not_found=False)
+            if issue_view:
+                form_view_id = issue_view.id
             return {
                 "type": "ir.actions.act_window",
                 "name": title_map[target_key],

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Quản lý Xuất Nhập Tồn (NXT)",
-    "version": "19.0.1.5.0",
+    "version": "19.0.1.6.0",
     "category": "Inventory/Inventory",
     "summary": "Kế thừa Tồn kho (stock): Dashboard Tổng quan, Báo cáo 7 tab NXT, Xuất/Nhập Excel NXT theo cột đa kho",
     "description": """

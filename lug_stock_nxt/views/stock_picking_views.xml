@@ -21,6 +21,28 @@
         </field>
     </record>
 
+    <!-- 0b. Danh sách SẢN PHẨM của Nhập / Xuất / Chuyển kho, nhóm theo phiếu (bấm dòng nhóm mở các sản phẩm; bấm dòng sản phẩm mở phiếu) -->
+    <record id="view_move_nxt_list" model="ir.ui.view">
+        <field name="name">stock.move.nxt.list</field>
+        <field name="model">stock.move</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list string="Chi tiết mặt hàng" create="false" edit="false" delete="false" action="action_nxt_open_picking" type="object">
+                <header>
+                    <button name="action_nxt_new_picking" type="object" string="Mới" display="always" class="btn-primary"/>
+                    <button name="%(lug_stock_nxt.action_stock_nxt_picking_import)d" type="action" string="Import Excel" display="always" class="btn-primary"/>
+                </header>
+                <field name="picking_id" column_invisible="True"/>
+                <field name="nxt_stt" string="STT"/>
+                <field name="nxt_product_code" string="Mã vật tư"/>
+                <field name="nxt_product_name" string="Tên vật tư / Sản phẩm"/>
+                <field name="product_uom" string="ĐVT"/>
+                <field name="product_uom_qty" string="Số lượng" sum="Tổng SL"/>
+                <field name="nxt_unit_price" string="Giá"/>
+            </list>
+        </field>
+    </record>
+
     <!-- 1. Form nhập liệu riêng cho PHIẾU XUẤT KHO đúng bố cục mẫu Sáng Tâm -->
     <record id="view_picking_nxt_issue_form" model="ir.ui.view">
         <field name="name">stock.picking.nxt.issue.form</field>

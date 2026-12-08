@@ -77,6 +77,7 @@ class StockMove(models.Model):
         default=0.0,
     )
     nxt_stt = fields.Integer(string="STT", compute="_compute_nxt_stt")
+    nxt_product_name = fields.Char(string="Tên vật tư / Sản phẩm", related="product_id.name", readonly=True)
     nxt_subtotal = fields.Float(
         string="Thành tiền",
         compute="_compute_nxt_subtotal",
@@ -98,6 +99,28 @@ class StockMove(models.Model):
                 qty = float(move.product_uom_qty or 0.0)
             move.nxt_subtotal = qty * float(move.nxt_unit_price or 0.0)
 
+    @api.model
+    def action_nxt_new_picking(self):
+        """Nút Phiếu mới trên danh sách sản phẩm Nhập / Xuất / Chuyển kho: mở form phiếu rỗng đúng loại."""
+        code = self.env.context.get("nxt_picking_code") or "incoming"
+        picking_type = self.env["stock.picking.type"].search(
+            [("code", "=", code), ("company_id", "=", self.env.company.id)], limit=1)
+        view_id = self.env["stock.picking"]._nxt_form_view_id_for(code)
+        return {
+            "type": "ir.actions.act_window", "res_model": "stock.picking", "view_mode": "form",
+            "views": [(view_id, "form")], "target": "current",
+            "context": {"default_picking_type_id": picking_type.id} if picking_type else {},
+        }
+
+    def action_nxt_open_picking(self):
+        """Bấm vào một dòng sản phẩm: mở phiếu chứa dòng đó (form riêng theo loại phiếu)."""
+        self.ensure_one()
+        picking = self.picking_id
+        return {
+            "type": "ir.actions.act_window", "res_model": "stock.picking", "res_id": picking.id,
+            "view_mode": "form", "views": [(picking._nxt_form_view_id(), "form")], "target": "current",
+        }
+
     @api.onchange("product_id")
     def _onchange_product_id_nxt_price(self):
         for move in self:
@@ -107,6 +130,13 @@ class StockMove(models.Model):
 
 class StockPicking(models.Model):
     _inherit = "stock.picking"
+
+    @api.model
+    def _nxt_form_view_id_for(self, code):
+        xmlid = {"outgoing": "view_picking_nxt_issue_form", "internal": "view_picking_nxt_issue_form",
+                 "incoming": "view_picking_nxt_receipt_form"}.get(code)
+        view = self.env.ref("lug_stock_nxt.%s" % xmlid, raise_if_not_found=False) if xmlid else False
+        return view.id if view else False
 
     def _nxt_form_view_id(self):
         """Id form riêng: Phiếu xuất kho / chuyển kho và Phiếu nhập kho."""

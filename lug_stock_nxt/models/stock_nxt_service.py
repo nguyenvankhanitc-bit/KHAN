@@ -273,19 +273,16 @@ class StockNxtService(models.AbstractModel):
             ctx = {}
             if picking_type:
                 ctx["default_picking_type_id"] = picking_type.id
-            form_view_id = False
-            xmlid = {"outgoing": "view_picking_nxt_issue_form", "internal": "view_picking_nxt_issue_form",
-                     "incoming": "view_picking_nxt_receipt_form"}[target_key]
-            issue_view = self.env.ref("lug_stock_nxt.%s" % xmlid, raise_if_not_found=False)
-            if issue_view:
-                form_view_id = issue_view.id
+            # danh sách theo SẢN PHẨM, nhóm theo phiếu: STT, Mã vật tư, Tên vật tư / Sản phẩm, ĐVT, Số lượng, Giá
+            list_view = self.env.ref("lug_stock_nxt.view_move_nxt_list", raise_if_not_found=False)
+            ctx.update({"group_by": ["picking_id"], "nxt_picking_code": target_key})
             return {
                 "type": "ir.actions.act_window",
                 "name": title_map[target_key],
-                "res_model": "stock.picking",
-                "view_mode": "list,form",
-                "views": [(False, "list"), (form_view_id, "form")],
-                "domain": [("picking_type_code", "=", target_key)],
+                "res_model": "stock.move",
+                "view_mode": "list",
+                "views": [(list_view.id if list_view else False, "list")],
+                "domain": [("picking_id", "!=", False), ("picking_id.picking_type_id.code", "=", target_key)],
                 "context": ctx,
                 "target": "current",
             }

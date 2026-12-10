@@ -35,6 +35,16 @@
             <field name="active" eval="True"/>
         </record>
 
+        <!-- Cấu hình Zalo (sửa tại Cài đặt → Kỹ thuật → Tham số hệ thống) -->
+        <record id="param_zalo_enabled" model="ir.config_parameter">
+            <field name="key">daily_work_task.zalo_enabled</field>
+            <field name="value">True</field>
+        </record>
+        <record id="param_zalo_url" model="ir.config_parameter">
+            <field name="key">daily_work_task.zalo_url</field>
+            <field name="value">http://127.0.0.1:8000/send</field>
+        </record>
+
         <!--
             Sinh công việc lặp ~05:00 giờ Việt Nam.
             Odoo lưu nextcall theo UTC: 05:00 Asia/Ho_Chi_Minh = 22:00 UTC.

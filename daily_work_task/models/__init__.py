@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+from . import daily_task_zalo
 from . import daily_task_employee
 from . import daily_task_team
 from . import daily_task_work_group

@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 
 import logging
+from datetime import timedelta
 from html import escape
 
 from markupsafe import Markup
@@ -922,6 +923,12 @@ class DailyTask(models.Model):
                         if bot_user and bot_user.partner_id
                         else None,
                     )
+                    if recipient != assigner:
+                        Zalo = self.env["daily.task.zalo"]
+                        Zalo.notify_employee(
+                            task.assignee_id.employee_id,
+                            Zalo.tpl_assigned(task, assigner_name),
+                        )
                     act_type = self.env.ref(
                         "daily_work_task.mail_act_daily_task_assigned",
                         raise_if_not_found=False,
@@ -1030,6 +1037,10 @@ class DailyTask(models.Model):
                 )
                 for user in recipients:
                     task._post_assign_bot_discuss_message(user, body)
+                Zalo = self.env["daily.task.zalo"]
+                zalo_msg = Zalo.tpl_done(task, assignee_name)
+                for user in recipients:
+                    Zalo.notify_user(user, zalo_msg)
                 bot_user = task._get_assign_bot_user()
                 task.sudo().message_post(
                     body=body,
@@ -1121,7 +1132,15 @@ class DailyTask(models.Model):
         in_progress = Task.search(
             [("state", "=", "in_progress")], order="deadline asc, id asc"
         )
-        all_tasks = overdue | due_today | in_progress
+        soon = Task.search(
+            [
+                ("deadline", ">=", today),
+                ("deadline", "<=", today + timedelta(days=2)),
+                ("state", "!=", "done"),
+            ],
+            order="deadline asc, id asc",
+        )
+        all_tasks = overdue | due_today | in_progress | soon
         if not all_tasks:
             return True
 
@@ -1133,12 +1152,19 @@ class DailyTask(models.Model):
         Mail = self.env["mail.mail"].sudo()
         for assignee, _bundle in by_assignee.items():
             email = self._assignee_email(assignee)
-            if not email:
-                continue
             a_overdue = overdue.filtered(lambda t: t.assignee_id == assignee)
             a_due = due_today.filtered(lambda t: t.assignee_id == assignee)
             a_progress = in_progress.filtered(lambda t: t.assignee_id == assignee)
-            if not (a_overdue or a_due or a_progress):
+            a_soon = soon.filtered(lambda t: t.assignee_id == assignee)
+            if not (a_overdue or a_due or a_progress or a_soon):
+                continue
+            # Zalo 8h00: chỉ việc cá nhân của từng người — đang làm + sắp tới hạn
+            Zalo = self.env["daily.task.zalo"]
+            Zalo.notify_employee(
+                assignee.employee_id,
+                Zalo.tpl_morning(assignee.name, a_progress, a_soon, today),
+            )
+            if not (email and (a_overdue or a_due or a_progress)):
                 continue
             body = self._build_morning_reminder_email_body(
                 assignee, a_overdue, a_due, a_progress

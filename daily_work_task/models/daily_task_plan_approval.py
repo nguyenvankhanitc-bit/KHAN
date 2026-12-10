@@ -112,6 +112,11 @@ class DailyTaskPlanApproval(models.Model):
             rec.write(vals)
         else:
             rec = self.sudo().create({"user_id": member.id, "year": year, "month": month, **vals})
+        Zalo = self.env["daily.task.zalo"]
+        Zalo.notify_user(
+            member,
+            Zalo.tpl_plan_decision(month, year, state == "approved", self.env.user.name, reason),
+        )
         return self._info(member, year, month)
 
     @api.model

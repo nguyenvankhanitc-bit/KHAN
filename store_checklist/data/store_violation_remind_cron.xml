@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Mỗi ngày 08:30 giờ Việt Nam (01:30 UTC): nhắc người phụ trách các lỗi sai phạm chưa xử lý (Zalo + OdooBot). -->
+    <data noupdate="1">
+        <record id="cron_store_violation_unresolved" model="ir.cron">
+            <field name="name">Checklist Audit: Nhắc sai phạm chưa xử lý</field>
+            <field name="model_id" ref="model_store_audit_action"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_notify_unresolved()</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="nextcall" eval="(DateTime.now().replace(hour=1, minute=30, second=0, microsecond=0) + timedelta(days=0 if DateTime.now().hour &lt; 1 else 1)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="active" eval="True"/>
+        </record>
+    </data>
+</odoo>

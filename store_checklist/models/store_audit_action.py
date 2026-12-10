@@ -391,6 +391,46 @@ class StoreAuditAction(models.Model):
         for audit in audits:
             audit.action_create_actions()
 
+    @api.model
+    def _cron_notify_unresolved(self):
+        """Mỗi sáng: nhắc từng người phụ trách các lỗi sai phạm CHƯA hoàn thành (Zalo + OdooBot), mỗi người 1 tin gộp theo cửa hàng."""
+        self._sync_violation_actions()
+        acts = self.sudo().search([('line_id.error_count', '>', 0), ('audit_id.state', '!=', 'draft'), ('state', '!=', 'done')],
+                                  order='store_id, audit_date, line_sequence')
+        by_emp = {}
+        for act in acts:
+            for emp in act.responsible_ids:
+                by_emp[emp] = by_emp.get(emp, self.browse()) | act
+        today = fields.Date.context_today(self)
+        Zalo = self.env.get('daily.task.zalo')  # module Công việc hàng ngày (không bắt buộc cài)
+        for emp, items in by_emp.items():
+            try:
+                with self.env.cr.savepoint():
+                    stores = {}
+                    for act in items:
+                        stores.setdefault(act.store_id, []).append(act)
+                    lines, rows = ['⚠️ SAI PHẠM CHƯA XỬ LÝ', 'Bạn còn %d lỗi chưa khắc phục:' % len(items)], []
+                    for store, store_acts in stores.items():
+                        lines.append('🏬 %s' % (store.display_name or '—'))
+                        for act in store_acts[:6]:
+                            found = act.audit_date.date() if act.audit_date else today
+                            days = (today - found).days
+                            late = ' — quá hạn' if act.deadline and act.deadline < today else ''
+                            lines.append('  • %s: %s (%d ngày%s)' % (act.line_sequence or '', act.line_id.name or '', days, late))
+                        if len(store_acts) > 6:
+                            lines.append('  … và %d lỗi khác' % (len(store_acts) - 6))
+                        rows.append((store.display_name or '—', '%d lỗi' % len(store_acts)))
+                    lines.append('Vào Checklist Audit → Xử lý sai phạm để cập nhật.')
+                    if Zalo is not None:
+                        Zalo.notify_employee(emp, '\n'.join(lines))
+                    user = emp.sudo().user_id
+                    if user:
+                        bot_send(self.env, user, card('SAI PHẠM CHƯA XỬ LÝ', [('Số lỗi còn lại', str(len(items)))] + rows,
+                                                      label='Xử lý sai phạm'))
+            except Exception:
+                _logger.exception('store_checklist: nhắc sai phạm chưa xử lý cho nhân viên %s thất bại', emp.id)
+        return True
+
     def _violation_all_scope(self, force=False):
         """"Danh sách xử lý sai phạm" (chế độ xem): user được phân quyền Xem mục này thì thấy mọi dòng,
         không bị rule "giám sát chỉ xem phiếu của mình" cắt mất."""

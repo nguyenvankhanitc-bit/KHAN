@@ -43,7 +43,14 @@ class StoreAuditAction(models.Model):
     line_sequence = fields.Integer(related='line_id.sequence', string='STT tiêu chí')
     line_category = fields.Selection(related='line_id.category', string='Nhóm tiêu chí', store=True)
     line_max_score = fields.Float(related='line_id.max_score', string='Điểm chuẩn')
-    line_actual_score = fields.Float(related='line_id.actual_score', string='Điểm đạt')
+    # Giống cột Điểm đánh giá của Checklist GS: tiêu chí có "Chi tiết lỗi" hiện điểm bị trừ (= -điểm chuẩn), còn lại là điểm đã chấm
+    line_actual_score = fields.Float(compute='_compute_line_actual_score', string='Điểm đánh giá')
+
+    @api.depends('line_id.note', 'line_id.max_score', 'line_id.actual_score')
+    def _compute_line_actual_score(self):
+        for rec in self:
+            line = rec.line_id
+            rec.line_actual_score = -line.max_score if (line.note or '').strip() else line.actual_score
     audit_date = fields.Datetime(related='audit_id.audit_date', string='Ngày kiểm tra', store=True)
     audit_name = fields.Char(related='audit_id.name', string='Mã phiếu')
     auditor_id = fields.Many2one(related='audit_id.auditor_id', string='Người đánh giá')

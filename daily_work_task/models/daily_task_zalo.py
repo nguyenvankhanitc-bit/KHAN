@@ -110,20 +110,27 @@ class DailyTaskZalo(models.AbstractModel):
         return value.strftime("%d/%m/%Y") if value else "—"
 
     @api.model
+    def task_url(self, task):
+        """Đường dẫn mở thẳng công việc (form daily.task) — bấm trong Zalo dẫn tới nội dung việc đó."""
+        base = (self.env["ir.config_parameter"].sudo().get_param("web.base.url") or "").rstrip("/")
+        return "%s/odoo/daily.task/%d" % (base, task.id)
+
+    @api.model
     def tpl_assigned(self, task, assigner_name):
         return (
             "📌 CÔNG VIỆC ĐƯỢC GIAO\n"
             "Công việc: %s\nNgười giao: %s\nHạn hoàn thành: %s\n"
-            "Vào Odoo → Công việc hàng ngày để xử lý."
-            % (task.name or "", assigner_name or "—", self._d(task.deadline))
+            "🔗 Xem chi tiết: %s"
+            % (task.name or "", assigner_name or "—", self._d(task.deadline), self.task_url(task))
         )
 
     @api.model
     def tpl_done(self, task, assignee_name):
         return (
             "✅ CÔNG VIỆC ĐÃ HOÀN THÀNH\n"
-            "Người thực hiện: %s\nCông việc: %s\nHạn: %s"
-            % (assignee_name or "—", task.name or "", self._d(task.deadline))
+            "Người thực hiện: %s\nCông việc: %s\nHạn: %s\n"
+            "🔗 Xem chi tiết: %s"
+            % (assignee_name or "—", task.name or "", self._d(task.deadline), self.task_url(task))
         )
 
     @api.model
@@ -135,10 +142,13 @@ class DailyTaskZalo(models.AbstractModel):
             for t in soon[:6]:
                 days = (t.deadline - today).days
                 when = "HÔM NAY" if days <= 0 else "ngày mai" if days == 1 else "%d ngày nữa" % days
-                lines.append("  • %s — hạn %s (%s)" % (t.name or "", self._d(t.deadline), when))
+                lines.append("  • %s — hạn %s (%s)\n    🔗 %s" % (t.name or "", self._d(t.deadline), when, self.task_url(t)))
         if in_progress:
             lines.append("🔵 Đang làm (%d):" % len(in_progress))
-            lines += ["  • %s (hạn %s)" % (t.name or "", self._d(t.deadline)) for t in in_progress[:6]]
+            lines += [
+                "  • %s (hạn %s)\n    🔗 %s" % (t.name or "", self._d(t.deadline), self.task_url(t))
+                for t in in_progress[:6]
+            ]
             if len(in_progress) > 6:
                 lines.append("  … và %d việc khác" % (len(in_progress) - 6))
         return "\n".join(lines)

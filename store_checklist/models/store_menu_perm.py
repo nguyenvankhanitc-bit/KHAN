@@ -31,7 +31,7 @@ MENUS = [
     ('asm', 'Checklist ASM', 'audit'),
     ('gs', 'Checklist GS', 'audit'),
     ('review', 'Phiếu Đánh Giá', 'audit'),
-    ('review_list', 'Danh Sách Đánh Giá', 'audit'),
+    ('review_list', 'Danh Sách Đánh Giá GS', 'audit'),
     ('report_gs', 'Báo cáo GS', 'report'),
     ('report_nvbh_asm', 'BC Checklist NVBH ASM', 'report'),
     ('report_nvbh_perf', 'BC Hiệu suất NVBH', 'report'),

@@ -275,7 +275,7 @@ export class StoreChecklistShell extends Component {
                     // Các mục phiếu khác (có trong ma trận phân quyền): ẩn / hiện theo quyền Xem của từng user
                     { id: "gs", label: "Checklist GS", icon: "fa-eye", action: "store_checklist.action_store_audit_gs" },
                     { id: "review", label: "Phiếu Đánh Giá", icon: "fa-pencil-square-o", action: "store_checklist.action_store_audit" },
-                    { id: "review_list", label: "Danh Sách Đánh Giá", icon: "fa-tasks", action: "store_checklist.action_store_audit" },
+                    { id: "review_list", label: "Danh Sách Đánh Giá GS", icon: "fa-tasks", action: "store_checklist.action_store_audit" },
                 ],
             },
             {

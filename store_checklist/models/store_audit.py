@@ -1272,6 +1272,11 @@ class StoreAuditLine(models.Model):
                 super(StoreAuditLine, bad).write({'actual_score': 0.0, 'is_scored': True})
         if 'note' in vals:
             self._notify_new_errors()
+            # "Chi tiết lỗi giám sát ghi nhận" của biên bản xử lý luôn theo nội dung giám sát nhập (việc chưa hoàn thành)
+            for line in self:
+                acts = line.sudo().env['store.audit.action'].sudo().search([('line_id', '=', line.id), ('state', '!=', 'done')])
+                if acts and (line.note or '').strip():
+                    acts.with_context(tracking_disable=True).write({'issue': line.note})
         if 'is_scored' in vals or 'actual_score' in vals or 'note' in vals:
             self.audit_id._lark_queue_gs_done()
         return res

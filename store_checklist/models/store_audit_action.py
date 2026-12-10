@@ -392,6 +392,18 @@ class StoreAuditAction(models.Model):
             audit.action_create_actions()
 
     @api.model
+    def _migrate_refresh_issue(self):
+        """Chạy một lần: "Chi tiết lỗi giám sát ghi nhận" của các việc chưa hoàn thành = nội dung Chi tiết lỗi hiện tại của giám sát."""
+        icp = self.env['ir.config_parameter'].sudo()
+        if icp.get_param('store_checklist.issue_refreshed_298'):
+            return
+        for act in self.sudo().search([('state', '!=', 'done'), ('line_id.error_count', '>', 0)]):
+            note = (act.line_id.note or '').strip()
+            if note and act.issue != act.line_id.note:
+                act.with_context(tracking_disable=True).write({'issue': act.line_id.note})
+        icp.set_param('store_checklist.issue_refreshed_298', '1')
+
+    @api.model
     def _cron_notify_unresolved(self):
         """Mỗi sáng: nhắc từng người phụ trách các lỗi sai phạm CHƯA hoàn thành (Zalo + OdooBot), mỗi người 1 tin gộp theo cửa hàng."""
         self._sync_violation_actions()

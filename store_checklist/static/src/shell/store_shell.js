@@ -6171,8 +6171,8 @@ export class StoreChecklistShell extends Component {
 
     listDomain(base, monthOverride) {
         const { mien, store, auditor } = this.state.listFilters;
-        // Danh sách xử lý sai phạm: lỗi chưa xử lý luôn hiện, không bị cắt theo tháng
-        const month = this.state.activeNav === "violation_all"
+        // Cửa hàng sai phạm / Danh sách xử lý sai phạm: không cắt theo tháng (khớp số trên menu, lỗi chưa xử lý luôn hiện)
+        const month = ["violation_all", "violation_stores"].includes(this.state.activeNav)
             ? ""
             : monthOverride === undefined ? this.state.listFilters.month : monthOverride;
         const domain = [...base];

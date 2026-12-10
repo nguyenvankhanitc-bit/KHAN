@@ -72,12 +72,12 @@ class DailyTaskZalo(models.AbstractModel):
 
     # ------------------------------------------------------------ gửi
     @api.model
-    def send_zalo(self, phone, message):
-        """Gửi 1 tin. Trả True nếu server nhận (HTTP 2xx)."""
+    def send_zalo(self, phone, message, footer=None):
+        """Gửi 1 tin. Trả True nếu server nhận (HTTP 2xx). footer: dòng ký tên cuối tin (mặc định «QLCV Odoo»)."""
         phone = self._normalize_phone(phone)
         if not phone or not (message or "").strip() or not self._zalo_enabled():
             return False
-        payload = {"phone": phone, "message": message + FOOTER}
+        payload = {"phone": phone, "message": message + (FOOTER if footer is None else footer)}
         url = self._zalo_url()
         try:
             if httpx is not None:
@@ -97,12 +97,12 @@ class DailyTaskZalo(models.AbstractModel):
             return False
 
     @api.model
-    def notify_employee(self, hr, message):
-        return self.send_zalo(self._employee_phone(hr), message)
+    def notify_employee(self, hr, message, footer=None):
+        return self.send_zalo(self._employee_phone(hr), message, footer)
 
     @api.model
-    def notify_user(self, user, message):
-        return self.send_zalo(self._user_phone(user), message)
+    def notify_user(self, user, message, footer=None):
+        return self.send_zalo(self._user_phone(user), message, footer)
 
     # ------------------------------------------------------------ mẫu tin nhắn
     @staticmethod

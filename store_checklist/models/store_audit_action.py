@@ -441,11 +441,11 @@ class StoreAuditAction(models.Model):
                         rows.append((store.display_name or '—', '%d lỗi' % len(store_acts)))
                     lines.append('Vào Checklist Audit → Xử lý sai phạm để cập nhật.')
                     if Zalo is not None:
-                        Zalo.notify_employee(emp, '\n'.join(lines))
+                        Zalo.notify_employee(emp, '\n'.join(lines), '\n— Checklist Audit')
                     user = emp.sudo().user_id
                     if user:
                         bot_send(self.env, user, card('SAI PHẠM CHƯA XỬ LÝ', [('Số lỗi còn lại', str(len(items)))] + rows,
-                                                      label='Xử lý sai phạm'))
+                                                      label='Xử lý sai phạm'), zalo=False)  # Zalo đã gửi riêng ở trên
             except Exception:
                 _logger.exception('store_checklist: nhắc sai phạm chưa xử lý cho nhân viên %s thất bại', emp.id)
         return True

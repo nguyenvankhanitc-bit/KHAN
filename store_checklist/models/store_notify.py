@@ -1,5 +1,7 @@
 """Thông báo OdooBot (Discuss) cho Checklist Audit: mẫu giống tin "Công việc đã hoàn thành" của module giao việc."""
 import logging
+import re
+from html import unescape
 
 from markupsafe import Markup, escape
 
@@ -22,8 +24,47 @@ def card(title, rows, label='Xem chi tiết', check_id=None):
         'font-weight:600;font-size:14px;line-height:1.2;">%s</a>') % (url, label)
 
 
-def bot_send(env, users, body):
-    """Gửi tin Discuss từ OdooBot tới từng user (lỗi gửi không làm hỏng thao tác lưu)."""
+ZALO_MAX = 1800  # Zalo giới hạn độ dài tin nhắn
+ZALO_FOOTER = '\n— Checklist Audit'
+
+
+def html_to_zalo_text(env, body):
+    """Đổi thẻ tin Discuss (HTML) thành văn bản Zalo: tiêu đề + các dòng "Nhãn: giá trị" + đường dẫn mở trang (nút Xem chi tiết)."""
+    html = str(body or '')
+    link = re.search(r'href="([^"]+)"', html)
+    html = re.sub(r'<a\b[^>]*>.*?</a>', '', html, flags=re.S)
+    html = re.sub(r'</t[dh]>\s*<t[dh]\b[^>]*>', ' | ', html)
+    html = re.sub(r'<br\s*/?>|</tr>|</p>|</div>', '\n', html)
+    text = unescape(re.sub(r'<[^>]+>', '', html))
+    lines = [ln.strip() for ln in text.splitlines()]
+    text = re.sub(r'\n{3,}', '\n\n', '\n'.join(lines)).strip()
+    if len(text) > ZALO_MAX:
+        text = text[:ZALO_MAX].rsplit('\n', 1)[0] + '\n…'
+    if link:
+        base = (env['ir.config_parameter'].sudo().get_param('web.base.url') or '').rstrip('/')
+        url = link.group(1)
+        text += '\n🔗 ' + (url if url.startswith('http') else base + url)
+    return '🔔 ' + text
+
+
+def zalo_send(env, users, body):
+    """Gửi cùng nội dung qua Zalo tới SĐT trong hồ sơ nhân viên của từng user (không có SĐT / lỗi gửi thì bỏ qua, không ảnh hưởng nghiệp vụ)."""
+    Zalo = env.get('daily.task.zalo')
+    if Zalo is None:
+        return
+    try:
+        text = html_to_zalo_text(env, body)
+        for user in users:
+            if user.active and not user.share:
+                Zalo.notify_user(user, text, ZALO_FOOTER)
+    except Exception:
+        _logger.exception('store_checklist: gửi Zalo thất bại')
+
+
+def bot_send(env, users, body, zalo=True):
+    """Gửi tin Discuss từ OdooBot tới từng user, đồng thời nhắn Zalo (zalo=False để tắt). Lỗi gửi không làm hỏng thao tác lưu."""
+    if zalo:
+        zalo_send(env, users, body)
     bot = env.ref('base.user_root', raise_if_not_found=False)
     if not bot or not bot.partner_id:
         return

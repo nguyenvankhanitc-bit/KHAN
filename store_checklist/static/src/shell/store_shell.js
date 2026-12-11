@@ -817,6 +817,9 @@ export class StoreChecklistShell extends Component {
             return false;
         }
         const nav = this.state.activeNav;
+        if (nav === "violation_stores") {
+            return false; // Cửa hàng sai phạm: danh sách tự giới hạn theo cửa hàng / việc của user, không bắt chọn cửa hàng
+        }
         if (this.staffScopedNav) {
             return false; // đã có Phân quyền xem nhân sự: danh sách tự giới hạn theo Miền / Cửa hàng được cấp
         }
@@ -6190,7 +6193,7 @@ export class StoreChecklistShell extends Component {
         }
         if (store) {
             domain.push(["store_id", "=", Number(store)]);
-        } else if (this.state.needStore && !this.staffScopedNav) {
+        } else if (this.state.needStore && !this.staffScopedNav && this.state.activeNav !== "violation_stores") {
             if (this.isAuditListNav) {
                 // chưa chọn cửa hàng: thấy phiếu của mọi cửa hàng được phân quyền + phiếu do chính mình đánh giá
                 // (auditStoreIds = false: không giới hạn cửa hàng -> server tự lọc)

@@ -1145,8 +1145,10 @@ class StoreAudit(models.Model):
         if self.env.su or user.has_group('base.group_system') or user.has_group('store_checklist.group_store_manager'):
             return []
         self.env['store.audit.action'].sudo()._sync_violation_actions()  # phiếu mới chốt chưa có dòng khắc phục thì tạo bù để lọc đúng
-        return ['|', ('auditor_id', '=', user.id), ('action_ids', 'any', [
+        domain = ['|', ('auditor_id', '=', user.id), ('action_ids', 'any', [
             ('line_id.error_count', '>', 0), '|', ('responsible_ids.user_id', '=', user.id), ('reviewer_ids', '=', user.id)])]
+        own = self._user_store_scope()  # cửa hàng của chính user (Mã bộ phận trên hồ sơ / phân quyền cửa hàng): thấy sai phạm của cửa hàng mình
+        return ['|', ('store_id', 'in', own)] + domain if own else domain
 
     def action_open_violation_popup(self):
         """Popup "Xử lý sai phạm" của phiếu: bảng lỗi cần khắc phục như file Excel (tự tạo nếu chưa có)."""

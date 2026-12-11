@@ -89,14 +89,61 @@ class StoreAuditAction(models.Model):
                     raise AccessError(_('Việc khắc phục đã hoàn thành và đã lưu, không được chỉnh sửa nữa.'))
                 if ctrl and not rec.can_edit_ctrl:
                     raise AccessError(_('Chỉ người kiểm soát của tiêu chí này mới được cập nhật kết quả kiểm soát.'))
+        by_user = not self.env.su and bool({'action_plan', 'attachment_ids', 'resp_note', 'date_done', 'state'} & set(vals))
         res = super().write(vals)
+        newly_done = self.browse()
         if 'state' in vals:
             if vals['state'] == 'done':
                 self.filtered(lambda a: not a.resp_locked).sudo().write({'resp_locked': True})
-                self.filtered(lambda a: not a.done_notified)._notify_done()
+                newly_done = self.filtered(lambda a: not a.done_notified)
+                newly_done._notify_done()
             else:  # mở lại việc thì lần hoàn thành sau báo lại
                 self.filtered('done_notified').sudo().write({'done_notified': False})
+        if by_user:
+            self._notify_store_users(newly_done)
         return res
+
+    def _store_department_users(self):
+        """User có "Mã bộ phận" trên hồ sơ nhân viên trùng với cửa hàng bị sai phạm (nhân sự của cửa hàng đó)."""
+        self.ensure_one()
+        store = self.audit_id.sudo().store_id
+        Employee = self.env['hr.employee'].sudo()
+        base = []
+        if 'ma_bo_phan' in Employee._fields and store.code:
+            base.append(('ma_bo_phan', '=ilike', store.code))
+        if 'ma_bo_phan_id' in Employee._fields:
+            base.append(('ma_bo_phan_id', '=', store.id))
+        if not base:
+            return self.env['res.users']
+        users = Employee.search(['|'] * (len(base) - 1) + base).mapped('user_id')
+        return users.filtered(lambda u: u.active and not u.share)
+
+    def _notify_store_users(self, newly_done):
+        """Người phụ trách cập nhật xử lý sai phạm: báo (Discuss + Zalo) cho user có Mã bộ phận cùng cửa hàng bị sai phạm.
+        Người vừa nhận tin "đã khắc phục xong" (giám sát, người kiểm soát) không nhận thêm tin này."""
+        states = dict(self._fields['state'].selection)
+        for act in self:
+            try:
+                with self.env.cr.savepoint():
+                    users = act._store_department_users() - self.env.user
+                    if act in newly_done:
+                        users -= (act.audit_id.sudo().auditor_id | act.reviewer_ids)
+                    if not users:
+                        continue
+                    audit = act.audit_id.sudo()
+                    done = act.date_done
+                    bot_send(self.env, users, card('CẬP NHẬT XỬ LÝ SAI PHẠM', [
+                        ('Người cập nhật', self.env.user.name),
+                        ('Cửa hàng', audit.store_id.display_name),
+                        ('Tiêu chí', act.line_id.name),
+                        ('Lỗi ghi nhận', (act.issue or '').replace('\n', '; ')),
+                        ('Nội dung khắc phục', (act.action_plan or '').replace('\n', '; ')),
+                        ('Ghi chú', (act.resp_note or '').replace('\n', '; ')),
+                        ('Trạng thái', states.get(act.state, '')),
+                        ('Ngày hoàn thành', done.strftime('%d/%m/%Y') if done else '—'),
+                    ], label='Xem chi tiết'))
+            except Exception:
+                _logger.exception('store_checklist: báo cập nhật xử lý sai phạm thất bại, dòng %s', act.id)
 
     def _notify_done(self):
         """Người phụ trách khắc phục xong: báo giám sát (người đánh giá) và người kiểm soát, mỗi lần hoàn thành 1 tin."""

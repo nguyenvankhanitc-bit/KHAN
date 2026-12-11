@@ -458,6 +458,11 @@ class StoreAuditAction(models.Model):
         icp.set_param('store_checklist.issue_refreshed_298', '1')
 
     @api.model
+    def action_view_audit_report(self):
+        """Mở phiếu đánh giá giám sát (PDF) của biên bản chứa dòng lỗi này."""
+        self.ensure_one()
+        return self.audit_id.action_view_report()
+
     def _cron_notify_unresolved(self):
         """Mỗi sáng: nhắc từng người phụ trách các lỗi sai phạm CHƯA hoàn thành (Zalo + OdooBot), mỗi người 1 tin gộp theo cửa hàng."""
         self._sync_violation_actions()

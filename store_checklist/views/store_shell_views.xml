@@ -140,7 +140,7 @@
                 <field name="reviewer_ids" widget="many2many_tags" width="130px"/>
                 <field name="control_done" string="Trạng thái kiểm soát" width="130px"/>
                 <field name="review_note" string="Ghi chú kiểm soát" width="180px"/>
-                <button name="action_view_audit_report" type="object" icon="fa-eye" string="Phiếu đánh giá giám sát" title="Xem phiếu đánh giá giám sát"/>
+                <button name="action_view_audit_report" type="object" icon="fa-eye" title="Xem phiếu đánh giá giám sát"/>
             </list>
         </field>
     </record>

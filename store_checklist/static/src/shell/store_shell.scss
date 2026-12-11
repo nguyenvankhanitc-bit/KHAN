@@ -5706,3 +5706,8 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
     .jp_thumbs { flex-direction: column; gap: 4px; align-items: stretch; margin: 0; }
     .jp_thumb { display: block; width: 100%; img { width: 100%; height: auto; max-height: 220px; object-fit: contain; background: #f8fafc; } }
 }
+
+/* Cột "Phiếu đánh giá giám sát" (nút con mắt) ở popup / danh sách xử lý sai phạm: tiêu đề nằm ở đầu cột */
+.o_store_violation_list table.o_list_table thead th.o_list_button::after, .o_store_viol_all table.o_list_table thead th.o_list_button::after{content: "Phiếu đánh giá giám sát"; display: block; text-align: center; font-weight: 700;}
+.o_store_violation_list table.o_list_table thead th.o_list_button, .o_store_viol_all table.o_list_table thead th.o_list_button{background: #1e3a6e !important; color: #fff !important; min-width: 120px;}
+.o_store_violation_list table.o_list_table tbody td.o_list_button, .o_store_viol_all table.o_list_table tbody td.o_list_button{text-align: center;}

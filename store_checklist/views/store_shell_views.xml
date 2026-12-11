@@ -125,11 +125,11 @@
                 <field name="line_sequence" string="STT" width="55px"/>
                 <field name="line_id" string="Tiêu chuẩn, yêu cầu" width="200px"/>
                 <field name="line_requirement" string="Quy định cơ bản" width="280px"/>
-                <field name="line_max_score" string="Điểm chuẩn" width="80px" options="{'hide_trailing_zeros': true}"/>
-                <field name="line_actual_score" string="Điểm đánh giá" width="90px" options="{'hide_trailing_zeros': true}"/>
+                <field name="line_max_score" string="Điểm chuẩn" width="80px" digits="[16, 0]" options="{'hide_trailing_zeros': true}"/>
+                <field name="line_actual_score" string="Điểm đánh giá" width="90px" digits="[16, 0]" options="{'hide_trailing_zeros': true}"/>
                 <field name="issue" string="Chi tiết lỗi" width="200px"/>
                 <field name="line_attachment_ids" widget="store_photo" string="Hình ảnh" width="130px"/>
-                <field name="score_deduct" width="80px" options="{'hide_trailing_zeros': true}"/>
+                <field name="score_deduct" width="80px" digits="[16, 0]" options="{'hide_trailing_zeros': true}"/>
                 <field name="responsible_ids" widget="many2many_tags" width="150px"/>
                 <field name="action_plan" string="Nội dung khắc phục" width="200px"/>
                 <field name="attachment_ids" string="File đính kèm" widget="many2many_binary" width="150px"/>

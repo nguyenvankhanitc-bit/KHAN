@@ -1114,8 +1114,13 @@ class DailyTask(models.Model):
         )
 
     @api.model
-    def cron_send_morning_reminders(self):
-        """Cron ~8h00 VN: mail nhắc việc tới hạn / quá hạn / đang làm theo từng NV."""
+    def cron_send_afternoon_reminders(self):
+        """Cron 16h00 VN: nhắc lại qua Zalo (không gửi mail lần nữa) các việc quá hạn / sắp tới hạn / đang làm."""
+        return self.cron_send_morning_reminders(afternoon=True)
+
+    @api.model
+    def cron_send_morning_reminders(self, afternoon=False):
+        """Cron ~8h00 VN: mail + Zalo nhắc việc tới hạn / quá hạn / đang làm theo từng NV."""
         self.cron_recompute_overdue()
         today = fields.Date.context_today(self)
         Task = self.sudo()
@@ -1162,9 +1167,9 @@ class DailyTask(models.Model):
             Zalo = self.env["daily.task.zalo"]
             Zalo.notify_employee(
                 assignee.employee_id,
-                Zalo.tpl_morning(assignee.name, a_progress, a_soon, today, a_overdue),
+                Zalo.tpl_morning(assignee.name, a_progress, a_soon, today, a_overdue, afternoon),
             )
-            if not (email and (a_overdue or a_due or a_progress)):
+            if afternoon or not (email and (a_overdue or a_due or a_progress)):
                 continue
             body = self._build_morning_reminder_email_body(
                 assignee, a_overdue, a_due, a_progress

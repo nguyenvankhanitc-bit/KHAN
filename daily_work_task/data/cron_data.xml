@@ -35,6 +35,18 @@
             <field name="active" eval="True"/>
         </record>
 
+        <record id="ir_cron_daily_work_afternoon_reminder" model="ir.cron">
+            <field name="name">QLCV: Nhắc việc 16h00 VN (Zalo)</field>
+            <field name="model_id" ref="model_daily_task"/>
+            <field name="state">code</field>
+            <field name="code">model.cron_send_afternoon_reminders()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <!-- 16h00 Asia/Ho_Chi_Minh = 09:00 UTC (hôm nay nếu chưa tới, không thì ngày mai) -->
+            <field name="nextcall" eval="(DateTime.utcnow().replace(hour=9, minute=0, second=0, microsecond=0) + timedelta(days=0 if DateTime.utcnow().hour &lt; 9 else 1)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="active" eval="True"/>
+        </record>
+
         <!-- Cấu hình Zalo (sửa tại Cài đặt → Kỹ thuật → Tham số hệ thống) -->
         <record id="param_zalo_enabled" model="ir.config_parameter">
             <field name="key">daily_work_task.zalo_enabled</field>

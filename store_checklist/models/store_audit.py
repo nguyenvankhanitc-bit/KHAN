@@ -576,6 +576,20 @@ class StoreAudit(models.Model):
         tpl = self.env['store.audit.template'].sudo().browse(vals.get('template_id') or 0)
         return tpl.audit_type if tpl.audit_type in ('nvbh', 'asm', 'gs') else 'review'
 
+    def _check_access(self, operation):
+        """Mục "Cửa hàng sai phạm": user được cấp quyền Xem mục này đọc được các phiếu đã chốt có lỗi,
+        không cần thêm quyền Xem của Checklist GS / NVBH / ASM."""
+        res = super()._check_access(operation)
+        if operation != 'read' or not res:
+            return res
+        rights = self.env['store.perm.rule']._rights()
+        if rights is None or not rights.get('violation_stores', {}).get('read'):
+            return res
+        bad, error = res
+        allowed = bad.sudo().filtered(lambda a: a.state != 'draft' and a.error_count > 0)
+        bad = self.browse((set(bad.ids) - set(allowed.ids)))
+        return (bad, error) if bad else None
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:

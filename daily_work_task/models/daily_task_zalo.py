@@ -134,9 +134,19 @@ class DailyTaskZalo(models.AbstractModel):
         )
 
     @api.model
-    def tpl_morning(self, name, in_progress, soon, today):
-        """Tin 8h00: việc cá nhân đang làm + sắp tới hạn."""
+    def tpl_morning(self, name, in_progress, soon, today, overdue=None):
+        """Tin 8h00: việc cá nhân quá hạn + sắp tới hạn + đang làm (mỗi việc chỉ xuất hiện ở một nhóm)."""
+        overdue = overdue or in_progress.browse()
+        in_progress = in_progress - overdue
+        soon = soon - overdue
         lines = ["☀️ Chào %s, việc của bạn hôm nay:" % (name or "bạn")]
+        if overdue:
+            lines.append("🔴 Quá hạn (%d):" % len(overdue))
+            for t in overdue[:6]:
+                late = (today - t.deadline).days if t.deadline else 0
+                lines.append("  • %s — hạn %s (trễ %d ngày)\n    🔗 %s" % (t.name or "", self._d(t.deadline), late, self.task_url(t)))
+            if len(overdue) > 6:
+                lines.append("  … và %d việc quá hạn khác" % (len(overdue) - 6))
         if soon:
             lines.append("⏰ Sắp tới hạn (%d):" % len(soon))
             for t in soon[:6]:

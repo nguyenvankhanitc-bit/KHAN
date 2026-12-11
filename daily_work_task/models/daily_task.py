@@ -1158,11 +1158,11 @@ class DailyTask(models.Model):
             a_soon = soon.filtered(lambda t: t.assignee_id == assignee)
             if not (a_overdue or a_due or a_progress or a_soon):
                 continue
-            # Zalo 8h00: chỉ việc cá nhân của từng người — đang làm + sắp tới hạn
+            # Zalo 8h00: chỉ việc cá nhân của từng người — quá hạn + sắp tới hạn + đang làm
             Zalo = self.env["daily.task.zalo"]
             Zalo.notify_employee(
                 assignee.employee_id,
-                Zalo.tpl_morning(assignee.name, a_progress, a_soon, today),
+                Zalo.tpl_morning(assignee.name, a_progress, a_soon, today, a_overdue),
             )
             if not (email and (a_overdue or a_due or a_progress)):
                 continue

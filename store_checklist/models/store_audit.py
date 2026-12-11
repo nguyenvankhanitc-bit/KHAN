@@ -1173,8 +1173,9 @@ class StoreAudit(models.Model):
         date = fields.Datetime.context_timestamp(self, self.audit_date).strftime('%d/%m/%Y') if self.audit_date else ''
         user = self.env.user
         domain = [('audit_id', '=', self.id), ('line_id.error_count', '>', 0)]
+        own_stores = self._user_store_scope() or []  # nhân sự cửa hàng thấy toàn bộ lỗi của cửa hàng mình (chỉ xem, không sửa)
         if not (self.env.su or user.has_group('base.group_system') or user.has_group('store_checklist.group_store_manager')
-                or self.sudo().auditor_id == user):  # chỉ hiện hạng mục mình phụ trách / kiểm soát
+                or self.sudo().auditor_id == user or self.sudo().store_id.id in own_stores):  # chỉ hiện hạng mục mình phụ trách / kiểm soát
             domain += ['|', ('responsible_ids.user_id', '=', user.id), ('reviewer_ids', '=', user.id)]
         return {
             'type': 'ir.actions.act_window',

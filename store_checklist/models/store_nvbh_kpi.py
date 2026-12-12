@@ -1,5 +1,7 @@
 from datetime import timedelta
 
+import re
+
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
@@ -93,7 +95,10 @@ def _vn(n, digits=1):
 
 
 def _norm_grp(s):
-    return ' '.join((s or '').replace('–', '-').replace('—', '-').split()).casefold()
+    t = ' '.join((s or '').replace('–', '-').replace('—', '-').split()).casefold()
+    # "06. Doanh thu" và "6. Doanh thu" là cùng một nhóm (bỏ số 0 đứng đầu của mã nhóm)
+    m = re.match(r'^0*(\d+)\.\s*(.*)$', t)
+    return '%s. %s' % (m.group(1), m.group(2)) if m else t
 
 
 class StoreNvbhCheckKpi(models.Model):

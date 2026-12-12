@@ -364,7 +364,61 @@ class StoreNvbhCheckRole(models.Model):
         if self.kind == 'cht':
             return chain[:1]
         # NVBH check list -> CHT đánh giá, chốt điểm cuối cùng (không chờ ASM duyệt từng ngày; ASM đánh giá tổng theo tuần)
+        # Cửa hàng không có CHT (theo Mã bộ phận): ASM đánh giá thay CHT, chấm từng phiếu theo ngày
+        # hoặc chấm gộp theo tuần ở trang Đánh giá Toàn Cửa Hàng; ASM chốt điểm cuối cùng
+        if self.kind == 'nvbh' and not self._store_has_cht(chain):
+            asm = next((c for c in chain if c['code'] == 'ASM'), None)
+            if not asm:
+                emp = self._store_asm_employee(subject)
+                if emp:
+                    asm = {'code': 'ASM', 'level': 3, 'employee': emp, 'user': emp.user_id, 'admin_only': False}
+            if asm:
+                return [asm]
         return chain[:1]
+
+    def _store_dept_employees(self):
+        """Nhân sự đang làm việc có Mã bộ phận thuộc cửa hàng của phiếu (Mã bộ phận trên hồ sơ nhân viên)."""
+        self.ensure_one()
+        Employee = self.env['hr.employee'].sudo()
+        store = self.store_id.sudo()
+        if not store:
+            return Employee
+        cache = self.env.cr.cache.setdefault('store_dept_emps', {})
+        if store.id not in cache:
+            base = []
+            if 'ma_bo_phan_id' in Employee._fields:
+                base.append(('ma_bo_phan_id.store_id', '=', store.id))
+            if 'ma_bo_phan' in Employee._fields and store.code:
+                base.append(('ma_bo_phan', '=ilike', store.code))
+            cache[store.id] = Employee.search(['|'] * (len(base) - 1) + base).ids if base else []
+        return Employee.browse(cache[store.id])
+
+    @staticmethod
+    def _emp_has_dept(emp):
+        return bool(('ma_bo_phan_id' in emp._fields and emp.ma_bo_phan_id) or ('ma_bo_phan' in emp._fields and emp.ma_bo_phan))
+
+    def _store_has_cht(self, chain):
+        """Cửa hàng của phiếu có CHT không: có nhân sự cấp 2 (CHT, CHTTT, ASMTT) mang Mã bộ phận của cửa hàng.
+        Quản lý trực tiếp là CHT nhưng hồ sơ chưa nhập Mã bộ phận thì vẫn coi là có CHT (giữ luồng theo Sơ đồ tổ chức)."""
+        self.ensure_one()
+        if any(e._checklist_effective_level() == 2 for e in self._store_dept_employees()):
+            return True
+        first = chain[0] if chain else None
+        return bool(first and first['code'] == 'CHT' and first['employee'] and not self._emp_has_dept(first['employee']))
+
+    def _store_asm_employee(self, subject):
+        """ASM phụ trách cửa hàng khi Sơ đồ tổ chức của người thực hiện không có ASM: nhân sự cấp 3 mang Mã bộ phận của cửa hàng,
+        rồi Quản lý cửa hàng (nếu cấp ASM), rồi ASM có "Cửa hàng phụ trách (Checklist)" là cửa hàng này."""
+        self.ensure_one()
+        Employee = self.env['hr.employee'].sudo()
+        store = self.store_id.sudo()
+        cands = self._store_dept_employees().filtered(lambda e: e.active and e != subject and e._checklist_effective_level() == 3)
+        if not cands and store.manager_id and store.manager_id != subject and store.manager_id._checklist_effective_level() == 3:
+            cands = store.manager_id
+        if not cands and store:
+            cands = Employee.search([('checklist_store_ids', 'in', store.id)]).filtered(
+                lambda e: e != subject and e._checklist_effective_level() == 3)
+        return cands.sorted(lambda e: (not e.user_id, e.id))[:1]
 
     @api.model
     def _admin_title_employees(self):

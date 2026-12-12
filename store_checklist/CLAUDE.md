@@ -34,7 +34,9 @@ Người dùng nói tiếng Việt → trả lời tiếng Việt. Đọc thêm 
 
 ## Luồng đánh giá checklist (`store.nvbh.check`, kind nvbh/cht/asm)
 - `_approval_chain`: đi ngược Sơ đồ tổ chức (parent_id), mỗi cấp cao hơn là một bước (STEP_CODES 2=CHT, 3=ASM, 4=RSM; tối đa 4 bước, bước cuối có thể Admin).
-  NVBH → CHT → ASM chốt; CHT → ASM chốt; ASM → RSM → Admin/Admin tổng (nếu có).
+  NVBH → CHT chốt (ASM chỉ đánh giá tổng theo tuần, ghi cột `asm_`, không đổi điểm phiếu); CHT → ASM chốt; ASM → RSM → Admin/Admin tổng (nếu có).
+  Cửa hàng không có CHT (không ai cấp 2 mang Mã bộ phận của cửa hàng — `_store_has_cht`): phiếu NVBH → ASM chốt thay CHT
+  (chấm từng phiếu hoặc chấm tuần ở Đánh giá Toàn Cửa Hàng); ASM tìm theo Sơ đồ tổ chức, rồi `_store_asm_employee`.
 - state: draft → pending_review (step_done) → approved. `save_step_evaluation`, `_finish_step`, `STEP_PREFIX=['','asm_','rsm_','adm_']`.
 - Hạn: NV 4 ngày (`staff_window_days`), mỗi cấp 4 ngày (`review_window_days`); bước ASM của cht/nvbh: hạn ≥ thứ Hai + 13. ASM được sửa lại đến 23h55 (`_reedit_until`).
 

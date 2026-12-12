@@ -147,7 +147,7 @@ class DailyTaskZalo(models.AbstractModel):
             lines.append("🔴 Quá hạn (%d):" % len(overdue))
             for t in overdue[:6]:
                 late = (today - t.deadline).days if t.deadline else 0
-                lines.append("  • %s — hạn %s (trễ %d ngày)\n    🔗 %s" % (t.name or "", self._d(t.deadline), late, self.task_url(t)))
+                lines.append("  • %s — hạn %s (trễ %d ngày)" % (t.name or "", self._d(t.deadline), late))
             if len(overdue) > 6:
                 lines.append("  … và %d việc quá hạn khác" % (len(overdue) - 6))
         if soon:
@@ -155,16 +155,23 @@ class DailyTaskZalo(models.AbstractModel):
             for t in soon[:6]:
                 days = (t.deadline - today).days
                 when = "HÔM NAY" if days <= 0 else "ngày mai" if days == 1 else "%d ngày nữa" % days
-                lines.append("  • %s — hạn %s (%s)\n    🔗 %s" % (t.name or "", self._d(t.deadline), when, self.task_url(t)))
+                lines.append("  • %s — hạn %s (%s)" % (t.name or "", self._d(t.deadline), when))
         if in_progress:
             lines.append("🔵 Đang làm (%d):" % len(in_progress))
             lines += [
-                "  • %s (hạn %s)\n    🔗 %s" % (t.name or "", self._d(t.deadline), self.task_url(t))
+                "  • %s (hạn %s)" % (t.name or "", self._d(t.deadline))
                 for t in in_progress[:6]
             ]
             if len(in_progress) > 6:
                 lines.append("  … và %d việc khác" % (len(in_progress) - 6))
+        lines.append("🔗 Xem chi tiết: %s" % self.my_tasks_url())
         return "\n".join(lines)
+
+    @api.model
+    def my_tasks_url(self):
+        """Link chung tới trang công việc của tôi (1 link cho cả tin nhắc việc)."""
+        base = (self.env["ir.config_parameter"].sudo().get_param("web.base.url") or "").rstrip("/")
+        return "%s/odoo/action-daily_work_task.action_daily_work_employee_ws" % base
 
     @api.model
     def tpl_plan_decision(self, month, year, approved, approver_name, reason=""):

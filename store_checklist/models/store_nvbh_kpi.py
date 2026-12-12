@@ -558,7 +558,7 @@ class StoreNvbhCheckKpi(models.Model):
             staff = sdata['staff']
             if not staff:
                 continue
-            mgr = store.manager_id
+            mgr = store.sudo().manager_id  # sudo: người dùng không có quyền xem hồ sơ ASM vẫn xem được báo cáo
             aid = mgr.id or 0
             aname = mgr.name or 'Chưa gán ASM'
             st_row = {
@@ -717,7 +717,8 @@ class StoreNvbhCheckKpi(models.Model):
         start, end, _days = self._month_range(month)
         mkey = start.strftime('%Y-%m')
         dom = [('work_date', '>=', start), ('work_date', '<', end), ('kind', 'in', ('nvbh', 'cht'))]
-        checks = self.search(dom, order='work_date, id')
+        # tìm theo quyền của người xem (phạm vi dữ liệu), rồi đọc bằng sudo để không vướng quy tắc hồ sơ nhân viên (hr.employee)
+        checks = self.search(dom, order='work_date, id').sudo()
 
         # Cột nhóm công việc = đúng các nhóm có trong checklist NVBH / CHT của tháng (không lấy nhóm cài đặt chưa dùng),
         # sắp theo thứ tự nhóm ở Cài đặt (Danh sách công việc NVBH, rồi CHT)
@@ -746,7 +747,7 @@ class StoreNvbhCheckKpi(models.Model):
             nm = (c.staff_name or '').strip()
             if not nm:
                 continue
-            mgr = st.manager_id
+            mgr = st.sudo().manager_id  # sudo: người dùng không có quyền xem hồ sơ ASM vẫn xem được báo cáo
             aid = mgr.id or 0
             aname = mgr.name or 'Chưa gán ASM'
             smien = st.mien or ''

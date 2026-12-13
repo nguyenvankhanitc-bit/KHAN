@@ -1042,9 +1042,10 @@ class DailyTask(models.Model):
                 for user in recipients:
                     Zalo.notify_user(user, zalo_msg)
                 bot_user = task._get_assign_bot_user()
-                task.sudo().message_post(
+                # Không gửi email khi hoàn thành: chỉ ghi chú vào chatter (không partner_ids),
+                # người giao vẫn nhận Discuss/Inbox (bot) + Zalo ở trên.
+                task.sudo().with_context(mail_notify_force_send=False).message_post(
                     body=body,
-                    partner_ids=recipients.mapped("partner_id").ids,
                     message_type="notification",
                     subtype_xmlid="mail.mt_note",
                     author_id=bot_user.partner_id.id

@@ -196,6 +196,13 @@ export class StoreChecklistShell extends Component {
                 ? await this.orm.call("store.audit", "my_audit_store_ids", []).catch(() => [])
                 : [];
             this.state.myRole = await this.orm.call("store.nvbh.check", "my_checklist_role", []).catch(() => "");
+            // bộ lọc Miền mặc định theo Miền trong hồ sơ nhân viên (vd. Miền ĐTT); chọn "Tất cả miền" để xem hết
+            const myMien = await this.orm.call("store.nvbh.check", "my_checklist_mien", []).catch(() => "");
+            if (["Nam", "ĐTT", "Bắc", "VP"].includes(myMien)) {
+                this.state.done.mien = myMien;
+                this.state.rev.mien = myMien;
+                this.state.today.mien = myMien;
+            }
             this.state.isManager = await user.hasGroup("store_checklist.group_store_manager");
             this.state.canCreate = await user.hasGroup("store_checklist.group_store_user");
             this.state.isSupervisor = await this.orm.call("store.audit", "is_gs_supervisor", []);

@@ -214,6 +214,16 @@ class StoreNvbhCheckRole(models.Model):
         return (emp.sudo().checklist_role_code or '') if emp else ''
 
     @api.model
+    def my_checklist_mien(self):
+        """Miền (Nam / Bắc / ĐTT / VP) trong hồ sơ nhân viên của người dùng: bộ lọc Miền của các trang Checklist NVBH mặc định theo miền này.
+        Rỗng nếu chưa có hồ sơ / chưa gán miền (hiện Tất cả miền)."""
+        user = self.env.user
+        emp = user.sudo().employee_id
+        if not emp:
+            return ''
+        return self.env['store.auto.checkin'].sudo()._person_mien(user, emp.sudo()) or ''
+
+    @api.model
     def get_store_check_status(self, month=None):
         """Tình trạng check list của từng cửa hàng trong tháng: {store_id: 'done' | 'pending'}; cửa hàng chưa gửi phiếu nào thì không có trong kết quả (màu trắng).
         pending (cam) = đã gửi check list, còn phiếu chờ đánh giá; done (xanh lá) = mọi phiếu đã gửi đều được đánh giá xong ở mọi cấp."""

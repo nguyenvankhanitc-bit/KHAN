@@ -509,6 +509,10 @@ class StoreNvbhCheckRole(models.Model):
                 if st.get('admin_title'):  # duyệt cuối check list ASM: mọi user chức vụ Admin / Admin tổng
                     mine = mine or user in st['users']
                 can_edit = cur == i and (is_admin or mine) and not locked_expired
+                # người thực hiện chưa làm xong: cấp đầu tiên vẫn được đánh giá các mục NV ĐÃ LÀM (đánh giá một phần),
+                # phiếu giữ nguyên "Đang thực hiện"; đánh giá phần còn lại sau khi NV gửi
+                if wait_staff and i == 1 and (is_admin or mine) and not locked_expired:
+                    can_edit = True
             # sửa lại đánh giá: cấp vừa hoàn tất gần nhất (cấp sau chưa đánh giá), người của cấp đó có quyền Sửa,
             # được sửa đến 23h55 ngày đánh giá xong; sau giờ đó hệ thống khóa
             # check list CHT: chính ASM đã chấm được sửa lại đánh giá của mình đến 23h55 ngày chấm (không cần quyền Sửa menu)
@@ -920,6 +924,23 @@ class StoreNvbhCheckRole(models.Model):
         pre = STEP_PREFIX[step_no - 1]
         assigned = step['user'].id if step['user'] else self.env.user.id
         check = check.sudo()  # quyền đã kiểm tra ở trên
+        if info['wait_staff'] and step_no == 1:
+            # đánh giá một phần: chỉ lưu các mục NV đã làm, không đổi trạng thái phiếu, không tự chấm 0đ mục chưa làm,
+            # không hoàn tất cấp (NV vẫn tiếp tục làm / gửi phiếu)
+            valid = {k for k, _l in EVAL_RESULTS}
+            lines = {l.id: l for l in check.line_ids if l.is_done}
+            for ch in changes or []:
+                line = lines.get(int(ch.get('id') or 0))
+                if not line:
+                    continue
+                detail = '\n'.join(ln.strip() for ln in (ch.get('detail') or '').splitlines() if ln.strip())
+                result = 'bad' if detail else (ch.get('result') or False)
+                line.write({
+                    pre + 'reviewer_id': assigned,
+                    pre + 'eval_result': result if result in valid else False,
+                    pre + 'error_detail': detail or False,
+                })
+            return check._checklist_payload()
         if check.state == 'draft':  # cấp đầu tiên đánh giá khi người thực hiện chưa gửi: tự chuyển sang giai đoạn đánh giá
             check.write({'state': 'pending_review', 'step_done': 0, 'review_sent_date': fields.Datetime.now(), 'submitted': True,
                          'submit_date': check.submit_date or fields.Datetime.now(),

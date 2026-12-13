@@ -126,7 +126,7 @@ export class StoreCheckViewDialog extends Component {
             return `Người thực hiện: ${who} · Đang chờ: ${cur ? cur.code + (cur.name ? " (" + cur.name + ")" : "") : "cấp trên"} · Luồng: ${flow}`;
         }
         if (m.wait_staff) {
-            return `Người thực hiện: ${who} · Chưa hoàn thành checklist (${m.staff_done || 0}/${m.staff_total || 0} công việc) — cấp trên chưa được đánh giá · Luồng đánh giá: ${flow}`;
+            return `Người thực hiện: ${who} · Chưa hoàn thành checklist (${m.staff_done || 0}/${m.staff_total || 0} công việc) — cấp trên chỉ đánh giá được các mục nhân viên đã làm · Luồng đánh giá: ${flow}`;
         }
         return `Người thực hiện: ${who} · Luồng đánh giá: ${flow}`;
     }
@@ -364,7 +364,9 @@ export class StoreCheckViewDialog extends Component {
             const payload = await this.orm.call("store.nvbh.check", "save_step_evaluation", [this.props.payload.id, step.no, changes]);
             const finished = payload.step_done >= step.no;
             this.applyPayload(payload);
-            if (step.reedit) {
+            if (this.state.meta.wait_staff && step.no === 1) {
+                this.notification.add(`Đã lưu đánh giá ${step.code} cho các mục nhân viên đã làm (phiếu chưa hoàn tất, nhân viên vẫn đang thực hiện)`, { type: "success" });
+            } else if (step.reedit) {
                 this.notification.add(`Đã lưu sửa lại đánh giá ${step.code}`, { type: "success" });
             } else if (!finished) {
                 this.notification.add(`Đã lưu đánh giá ${step.code} (chưa chấm đủ nên chưa hoàn tất)`, { type: "success" });

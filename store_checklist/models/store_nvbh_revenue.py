@@ -229,6 +229,13 @@ class StoreNvbhRevenue(models.Model):
         self._sync_date(fields.Date.context_today(self))
 
     @api.model
+    def _managed_store_ids(self, emp):
+        """Id cửa hàng khai báo ở hồ sơ nhân viên: "Cửa hàng quản lí" (managed_store_ids), nếu có field này."""
+        if emp and 'managed_store_ids' in emp._fields:
+            return set(emp.sudo().managed_store_ids.ids)
+        return set()
+
+    @api.model
     def _role_store_ids(self):
         """Cửa hàng "của mình" theo chức vụ (Doanh thu chỉ cho xem đúng cửa hàng của mình):
         - Nhân viên (NVBH / NT / PT...) và CHT: cửa hàng trên hồ sơ, cửa hàng phụ trách, cửa hàng có lịch xếp ca 62 ngày gần nhất;
@@ -251,6 +258,7 @@ class StoreNvbhRevenue(models.Model):
         if emp.store_id:
             ids.add(emp.store_id.id)
         ids |= set(emp.checklist_store_ids.ids)
+        ids |= self._managed_store_ids(emp)
         if 'member_ids' in Store._fields:
             ids |= set(Store.search([('member_ids', 'in', emp.id)]).ids)
         # cửa hàng có lịch xếp ca gần đây (khớp ID, rồi họ tên không phân biệt hoa/thường kể cả chữ có dấu)
@@ -300,7 +308,8 @@ class StoreNvbhRevenue(models.Model):
             # Nhân viên / CHT / ASM / RSM: chỉ đúng cửa hàng của mình (giao với phạm vi được cấp nếu phạm vi đó có giao)
             keep = (role_ids & base) if (base is not None and role_ids & base) else role_ids
             # "Cửa hàng quản lý" (Checklist) khai báo trên hồ sơ luôn được xem, không bị phạm vi được cấp thu hẹp
-            keep = keep | set(self.env.user.sudo().employee_id.checklist_store_ids.ids)
+            emp = self.env.user.sudo().employee_id
+            keep = keep | set(emp.checklist_store_ids.ids) | self._managed_store_ids(emp)
             return Store.search([('id', 'in', list(keep))], order='name')
         if base is not None:
             return Store.search([('id', 'in', list(base))], order='name')

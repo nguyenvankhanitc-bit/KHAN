@@ -561,7 +561,7 @@ class StoreChtCheck(models.Model):
     _tick_level = 2        # CHT tick check list
     _eval_min_level = 3    # ASM trở lên đánh giá
     _prefix = 'CHT'
-    _menu_label = 'Checklist CV CHT'
+    _menu_label = 'Đánh giá Checklist CHT/NVBH'
 
     _uniq_store_day = models.Constraint('unique(store_id, work_date)', 'Mỗi cửa hàng chỉ có một phiếu checklist CHT mỗi ngày.')
 

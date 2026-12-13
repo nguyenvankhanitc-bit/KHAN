@@ -252,7 +252,7 @@ export class StoreChecklistShell extends Component {
             // Quản lý & đánh giá checklist NVBH: 2 tab Bảng Nhân viên (theo tháng) / Bảng Đánh giá (theo ngày)
             { id: "nvbh_mg_staff", label: "Quản lý & đánh giá", icon: "fa-th-list", sub: true, permId: "nvbh_mg", action: "store_checklist.action_store_nvbh_done" },
             // Checklist công việc Cửa hàng trưởng: CHT tick việc đến hạn trong ngày, ASM đánh giá, tự tính lần vi phạm / mức phạt
-            { id: "nvbh_cht", label: "Checklist CV CHT", icon: "fa-user-circle", sub: true, permId: "nvbh_cht" },
+            { id: "nvbh_cht", label: "Đánh giá Checklist CHT/NVBH", icon: "fa-user-circle", sub: true, permId: "nvbh_cht" },
             // Phiếu Audit & Đánh giá cửa hàng của ASM: chấm tiêu chí (Danh sách công việc Audit), nhận xét, yêu cầu khắc phục
             { id: "nvbh_audit", label: "Phiếu Audit cửa hàng", icon: "fa-clipboard", sub: true, permId: "nvbh_audit" },
         ];

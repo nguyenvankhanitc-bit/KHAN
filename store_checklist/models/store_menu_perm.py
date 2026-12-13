@@ -25,7 +25,7 @@ MENUS = [
     ('nvbh_jobs', 'Checklist NVBH › Công việc check list', 'audit'),
     ('nvbh_done', 'Checklist NVBH › Đánh giá checklist NV', 'audit'),
     ('nvbh_mg', 'Checklist NVBH › Quản lý & đánh giá', 'audit'),
-    ('nvbh_cht', 'Checklist NVBH › Checklist CV CHT', 'audit'),
+    ('nvbh_cht', 'Checklist NVBH › Đánh giá Checklist CHT/NVBH', 'audit'),
     ('nvbh_asmcv', 'Checklist NVBH › Checklist CV ASM', 'audit'),
     ('nvbh_audit', 'Checklist NVBH › Phiếu Audit cửa hàng (ASM)', 'audit'),
     ('asm', 'Checklist ASM', 'audit'),

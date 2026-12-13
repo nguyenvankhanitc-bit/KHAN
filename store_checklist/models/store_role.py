@@ -401,10 +401,12 @@ class StoreNvbhCheckRole(models.Model):
         """Cửa hàng của phiếu có CHT không: có nhân sự cấp 2 (CHT, CHTTT, ASMTT) mang Mã bộ phận của cửa hàng.
         Quản lý trực tiếp là CHT nhưng hồ sơ chưa nhập Mã bộ phận thì vẫn coi là có CHT (giữ luồng theo Sơ đồ tổ chức)."""
         self.ensure_one()
-        if any(e._checklist_effective_level() == 2 for e in self._store_dept_employees()):
+        # CHT chưa có tài khoản (User) Odoo thì không đánh giá được -> coi như cửa hàng không có CHT, ASM đánh giá thay
+        if any(e.active and e.user_id and e._checklist_effective_level() == 2 for e in self._store_dept_employees()):
             return True
         first = chain[0] if chain else None
-        return bool(first and first['code'] == 'CHT' and first['employee'] and not self._emp_has_dept(first['employee']))
+        return bool(first and first['code'] == 'CHT' and first['employee'] and first['employee'].user_id
+                    and not self._emp_has_dept(first['employee']))
 
     def _store_asm_employee(self, subject):
         """ASM phụ trách cửa hàng khi Sơ đồ tổ chức của người thực hiện không có ASM: nhân sự cấp 3 mang Mã bộ phận của cửa hàng,

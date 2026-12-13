@@ -11,7 +11,7 @@ from odoo import Command, _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 
 from .store_audit_staff import CHECK_MENUS
-from .store_notify import SHELL_URL, bot_send
+from .store_notify import SHELL_URL, ZALO_FOOTER, ZALO_MAX, bot_send
 
 
 _logger = logging.getLogger(__name__)
@@ -201,6 +201,35 @@ class StoreNvbhScheduleLine(models.Model):
             'Xem lịch ca hôm nay</a>') % SHELL_URL
 
     @api.model
+    def _today_shift_zalo(self, day, store_lines):
+        """Tin Zalo lịch ca hôm nay cho ASM: mỗi cửa hàng một khối "Họ tên (chức vụ) - ca", một link cuối tin.
+        Zalo giới hạn độ dài: cửa hàng / nhân viên vượt giới hạn được rút gọn "… và N nhân viên khác"."""
+        total = sum(len(lines) for _st, lines in store_lines)
+        head = '📅 LỊCH CA HÔM NAY %s\nBạn quản lý %s cửa hàng · %s nhân viên đi ca' % (
+            day.strftime('%d/%m/%Y'), len(store_lines), total)
+        base = (self.env['ir.config_parameter'].sudo().get_param('web.base.url') or '').rstrip('/')
+        foot = '\n\n🔗 Xem chi tiết: %s%s' % (base, SHELL_URL)
+        text = head
+        limit = ZALO_MAX - len(foot) - len(ZALO_FOOTER) - 40
+        for store, lines in store_lines:
+            block = '\n\n🏬 %s (%s NV)' % (store.display_name, len(lines))
+            shown = 0
+            for ln in lines:
+                row = '\n • %s%s — ca %s' % (ln.staff_name or '', ' (%s)' % ln.position if ln.position else '',
+                                              ln.shift_id.code or '—')
+                if len(text) + len(block) + len(row) > limit:
+                    break
+                block += row
+                shown += 1
+            if shown < len(lines):
+                block += '\n … và %s nhân viên khác' % (len(lines) - shown)
+            if len(text) + len(block) > limit:
+                text += '\n\n… còn các cửa hàng khác, xem chi tiết bên dưới.'
+                break
+            text += block
+        return text + foot
+
+    @api.model
     def send_today_shift_notify(self, force=False):
         """Gửi Lịch ca hôm nay cho ASM / RSM của từng cửa hàng có ca trong ngày (mỗi người một tin gộp các cửa hàng mình phụ trách).
         Cron chạy mỗi sáng; force=True (nút Gửi ngay) gửi lại kể cả khi hôm nay đã gửi. Trả về số người nhận."""
@@ -212,20 +241,29 @@ class StoreNvbhScheduleLine(models.Model):
             return 0
         lines = self.sudo().search([('work_date', '=', day)], order='store_id, sequence, id')
         per_user = {}
+        asm_users = set()  # ASM (cấp 3): nhận thêm tin Zalo lịch ca của cửa hàng mình quản lý
         for store in lines.store_id:
             store_lines = lines.filtered(lambda l, s=store: l.store_id == s)
             for emp in self._store_area_managers(store):
                 if emp.user_id:
                     per_user.setdefault(emp.user_id, []).append((store, store_lines))
+                    if emp._checklist_effective_level() == 3:
+                        asm_users.add(emp.user_id.id)
+        Zalo = self.env.get('daily.task.zalo')
         for user, store_lines in per_user.items():
-            bot_send(self.env, user, self._today_shift_body(day, store_lines))
+            bot_send(self.env, user, self._today_shift_body(day, store_lines), zalo=False)
+            if Zalo is not None and user.id in asm_users:
+                try:
+                    Zalo.notify_user(user, self._today_shift_zalo(day, store_lines), ZALO_FOOTER)
+                except Exception:
+                    _logger.exception('store_checklist: gửi Zalo lịch ca cho user %s thất bại', user.id)
         params.set_param('store_checklist.today_shift_sent', str(day))
         _logger.info('store_checklist: đã gửi Lịch ca %s cho %s ASM/RSM', day, len(per_user))
         return len(per_user)
 
     @api.model
     def _cron_send_today_shift(self):
-        # cron chạy lúc 23:00 UTC: tính "hôm nay" theo giờ Việt Nam
+        # cron chạy lúc 02:00 UTC (9h00 giờ Việt Nam): tính "hôm nay" theo giờ Việt Nam
         self.with_context(tz='Asia/Ho_Chi_Minh').send_today_shift_notify()
 
     @api.model

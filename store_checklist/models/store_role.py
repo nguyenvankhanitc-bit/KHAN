@@ -369,6 +369,11 @@ class StoreNvbhCheckRole(models.Model):
         if self.kind == 'nvbh' and not self._store_has_cht(chain):
             asm = next((c for c in chain if c['code'] == 'ASM'), None)
             if not asm:
+                # ASM đứng cửa hàng (ASMTT) nằm ở vị trí cấp 2 trong luồng: đổi nhãn thành bước ASM
+                asm_c = next((c for c in chain if c['code'] == 'CHT' and c['employee'] and self._emp_is_asm(c['employee'])), None)
+                if asm_c:
+                    asm = dict(asm_c, code='ASM', level=3)
+            if not asm:
                 emp = self._store_asm_employee(subject)
                 if emp:
                     asm = {'code': 'ASM', 'level': 3, 'employee': emp, 'user': emp.user_id, 'admin_only': False}
@@ -401,12 +406,24 @@ class StoreNvbhCheckRole(models.Model):
         """Cửa hàng của phiếu có CHT không: có nhân sự cấp 2 (CHT, CHTTT, ASMTT) mang Mã bộ phận của cửa hàng.
         Quản lý trực tiếp là CHT nhưng hồ sơ chưa nhập Mã bộ phận thì vẫn coi là có CHT (giữ luồng theo Sơ đồ tổ chức)."""
         self.ensure_one()
-        # CHT chưa có tài khoản (User) Odoo thì không đánh giá được -> coi như cửa hàng không có CHT, ASM đánh giá thay
-        if any(e.active and e.user_id and e._checklist_effective_level() == 2 for e in self._store_dept_employees()):
+        # CHT chưa có tài khoản (User) Odoo thì không đánh giá được -> coi như cửa hàng không có CHT, ASM đánh giá thay.
+        # ASM đứng cửa hàng (mã ASMTT hoặc Chức danh ASM) không phải CHT: cửa hàng chỉ có ASM thì bỏ bước CHT.
+        if any(e.active and e.user_id and e._checklist_effective_level() == 2 and not self._emp_is_asm(e)
+               for e in self._store_dept_employees()):
             return True
         first = chain[0] if chain else None
         return bool(first and first['code'] == 'CHT' and first['employee'] and first['employee'].user_id
-                    and not self._emp_has_dept(first['employee']))
+                    and not self._emp_is_asm(first['employee']) and not self._emp_has_dept(first['employee']))
+
+    @staticmethod
+    def _emp_is_asm(emp):
+        """Nhân sự là ASM: Chức danh ASM / ASMTT hoặc Mã chức vụ ở dòng Lịch xếp ca mới nhất là ASMTT / ASM."""
+        if (emp.checklist_role_code or '') in ('ASM', 'ASMTT'):
+            return True
+        line = emp.env['store.nvbh.schedule.line'].sudo().search(
+            [('staff_name', '=ilike', (emp.name or '').replace('%', r'\%').replace('_', r'\_'))],
+            order='work_date desc, id desc', limit=1)
+        return (line.position or '').strip().upper() in ('ASM', 'ASMTT')
 
     def _store_asm_employee(self, subject):
         """ASM phụ trách cửa hàng khi Sơ đồ tổ chức của người thực hiện không có ASM: nhân sự cấp 3 mang Mã bộ phận của cửa hàng,

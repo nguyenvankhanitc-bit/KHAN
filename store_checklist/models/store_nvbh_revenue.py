@@ -299,6 +299,8 @@ class StoreNvbhRevenue(models.Model):
         if role_ids is not None:
             # Nhân viên / CHT / ASM / RSM: chỉ đúng cửa hàng của mình (giao với phạm vi được cấp nếu phạm vi đó có giao)
             keep = (role_ids & base) if (base is not None and role_ids & base) else role_ids
+            # "Cửa hàng quản lý" (Checklist) khai báo trên hồ sơ luôn được xem, không bị phạm vi được cấp thu hẹp
+            keep = keep | set(self.env.user.sudo().employee_id.checklist_store_ids.ids)
             return Store.search([('id', 'in', list(keep))], order='name')
         if base is not None:
             return Store.search([('id', 'in', list(base))], order='name')

@@ -5292,13 +5292,13 @@ export class StoreChecklistShell extends Component {
     get asmRepExportList() {
         return this.asmRepGroups.map((g) => {
             const raw = String(g.key || "").replace(/^u_/, "");
-            return { id: /^\d+$/.test(raw) ? Number(raw) : 0, name: g.name || "-", count: (g.rows || []).length };
+            return { id: /^\d+$/.test(raw) ? Number(raw) : 0, name: g.name || "-", count: (g.rows || []).length, tasks: (g.tasks || []).length };
         });
     }
 
-    // ASM có phiếu mới xuất được
+    // ASM có phiếu hoặc việc được giao mới xuất được
     get asmRepExportable() {
-        return this.asmRepExportList.filter((u) => u.count > 0);
+        return this.asmRepExportList.filter((u) => u.count > 0 || u.tasks > 0);
     }
 
     get asmRepPickAll() {
@@ -5330,7 +5330,7 @@ export class StoreChecklistShell extends Component {
         }
         const list = this.asmRepExportList;
         if (list.length > 1) {
-            ar.pickSel = Object.fromEntries(list.filter((u) => u.count > 0).map((u) => [u.id, true]));
+            ar.pickSel = Object.fromEntries(list.filter((u) => u.count > 0 || u.tasks > 0).map((u) => [u.id, true]));
             ar.pickOpen = true;
             return;
         }

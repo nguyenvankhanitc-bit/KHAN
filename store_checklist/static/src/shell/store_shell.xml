@@ -1994,12 +1994,12 @@
                             <p class="ar_pick_hint">Mỗi ASM được xuất thành một sheet riêng trong cùng một file.</p>
                             <label class="ar_pick_row all">
                                 <input type="checkbox" t-att-checked="asmRepPickAll" t-on-change="toggleAsmRepPickAll"/>
-                                <b>Chọn tất cả (<t t-esc="asmRepExportable.length"/> ASM có phiếu)</b>
+                                <b>Chọn tất cả (<t t-esc="asmRepExportable.length"/> ASM)</b>
                             </label>
                             <div class="ar_pick_list">
-                                <label t-foreach="asmRepExportList" t-as="u" t-key="u_index" t-att-class="'ar_pick_row' + (u.count ? '' : ' off')">
-                                    <input type="checkbox" t-att-disabled="!u.count" t-att-checked="u.count and ar.pickSel[u.id]" t-on-change="() => this.toggleAsmRepPick(u.id)"/>
-                                    <span t-esc="u.name"/> <small t-if="u.count">(<t t-esc="u.count"/> phiếu)</small><small t-else="">(chưa có phiếu, không có gì để xuất)</small>
+                                <label t-foreach="asmRepExportList" t-as="u" t-key="u_index" t-att-class="'ar_pick_row' + ((u.count or u.tasks) ? '' : ' off')">
+                                    <input type="checkbox" t-att-disabled="!(u.count or u.tasks)" t-att-checked="(u.count or u.tasks) and ar.pickSel[u.id]" t-on-change="() => this.toggleAsmRepPick(u.id)"/>
+                                    <span t-esc="u.name"/> <small t-if="u.count or u.tasks">(<t t-esc="u.count"/> phiếu<t t-if="u.tasks"> · <t t-esc="u.tasks"/> việc được giao</t>)</small><small t-else="">(không có dữ liệu để xuất)</small>
                                 </label>
                             </div>
                             <div class="ar_pick_btns">

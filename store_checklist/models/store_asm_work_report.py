@@ -1079,7 +1079,7 @@ class StoreAsmWorkReport(models.Model):
         return [a.raw for a in atts if a.raw and (a.mimetype or '').startswith('image/')] or ''
 
     @api.model
-    def _asm_report_sheet(self, rows_data, who, mlabel, logo):
+    def _asm_report_sheet(self, rows_data, who, mlabel, logo, tasks=None):
         """Một sheet Excel của Báo cáo CV ASM (các phiếu của một ASM): đúng các cột đang hiển thị trên màn hình."""
         headers = [
             'STT', 'Ngày', 'Tên cửa hàng', 'Check In / Check out', 'Vị trí',
@@ -1129,7 +1129,17 @@ class StoreAsmWorkReport(models.Model):
                     'Đạt' if r.get('result') == 'ok' else r.get('result_label', ''),
                     common_tail[0], self._xlsx_photo_bytes(r.get('photos')), common_tail[2], common_tail[3], common_tail[4],
                 ])
-        sub = f"ASM: {who} · Tháng {mlabel} · Tổng {len(rows_data)} phiếu ({len(out_rows)} dòng chi tiết)"
+        # việc được giao (chưa có phiếu / chưa gắn vào phiếu): cũng nằm trong bảng của ASM trên màn hình
+        for t in tasks or []:
+            stt += 1
+            out_rows.append([
+                stt, t.get('assign_date', '') or '-', 'Chưa chọn', '-', '-',
+                t.get('daily_task_category', '') or '-', t.get('daily_task_name', ''),
+                t.get('daily_task_deadline', '') or '-', t.get('priority_label', '') or '-',
+                '-', '-', t.get('note', ''), '', '', '%s%%' % int(t.get('completion_percent') or 0),
+                t.get('daily_task_state_label', ''),
+            ])
+        sub = f"ASM: {who} · Tháng {mlabel} · {len(rows_data)} phiếu · {len(tasks or [])} việc được giao ({len(out_rows)} dòng)"
         return {
             'name': who,
             'title': f'BÁO CÁO CÔNG VIỆC ASM — THÁNG {mlabel}',
@@ -1147,10 +1157,12 @@ class StoreAsmWorkReport(models.Model):
         import re
         data = self.get_asm_work_reports(month=month, store_id=store_id, q=q)
         rows_data = data.get('rows') or []
+        tasks_data = data.get('pending_tasks') or []
         if user_ids:
             want = {int(u) for u in user_ids}
             rows_data = [r for r in rows_data if int(r.get('user_id') or 0) in want]
-        if not rows_data:
+            tasks_data = [t for t in tasks_data if int(t.get('assignee_user_id') or 0) in want]
+        if not rows_data and not tasks_data:
             raise UserError('Không có dữ liệu báo cáo công việc ASM để xuất.')
         mkey = data.get('month') or ''
         mlabel = data.get('month_label') or mkey
@@ -1159,11 +1171,17 @@ class StoreAsmWorkReport(models.Model):
         def _clean(name):
             return re.sub(r'[\\/:*?"<>|]+', ' ', name or 'ASM').strip()
 
+        # gom theo ASM: phiếu báo cáo + việc được giao của chính ASM đó
         groups = {}
         for r in rows_data:
-            groups.setdefault((r.get('user_id') or 0, r.get('user_name') or ''), []).append(r)
-        sheets = [self._asm_report_sheet(rs, _clean(name) or 'ASM', mlabel, logo)
-                  for (_uid, name), rs in sorted(groups.items(), key=lambda kv: (kv[0][1] or '').casefold())]
+            g = groups.setdefault(int(r.get('user_id') or 0), {'name': r.get('user_name') or '', 'rows': [], 'tasks': []})
+            g['rows'].append(r)
+        for t in tasks_data:
+            g = groups.setdefault(int(t.get('assignee_user_id') or 0), {'name': t.get('daily_task_assignee') or '', 'rows': [], 'tasks': []})
+            g['name'] = g['name'] or t.get('daily_task_assignee') or ''
+            g['tasks'].append(t)
+        sheets = [self._asm_report_sheet(g['rows'], _clean(g['name']) or 'ASM', mlabel, logo, g['tasks'])
+                  for g in sorted(groups.values(), key=lambda g: (g['name'] or '').casefold())]
         # tên file: một ASM -> "BCCV <tên ASM>"; nhiều ASM -> "BCCV <n> ASM"
         fname = f"BCCV {sheets[0]['name']}" if len(sheets) == 1 else f'BCCV {len(sheets)} ASM'
         return self.env['store.nvbh.check']._xlsx_book(sheets, fname, add_date=False)

@@ -2315,7 +2315,6 @@
                                 <tr>
                                     <th>Ngày</th>
                                     <th>Tên cửa hàng</th>
-                                    <th>Thời gian</th>
                                     <th>Check In / Check out</th>
                                     <th>Vị trí</th>
                                     <th class="ar_col_grp">Nhóm công việc</th>
@@ -2335,7 +2334,7 @@
                             <tbody>
                                 <t t-foreach="asmRepGroups" t-as="grp" t-key="grp.key">
                                 <tr class="ar_grp_row" t-on-click="() => this.toggleAsmRepStore(grp.key)">
-                                    <td colspan="17">
+                                    <td colspan="16">
                                         <i t-attf-class="fa #{grp.open ? 'fa-caret-down' : 'fa-caret-right'} ar_grp_caret"/>
                                         <i class="fa fa-user"/> <b t-esc="grp.name"/> (<t t-esc="grp.rows.length"/> phiếu · <t t-esc="grp.storeCount"/> cửa hàng<t t-if="grp.tasks.length"> · <span class="ar_grp_tasks"><t t-esc="grp.tasks.length"/> việc được giao</span></t>)
                                     </td>
@@ -2347,13 +2346,6 @@
                                         <span class="ar_date_cnt" t-if="grp.dateCount[row.id] > 1"><t t-esc="grp.dateCount[row.id]"/> phiếu</span>
                                     </td>
                                     <td t-if="sr.isFirst" class="l b" data-label="Tên cửa hàng" t-att-rowspan="sr.total" t-esc="row.store_name"/>
-                                    <td t-if="sr.isFirst" class="c ar_time" data-label="Thời gian" t-att-rowspan="sr.total">
-                                        <t t-if="row.time_in or row.time_out">
-                                            <span t-if="row.time_in">Vào: <b t-esc="row.time_in"/></span>
-                                            <span t-if="row.time_out">Ra: <b t-esc="row.time_out"/></span>
-                                        </t>
-                                        <span t-else="" class="text-muted">-</span>
-                                    </td>
                                     <td t-if="sr.showCheckIn" t-att-class="sr.hasOut ? 'c ar_chk_cell ar_split_top' : 'c ar_chk_cell'" data-label="Check in" t-att-rowspan="sr.checkInRowspan">
                                         <div class="ar_chk_info" t-if="row.check_in_at">
                                             <span class="ar_chk_time in"><i class="fa fa-sign-in"/> <b t-esc="row.check_in_time"/></span>
@@ -2503,7 +2495,6 @@
                                         <span class="ar_pt_by">Việc được giao</span>
                                     </td>
                                     <td class="l text-muted" data-label="Tên cửa hàng">Chưa chọn</td>
-                                    <td class="c text-muted" data-label="Thời gian">-</td>
                                     <td class="c text-muted" data-label="Check In / Check out">-</td>
                                     <td class="c text-muted" data-label="Vị trí">-</td>
                                     <td class="l ar_col_grp" data-label="Nhóm công việc">

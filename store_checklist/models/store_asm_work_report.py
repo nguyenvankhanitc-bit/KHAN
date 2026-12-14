@@ -1141,6 +1141,10 @@ class StoreAsmWorkReport(models.Model):
                 ])
         mkey = data.get('month') or ''
         mlabel = data.get('month_label') or mkey
+        # tên file: "BCCV <tên ASM>" (một ASM trong báo cáo thì lấy tên ASM đó, nhiều ASM thì lấy tên người xuất)
+        import re
+        users = {r.get('user_name') for r in rows_data if r.get('user_name')}
+        who = re.sub(r'[\\/:*?"<>|]+', ' ', (users.pop() if len(users) == 1 else self.env.user.name) or 'ASM').strip()
         sub = f"Tháng {mlabel} · Tổng {len(rows_data)} phiếu ({len(out_rows)} dòng chi tiết)"
         return self.env['store.nvbh.check']._xlsx_book(
             [{
@@ -1150,7 +1154,8 @@ class StoreAsmWorkReport(models.Model):
                 'headers': headers,
                 'rows': out_rows,
             }],
-            f'Bao_cao_CV_ASM_{mkey}',
+            f'BCCV {who}',
+            add_date=False,
         )
 
     @api.model

@@ -1443,7 +1443,7 @@ class StoreNvbhCheck(models.Model):
             return False
 
     @api.model
-    def _xlsx_book(self, sheets, filename):
+    def _xlsx_book(self, sheets, filename, add_date=True):
         """Dựng file Excel: mỗi phần tử của sheets (name, title, subtitle, headers, rows, foot) là một sheet."""
         import re
         import xlsxwriter
@@ -1525,7 +1525,7 @@ class StoreNvbhCheck(models.Model):
             sheet.fit_to_pages(1, 0)
             sheet.repeat_rows(3)
         book.close()
-        return {'name': '%s_%s.xlsx' % (filename, fields.Date.context_today(self).strftime('%Y%m%d')),
+        return {'name': ('%s_%s.xlsx' % (filename, fields.Date.context_today(self).strftime('%Y%m%d'))) if add_date else ('%s.xlsx' % filename),
                 'data': base64.b64encode(buf.getvalue()).decode()}
 
     @api.model

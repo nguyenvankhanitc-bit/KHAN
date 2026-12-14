@@ -622,29 +622,33 @@
                                 <table class="kp_table asm_table perf_table">
                                     <thead>
                                     <tr class="perf_band">
-                                        <th colspan="4" class="h_ns">THÔNG TIN NHÂN SỰ</th>
+                                        <th colspan="5" class="h_ns">THÔNG TIN NHÂN SỰ</th>
                                         <th colspan="4" class="h_sl">CHỈ TIÊU &amp; DOANH THU THỰC TẾ</th>
-                                        <th t-att-colspan="(pd.group_names || []).length" class="h_ck">ĐIỂM ĐÁNH GIÁ CHECKLIST CÔNG VIỆC</th>
-                                        <th colspan="3" class="h_sm">TỔNG HỢP HIỆU SUẤT</th>
+                                        <th t-att-colspan="(pd.group_names || []).length + 4" class="h_ck">ĐÁNH GIÁ CHECKLIST CÔNG VIỆC</th>
+                                        <th colspan="2" class="h_sm">TỔNG HỢP HIỆU SUẤT KPI</th>
                                     </tr>
                                     <tr>
                                         <th class="h_ns perf_stt">STT</th>
                                         <th class="h_ns perf_st">Cửa hàng</th>
                                         <th class="h_ns perf_nm">Họ và tên nhân viên</th>
                                         <th class="h_ns perf_id">ID HRM</th>
+                                        <th class="h_ns perf_pos">Chức vụ</th>
                                         <th class="h_sl perf_money">Target NV<br/>(VNĐ)</th>
                                         <th class="h_sl perf_money">Doanh thu đạt<br/>(VNĐ)</th>
-                                        <th class="h_sl perf_pctc">% Đạt Target<br/>(Doanh số)</th>
-                                        <th class="h_sl perf_rkt">Xếp loại<br/>Target</th>
+                                        <th class="h_sl perf_pctc">% Đạt<br/>Target</th>
+                                        <th class="h_sl perf_money">DT Còn Thiếu<br/>(VNĐ)</th>
                                         <th class="h_ck kp_grp" t-foreach="pd.group_names or []" t-as="gn" t-key="gn_index"><span t-esc="gn"/></th>
-                                        <th class="h_sm">Tổng điểm<br/>công việc</th>
-                                        <th class="h_sm">Tỷ lệ đạt<br/>Checklist (%)</th>
-                                        <th class="h_sm">Xếp loại<br/>Checklist</th>
+                                        <th class="h_ck" title="Tổng điểm chuẩn các đầu mục NV phụ trách (các ngày đã tới có phiếu checklist)">Điểm Chuẩn<br/>Phụ Trách</th>
+                                        <th class="h_ck">Điểm Trừ /<br/>Điểm Lỗi</th>
+                                        <th class="h_ck">Điểm Thực<br/>Đạt</th>
+                                        <th class="h_ck">Tỷ lệ đạt<br/>Checklist (%)</th>
+                                        <th class="h_sm">Điểm KPI<br/>(0-100)</th>
+                                        <th class="h_sm">Xếp loại<br/>KPI</th>
                                     </tr></thead>
                                     <tbody>
                                         <t t-foreach="perfGroups" t-as="g" t-key="g.store_id">
                                         <tr class="perf_store_head" t-on-click="() => this.togglePerfStore(g.store_id)">
-                                            <td colspan="4" class="l">
+                                            <td colspan="5" class="l">
                                                 <i t-attf-class="fa #{isPerfStoreOpen(g.store_id) ? 'fa-caret-down' : 'fa-caret-right'} perf_caret"/>
                                                 <i class="fa fa-building"/> <b t-esc="g.store"/>
                                                 <span class="perf_head_meta"><t t-esc="g.staff.length"/> NV · ASM: <t t-esc="g.asm"/></span>
@@ -652,46 +656,56 @@
                                             <td class="r b" t-esc="fmtRevDisplay(g.sumTargetNv)"/>
                                             <td class="r b" t-esc="fmtRevDisplay(g.sumRevenue)"/>
                                             <td t-attf-class="r b perf_pcell #{g.sumPct !== null and g.sumPct &gt;= 100 ? 'is-ok' : ''}" t-esc="fmtPerfPct(g.sumPct)"/>
-                                            <td t-attf-class="c b perf_tgk #{perfTargetRank(g.sumTargetNv, g.sumPct)[1]}" t-esc="perfTargetRank(g.sumTargetNv, g.sumPct)[0]"/>
+                                            <td class="r b" t-esc="fmtRevDisplay(g.sumMissing)"/>
                                             <td class="r" t-foreach="pd.group_names or []" t-as="gn" t-key="gn_index" t-esc="fmtPerfNum(g.sum['g' + (gn_index + 1)])"/>
-                                            <td class="r b" t-esc="fmtPerfNum(g.sum.tasks_total)"/>
-                                            <td class="r b" t-esc="fmtPerfPct(g.avgRate)"/>
-                                            <td class="c"/>
+                                            <td class="r" t-esc="fmtPerfNum(g.sum.std)"/>
+                                            <td class="r" t-esc="fmtPerfNum(g.sum.minus)"/>
+                                            <td class="r b" t-esc="fmtPerfNum(g.sum.real)"/>
+                                            <td class="r b" t-esc="fmtPerfPct(g.clPct)"/>
+                                            <td class="r b red" t-esc="fmtKpi(g.kpi)"/>
+                                            <td t-attf-class="c b perf_rk tone-#{perfRankTone(g.rank)}" t-esc="g.rank"/>
                                         </tr>
                                         <t t-if="isPerfStoreOpen(g.store_id)">
                                         <tr t-foreach="g.staff" t-as="r" t-key="r.store_id + '|' + r.name + '|' + (r.code or '')" class="perf_staff_row">
                                             <td class="c" t-esc="r_index + 1" t-att-title="'Hạng chung: ' + r.no"/>
                                             <td class="c b" t-esc="r.store"/>
-                                            <td class="l"><t t-esc="r.name"/><t t-if="r.is_cht"> (CHT)</t></td>
+                                            <td class="l"><a href="#" class="perf_link" title="Mở bảng Checklist NV của nhân viên này" t-on-click.prevent="() => this.openPerfStaff(r)"><t t-esc="r.name"/></a></td>
                                             <td class="c b perf_id" t-esc="r.code or '-'"/>
+                                            <td class="c" t-esc="r.position or '-'"/>
                                             <td class="r" t-esc="fmtRevDisplay(r.target_nv)"/>
                                             <td class="r" t-esc="fmtRevDisplay(r.revenue)"/>
                                             <td t-attf-class="r b perf_pcell #{r.rev_pct !== null and r.rev_pct &gt;= 100 ? 'is-ok' : ''}" t-esc="fmtPerfPct(r.rev_pct)"/>
-                                            <td t-attf-class="c b perf_tgk #{perfTargetRank(r.target_nv, r.rev_pct)[1]}" t-esc="perfTargetRank(r.target_nv, r.rev_pct)[0]"/>
+                                            <td class="r" t-esc="fmtRevDisplay(r.missing)"/>
                                             <td class="r" t-foreach="pd.group_names or []" t-as="gn" t-key="gn_index" t-esc="fmtPerfNum(r['g' + (gn_index + 1)])"/>
-                                            <td class="r b" t-att-title="(r.max_total ? (r.tasks_total + '/' + r.max_total + 'đ · ' + r.tasks_pct + '%') : 'Chưa có điểm ASM đánh giá')" t-esc="fmtPerfNum(r.tasks_total)"/>
-                                            <td class="r" t-esc="r.avg_pct !== null and r.avg_pct !== undefined ? fmtPerfPct(r.avg_pct) : '-'"/>
-                                            <td class="c b" t-esc="r.rank_short or '-'"/>
+                                            <td class="r" t-esc="fmtPerfNum(r.std)"/>
+                                            <td class="r" t-esc="fmtPerfNum(r.minus)"/>
+                                            <td class="r b" t-esc="fmtPerfNum(r.real)"/>
+                                            <td class="r" t-esc="fmtPerfPct(r.cl_pct)"/>
+                                            <td class="r b red" t-esc="fmtKpi(r.kpi)"/>
+                                            <td t-attf-class="c b perf_rk tone-#{perfRankTone(r.rank_short)}" t-esc="r.rank_short"/>
                                         </tr>
                                         <tr class="perf_store_total">
-                                            <td colspan="4" class="c">TỔNG CỘNG CỬA HÀNG <t t-esc="g.store"/></td>
+                                            <td colspan="5" class="c">TỔNG CỘNG CỬA HÀNG <t t-esc="g.store"/></td>
                                             <td class="r red" t-esc="fmtRevDisplay(g.sumTargetNv)"/>
                                             <td class="r red" t-esc="fmtRevDisplay(g.sumRevenue)"/>
                                             <td t-attf-class="r perf_pcell #{g.sumPct !== null and g.sumPct &gt;= 100 ? 'is-ok' : ''}" t-esc="fmtPerfPct(g.sumPct)"/>
-                                            <td t-attf-class="c perf_tgk #{perfTargetRank(g.sumTargetNv, g.sumPct)[1]}" t-esc="perfTargetRank(g.sumTargetNv, g.sumPct)[0]"/>
+                                            <td class="r red" t-esc="fmtRevDisplay(g.sumMissing)"/>
                                             <td class="r red" t-foreach="pd.group_names or []" t-as="gn" t-key="gn_index" t-esc="fmtPerfNum(g.sum['g' + (gn_index + 1)])"/>
-                                            <td class="r red" t-esc="fmtPerfNum(g.sum.tasks_total)"/>
-                                            <td class="r red" t-esc="fmtPerfPct(g.avgRate)"/>
-                                            <td class="c"/>
+                                            <td class="r red" t-esc="fmtPerfNum(g.sum.std)"/>
+                                            <td class="r red" t-esc="fmtPerfNum(g.sum.minus)"/>
+                                            <td class="r red" t-esc="fmtPerfNum(g.sum.real)"/>
+                                            <td class="r red" t-esc="fmtPerfPct(g.clPct)"/>
+                                            <td class="r red" t-esc="fmtKpi(g.kpi)"/>
+                                            <td t-attf-class="c b perf_rk tone-#{perfRankTone(g.rank)}" t-esc="g.rank"/>
                                         </tr>
                                         <tr class="perf_brief">
-                                            <td t-att-colspan="(pd.group_names || []).length + 11" class="l">
+                                            <td t-att-colspan="(pd.group_names || []).length + 15" class="l">
                                                 Tóm tắt CH <t t-esc="g.store"/>: Target <t t-esc="fmtRevDisplay(g.sales.target)"/> đ | Thực đạt <t t-esc="fmtRevDisplay(g.sales.revenue)"/> đ | Hoàn thành <t t-esc="fmtPerfPct(g.sales.pct)"/>
                                                 <span class="perf_brief_asm">· ASM: <t t-esc="g.asm"/></span>
                                             </td>
                                         </tr>
                                         <tr t-if="pd.store_comments and (pd.store_comments[g.store_id] || []).length" class="perf_cmt_row">
-                                            <td t-att-colspan="(pd.group_names || []).length + 11" class="l">
+                                            <td t-att-colspan="(pd.group_names || []).length + 15" class="l">
                                                 <div class="perf_cmt_grid">
                                                     <div class="perf_cmt_wk_row" t-foreach="pd.store_comments[g.store_id]" t-as="wk" t-key="wk.week_num">
                                                         <div class="perf_cmt_wk_lbl">
@@ -716,11 +730,12 @@
                                     </tbody>
                                 </table>
                             </div>
-                            <div class="asm_tbl_foot">
-                                <span>Target NV theo Phân Bổ Target · Doanh thu đạt theo Doanh thu theo ngày (đã lưu) · % Đạt Target: xanh ≥ 100%, cam 80–99,9%, đỏ &lt; 80%</span>
-                                <span>Điểm checklist: tổng điểm thực tế ASM đã đánh giá theo nhóm công việc · Xếp loại theo Tỷ lệ đạt Checklist (%)</span>
-                                <span t-if="pd.rank_legend" t-esc="pd.rank_legend"/>
-                                <span class="upd">Cập nhật: <t t-esc="pd.updated_at"/></span>
+                            <div class="o_kpi_formula perf_formula">
+                                <b>CÔNG THỨC TÍNH HIỆU SUẤT KPI NHÂN VIÊN</b> <span class="perf_formula_src">(số liệu liên kết từ bảng Checklist NV — bấm tên nhân viên để xem chi tiết từng ngày)</span>
+                                <div><span>1. Điểm Thực Đạt:</span> MAX(0, Tổng điểm các nhóm CHT xác nhận − Điểm Trừ / Lỗi) — mỗi mục chỉ trừ tối đa bằng điểm chuẩn của mục đó.</div>
+                                <div><span>2. Tỷ lệ đạt Checklist %:</span> Điểm Thực Đạt ÷ Điểm Chuẩn Phụ Trách (chỉ tính các ngày đã tới có phiếu checklist).</div>
+                                <div><span>3. Điểm KPI 0-100:</span> ROUND(w_DT × MIN(100, % Đạt Target) + w_CL × MIN(100, % Đạt Checklist), 1) — w_DT <t t-esc="fmtNum(pd.kpi_cfg ? pd.kpi_cfg.w_dt : 50)"/>%, w_CL <t t-esc="fmtNum(pd.kpi_cfg ? pd.kpi_cfg.w_cl : 50)"/>% · <t t-esc="pd.rank_legend"/>.</div>
+                                <div class="upd">Target NV theo Phân Bổ Target · Doanh thu đạt theo Doanh thu theo ngày (đã lưu) · Cập nhật: <t t-esc="pd.updated_at"/></div>
                             </div>
                         </div>
                         <!-- Giao diện di động theo mẫu: thẻ từng nhân viên thu gọn/mở rộng, không cuộn ngang -->

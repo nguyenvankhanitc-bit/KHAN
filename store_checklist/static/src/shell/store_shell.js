@@ -1713,7 +1713,8 @@ export class StoreChecklistShell extends Component {
     // nhóm nhân viên theo cửa hàng: dòng cửa hàng = trung bình các NV đang hiện, xếp theo TB Tổng KPI
     get perfGroups() {
         const gCount = (this.state.perf.data?.group_names || []).length;
-        const keys = [...Array.from({ length: gCount }, (_, i) => `g${i + 1}`), "tasks_total", "complete"];
+        const keys = [...Array.from({ length: gCount }, (_, i) => `g${i + 1}`), "tasks_total", "complete", "std", "minus", "real"];
+        const cfg = this.state.perf.data?.kpi_cfg || { w_dt: 50, w_cl: 50 };
         const map = new Map();
         for (const r of this.perfRows) {
             if (!map.has(r.store_id)) {
@@ -1736,9 +1737,39 @@ export class StoreChecklistShell extends Component {
             g.sumPct = g.sumTargetNv ? Math.floor((1000 * g.sumRevenue) / g.sumTargetNv + 0.5) / 10 : null;
             const rated = g.staff.filter((x) => x.avg_pct !== null && x.avg_pct !== undefined);
             g.avgRate = rated.length ? Math.round((10 * rated.reduce((s, x) => s + x.avg_pct, 0)) / rated.length) / 10 : null;
+            // dòng TỔNG CỘNG CỬA HÀNG: cùng công thức với từng nhân viên (Checklist NV)
+            g.sumMissing = Math.max(0, g.sumTargetNv - g.sumRevenue);
+            const dtRatio = g.sumTargetNv ? g.sumRevenue / g.sumTargetNv : 0;
+            const clRatio = g.sum.std ? g.sum.real / g.sum.std : 0;
+            g.clPct = g.sum.std ? Math.round(1000 * clRatio) / 10 : 0;
+            g.kpi = Math.floor(10 * ((cfg.w_dt / 100) * Math.min(100, dtRatio * 100) + (cfg.w_cl / 100) * Math.min(100, clRatio * 100)) + 0.5 + 1e-9) / 10;
+            g.rank = this.perfKpiRank(g.kpi);
             return g;
         });
-        return groups.sort((a, b) => (b.tasks_total || 0) - (a.tasks_total || 0) || a.store.localeCompare(b.store));
+        return groups.sort((a, b) => (b.kpi || 0) - (a.kpi || 0) || a.store.localeCompare(b.store));
+    }
+
+    perfKpiRank(v) {
+        return v >= 90 ? "XUẤT SẮC" : v >= 75 ? "TỐT" : v >= 60 ? "KHÁ" : v >= 50 ? "TRUNG BÌNH" : "YẾU";
+    }
+
+    perfRankTone(rank) {
+        return { "XUẤT SẮC": "green", "TỐT": "blue", "KHÁ": "orange", "TRUNG BÌNH": "orange", "YẾU": "red" }[rank] || "wait";
+    }
+
+    fmtKpi(v) {
+        return v === null || v === undefined ? "-" : new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(v);
+    }
+
+    // bấm tên nhân viên: mở bảng Checklist NV (Đánh giá checklist NV) của nhân viên đó, đúng tháng / cửa hàng
+    async openPerfStaff(r) {
+        const d = this.state.done;
+        d.tab = "total";
+        d.month = this.state.perf.data?.month || this.state.perf.month || d.month;
+        d.storeId = String(r.store_id);
+        d.staff = r.name;
+        d.q = "";
+        await this.openDonePage("");
     }
 
     perfPctTone(p) {

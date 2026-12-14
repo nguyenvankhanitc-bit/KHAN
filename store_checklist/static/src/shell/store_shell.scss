@@ -5779,3 +5779,20 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
 @media (max-width: 767.98px) {
     .o_store_total_page .o_kpi_cfg .cell { flex: 1 1 45%; }
 }
+
+// ---- BC Hiệu suất NVBH: số liệu liên kết bảng Checklist NV ----
+.o_store_perf_page .perf_link { color: #1d4ed8; font-weight: 700; text-decoration: none; }
+.o_store_perf_page .perf_link:hover { text-decoration: underline; }
+.o_store_perf_page td.red { color: #dc2626; }
+.o_store_perf_page td.perf_rk { font-size: .82rem; }
+.o_store_perf_page td.perf_rk.tone-green { color: #15803d; }
+.o_store_perf_page td.perf_rk.tone-blue { color: #1d4ed8; }
+.o_store_perf_page td.perf_rk.tone-orange { color: #c2410c; }
+.o_store_perf_page td.perf_rk.tone-red { color: #b91c1c; }
+.o_store_perf_page .perf_formula { margin: 10px 12px 8px; padding: 10px 14px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; font-size: .85rem; color: #475569;
+    > b { color: #1e3a8a; }
+    .perf_formula_src { font-style: italic; color: #64748b; }
+    > div { padding: 2px 0; }
+    > div span { font-weight: 700; color: #0f172a; }
+    .upd { margin-top: 4px; font-size: .8rem; color: #64748b; }
+}

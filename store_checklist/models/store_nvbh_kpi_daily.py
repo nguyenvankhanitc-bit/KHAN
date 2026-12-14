@@ -84,6 +84,59 @@ class StoreNvbhCheckKpiDaily(models.Model):
         return round(total)
 
     @api.model
+    def _kpi_revenue_by_day(self, start, end, name, code, store_ids):
+        """Doanh thu thực tế theo ngày (Doanh thu đã lưu của nhân viên): khớp theo ID, không có ID thì theo họ tên."""
+        rev_dom = [('work_date', '>=', start), ('work_date', '<', end), ('is_saved', '=', True)]
+        if store_ids:
+            rev_dom.append(('store_id', 'in', list(store_ids)))
+        norm = lambda v: (v or '').strip().casefold()
+        revenue = {}
+        for r in self.env['store.nvbh.revenue'].sudo().search(rev_dom):
+            rc = (r.employee_code or '').strip()
+            if (code and rc == code) or ((not rc or not code) and norm(r.staff_name) == norm(name)):
+                revenue[r.work_date] = revenue.get(r.work_date, 0.0) + (r.revenue or 0.0)
+        return revenue
+
+    @api.model
+    def _kpi_month_totals(self, checks, start, end, days_in_month, name, code, store_ids, group_of=None, n_groups=0):
+        """TỔNG LŨY KẾ của bảng Checklist NV (cùng quy tắc với _done_kpi) tính thẳng từ các phiếu của nhân viên trong tháng:
+        ngày hợp lệ = ngày <= hôm nay có phiếu checklist (có việc). group_of(line) -> chỉ số nhóm để cộng Điểm CHT xác nhận theo nhóm."""
+        cfg = self.get_kpi_daily_cfg()
+        w_dt, w_cl = cfg['w_dt'] / 100.0, cfg['w_cl'] / 100.0
+        today = fields.Date.context_today(self)
+        target_month = self._kpi_staff_target(start.strftime('%Y-%m'), name, code, store_ids) if store_ids else 0
+        target_day = round(target_month / days_in_month) if days_in_month else 0
+        revenue = self._kpi_revenue_by_day(start, end, name, code, store_ids)
+        groups = [0.0] * n_groups
+        std = conf = minus = 0.0
+        days = set()
+        for c in checks:
+            if c.work_date > today or not c.line_ids:
+                continue
+            days.add(c.work_date)
+            for ln in c.line_ids:
+                std += ln.max_score or 0.0
+                a, b = self._kpi_line_scores(ln)
+                conf += a
+                minus += b
+                if group_of:
+                    gi = group_of(ln)
+                    if gi is not None:
+                        groups[gi] += a
+        t_target = target_day * len(days)
+        t_rev = round(sum(round(revenue.get(d, 0.0)) for d in days))
+        real = max(0.0, conf - minus)
+        m_dt = (t_rev / target_month) if target_month > 0 else 0.0
+        m_cl = (real / std) if std > 0 else 0.0
+        m_kpi = _round1(w_dt * min(100.0, m_dt * 100) + w_cl * min(100.0, m_cl * 100))
+        return {
+            'target_month': target_month, 'target': t_target, 'revenue': t_rev, 'dt_pct': m_dt,
+            'missing': max(0, target_month - t_rev), 'std': round(std, 2), 'conf': round(conf, 2), 'minus': round(minus, 2),
+            'real': round(real, 2), 'cl_pct': m_cl, 'kpi': m_kpi, 'rank': kpi_rank(m_kpi), 'days': len(days),
+            'groups': [round(g, 2) for g in groups],
+        }
+
+    @api.model
     def _done_kpi(self, data, start, end, days_in_month, name, store_id=None):
         """Phần KPI (14 cột + TỔNG LŨY KẾ) cho kết quả get_done_monthly."""
         cfg = self.get_kpi_daily_cfg()
@@ -100,16 +153,7 @@ class StoreNvbhCheckKpiDaily(models.Model):
         target_month = self._kpi_staff_target(start.strftime('%Y-%m'), name, code, store_ids) if store_ids else 0
         target_day = round(target_month / days_in_month) if days_in_month else 0
 
-        # Doanh thu thực tế theo ngày (Doanh thu đã lưu của nhân viên)
-        rev_dom = [('work_date', '>=', start), ('work_date', '<', end), ('is_saved', '=', True)]
-        if store_ids:
-            rev_dom.append(('store_id', 'in', list(store_ids)))
-        norm = lambda v: (v or '').strip().casefold()
-        revenue = {}
-        for r in self.env['store.nvbh.revenue'].sudo().search(rev_dom):
-            rc = (r.employee_code or '').strip()
-            if (code and rc == code) or ((not rc or not code) and norm(r.staff_name) == norm(name)):
-                revenue[r.work_date] = revenue.get(r.work_date, 0.0) + (r.revenue or 0.0)
+        revenue = self._kpi_revenue_by_day(start, end, name, code, store_ids)
 
         # gom các dòng của get_done_monthly theo ngày (một ngày có thể nhiều phiếu)
         by_day = {}

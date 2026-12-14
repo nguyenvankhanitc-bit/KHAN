@@ -2324,7 +2324,6 @@
                                     <th>Mức độ ưu tiên</th>
                                     <th>Mục tiêu / kế hoạch</th>
                                     <th>Kết quả đạt được</th>
-                                    <th>Chi tiết lỗi</th>
                                     <th>Ghi chú</th>
                                     <th>Hình ảnh sai phạm</th>
                                     <th>Đính kèm</th>
@@ -2336,7 +2335,7 @@
                             <tbody>
                                 <t t-foreach="asmRepGroups" t-as="grp" t-key="grp.key">
                                 <tr class="ar_grp_row" t-on-click="() => this.toggleAsmRepStore(grp.key)">
-                                    <td colspan="18">
+                                    <td colspan="17">
                                         <i t-attf-class="fa #{grp.open ? 'fa-caret-down' : 'fa-caret-right'} ar_grp_caret"/>
                                         <i class="fa fa-user"/> <b t-esc="grp.name"/> (<t t-esc="grp.rows.length"/> phiếu · <t t-esc="grp.storeCount"/> cửa hàng<t t-if="grp.tasks.length"> · <span class="ar_grp_tasks"><t t-esc="grp.tasks.length"/> việc được giao</span></t>)
                                     </td>
@@ -2437,10 +2436,6 @@
                                     <td t-if="sr.showTask" t-att-class="sr.taskSplitTop ? 'c ar_split_top' : 'c'" data-label="Kết quả đạt được" t-att-rowspan="sr.taskRowspan">
                                         <span t-attf-class="ar_badge res-#{sr.ln.result}" t-esc="sr.ln.result_label"/>
                                     </td>
-                                    <td t-if="sr.showTask" t-att-class="sr.taskSplitTop ? 'l ar_pre ar_split_top' : 'l ar_pre'" data-label="Chi tiết lỗi" t-att-rowspan="sr.taskRowspan">
-                                        <span t-if="sr.ln.error_detail" class="ar_err_pos" t-esc="sr.ln.error_detail"/>
-                                        <span t-else="" class="text-muted">-</span>
-                                    </td>
                                     <td t-if="sr.isFirst" class="l ar_pre" data-label="Ghi chú" t-att-rowspan="sr.total" t-esc="row.note || '-'"/>
                                     <td t-if="sr.showTask" t-att-class="sr.taskSplitTop ? 'l ar_photo_cell ar_split_top' : 'l ar_photo_cell'" data-label="Hình ảnh sai phạm" t-att-rowspan="sr.taskRowspan">
                                         <div class="ar_ph_thumbs" t-if="(sr.ln.photos || []).length">
@@ -2530,7 +2525,6 @@
                                     </td>
                                     <td class="c text-muted" data-label="Mục tiêu / kế hoạch">-</td>
                                     <td class="c text-muted" data-label="Kết quả đạt được">-</td>
-                                    <td class="c text-muted" data-label="Chi tiết lỗi">-</td>
                                     <td class="l ar_pre" data-label="Ghi chú" t-esc="pt.note || '-'"/>
                                     <td class="c text-muted" data-label="Hình ảnh sai phạm">-</td>
                                     <td class="c text-muted" data-label="Đính kèm">-</td>

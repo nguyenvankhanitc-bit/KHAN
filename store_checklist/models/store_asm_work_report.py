@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import base64
 import calendar
 import ipaddress
 import logging
@@ -1146,6 +1147,7 @@ class StoreAsmWorkReport(models.Model):
                 'subtitle': sub,
                 'headers': headers,
                 'rows': out_rows,
+                'logo': base64.b64decode(self.env.company.sudo().logo) if self.env.company.sudo().logo else False,
             }],
             f'BCCV {who}',
             add_date=False,

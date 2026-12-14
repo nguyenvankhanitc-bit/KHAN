@@ -1474,6 +1474,22 @@ class StoreNvbhCheck(models.Model):
             sheet.merge_range(0, 0, 0, n - 1, sh.get('title') or '', f_title)
             sheet.merge_range(1, 0, 1, n - 1, sh.get('subtitle') or '', f_sub)
             sheet.set_row(0, 28)
+            if sh.get('logo'):
+                # logo công ty ở góc trái tiêu đề (như banner trên màn hình): nâng chiều cao 2 dòng tiêu đề cho vừa logo
+                try:
+                    from PIL import Image
+                    im = Image.open(io.BytesIO(sh['logo'])).convert('RGBA')
+                    im.thumbnail((220, 62))
+                    bg = Image.new('RGB', im.size, (255, 255, 255))
+                    bg.paste(im, mask=im.split()[3])
+                    lg = io.BytesIO()
+                    bg.save(lg, format='PNG')
+                    lg.seek(0)
+                    sheet.set_row(0, 40)
+                    sheet.set_row(1, 30)
+                    sheet.insert_image(0, 0, 'logo.png', {'image_data': lg, 'x_offset': 4, 'y_offset': 3, 'object_position': 1})
+                except Exception:
+                    pass
             for c, h in enumerate(headers):
                 sheet.write(3, c, h, f_head)
             sheet.set_row(3, 34)

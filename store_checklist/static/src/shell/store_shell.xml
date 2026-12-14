@@ -438,7 +438,7 @@
                             <div class="o_kpi_cfg">
                                 <div class="cell lbl">Doanh thu</div>
                                 <div class="cell w"><t t-if="state.done.kpiEdit"><input type="number" min="0" max="100" step="1" t-att-value="state.done.kpiEdit.w_dt" t-on-input="(ev) => this.onKpiCfgInput('w_dt', ev)"/>%</t><t t-else=""><t t-esc="fmtNum(doneKpi.cfg.w_dt)"/>%</t></div>
-                                <div class="cell lbl">Checklist</div>
+                                <div class="cell lbl" t-esc="'Checklist'"/>
                                 <div class="cell w"><t t-if="state.done.kpiEdit"><input type="number" min="0" max="100" step="1" t-att-value="state.done.kpiEdit.w_cl" t-on-input="(ev) => this.onKpiCfgInput('w_cl', ev)"/>%</t><t t-else=""><t t-esc="fmtNum(doneKpi.cfg.w_cl)"/>%</t></div>
                                 <div class="cell lbl">Target Tháng NV:</div>
                                 <div class="cell v" title="Lấy từ Phân bổ Target (Doanh thu &gt; Target) của nhân viên trong tháng"><t t-esc="kpiMoney(doneKpi.target_month)"/></div>

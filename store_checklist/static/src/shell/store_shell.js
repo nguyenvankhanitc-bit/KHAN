@@ -877,7 +877,7 @@ export class StoreChecklistShell extends Component {
         }
         return [
             { id: "list", label: "DS Nhân viên check list" },
-            { id: "total", label: "Bảng checklist Tổng" },
+            { id: "total", label: "Checklist NV" },
         ];
     }
 

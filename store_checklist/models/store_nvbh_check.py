@@ -833,7 +833,7 @@ class StoreNvbhCheck(models.Model):
         }
 
     @api.model
-    def get_done_monthly(self, month=None, staff_name=None, store_id=None):
+    def get_done_monthly(self, month=None, staff_name=None, store_id=None, with_kpi=False):
         """Bảng checklist Tổng: từng ngày trong tháng của một nhân viên (ngày không có lịch = nghỉ theo lịch) kèm dòng tổng cộng lũy kế."""
         start, end, days_in_month = self._month_range(month)
         types = dict(SHIFT_TYPES)
@@ -963,7 +963,10 @@ class StoreNvbhCheck(models.Model):
         tot['avg_asm'] = average(avg_src['asm'])
         tot['avg_pct'] = average(avg_src['pct'])
         tot['pct'] = round(100.0 * tot['points'] / tot['max_points'], 1) if tot['max_points'] else 0.0
-        return {'staff': name, 'days_in_month': days_in_month, 'rows': rows, 'total': tot}
+        res = {'staff': name, 'days_in_month': days_in_month, 'rows': rows, 'total': tot, 'store_name': store_name}
+        if with_kpi:  # Bảng checklist Tổng = Bảng tính KPI 14 cột (models/store_nvbh_kpi_daily.py)
+            res['kpi'] = self._done_kpi(res, start, end, days_in_month, name, store_id)
+        return res
 
     @api.model
     def get_cht_month(self, month=None, store_id=None, staff_key=None):

@@ -5729,3 +5729,50 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
 .o_store_asm_rep_page .ar_pick_list { overflow: auto; max-height: 42vh; }
 .o_store_asm_rep_page .ar_pick_btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 .o_store_asm_rep_page .ar_pick_row.off { opacity: .55; cursor: not-allowed; }
+
+// ---- Bảng checklist Tổng = Bảng tính KPI hằng ngày & tổng kết tháng (14 cột) ----
+.o_store_total_page .o_kpi_cfg { display: flex; flex-wrap: wrap; align-items: stretch; margin: 0 0 10px; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; background: #fff; font-size: .9rem;
+    .cell { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 8px 12px; border-right: 1px solid #e2e8f0; min-height: 44px; }
+    .lbl { background: #f1f5f9; font-weight: 700; color: #334155; }
+    .w { background: #fef9c3; font-weight: 800; color: #713f12; min-width: 70px; }
+    .v { background: #ecfeff; font-weight: 800; color: #0f172a; min-width: 110px; }
+    input { width: 70px; padding: 2px 6px; border: 1px solid #94a3b8; border-radius: 4px; text-align: right; font-weight: 700; }
+    .act { margin-left: auto; border-right: 0; }
+    .act button { border: 0; border-radius: 6px; padding: 5px 12px; font-weight: 700; cursor: pointer; }
+    .btn_edit { background: #e0e7ff; color: #1e3a8a; }
+    .btn_save { background: #16a34a; color: #fff; }
+    .btn_cancel { background: #e2e8f0; color: #334155; }
+}
+.o_store_total_page .o_kpi_warn { margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; background: #fef3c7; color: #92400e; font-size: .88rem; }
+.o_store_total_page .o_store_total_table.o_kpi_table { min-width: 1250px;
+    thead th { background: #1e3a5f; color: #fff; font-size: .84rem; line-height: 1.25; padding: 8px 6px; text-align: center; }
+    td { padding: 7px 8px; white-space: nowrap; }
+    td.l { text-align: left; }
+    td.c { text-align: center; }
+    td.r { text-align: right; }
+    td.b { font-weight: 700; }
+    td.neg { color: #dc2626; font-weight: 700; }
+    td.kpi { background: #eff6ff; color: #1d4ed8; font-weight: 800; }
+    td.rank { font-weight: 800; font-size: .8rem; }
+    tbody tr { cursor: default; }
+    tbody tr.has-id { cursor: pointer; }
+    tbody tr.has-id:hover td { background: #f0f9ff; }
+    tbody tr.kk-future td, tbody tr.kk-nowork td, tbody tr.kk-off td { color: #94a3b8; font-style: italic; font-weight: 400; background: #f8fafc; }
+    tbody tr.kk-future td.kpi, tbody tr.kk-nowork td.kpi, tbody tr.kk-off td.kpi { background: #f8fafc; color: #94a3b8; }
+    tfoot td { background: #dbeafe; font-weight: 800; border-top: 2px solid #1e3a5f; }
+    tfoot td.kpi, tfoot td.rank { color: #b91c1c; }
+}
+.o_store_total_page .rk-xs { color: #15803d !important; }
+.o_store_total_page .rk-tot { color: #0f766e !important; }
+.o_store_total_page .rk-kha { color: #a16207 !important; }
+.o_store_total_page .rk-tb { color: #c2410c !important; }
+.o_store_total_page .rk-yeu { color: #b91c1c !important; }
+.o_store_total_page .chip.kpi_chip { background: #fff; border: 1px solid currentColor; font-weight: 800; }
+.o_store_total_page .o_kpi_formula { margin: 10px 2px 0; padding: 10px 14px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; font-size: .85rem; color: #475569;
+    > b { display: block; margin-bottom: 4px; color: #1e3a8a; }
+    > div { padding: 2px 0; }
+    > div span { font-weight: 700; color: #0f172a; }
+}
+@media (max-width: 767.98px) {
+    .o_store_total_page .o_kpi_cfg .cell { flex: 1 1 45%; }
+}

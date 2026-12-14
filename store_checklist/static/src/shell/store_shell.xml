@@ -427,65 +427,88 @@
                                         <span class="sw"/> Chỉ hiện ngày đi làm (<t t-esc="doneWorkCount"/>)</button>
                                     <button type="button" t-att-class="!state.done.onlyWork ? 'active' : ''" t-on-click="() => this.onDoneOnlyWork(false)">Tất cả <t t-esc="state.done.monthly.days_in_month"/> ngày</button>
                                 </span>
-                                <span class="chips">
-                                    <span class="chip c-blue">Ngày công: <t t-esc="state.done.monthly.total.days"/>/<t t-esc="state.done.monthly.days_in_month"/></span>
-                                    <span class="chip c-sky">Đã làm: <t t-esc="fmtNum(state.done.monthly.total.done)"/>/<t t-esc="fmtNum(state.done.monthly.total.total)"/></span>
-                                    <span class="chip c-pink">Số lỗi: <t t-esc="fmtNum(state.done.monthly.total.errors)"/></span>
-                                    <span class="chip c-green">Điểm lũy kế: <t t-esc="fmtNum(state.done.monthly.total.points)"/> / <t t-esc="fmtNum(state.done.monthly.total.max_points)"/> (<t t-esc="fmtNum(state.done.monthly.total.pct)"/>%)</span>
+                                <span class="chips" t-if="doneKpi">
+                                    <span class="chip c-blue">Ngày tính KPI: <t t-esc="doneKpi.total.days"/>/<t t-esc="state.done.monthly.days_in_month"/></span>
+                                    <span class="chip c-sky">% Đạt Target tháng: <t t-esc="kpiPct(doneKpi.total.dt_pct)"/></span>
+                                    <span class="chip c-green">% Checklist tháng: <t t-esc="kpiPct(doneKpi.total.cl_pct)"/></span>
+                                    <span t-att-class="'chip kpi_chip ' + kpiRankClass(doneKpi.total.rank)">KPI tháng: <t t-esc="kpiScore(doneKpi.total.kpi)"/> · <t t-esc="doneKpi.total.rank"/></span>
                                 </span>
                             </div>
+                            <t t-if="doneKpi">
+                            <div class="o_kpi_cfg">
+                                <div class="cell lbl">Doanh thu</div>
+                                <div class="cell w"><t t-if="state.done.kpiEdit"><input type="number" min="0" max="100" step="1" t-att-value="state.done.kpiEdit.w_dt" t-on-input="(ev) => this.onKpiCfgInput('w_dt', ev)"/>%</t><t t-else=""><t t-esc="fmtNum(doneKpi.cfg.w_dt)"/>%</t></div>
+                                <div class="cell lbl">Checklist</div>
+                                <div class="cell w"><t t-if="state.done.kpiEdit"><input type="number" min="0" max="100" step="1" t-att-value="state.done.kpiEdit.w_cl" t-on-input="(ev) => this.onKpiCfgInput('w_cl', ev)"/>%</t><t t-else=""><t t-esc="fmtNum(doneKpi.cfg.w_cl)"/>%</t></div>
+                                <div class="cell lbl">Target Tháng NV:</div>
+                                <div class="cell v" title="Lấy từ Phân bổ Target (Doanh thu &gt; Target) của nhân viên trong tháng"><t t-esc="kpiMoney(doneKpi.target_month)"/></div>
+                                <div class="cell lbl">Target Ngày:</div>
+                                <div class="cell v" t-att-title="'Target Tháng NV ÷ ' + state.done.monthly.days_in_month + ' ngày (làm tròn số nguyên)'"><t t-esc="kpiMoney(doneKpi.target_day)"/></div>
+                                <div class="cell lbl">Điểm chuẩn 1 ngày:</div>
+                                <div class="cell v"><t t-if="state.done.kpiEdit"><input type="number" min="0" step="1" t-att-value="state.done.kpiEdit.day_std" t-on-input="(ev) => this.onKpiCfgInput('day_std', ev)"/></t><t t-else="" t-esc="fmtNum(doneKpi.cfg.day_std)"/></div>
+                                <div class="cell act" t-if="doneKpi.cfg.can_edit">
+                                    <t t-if="state.done.kpiEdit">
+                                        <button type="button" class="btn_save" t-on-click="saveKpiCfg"><i class="fa fa-check"/> Lưu</button>
+                                        <button type="button" class="btn_cancel" t-on-click="() => this.state.done.kpiEdit = null">Hủy</button>
+                                    </t>
+                                    <button type="button" t-else="" class="btn_edit" t-on-click="openKpiCfg"><i class="fa fa-cog"/> Cấu hình</button>
+                                </div>
+                            </div>
+                            <div class="o_kpi_warn" t-if="!doneKpi.target_month"><i class="fa fa-exclamation-triangle"/> Nhân viên chưa được phân bổ Target tháng (Doanh thu &gt; Target) nên Target Ngày NV = 0 và KPI ngày hiển thị "-".</div>
                             <div class="o_store_total_scroll mt_desktop">
-                                <table class="o_store_total_table">
+                                <table class="o_store_total_table o_kpi_table">
                                     <thead>
                                         <tr>
-                                            <th>Ngày</th><th>Cửa hàng</th><th>Mã ca</th><th>Trạng thái ngày</th>
-                                            <th>Tổng việc ca</th><th>Đã làm</th><th>Số lỗi</th><th title="Số giờ của mã ca (Danh mục ca làm việc)">Tổng giờ</th><th>Điểm đạt</th><th>Điểm chuẩn ca</th><th>Điểm CHT đánh giá</th><th>Điểm ASM đánh giá</th><th title="Nội dung Chi tiết lỗi do CHT ghi nhận">Lỗi CHT đánh giá</th><th title="Nội dung Chi tiết lỗi do ASM ghi nhận">Lỗi ASM đánh giá</th><th>Tỷ lệ đạt (%)</th>
-                                            <th>Kết quả</th><th class="note">Ghi chú / Tóm tắt công việc</th><th>Thao tác</th>
+                                            <th>Ngày</th><th>Mã ca</th><th>Target Ngày NV</th><th>Doanh thu thực tế</th><th>% DT Ngày</th><th>Doanh thu còn thiếu</th>
+                                            <th>Tổng Việc Đã Làm</th><th>Điểm Chuẩn Ca</th><th>Điểm CHT Xác Nhận</th><th>Điểm Trừ / Điểm Lỗi</th><th>Điểm Thực Đạt</th>
+                                            <th>% Checklist /Ngày</th><th>KPI Ngày</th><th>Xếp Loại Ngày</th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <tr t-foreach="doneMonthlyRows" t-as="r" t-key="r_index" t-att-class="'k-' + r.kind" t-on-click="() => this.onDoneMonthlyRow(r)">
-                                            <td t-esc="r.date"/>
-                                            <td t-esc="r.store || '-'"/>
-                                            <td><span t-if="r.kind === 'off'" class="st st-offcode">OFF</span><t t-else="" t-esc="r.shift"/></td>
-                                            <td><span t-att-class="'st st-' + r.kind" t-esc="r.status"/></td>
-                                            <td t-esc="r.total"/>
-                                            <td t-esc="r.done"/>
-                                            <td t-att-class="r.errors ? 'warn' : ''" t-esc="r.errors"/>
-                                            <td t-esc="r.id ? fmtNum(r.hours || 0) : '-'"/>
-                                            <td t-esc="(r.kind === 'off' or r.evaluated) ? fmtNum(r.points) : '-'"/>
-                                            <td t-esc="fmtNum(r.max_points)"/>
-                                            <td t-att-class="r.pts_cht == null ? '' : 'pts_red'" t-esc="r.pts_cht == null ? '-' : fmtNum(r.pts_cht)"/>
-                                            <td t-att-class="r.pts_asm == null ? '' : 'pts_red'" t-esc="r.pts_asm == null ? '-' : fmtNum(r.pts_asm)"/>
-                                            <td class="note err_txt"><span class="clamp" t-att-title="r.txt_cht" t-esc="r.txt_cht || '-'"/></td>
-                                            <td class="note err_txt"><span class="clamp" t-att-title="r.txt_asm" t-esc="r.txt_asm || '-'"/></td>
-                                            <td><t t-if="r.kind === 'off' or r.evaluated"><t t-esc="fmtNum(r.pct)"/>%</t><t t-else="">-</t></td>
-                                            <td t-att-class="(r.id and !r.evaluated) ? 'warn' : ''" t-esc="r.control"/>
-                                            <td class="note"><span class="clamp" t-att-title="r.note" t-esc="r.note || '-'"/></td>
-                                            <td><button type="button" class="o_store_total_view" t-if="r.id" t-on-click.stop="() => this.onDoneMonthlyRow(r)"><i class="fa fa-eye"/> Xem</button></td>
+                                        <tr t-foreach="doneKpiRows" t-as="r" t-key="r.date" t-att-class="'kk-' + r.kind + (r.id ? ' has-id' : '')" t-on-click="() => this.onDoneMonthlyRow(r)"
+                                            t-att-title="r.kind === 'future' ? 'Chưa tới ngày' : r.kind === 'nowork' ? 'Không có ca / việc hoặc chưa có Target' : r.kind === 'off' ? 'Nghỉ theo lịch' : (r.id ? 'Bấm để xem checklist ngày' : '')">
+                                            <td class="l b" t-esc="r.date"/>
+                                            <td class="c b" t-esc="r.shift"/>
+                                            <td class="r" t-esc="kpiMoney(r.target)"/>
+                                            <td class="r" t-esc="kpiMoney(r.revenue)"/>
+                                            <td class="r" t-esc="kpiPct(r.dt_pct)"/>
+                                            <td class="r" t-esc="kpiMoney(r.missing)"/>
+                                            <td class="c"><t t-esc="r.done"/>/<t t-esc="r.total"/></td>
+                                            <td class="r" t-esc="fmtNum(r.std)"/>
+                                            <td class="r" t-esc="fmtNum(r.conf)"/>
+                                            <td t-att-class="'r' + (r.minus ? ' neg' : '')" t-esc="fmtNum(r.minus)"/>
+                                            <td class="r b" t-esc="fmtNum(r.real)"/>
+                                            <td class="r" t-esc="kpiPct(r.cl_pct)"/>
+                                            <td class="r kpi" t-esc="kpiScore(r.kpi)"/>
+                                            <td t-att-class="'c rank ' + kpiRankClass(r.rank)" t-esc="r.rank"/>
                                         </tr>
                                     </tbody>
                                     <tfoot>
                                         <tr>
-                                            <td colspan="4" class="r" title="Số ngày công thực tế = số ngày có phiếu checklist trong tháng">TỔNG CỘNG KỲ <t t-esc="doneMonthLabel"/> (<t t-esc="state.done.monthly.total.days"/> ngày công thực tế)</td>
-                                            <td title="Công thức: SUM(Tổng việc ca) — cộng tất cả các ngày" t-esc="fmtNum(state.done.monthly.total.total)"/>
-                                            <td title="Công thức: SUM(Đã làm) — cộng tất cả các ngày" t-esc="fmtNum(state.done.monthly.total.done)"/>
-                                            <td title="Công thức: SUM(Số lỗi) — cộng tất cả các ngày" t-esc="fmtNum(state.done.monthly.total.errors)"/>
-                                            <td title="Công thức: SUM(Số giờ của mã ca) — chỉ cộng các ngày nhân viên đã check list" t-esc="fmtNum(state.done.monthly.total.hours || 0)"/>
-                                            <td title="Công thức: AVERAGE(Điểm đạt) — trung bình các ngày đã đánh giá xong (ngày chưa đánh giá / không có phiếu bỏ qua)" t-esc="state.done.monthly.total.avg_points == null ? '-' : fmtNum(state.done.monthly.total.avg_points)"/>
-                                            <td title="Công thức: SUM(Điểm chuẩn ca) — cộng tất cả các ngày" t-esc="fmtNum(state.done.monthly.total.max_points)"/>
-                                            <td title="Công thức: AVERAGE(Điểm CHT đánh giá) — trung bình các ngày CHT đã chấm đủ" t-att-class="state.done.monthly.total.avg_cht == null ? '' : 'pts_red'" t-esc="state.done.monthly.total.avg_cht == null ? '-' : fmtNum(state.done.monthly.total.avg_cht)"/>
-                                            <td title="Công thức: AVERAGE(Điểm ASM đánh giá) — trung bình các ngày ASM đã chấm đủ" t-att-class="state.done.monthly.total.avg_asm == null ? '' : 'pts_red'" t-esc="state.done.monthly.total.avg_asm == null ? '-' : fmtNum(state.done.monthly.total.avg_asm)"/>
-                                            <td title="Tổng số lỗi CHT ghi nhận trong kỳ"><t t-esc="fmtNum(state.done.monthly.total.err_cht || 0)"/> lỗi</td>
-                                            <td title="Tổng số lỗi ASM ghi nhận trong kỳ"><t t-esc="fmtNum(state.done.monthly.total.err_asm || 0)"/> lỗi</td>
-                                            <td title="Công thức: AVERAGE(Tỷ lệ đạt %) — trung bình tỷ lệ đạt (Điểm đạt ÷ Điểm chuẩn ca) của các ngày đã đánh giá xong"><t t-if="state.done.monthly.total.avg_pct == null">-</t><t t-else=""><t t-esc="fmtNum(state.done.monthly.total.avg_pct)"/>%</t></td>
-                                            <td title="Số ngày đã đánh giá xong / số ngày công thực tế"><t t-esc="state.done.monthly.total.valid"/>/<t t-esc="state.done.monthly.total.days"/> công hợp lệ</td>
-                                            <td class="note">Tự động liên kết sang dữ liệu Odoo</td>
-                                            <td/>
+                                            <td colspan="2" class="c" title="Chỉ tính các ngày &lt;= hôm nay có Target Ngày NV &gt; 0">TỔNG (&lt;= <t t-esc="doneKpi.total.until || '-'"/>)</td>
+                                            <td class="r" title="SUM(Target Ngày NV) các ngày hợp lệ" t-esc="kpiMoney(doneKpi.total.target)"/>
+                                            <td class="r" title="SUM(Doanh thu thực tế) các ngày hợp lệ" t-esc="kpiMoney(doneKpi.total.revenue)"/>
+                                            <td class="r" title="% Đạt Target Tháng = Tổng Doanh thu thực tế ÷ Target Tháng NV" t-esc="kpiPct(doneKpi.total.dt_pct)"/>
+                                            <td class="r" title="MAX(0, Target Tháng NV − Tổng Doanh thu thực tế)" t-esc="kpiMoney(doneKpi.total.missing)"/>
+                                            <td class="c">-</td>
+                                            <td class="r" title="SUM(Điểm Chuẩn Ca) các ngày hợp lệ" t-esc="fmtNum(doneKpi.total.std)"/>
+                                            <td class="r" title="SUM(Điểm CHT Xác Nhận) các ngày hợp lệ" t-esc="fmtNum(doneKpi.total.conf)"/>
+                                            <td class="r" title="SUM(Điểm Trừ / Điểm Lỗi) các ngày hợp lệ" t-esc="fmtNum(doneKpi.total.minus)"/>
+                                            <td class="r" title="MAX(0, Tổng Điểm CHT Xác Nhận − Tổng Điểm Trừ)" t-esc="fmtNum(doneKpi.total.real)"/>
+                                            <td class="r" title="Điểm Thực Đạt Tháng ÷ Tổng Điểm Chuẩn Ca" t-esc="kpiPct(doneKpi.total.cl_pct)"/>
+                                            <td class="r kpi" title="ROUND(w_DT × MIN(100, % Đạt Target Tháng) + w_CL × MIN(100, % Checklist tháng), 1)" t-esc="kpiScore(doneKpi.total.kpi)"/>
+                                            <td t-att-class="'c rank ' + kpiRankClass(doneKpi.total.rank)" t-esc="doneKpi.total.rank"/>
                                         </tr>
                                     </tfoot>
                                 </table>
                             </div>
+                            <div class="o_kpi_formula">
+                                <b>CÔNG THỨC TỔNG CUỐI THÁNG:</b>
+                                <div><span>1. Điểm thực đạt tháng:</span> MAX(0, Tổng Điểm CHT Xác Nhận − Tổng Điểm Trừ / Điểm Lỗi) — mỗi mục chỉ trừ trong phạm vi điểm chuẩn của mục đó.</div>
+                                <div><span>2. Tỷ lệ đạt Checklist tháng:</span> Điểm thực đạt tháng ÷ Tổng Điểm Chuẩn Ca của các đầu mục NV thực sự phụ trách trong tháng.</div>
+                                <div><span>3. Điểm KPI tháng:</span> ROUND(w_DT × MIN(100, % Đạt Target Tháng) + w_CL × MIN(100, % Checklist tháng), 1) · Xếp loại: ≥ 90 Xuất sắc · 75–89,9 Tốt · 60–74,9 Khá · 50–59,9 Trung bình · &lt; 50 Yếu.</div>
+                            </div>
+                            </t>
                             <div class="o_store_total_mcards">
                                 <t t-foreach="doneMonthlyRows" t-as="r" t-key="r_index">
                                     <div t-att-class="'mt_card k-' + r.kind + (r.id ? ' has-id' : '')" t-on-click="() => this.onDoneMonthlyRow(r)">

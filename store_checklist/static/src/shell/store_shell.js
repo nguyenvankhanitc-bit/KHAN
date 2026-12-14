@@ -54,7 +54,7 @@ export class StoreChecklistShell extends Component {
             chtm: { mode: "month", month: "", storeId: "", key: "", options: [], staff: false, data: null, tab: "worked", sheet: "", detail: null, pick: false, busy: false,
                 week: null, wdata: null, results: {}, wopen: {}, wbusy: false, comment: "", visit: "", editMode: false, mien: "", swStore: "", sw: null, swNotes: {}, swNotes0: "{}", view: "one", ov: null, ovOpen: {}, hasList: false },
             job: { kind: "nvbh", editMode: false, uploading: 0, date: "", storeId: "", stores: [], staff: [], off: [], storeStaff: 0, lineId: "", check: null, snap: "", closed: {} },
-            done: { month: "", storeId: "", mien: "", mienOpen: {}, rowMienOpen: {}, rowStoreOpen: {}, storeStatus: {}, q: "", today: false, errors: false, rows: [], open: {}, all: {}, popup: "", dayPick: "", tab: "list", staff: "", monthly: null, onlyWork: true, kind: "" },
+            done: { month: "", storeId: "", mien: "", mienOpen: {}, rowMienOpen: {}, rowStoreOpen: {}, storeStatus: {}, q: "", today: false, errors: false, rows: [], open: {}, all: {}, popup: "", dayPick: "", tab: "list", staff: "", monthly: null, onlyWork: true, kind: "", kpiEdit: null },
             needStore: false,
             auditStoreIds: [],
             myRole: "",
@@ -568,7 +568,7 @@ export class StoreChecklistShell extends Component {
     async exportDoneStaff(names) {
         try {
             const d = this.state.done;
-            const file = await this.orm.call("store.nvbh.check", "export_done_monthly_xlsx", [], {
+            const file = await this.orm.call("store.nvbh.check", "export_done_kpi_xlsx", [], {
                 month: d.month || false, staff_names: names, store_id: d.storeId ? Number(d.storeId) : false, only_work: d.onlyWork,
             });
             const bytes = Uint8Array.from(atob(file.data), (c) => c.charCodeAt(0));
@@ -588,23 +588,17 @@ export class StoreChecklistShell extends Component {
             const pages = [];
             for (const name of names) {
                 const data = await this.orm.call("store.nvbh.check", "get_done_monthly", [], {
-                    month: d.month || false, staff_name: name, store_id: d.storeId ? Number(d.storeId) : false,
+                    month: d.month || false, staff_name: name, store_id: d.storeId ? Number(d.storeId) : false, with_kpi: true,
                 });
-                const t = data.total || {};
-                const pct = (v) => `${this.fmtNum(v)}%`;
+                const k = data.kpi || {};
+                const t = k.total || {};
+                const c = k.cfg || {};
                 pages.push({
-                    title: "BẢNG CHECKLIST TỔNG",
-                    sub: `Nhân viên: ${name} | Tháng: ${this.doneMonthLabel}`,
-                    headers: ["Ngày", "Cửa hàng", "Mã ca", "Trạng thái ngày", "Tổng việc ca", "Đã làm", "Số lỗi", "Tổng giờ", "Điểm đạt", "Điểm chuẩn ca", "Điểm CHT đánh giá", "Điểm ASM đánh giá", "Lỗi CHT đánh giá", "Lỗi ASM đánh giá", "Tỷ lệ đạt (%)", "Kết quả", "Ghi chú / Tóm tắt công việc"],
-                    rows: data.rows.filter((r) => !d.onlyWork || r.kind !== "off").map((r) => [
-                        r.date, r.store || "-", r.kind === "off" ? "OFF" : r.shift, r.status, r.total, r.done, r.errors, r.hours || 0,
-                        r.kind === "off" || r.evaluated ? r.points : "-", r.max_points, r.pts_cht == null ? "-" : r.pts_cht, r.pts_asm == null ? "-" : r.pts_asm,
-                        r.txt_cht || "-", r.txt_asm || "-",
-                        r.kind === "off" || r.evaluated ? pct(r.pct) : "-", r.control, r.note || "-",
-                    ]),
-                    foot: [`TỔNG CỘNG KỲ ${this.doneMonthLabel} (${t.days || 0} ngày công thực tế)`, "", "", "", t.total || 0, t.done || 0, t.errors || 0, t.hours || 0,
-                        t.avg_points == null ? "-" : t.avg_points, t.max_points || 0, t.avg_cht == null ? "-" : t.avg_cht, t.avg_asm == null ? "-" : t.avg_asm, `${t.err_cht || 0} lỗi`, `${t.err_asm || 0} lỗi`,
-                        t.avg_pct == null ? "-" : pct(t.avg_pct), `${t.valid || 0}/${t.days || 0} công hợp lệ`, "Tự động liên kết sang dữ liệu Odoo"],
+                    title: `BẢNG TÍNH KPI THÁNG - ${name.toUpperCase()}${data.store_name ? ` (${data.store_name})` : ""} | THÁNG ${this.doneMonthLabel}`,
+                    sub: `Doanh thu ${this.fmtNum(c.w_dt)}% · Checklist ${this.fmtNum(c.w_cl)}% · Target Tháng NV: ${this.kpiMoney(k.target_month)} · Target Ngày: ${this.kpiMoney(k.target_day)} · Điểm chuẩn 1 ngày: ${this.fmtNum(c.day_std)}`,
+                    headers: this.kpiHeaders,
+                    rows: (k.rows || []).filter((r) => !d.onlyWork || r.kind !== "off").map((r) => this.kpiRowCells(r)),
+                    foot: this.kpiTotalCells(t),
                 });
             }
             this.printPages(pages);
@@ -917,7 +911,7 @@ export class StoreChecklistShell extends Component {
         }
         d.monthly = d.staff
             ? await this.orm.call("store.nvbh.check", "get_done_monthly", [], {
-                month: d.month || false, staff_name: d.staff, store_id: d.storeId ? Number(d.storeId) : false,
+                month: d.month || false, staff_name: d.staff, store_id: d.storeId ? Number(d.storeId) : false, with_kpi: true,
             })
             : null;
     }
@@ -948,6 +942,77 @@ export class StoreChecklistShell extends Component {
 
     onDoneMonthlyRow(row) {
         return row.id ? this.onDoneDay({ id: row.id }) : null;
+    }
+
+    // ---- Bảng checklist Tổng = Bảng tính KPI hằng ngày & tổng kết tháng (14 cột) ----
+    get doneKpi() {
+        return this.state.done.monthly?.kpi || null;
+    }
+
+    get doneKpiRows() {
+        const rows = this.doneKpi?.rows || [];
+        return this.state.done.onlyWork ? rows.filter((r) => r.kind !== "off") : rows;
+    }
+
+    get kpiHeaders() {
+        return ["Ngày", "Mã ca", "Target Ngày NV", "Doanh thu thực tế", "% DT Ngày", "Doanh thu còn thiếu", "Tổng Việc Đã Làm", "Điểm Chuẩn Ca",
+            "Điểm CHT Xác Nhận", "Điểm Trừ / Điểm Lỗi", "Điểm Thực Đạt", "% Checklist /Ngày", "KPI Ngày", "Xếp Loại Ngày"];
+    }
+
+    kpiMoney(v) {
+        return v == null ? "-" : new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 }).format(v);
+    }
+
+    kpiPct(v) {
+        return v == null ? "-" : `${(v * 100).toFixed(1).replace(".", ",")}%`;
+    }
+
+    kpiScore(v) {
+        return v == null ? "-" : v.toFixed(1).replace(".", ",");
+    }
+
+    kpiRankClass(rank) {
+        return { "XUẤT SẮC": "rk-xs", "TỐT": "rk-tot", "KHÁ": "rk-kha", "TRUNG BÌNH": "rk-tb", "YẾU": "rk-yeu" }[rank] || "";
+    }
+
+    kpiRowCells(r) {
+        return [r.date, r.shift, this.kpiMoney(r.target), this.kpiMoney(r.revenue), this.kpiPct(r.dt_pct), this.kpiMoney(r.missing),
+            `${r.done}/${r.total}`, this.fmtNum(r.std), this.fmtNum(r.conf), this.fmtNum(r.minus), this.fmtNum(r.real),
+            this.kpiPct(r.cl_pct), this.kpiScore(r.kpi), r.rank];
+    }
+
+    kpiTotalCells(t) {
+        return [`TỔNG (<= ${t.until || "-"})`, "", this.kpiMoney(t.target), this.kpiMoney(t.revenue), this.kpiPct(t.dt_pct), this.kpiMoney(t.missing),
+            "-", this.fmtNum(t.std), this.fmtNum(t.conf), this.fmtNum(t.minus), this.fmtNum(t.real), this.kpiPct(t.cl_pct), this.kpiScore(t.kpi), t.rank];
+    }
+
+    openKpiCfg() {
+        const c = this.doneKpi?.cfg || {};
+        this.state.done.kpiEdit = { w_dt: c.w_dt ?? 50, w_cl: c.w_cl ?? 50, day_std: c.day_std ?? 97 };
+    }
+
+    onKpiCfgInput(field, ev) {
+        const e = this.state.done.kpiEdit;
+        const v = Number(ev.target.value || 0);
+        e[field] = v;
+        // hai tỷ trọng luôn cộng đủ 100%
+        if (field === "w_dt") {
+            e.w_cl = Math.max(0, 100 - v);
+        } else if (field === "w_cl") {
+            e.w_dt = Math.max(0, 100 - v);
+        }
+    }
+
+    async saveKpiCfg() {
+        const e = this.state.done.kpiEdit;
+        try {
+            await this.orm.call("store.nvbh.check", "save_kpi_daily_cfg", [e.w_dt, e.w_cl, e.day_std]);
+            this.state.done.kpiEdit = null;
+            await this.loadDoneMonthly();
+            this.notification.add("Đã lưu cấu hình KPI", { type: "success" });
+        } catch (error) {
+            this.notifyError(error);
+        }
     }
 
     // Bảng DS nhân viên check list: chưa chọn cửa hàng (vd. Administrator xem tất cả) thì gom dòng theo Miền -> Cửa hàng,

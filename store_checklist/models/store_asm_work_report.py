@@ -1079,73 +1079,66 @@ class StoreAsmWorkReport(models.Model):
 
     @api.model
     def export_asm_work_reports_xlsx(self, month=False, store_id=False, q=False):
+        """Xuất Excel đúng các cột đang hiển thị trên bảng Báo cáo CV ASM (Tên ASM nằm ở tiêu đề / tên file)."""
+        import re
         data = self.get_asm_work_reports(month=month, store_id=store_id, q=q)
         rows_data = data.get('rows') or []
         if not rows_data:
             raise UserError('Không có dữ liệu báo cáo công việc ASM để xuất.')
         headers = [
-            'STT', 'Ngày', 'Tên cửa hàng', 'Thời gian',
-            'Check in', 'Vị trí Check in', 'Xác thực Check in',
-            'Check out', 'Vị trí Check out', 'Xác thực Check out',
-            'Tên ASM', 'Nhóm công việc', 'Nội dung công việc',
-            'Mục tiêu / kế hoạch', 'Kết quả đạt được', 'Chi tiết lỗi',
-            'Ghi chú', 'Hình ảnh sai phạm', 'Đính kèm', 'Trạng thái',
+            'STT', 'Ngày', 'Tên cửa hàng', 'Check In / Check out', 'Vị trí',
+            'Nhóm công việc', 'Nội dung công việc', 'Deadline', 'Mức độ ưu tiên',
+            'Mục tiêu / kế hoạch', 'Kết quả đạt được', 'Ghi chú',
+            'Hình ảnh sai phạm', 'Đính kèm', '% hoàn thành', 'Trạng thái',
         ]
         out_rows = []
         stt = 0
-        # user chức vụ ASM: không hiện nhãn "Không hợp lệ" của xác thực Check in / Check out
-        emp = self.env.user.sudo().employee_id
-        hide_invalid = bool(emp and (emp.checklist_role_code or '').startswith('ASM'))
-        if hide_invalid:
-            def _clean(r):
-                r = dict(r)
-                for k in ('check_in', 'check_out'):
-                    if r.get(k + '_status') == 'invalid':
-                        r[k + '_status_label'] = ''
-                return r
-            rows_data = [_clean(r) for r in rows_data]
         for r in rows_data:
-            time_parts = []
-            if r.get('time_in'):
-                time_parts.append(f"Vào: {r['time_in']}")
-            if r.get('time_out'):
-                time_parts.append(f"Ra: {r['time_out']}")
-            time_str = ' - '.join(time_parts) or '-'
+            # Check In / Check out: mỗi lần một dòng, giống cột trên màn hình
+            chk = []
+            if r.get('check_in_at'):
+                chk.append('Check in: %s' % r['check_in_at'])
+            if r.get('check_out_at'):
+                chk.append('Check out: %s' % r['check_out_at'])
+            chk_str = '\n'.join(chk) or '-'
             ci_loc = r.get('check_in_address') or r.get('check_in_gps') or ''
             co_loc = r.get('check_out_address') or r.get('check_out_gps') or ''
+            loc = []
+            if ci_loc:
+                loc.append('Check in: %s' % ci_loc)
+            if co_loc and co_loc != ci_loc:
+                loc.append('Check out: %s' % co_loc)
+            loc_str = '\n'.join(loc) or '-'
             att_names = ', '.join(a.get('name', '') for a in (r.get('attachments') or []) if a.get('name'))
+            pct = int(r.get('completion_percent') or 0)
+            common_tail = [r.get('note', ''), None, att_names, '%s%%' % pct, r.get('state_label', '')]
             lines = r.get('lines') or []
             if lines:
                 for ln in lines:
                     stt += 1
-                    ph_cnt = self._xlsx_photo_bytes(ln.get('photos'))
                     out_rows.append([
-                        stt, r.get('date_label', ''), r.get('store_name', ''), time_str,
-                        r.get('check_in_at', ''), ci_loc, r.get('check_in_status_label', ''),
-                        r.get('check_out_at', ''), co_loc, r.get('check_out_status_label', ''),
-                        r.get('user_name', ''), ln.get('task_name', ''), ln.get('work_content', ''),
-                        r.get('goal_plan', ''), ln.get('result_label', ''), ln.get('error_detail', ''),
-                        r.get('note', ''), ph_cnt, att_names, r.get('state_label', ''),
+                        stt, r.get('date_label', ''), r.get('store_name', ''), chk_str, loc_str,
+                        ln.get('task_name', ''), ln.get('work_content', ''),
+                        ln.get('daily_task_deadline', '') or '-', ln.get('daily_task_priority_label', '') or '-',
+                        r.get('goal_plan', '') or '-',
+                        'Đạt' if ln.get('result') == 'ok' else ln.get('result_label', ''),  # giống nhãn trên màn hình
+                        common_tail[0], self._xlsx_photo_bytes(ln.get('photos')), common_tail[2], common_tail[3], common_tail[4],
                     ])
             else:
                 stt += 1
-                ph_cnt = self._xlsx_photo_bytes(r.get('photos'))
                 grp_lbl = ', '.join(r.get('work_task_names') or r.get('work_group_names') or []) or r.get('work_group', '')
                 out_rows.append([
-                    stt, r.get('date_label', ''), r.get('store_name', ''), time_str,
-                    r.get('check_in_at', ''), ci_loc, r.get('check_in_status_label', ''),
-                    r.get('check_out_at', ''), co_loc, r.get('check_out_status_label', ''),
-                    r.get('user_name', ''), grp_lbl, r.get('work_content', ''),
-                    r.get('goal_plan', ''), r.get('result_label', ''), r.get('error_detail', ''),
-                    r.get('note', ''), ph_cnt, att_names, r.get('state_label', ''),
+                    stt, r.get('date_label', ''), r.get('store_name', ''), chk_str, loc_str,
+                    grp_lbl, r.get('work_content', ''), '-', '-', r.get('goal_plan', '') or '-',
+                    'Đạt' if r.get('result') == 'ok' else r.get('result_label', ''),
+                    common_tail[0], self._xlsx_photo_bytes(r.get('photos')), common_tail[2], common_tail[3], common_tail[4],
                 ])
         mkey = data.get('month') or ''
         mlabel = data.get('month_label') or mkey
         # tên file: "BCCV <tên ASM>" (một ASM trong báo cáo thì lấy tên ASM đó, nhiều ASM thì lấy tên người xuất)
-        import re
         users = {r.get('user_name') for r in rows_data if r.get('user_name')}
         who = re.sub(r'[\\/:*?"<>|]+', ' ', (users.pop() if len(users) == 1 else self.env.user.name) or 'ASM').strip()
-        sub = f"Tháng {mlabel} · Tổng {len(rows_data)} phiếu ({len(out_rows)} dòng chi tiết)"
+        sub = f"ASM: {who} · Tháng {mlabel} · Tổng {len(rows_data)} phiếu ({len(out_rows)} dòng chi tiết)"
         return self.env['store.nvbh.check']._xlsx_book(
             [{
                 'name': 'Bao cao CV ASM',

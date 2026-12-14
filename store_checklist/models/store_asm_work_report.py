@@ -1093,6 +1093,17 @@ class StoreAsmWorkReport(models.Model):
         ]
         out_rows = []
         stt = 0
+        # user chức vụ ASM: không hiện nhãn "Không hợp lệ" của xác thực Check in / Check out
+        emp = self.env.user.sudo().employee_id
+        hide_invalid = bool(emp and (emp.checklist_role_code or '').startswith('ASM'))
+        if hide_invalid:
+            def _clean(r):
+                r = dict(r)
+                for k in ('check_in', 'check_out'):
+                    if r.get(k + '_status') == 'invalid':
+                        r[k + '_status_label'] = ''
+                return r
+            rows_data = [_clean(r) for r in rows_data]
         for r in rows_data:
             time_parts = []
             if r.get('time_in'):

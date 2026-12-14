@@ -2369,7 +2369,7 @@
                                                 <span t-elif="row.check_in_address" class="ar_loc_txt">
                                                     <i class="fa fa-map-marker"/> <t t-esc="row.check_in_address"/>
                                                 </span>
-                                                <span t-if="row.check_in_status" t-att-class="'ar_loc ' + row.check_in_status" t-att-title="row.check_in_note" t-esc="row.check_in_status_label"/>
+                                                <span t-if="row.check_in_status and !(row.check_in_status === 'invalid' and isAsmRole)" t-att-class="'ar_loc ' + row.check_in_status" t-att-title="row.check_in_note" t-esc="row.check_in_status_label"/>
                                                 <small t-if="!row.check_in_map_url and !row.check_in_address and row.check_in_note" class="ar_loc_note" t-esc="row.check_in_note"/>
                                             </div>
                                         </div>
@@ -2397,7 +2397,7 @@
                                                 <span t-elif="row.check_out_address" class="ar_loc_txt">
                                                     <i class="fa fa-map-marker"/> <t t-esc="row.check_out_address"/>
                                                 </span>
-                                                <span t-if="row.check_out_status" t-att-class="'ar_loc ' + row.check_out_status" t-att-title="row.check_out_note" t-esc="row.check_out_status_label"/>
+                                                <span t-if="row.check_out_status and !(row.check_out_status === 'invalid' and isAsmRole)" t-att-class="'ar_loc ' + row.check_out_status" t-att-title="row.check_out_note" t-esc="row.check_out_status_label"/>
                                                 <small t-if="!row.check_out_map_url and !row.check_out_address and row.check_out_note" class="ar_loc_note" t-esc="row.check_out_note"/>
                                             </div>
                                         </div>

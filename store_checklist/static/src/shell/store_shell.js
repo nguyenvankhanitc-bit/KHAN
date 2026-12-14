@@ -4631,6 +4631,11 @@ export class StoreChecklistShell extends Component {
         }
     }
 
+    // user có chức vụ ASM (ASM / ASMTT): không hiện nhãn "Không hợp lệ" của xác thực Check in / Check out
+    get isAsmRole() {
+        return (this.state.myRole || "").startsWith("ASM");
+    }
+
     // Họ và tên ASM hiện ở tiêu đề báo cáo (thay cột "Tên ASM"): 1-3 ASM thì ghi tên, nhiều hơn thì ghi số lượng
     get asmRepNames() {
         const names = [...new Set((this.asmRepGroups || []).map((g) => g.name).filter((n) => n && n !== "-"))];

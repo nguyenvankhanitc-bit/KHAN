@@ -170,11 +170,15 @@ class StoreNvbhScheduleLine(models.Model):
                 ('id', 'in', store.member_ids.ids), ('id', '=', store.manager_id.id or 0)]
         if 'ma_bo_phan' in Employee._fields:
             base.append(('ma_bo_phan', '=ilike', store.code or '-'))
+        if 'managed_store_ids' in Employee._fields:  # "Cửa hàng quản lí" trên hồ sơ nhân viên
+            base.append(('managed_store_ids', 'in', store.id))
+        is_asm = self.env['store.nvbh.check']._emp_is_asm
         found = Employee
         for emp in Employee.search(['|'] * (len(base) - 1) + base) | store.manager_id:
             node, hops = emp, 0
             while node and hops < 8:
-                if node.active and node._checklist_effective_level() in (3, 4):
+                # ASM có Mã chức vụ lịch ca ASMTT bị tính cấp 2 -> vẫn nhận theo Chức danh / Mã chức vụ ASM
+                if node.active and (node._checklist_effective_level() in (3, 4) or is_asm(node)):
                     found |= node
                 node, hops = node.parent_id, hops + 1
         return found
@@ -247,7 +251,7 @@ class StoreNvbhScheduleLine(models.Model):
             for emp in self._store_area_managers(store):
                 if emp.user_id:
                     per_user.setdefault(emp.user_id, []).append((store, store_lines))
-                    if emp._checklist_effective_level() == 3:
+                    if emp._checklist_effective_level() == 3 or self.env['store.nvbh.check']._emp_is_asm(emp):
                         asm_users.add(emp.user_id.id)
         Zalo = self.env.get('daily.task.zalo')
         for user, store_lines in per_user.items():
@@ -258,7 +262,7 @@ class StoreNvbhScheduleLine(models.Model):
                 except Exception:
                     _logger.exception('store_checklist: gửi Zalo lịch ca cho user %s thất bại', user.id)
         params.set_param('store_checklist.today_shift_sent', str(day))
-        _logger.info('store_checklist: đã gửi Lịch ca %s cho %s ASM/RSM', day, len(per_user))
+        _logger.info('store_checklist: đã gửi Lịch ca %s cho %s ASM/RSM (Zalo: %s ASM)', day, len(per_user), len(asm_users))
         return len(per_user)
 
     @api.model

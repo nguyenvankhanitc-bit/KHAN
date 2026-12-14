@@ -5720,7 +5720,7 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
 .o_store_asm_rep_page .ar_table .ar_chk_info, .o_store_asm_rep_page .ar_table .ar_loc_item { align-items: center; text-align: center; }
 /* Báo cáo CV ASM: hộp chọn ASM khi xuất Excel */
 .o_store_asm_rep_page .ar_pick_bg { position: fixed; inset: 0; background: rgba(15, 23, 42, .45); z-index: 1060; display: flex; align-items: center; justify-content: center; }
-.o_store_asm_rep_page .ar_pick_box { background: #fff; border-radius: 12px; padding: 18px 20px; width: min(440px, 92vw); max-height: 80vh; display: flex; flex-direction: column; box-shadow: 0 12px 40px rgba(0, 0, 0, .25); }
+.o_store_asm_rep_page .ar_pick_box { background: #fff; border-radius: 12px; padding: 18px 20px; width: 440px; max-width: 92vw; max-height: 80vh; display: flex; flex-direction: column; box-shadow: 0 12px 40px rgba(0, 0, 0, .25); }
 .o_store_asm_rep_page .ar_pick_box h4 { margin: 0 0 4px; font-size: 17px; color: #1e3a6e; }
 .o_store_asm_rep_page .ar_pick_hint { margin: 0 0 10px; color: #64748b; font-size: 13px; }
 .o_store_asm_rep_page .ar_pick_row { display: flex; align-items: center; gap: 8px; padding: 6px 4px; cursor: pointer; margin: 0; }

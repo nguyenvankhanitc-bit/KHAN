@@ -1147,6 +1147,8 @@ class StoreAsmWorkReport(models.Model):
                 'subtitle': sub,
                 'headers': headers,
                 'rows': out_rows,
+                'max_width': 30,
+                'compact': True,
                 'logo': base64.b64decode(self.env.company.sudo().logo) if self.env.company.sudo().logo else False,
             }],
             f'BCCV {who}',

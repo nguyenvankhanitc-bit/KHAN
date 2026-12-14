@@ -1451,8 +1451,6 @@ class StoreNvbhCheck(models.Model):
         book = xlsxwriter.Workbook(buf, {'in_memory': True})
         f_title = book.add_format({'bold': True, 'font_size': 16, 'align': 'center', 'valign': 'vcenter', 'font_color': '#1E3A6E'})
         f_sub = book.add_format({'italic': True, 'align': 'center', 'font_color': '#475569'})
-        f_title_l = book.add_format({'bold': True, 'font_size': 16, 'align': 'left', 'valign': 'vcenter', 'font_color': '#1E3A6E'})
-        f_sub_l = book.add_format({'italic': True, 'align': 'left', 'valign': 'top', 'font_color': '#475569'})
         f_head = book.add_format({'bold': True, 'font_color': '#FFFFFF', 'bg_color': '#1E3A6E', 'align': 'center', 'valign': 'vcenter',
                                   'border': 1, 'text_wrap': True})
         f_cell = book.add_format({'border': 1, 'valign': 'vcenter', 'text_wrap': True})
@@ -1473,13 +1471,8 @@ class StoreNvbhCheck(models.Model):
             sheet = book.add_worksheet(name)
             headers = sh.get('headers') or []
             n = max(len(headers), 1)
-            if sh.get('logo') and n > 5:
-                # có logo: tiêu đề nằm ngay bên phải logo (cột D trở đi), canh trái như banner trên màn hình
-                sheet.merge_range(0, 3, 0, n - 1, sh.get('title') or '', f_title_l)
-                sheet.merge_range(1, 3, 1, n - 1, sh.get('subtitle') or '', f_sub_l)
-            else:
-                sheet.merge_range(0, 0, 0, n - 1, sh.get('title') or '', f_title)
-                sheet.merge_range(1, 0, 1, n - 1, sh.get('subtitle') or '', f_sub)
+            sheet.merge_range(0, 0, 0, n - 1, sh.get('title') or '', f_title)
+            sheet.merge_range(1, 0, 1, n - 1, sh.get('subtitle') or '', f_sub)
             sheet.set_row(0, 28)
             if sh.get('logo'):
                 # logo công ty ở góc trái tiêu đề (như banner trên màn hình): nâng chiều cao 2 dòng tiêu đề cho vừa logo
@@ -1502,13 +1495,17 @@ class StoreNvbhCheck(models.Model):
                 sheet.write(3, c, h, f_head)
             sheet.set_row(3, 34)
             widths = [len(str(h)) for h in headers]
+            max_w = int(sh.get('max_width') or 60)  # độ rộng tối đa của cột (ký tự): ô dài tự xuống dòng
 
             row_h = {}  # dòng có ảnh: nâng chiều cao dòng để ảnh nằm gọn trong ô
+            img_cols = set()  # cột chứa ảnh: không bị giới hạn độ rộng tối đa
+            cell_txt = {}  # {dòng: [(cột, chuỗi)]} để ước lượng số dòng chữ khi xuống dòng trong ô
 
             def put(r, c, v, text_fmt, num_fmt):
                 if isinstance(v, (list, tuple)):
                     # danh sách ảnh (bytes): chèn xếp ngang trong ô, ảnh di chuyển / co giãn theo ô (nằm cố định trong ô)
                     sheet.write_blank(r, c, None, f_mid)
+                    img_cols.add(c)
                     x = 3
                     for raw in v[:XLSX_MAX_IMG]:
                         img = self._xlsx_fit_image(raw)
@@ -1528,7 +1525,8 @@ class StoreNvbhCheck(models.Model):
                 else:
                     v = '' if v is None else str(v)
                     sheet.write_string(r, c, v, text_fmt if len(v) > 14 else (f_mid if text_fmt is f_cell else text_fmt))
-                    size = min(len(v), 60)
+                    size = min(len(v), max_w)
+                    cell_txt.setdefault(r, []).append((c, v))
                 widths[c] = max(widths[c], size)
 
             r = 4
@@ -1540,7 +1538,16 @@ class StoreNvbhCheck(models.Model):
                 for c, v in enumerate(sh['foot'][:n]):
                     put(r, c, v, f_foot, f_foot_num)
             for c, w in enumerate(widths):
-                sheet.set_column(c, c, max(8, min(w + 2, 60)))
+                sheet.set_column(c, c, max(8, w + 2 if c in img_cols else min(w + 2, max_w)))
+            if sh.get('compact'):
+                # gom gọn: mỗi dòng cao vừa đủ số dòng chữ sau khi xuống dòng trong ô (và đủ chỗ cho ảnh nếu có)
+                import math
+                for rr, items in cell_txt.items():
+                    lines = 1
+                    for c, v in items:
+                        cw = max(8, widths[c] + 2 if c in img_cols else min(widths[c] + 2, max_w)) - 1
+                        lines = max(lines, sum(max(1, math.ceil(len(part) / cw)) for part in v.split('\n')))
+                    row_h[rr] = max(row_h.get(rr, 0), lines * 20 + 4)
             for rr, hpx in row_h.items():
                 sheet.set_row(rr, hpx * 0.75)  # px -> point
             sheet.freeze_panes(4, 0)

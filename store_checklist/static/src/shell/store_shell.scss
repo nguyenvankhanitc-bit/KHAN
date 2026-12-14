@@ -5713,4 +5713,4 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
 .o_store_violation_list table.o_list_table tbody td.o_list_button, .o_store_viol_all table.o_list_table tbody td.o_list_button{text-align: center;}
 .o_store_banner_who{margin-top: 4px; font-size: 15px; color: #1e293b;}
 /* Báo cáo CV ASM: cột Kết quả đạt được / Trạng thái canh giữa (ngang + dọc) */
-.o_store_asm_rep_page .ar_table th, .o_store_asm_rep_page .ar_table td[data-label="Kết quả đạt được"], .o_store_asm_rep_page .ar_table td[data-label="Trạng thái"] { text-align: center !important; vertical-align: middle !important; }
+.o_store_asm_rep_page .ar_table th, .o_store_asm_rep_page .ar_table td[data-label="Tên cửa hàng"], .o_store_asm_rep_page .ar_table td[data-label="Kết quả đạt được"], .o_store_asm_rep_page .ar_table td[data-label="Trạng thái"] { text-align: center !important; vertical-align: middle !important; }

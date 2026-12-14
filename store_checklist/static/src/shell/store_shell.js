@@ -5288,26 +5288,26 @@ export class StoreChecklistShell extends Component {
         }
     }
 
-    // các ASM có phiếu trong báo cáo đang hiển thị (để chọn khi xuất Excel: mỗi ASM một sheet)
+    // mọi ASM đang hiện trong báo cáo (kể cả ASM chưa có phiếu, chỉ có việc được giao): chọn khi xuất Excel, mỗi ASM một sheet
     get asmRepExportList() {
-        const map = new Map();
-        for (const row of this.state.asmRep.rows || []) {
-            const key = row.user_id || 0;
-            if (!map.has(key)) {
-                map.set(key, { id: key, name: row.user_name || "-", count: 0 });
-            }
-            map.get(key).count += 1;
-        }
-        return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, "vi"));
+        return this.asmRepGroups.map((g) => {
+            const raw = String(g.key || "").replace(/^u_/, "");
+            return { id: /^\d+$/.test(raw) ? Number(raw) : 0, name: g.name || "-", count: (g.rows || []).length };
+        });
+    }
+
+    // ASM có phiếu mới xuất được
+    get asmRepExportable() {
+        return this.asmRepExportList.filter((u) => u.count > 0);
     }
 
     get asmRepPickAll() {
-        const list = this.asmRepExportList;
+        const list = this.asmRepExportable;
         return list.length > 0 && list.every((u) => this.state.asmRep.pickSel[u.id]);
     }
 
     get asmRepPickCount() {
-        return this.asmRepExportList.filter((u) => this.state.asmRep.pickSel[u.id]).length;
+        return this.asmRepExportable.filter((u) => this.state.asmRep.pickSel[u.id]).length;
     }
 
     toggleAsmRepPick(id) {
@@ -5317,7 +5317,7 @@ export class StoreChecklistShell extends Component {
 
     toggleAsmRepPickAll() {
         const all = this.asmRepPickAll;
-        for (const u of this.asmRepExportList) {
+        for (const u of this.asmRepExportable) {
             this.state.asmRep.pickSel[u.id] = !all;
         }
     }
@@ -5330,7 +5330,7 @@ export class StoreChecklistShell extends Component {
         }
         const list = this.asmRepExportList;
         if (list.length > 1) {
-            ar.pickSel = Object.fromEntries(list.map((u) => [u.id, true]));
+            ar.pickSel = Object.fromEntries(list.filter((u) => u.count > 0).map((u) => [u.id, true]));
             ar.pickOpen = true;
             return;
         }
@@ -5342,7 +5342,7 @@ export class StoreChecklistShell extends Component {
     }
 
     async confirmAsmRepPick() {
-        const ids = this.asmRepExportList.filter((u) => this.state.asmRep.pickSel[u.id]).map((u) => u.id);
+        const ids = this.asmRepExportable.filter((u) => this.state.asmRep.pickSel[u.id]).map((u) => u.id);
         if (!ids.length) {
             this.notification.add("Hãy chọn ít nhất một ASM để xuất.", { type: "warning" });
             return;

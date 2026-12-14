@@ -108,7 +108,7 @@ export class StoreChecklistShell extends Component {
             ciCfg: null, // Phân quyền › tab Check in tự động: cấu hình (cấp bậc, user chỉ định / loại trừ)
             ciCfgDirty: false,
             rev: { tab: "day", date: "", month: "", mien: "", storeId: "", q: "", data: null, mData: null, onlyHasRev: false, openStores: {}, mienOpen: {}, storeOpen: {}, mMienOpen: {}, tgData: null, tgStores: [], tgDirty: false, trData: null, trStoreId: "", trDays: 0, trWeek: 0, trOpenDay: "", tgSaving: false, busy: false, saving: false, drafts: {}, editing: {}, selectedId: null }, // Doanh thu NVBH (Theo ngày & Tháng)
-            asmRep: { month: "", storeId: "", q: "", stores: [], groups: [], rows: [], busy: false, saving: false, form: null, grpOpen: false, open: {}, assignedTasks: [], pendingTasks: [] }, // Báo cáo CV ASM
+            asmRep: { month: "", storeId: "", q: "", pickOpen: false, pickSel: {}, stores: [], groups: [], rows: [], busy: false, saving: false, form: null, grpOpen: false, open: {}, assignedTasks: [], pendingTasks: [] }, // Báo cáo CV ASM
         });
         this.history = [{ home: true }];
         // Popup "Xử lý sai phạm" nằm bên phải thanh menu và co giãn theo bề rộng thanh menu (biến CSS --store-sidebar-w)
@@ -5288,7 +5288,70 @@ export class StoreChecklistShell extends Component {
         }
     }
 
-    async onAsmRepExport() {
+    // các ASM có phiếu trong báo cáo đang hiển thị (để chọn khi xuất Excel: mỗi ASM một sheet)
+    get asmRepExportList() {
+        const map = new Map();
+        for (const row of this.state.asmRep.rows || []) {
+            const key = row.user_id || 0;
+            if (!map.has(key)) {
+                map.set(key, { id: key, name: row.user_name || "-", count: 0 });
+            }
+            map.get(key).count += 1;
+        }
+        return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, "vi"));
+    }
+
+    get asmRepPickAll() {
+        const list = this.asmRepExportList;
+        return list.length > 0 && list.every((u) => this.state.asmRep.pickSel[u.id]);
+    }
+
+    get asmRepPickCount() {
+        return this.asmRepExportList.filter((u) => this.state.asmRep.pickSel[u.id]).length;
+    }
+
+    toggleAsmRepPick(id) {
+        const sel = this.state.asmRep.pickSel;
+        sel[id] = !sel[id];
+    }
+
+    toggleAsmRepPickAll() {
+        const all = this.asmRepPickAll;
+        for (const u of this.asmRepExportList) {
+            this.state.asmRep.pickSel[u.id] = !all;
+        }
+    }
+
+    // Bấm Xuất báo cáo: nhiều ASM thì mở hộp chọn ASM (tích tất cả hoặc chọn từng người, mỗi ASM một sheet); một ASM thì xuất luôn
+    onAsmRepExport() {
+        const ar = this.state.asmRep;
+        if (ar.exporting) {
+            return;
+        }
+        const list = this.asmRepExportList;
+        if (list.length > 1) {
+            ar.pickSel = Object.fromEntries(list.map((u) => [u.id, true]));
+            ar.pickOpen = true;
+            return;
+        }
+        return this.doAsmRepExport([]);
+    }
+
+    closeAsmRepPick() {
+        this.state.asmRep.pickOpen = false;
+    }
+
+    async confirmAsmRepPick() {
+        const ids = this.asmRepExportList.filter((u) => this.state.asmRep.pickSel[u.id]).map((u) => u.id);
+        if (!ids.length) {
+            this.notification.add("Hãy chọn ít nhất một ASM để xuất.", { type: "warning" });
+            return;
+        }
+        this.state.asmRep.pickOpen = false;
+        return this.doAsmRepExport(ids);
+    }
+
+    async doAsmRepExport(userIds) {
         const ar = this.state.asmRep;
         if (ar.exporting) {
             return;
@@ -5299,6 +5362,7 @@ export class StoreChecklistShell extends Component {
                 ar.month || false,
                 ar.storeId ? Number(ar.storeId) : false,
                 ar.q || false,
+                userIds && userIds.length ? userIds : false,
             ]);
             const bytes = Uint8Array.from(atob(file.data), (c) => c.charCodeAt(0));
             const link = document.createElement("a");

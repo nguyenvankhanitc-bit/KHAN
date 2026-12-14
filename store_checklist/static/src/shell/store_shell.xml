@@ -1987,6 +1987,30 @@
                         </div>
                     </div>
 
+                    <!-- Hộp chọn ASM khi xuất Excel (nhiều ASM): mỗi ASM một sheet -->
+                    <div class="ar_pick_bg" t-if="ar.pickOpen" t-on-click.self="closeAsmRepPick">
+                        <div class="ar_pick_box">
+                            <h4><i class="fa fa-file-excel-o"/> Chọn ASM để xuất Excel</h4>
+                            <p class="ar_pick_hint">Mỗi ASM được xuất thành một sheet riêng trong cùng một file.</p>
+                            <label class="ar_pick_row all">
+                                <input type="checkbox" t-att-checked="asmRepPickAll" t-on-change="toggleAsmRepPickAll"/>
+                                <b>Chọn tất cả (<t t-esc="asmRepExportList.length"/> ASM)</b>
+                            </label>
+                            <div class="ar_pick_list">
+                                <label class="ar_pick_row" t-foreach="asmRepExportList" t-as="u" t-key="u.id">
+                                    <input type="checkbox" t-att-checked="ar.pickSel[u.id]" t-on-change="() => this.toggleAsmRepPick(u.id)"/>
+                                    <span t-esc="u.name"/> <small>(<t t-esc="u.count"/> phiếu)</small>
+                                </label>
+                            </div>
+                            <div class="ar_pick_btns">
+                                <button type="button" class="btn btn-light" t-on-click="closeAsmRepPick">Hủy</button>
+                                <button type="button" class="btn btn-success" t-att-disabled="!asmRepPickCount" t-on-click="confirmAsmRepPick">
+                                    <i class="fa fa-download"/> Xuất Excel (<t t-esc="asmRepPickCount"/> ASM)
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Form tạo / chỉnh sửa báo cáo (thiết kế thẻ theo mẫu) -->
                     <div class="ar_modal" t-if="ar.form">
                     <div class="ar_form_card ar_card_form">

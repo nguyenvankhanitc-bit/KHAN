@@ -1079,13 +1079,8 @@ class StoreAsmWorkReport(models.Model):
         return [a.raw for a in atts if a.raw and (a.mimetype or '').startswith('image/')] or ''
 
     @api.model
-    def export_asm_work_reports_xlsx(self, month=False, store_id=False, q=False):
-        """Xuất Excel đúng các cột đang hiển thị trên bảng Báo cáo CV ASM (Tên ASM nằm ở tiêu đề / tên file)."""
-        import re
-        data = self.get_asm_work_reports(month=month, store_id=store_id, q=q)
-        rows_data = data.get('rows') or []
-        if not rows_data:
-            raise UserError('Không có dữ liệu báo cáo công việc ASM để xuất.')
+    def _asm_report_sheet(self, rows_data, who, mlabel, logo):
+        """Một sheet Excel của Báo cáo CV ASM (các phiếu của một ASM): đúng các cột đang hiển thị trên màn hình."""
         headers = [
             'STT', 'Ngày', 'Tên cửa hàng', 'Check In / Check out', 'Vị trí',
             'Nhóm công việc', 'Nội dung công việc', 'Deadline', 'Mức độ ưu tiên',
@@ -1134,26 +1129,44 @@ class StoreAsmWorkReport(models.Model):
                     'Đạt' if r.get('result') == 'ok' else r.get('result_label', ''),
                     common_tail[0], self._xlsx_photo_bytes(r.get('photos')), common_tail[2], common_tail[3], common_tail[4],
                 ])
+        sub = f"ASM: {who} · Tháng {mlabel} · Tổng {len(rows_data)} phiếu ({len(out_rows)} dòng chi tiết)"
+        return {
+            'name': who,
+            'title': f'BÁO CÁO CÔNG VIỆC ASM — THÁNG {mlabel}',
+            'subtitle': sub,
+            'headers': headers,
+            'rows': out_rows,
+            'max_width': 30,
+            'compact': True,
+            'logo': logo,
+        }
+
+    @api.model
+    def export_asm_work_reports_xlsx(self, month=False, store_id=False, q=False, user_ids=False):
+        """Xuất Excel Báo cáo CV ASM: mỗi ASM một sheet riêng. user_ids = các ASM được chọn (rỗng = tất cả ASM trong báo cáo)."""
+        import re
+        data = self.get_asm_work_reports(month=month, store_id=store_id, q=q)
+        rows_data = data.get('rows') or []
+        if user_ids:
+            want = {int(u) for u in user_ids}
+            rows_data = [r for r in rows_data if int(r.get('user_id') or 0) in want]
+        if not rows_data:
+            raise UserError('Không có dữ liệu báo cáo công việc ASM để xuất.')
         mkey = data.get('month') or ''
         mlabel = data.get('month_label') or mkey
-        # tên file: "BCCV <tên ASM>" (một ASM trong báo cáo thì lấy tên ASM đó, nhiều ASM thì lấy tên người xuất)
-        users = {r.get('user_name') for r in rows_data if r.get('user_name')}
-        who = re.sub(r'[\\/:*?"<>|]+', ' ', (users.pop() if len(users) == 1 else self.env.user.name) or 'ASM').strip()
-        sub = f"ASM: {who} · Tháng {mlabel} · Tổng {len(rows_data)} phiếu ({len(out_rows)} dòng chi tiết)"
-        return self.env['store.nvbh.check']._xlsx_book(
-            [{
-                'name': 'Bao cao CV ASM',
-                'title': f'BÁO CÁO CÔNG VIỆC ASM — THÁNG {mlabel}',
-                'subtitle': sub,
-                'headers': headers,
-                'rows': out_rows,
-                'max_width': 30,
-                'compact': True,
-                'logo': base64.b64decode(self.env.company.sudo().logo) if self.env.company.sudo().logo else False,
-            }],
-            f'BCCV {who}',
-            add_date=False,
-        )
+        logo = base64.b64decode(self.env.company.sudo().logo) if self.env.company.sudo().logo else False
+
+        def _clean(name):
+            return re.sub(r'[\\/:*?"<>|]+', ' ', name or 'ASM').strip()
+
+        groups = {}
+        for r in rows_data:
+            groups.setdefault((r.get('user_id') or 0, r.get('user_name') or ''), []).append(r)
+        sheets = [self._asm_report_sheet(rs, _clean(name) or 'ASM', mlabel, logo)
+                  for (_uid, name), rs in sorted(groups.items(), key=lambda kv: (kv[0][1] or '').casefold())]
+        # tên file: một ASM -> "BCCV <tên ASM>"; nhiều ASM -> "BCCV <n> ASM"
+        fname = f"BCCV {sheets[0]['name']}" if len(sheets) == 1 else f'BCCV {len(sheets)} ASM'
+        return self.env['store.nvbh.check']._xlsx_book(sheets, fname, add_date=False)
 
     @api.model
     def _sync_task_state(self, tasks, task_state):

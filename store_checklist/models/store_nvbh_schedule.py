@@ -187,8 +187,8 @@ class StoreNvbhScheduleLine(models.Model):
     def _today_shift_body(self, day, store_lines):
         """Nội dung tin: mỗi cửa hàng một bảng Họ và tên / Mã chức vụ / Ca hôm nay + nút mở ứng dụng."""
         total = sum(len(lines) for _st, lines in store_lines)
-        body = Markup('<b>LỊCH CA HÔM NAY - %s</b><br/>%s cửa hàng · %s nhân viên<br/>') % (
-            day.strftime('%d/%m/%Y'), len(store_lines), total)
+        body = Markup('<b>LỊCH CA HÔM NAY - %s%s</b><br/>%s cửa hàng · %s nhân viên<br/>') % (
+            day.strftime('%d/%m/%Y'), self._today_shift_tag(), len(store_lines), total)
         cell = 'border:1px solid #cbd5e1;padding:3px 8px;'
         for store, lines in store_lines:
             body += Markup('<br/><b>%s</b> (%s nhân viên)<br/><table style="border-collapse:collapse;font-size:13px;">'
@@ -205,12 +205,17 @@ class StoreNvbhScheduleLine(models.Model):
             'Xem lịch ca hôm nay</a>') % SHELL_URL
 
     @api.model
+    def _today_shift_tag(self):
+        """Lần gửi buổi chiều (17h00) ghi thêm nhãn để phân biệt với tin 9h00."""
+        return ' (cập nhật 17h00)' if self.env.context.get('shift_slot') == 'pm' else ''
+
+    @api.model
     def _today_shift_zalo(self, day, store_lines):
         """Tin Zalo lịch ca hôm nay cho ASM: mỗi cửa hàng một khối "Họ tên (chức vụ) - ca", một link cuối tin.
         Zalo giới hạn độ dài: cửa hàng / nhân viên vượt giới hạn được rút gọn "… và N nhân viên khác"."""
         total = sum(len(lines) for _st, lines in store_lines)
-        head = '📅 LỊCH CA HÔM NAY %s\nBạn quản lý %s cửa hàng · %s nhân viên đi ca' % (
-            day.strftime('%d/%m/%Y'), len(store_lines), total)
+        head = '📅 LỊCH CA HÔM NAY %s%s\nBạn quản lý %s cửa hàng · %s nhân viên đi ca' % (
+            day.strftime('%d/%m/%Y'), self._today_shift_tag(), len(store_lines), total)
         base = (self.env['ir.config_parameter'].sudo().get_param('web.base.url') or '').rstrip('/')
         foot = '\n\n🔗 Xem chi tiết: %s%s' % (base, SHELL_URL)
         text = head
@@ -241,7 +246,9 @@ class StoreNvbhScheduleLine(models.Model):
             raise AccessError(_('Chỉ Quản lý mới được gửi thông báo lịch ca.'))
         params = self.env['ir.config_parameter'].sudo()
         day = fields.Date.context_today(self)
-        if not force and params.get_param('store_checklist.today_shift_sent') == str(day):
+        # mỗi khung giờ (9h00 / 17h00) chỉ gửi một lần trong ngày
+        sent_key = 'store_checklist.today_shift_sent' + ('_pm' if self.env.context.get('shift_slot') == 'pm' else '')
+        if not force and params.get_param(sent_key) == str(day):
             return 0
         lines = self.sudo().search([('work_date', '=', day)], order='store_id, sequence, id')
         per_user = {}
@@ -261,7 +268,7 @@ class StoreNvbhScheduleLine(models.Model):
                     Zalo.notify_user(user, self._today_shift_zalo(day, store_lines), ZALO_FOOTER)
                 except Exception:
                     _logger.exception('store_checklist: gửi Zalo lịch ca cho user %s thất bại', user.id)
-        params.set_param('store_checklist.today_shift_sent', str(day))
+        params.set_param(sent_key, str(day))
         _logger.info('store_checklist: đã gửi Lịch ca %s cho %s ASM/RSM (Zalo: %s ASM)', day, len(per_user), len(asm_users))
         return len(per_user)
 
@@ -269,6 +276,11 @@ class StoreNvbhScheduleLine(models.Model):
     def _cron_send_today_shift(self):
         # cron chạy lúc 02:00 UTC (9h00 giờ Việt Nam): tính "hôm nay" theo giờ Việt Nam
         self.with_context(tz='Asia/Ho_Chi_Minh').send_today_shift_notify()
+
+    @api.model
+    def _cron_send_today_shift_pm(self):
+        # cron chạy lúc 10:00 UTC (17h00 giờ Việt Nam): gửi lại Lịch ca hôm nay (cập nhật thay đổi trong ngày)
+        self.with_context(tz='Asia/Ho_Chi_Minh', shift_slot='pm').send_today_shift_notify()
 
     @api.model
     def _today_store_bound(self):

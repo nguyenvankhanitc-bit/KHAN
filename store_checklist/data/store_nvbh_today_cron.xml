@@ -15,6 +15,20 @@
             <field name="active" eval="True"/>
         </record>
     </data>
+    <!-- Mỗi chiều 17:00 (giờ Việt Nam = 10:00 UTC): gửi lại Lịch ca hôm nay cho ASM / RSM (OdooBot + Zalo cho ASM) -->
+    <data noupdate="1">
+        <record id="cron_store_nvbh_today_shift_pm" model="ir.cron">
+            <field name="name">Checklist NVBH: Gửi lịch ca hôm nay cho ASM / RSM (17h00)</field>
+            <field name="model_id" ref="model_store_nvbh_schedule_line"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_send_today_shift_pm()</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="nextcall" eval="(DateTime.now().replace(hour=10, minute=0, second=0, microsecond=0) + timedelta(days=0 if DateTime.now().hour &lt; 10 else 1)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="active" eval="True"/>
+        </record>
+    </data>
     <!-- Mỗi sáng 05:30 (giờ Việt Nam = 22:30 UTC hôm trước): tự điền Họ và tên NV + ID vào mục Doanh thu theo Lịch xếp ca -->
     <data noupdate="1">
         <record id="cron_store_nvbh_revenue_daily" model="ir.cron">

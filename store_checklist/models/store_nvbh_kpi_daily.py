@@ -202,13 +202,17 @@ class StoreNvbhCheckKpiDaily(models.Model):
         def fmt(kind, base):
             key = (kind, base)
             if key not in styles:
+                red = base.endswith('_red')  # Doanh thu thực tế / % Checklist /Ngày / KPI Ngày: số màu đỏ
+                base_spec = base[:-4] if red else base
                 extra = {'italic': True, 'font_color': '#94a3b8'} if kind in ('future', 'nowork', 'off') else {}
+                if red:
+                    extra.update(font_color='#f87171' if extra else '#dc2626', bold=not extra)
                 if kind == 'ok' and base in ('date', 'shift'):
                     extra['bold'] = True
                 spec = {'money': {'num_format': '#,##0', 'align': 'right'}, 'pct': {'num_format': '0.0%', 'align': 'right'},
                         'num': {'num_format': '#,##0.##', 'align': 'right'}, 'kpi': {'num_format': '0.0', 'align': 'right', 'bold': True, 'font_color': '#1d4ed8', 'bg_color': '#eff6ff'},
                         'rank': {'align': 'center', 'bold': True, 'font_size': 9},
-                        'date': {'align': 'left'}, 'shift': {'align': 'center'}, 'txt': {'align': 'center'}}[base]
+                        'date': {'align': 'left'}, 'shift': {'align': 'center'}, 'txt': {'align': 'center'}}[base_spec]
                 styles[key] = F(**dict(spec, **extra))
             return styles[key]
 
@@ -274,7 +278,7 @@ class StoreNvbhCheckKpiDaily(models.Model):
                     ws.write_formula(row, 2, '=$H$3', fmt(kd, 'money'), r['target'])
                 else:
                     ws.write_number(row, 2, 0, fmt(kd, 'money'))
-                ws.write_number(row, 3, r['revenue'], fmt(kd, 'money'))
+                ws.write_number(row, 3, r['revenue'], fmt(kd, 'money_red'))
                 ws.write_formula(row, 4, '=IF(C{0}=0,"-",D{0}/C{0})'.format(x), fmt(kd, 'pct'), r['dt_pct'] if r['dt_pct'] is not None else '-')
                 ws.write_formula(row, 5, '=IF(C{0}=0,"-",MAX(0,C{0}-D{0}))'.format(x), fmt(kd, 'money'), r['missing'] if r['missing'] is not None else '-')
                 ws.write(row, 6, '%s/%s' % (r['done'], r['total']), fmt(kd, 'txt'))
@@ -286,9 +290,9 @@ class StoreNvbhCheckKpiDaily(models.Model):
                 else:
                     ws.write_formula(row, 10, '=MAX(0,I{0}-J{0})'.format(x), fmt(kd, 'num'), r['real'])
                 ws.write_number(row, 14, 1 if r['valid'] else 0)
-                ws.write_formula(row, 11, '=IF(OR(O{0}=0,H{0}=0),"-",K{0}/H{0})'.format(x), fmt(kd, 'pct'), r['cl_pct'] if r['cl_pct'] is not None else '-')
+                ws.write_formula(row, 11, '=IF(OR(O{0}=0,H{0}=0),"-",K{0}/H{0})'.format(x), fmt(kd, 'pct_red'), r['cl_pct'] if r['cl_pct'] is not None else '-')
                 ws.write_formula(row, 12, '=IF(OR(C{0}=0,H{0}=0),"-",ROUND($B$3*MIN(100,E{0}*100)+$D$3*MIN(100,L{0}*100),1))'.format(x),
-                                 fmt(kd, 'kpi'), r['kpi'] if r['kpi'] is not None else '-')
+                                 fmt(kd, 'kpi_red'), r['kpi'] if r['kpi'] is not None else '-')
                 ws.write_formula(row, 13, '=IF(M{0}="-","-",IF(M{0}>=90,"XUẤT SẮC",IF(M{0}>=75,"TỐT",IF(M{0}>=60,"KHÁ",IF(M{0}>=50,"TRUNG BÌNH","YẾU")))))'.format(x),
                                  fmt(kd, 'rank'), r['rank'])
             a, b = r0 + 1, r0 + max(len(rows), 1)

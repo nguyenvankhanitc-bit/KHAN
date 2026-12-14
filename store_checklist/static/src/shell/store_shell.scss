@@ -5761,6 +5761,9 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
     tbody tr.kk-future td.kpi, tbody tr.kk-nowork td.kpi, tbody tr.kk-off td.kpi { background: #f8fafc; color: #94a3b8; }
     tfoot td { background: #dbeafe; font-weight: 800; border-top: 2px solid #1e3a5f; }
     tfoot td.kpi, tfoot td.rank { color: #b91c1c; }
+    // Doanh thu thực tế / % Checklist /Ngày / KPI Ngày: số màu đỏ (ngày mờ: đỏ nhạt)
+    tbody tr td.red { color: #dc2626; font-weight: 700; }
+    tbody tr.kk-future td.red, tbody tr.kk-nowork td.red, tbody tr.kk-off td.red { color: #f87171; }
 }
 .o_store_total_page .rk-xs { color: #15803d !important; }
 .o_store_total_page .rk-tot { color: #0f766e !important; }

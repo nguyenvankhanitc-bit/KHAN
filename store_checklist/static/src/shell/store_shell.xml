@@ -470,7 +470,7 @@
                                             <td class="l b" t-esc="r.date"/>
                                             <td class="c b" t-esc="r.shift"/>
                                             <td class="r" t-esc="kpiMoney(r.target)"/>
-                                            <td class="r" t-esc="kpiMoney(r.revenue)"/>
+                                            <td class="r red" t-esc="kpiMoney(r.revenue)"/>
                                             <td class="r" t-esc="kpiPct(r.dt_pct)"/>
                                             <td class="r" t-esc="kpiMoney(r.missing)"/>
                                             <td class="c"><t t-esc="r.done"/>/<t t-esc="r.total"/></td>
@@ -478,8 +478,8 @@
                                             <td class="r" t-esc="fmtNum(r.conf)"/>
                                             <td t-att-class="'r' + (r.minus ? ' neg' : '')" t-esc="fmtNum(r.minus)"/>
                                             <td class="r b" t-esc="fmtNum(r.real)"/>
-                                            <td class="r" t-esc="kpiPct(r.cl_pct)"/>
-                                            <td class="r kpi" t-esc="kpiScore(r.kpi)"/>
+                                            <td class="r red" t-esc="kpiPct(r.cl_pct)"/>
+                                            <td class="r kpi red" t-esc="kpiScore(r.kpi)"/>
                                             <td t-att-class="'c rank ' + kpiRankClass(r.rank)" t-esc="r.rank"/>
                                         </tr>
                                     </tbody>

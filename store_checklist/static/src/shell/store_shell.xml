@@ -454,7 +454,7 @@
                                     <button type="button" t-else="" class="btn_edit" t-on-click="openKpiCfg"><i class="fa fa-cog"/> Cấu hình</button>
                                 </div>
                             </div>
-                            <div class="o_kpi_warn" t-if="!doneKpi.target_month"><i class="fa fa-exclamation-triangle"/> Nhân viên chưa được phân bổ Target tháng (Doanh thu &gt; Target) nên Target Ngày NV = 0 và KPI ngày hiển thị "-".</div>
+                            <div class="o_kpi_warn" t-if="!doneKpi.target_month"><i class="fa fa-exclamation-triangle"/> Nhân viên chưa được phân bổ Target tháng (Doanh thu &gt; Target): Target Ngày NV = 0, % DT và KPI ngày hiển thị "-"; phần Checklist vẫn tính bình thường.</div>
                             <div class="o_store_total_scroll mt_desktop">
                                 <table class="o_store_total_table o_kpi_table">
                                     <thead>
@@ -466,7 +466,7 @@
                                     </thead>
                                     <tbody>
                                         <tr t-foreach="doneKpiRows" t-as="r" t-key="r.date" t-att-class="'kk-' + r.kind + (r.id ? ' has-id' : '')" t-on-click="() => this.onDoneMonthlyRow(r)"
-                                            t-att-title="r.kind === 'future' ? 'Chưa tới ngày' : r.kind === 'nowork' ? 'Không có ca / việc hoặc chưa có Target' : r.kind === 'off' ? 'Nghỉ theo lịch' : (r.id ? 'Bấm để xem checklist ngày' : '')">
+                                            t-att-title="r.kind === 'future' ? 'Chưa tới ngày' : r.kind === 'nowork' ? 'Không có ca / chưa có checklist' : r.kind === 'off' ? 'Nghỉ theo lịch' : (r.id ? 'Bấm để xem checklist ngày' : '')">
                                             <td class="l b" t-esc="r.date"/>
                                             <td class="c b" t-esc="r.shift"/>
                                             <td class="r" t-esc="kpiMoney(r.target)"/>
@@ -485,7 +485,7 @@
                                     </tbody>
                                     <tfoot>
                                         <tr>
-                                            <td colspan="2" class="c" title="Chỉ tính các ngày &lt;= hôm nay có Target Ngày NV &gt; 0">TỔNG (&lt;= <t t-esc="doneKpi.total.until || '-'"/>)</td>
+                                            <td colspan="2" class="c" title="Chỉ tính các ngày &lt;= hôm nay có phiếu checklist">TỔNG (&lt;= <t t-esc="doneKpi.total.until || '-'"/>)</td>
                                             <td class="r" title="SUM(Target Ngày NV) các ngày hợp lệ" t-esc="kpiMoney(doneKpi.total.target)"/>
                                             <td class="r" title="SUM(Doanh thu thực tế) các ngày hợp lệ" t-esc="kpiMoney(doneKpi.total.revenue)"/>
                                             <td class="r" title="% Đạt Target Tháng = Tổng Doanh thu thực tế ÷ Target Tháng NV" t-esc="kpiPct(doneKpi.total.dt_pct)"/>

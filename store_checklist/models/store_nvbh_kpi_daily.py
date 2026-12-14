@@ -139,15 +139,18 @@ class StoreNvbhCheckKpiDaily(models.Model):
             off = bool(items) and all(r['kind'] == 'off' for r in items)
             shifts = [r['shift'] for r in items if r['kind'] != 'off' and r.get('shift') and r['shift'] != '-']
             future = day > today
-            tg = target_day if (not future and total > 0) else 0
+            # ngày hợp lệ: đã tới ngày và có phiếu checklist (có việc) -> tính vào dòng TỔNG, kể cả khi NV chưa có Target
+            valid = not future and total > 0
+            tg = target_day if valid else 0
             rev = round(revenue.get(day, 0.0))
             real = 0.0 if future else max(0.0, conf - minus)
             dt_pct = (rev / tg) if tg else None
-            cl_pct = (real / std) if (tg and std) else None
-            kpi = _round1(w_dt * min(100.0, dt_pct * 100) + w_cl * min(100.0, cl_pct * 100)) if cl_pct is not None else None
+            cl_pct = (real / std) if (valid and std) else None
+            kpi = _round1(w_dt * min(100.0, dt_pct * 100) + w_cl * min(100.0, cl_pct * 100)) \
+                if (dt_pct is not None and cl_pct is not None) else None
             rows.append({
-                'date': key, 'ymd': day.strftime('%Y-%m-%d'), 'id': first_id,
-                'kind': 'off' if off else ('future' if future else ('ok' if tg else 'nowork')),
+                'date': key, 'ymd': day.strftime('%Y-%m-%d'), 'id': first_id, 'valid': valid,
+                'kind': 'off' if off else ('future' if future else ('ok' if valid else 'nowork')),
                 'shift': 'OFF' if off else (', '.join(dict.fromkeys(shifts)) or '-'),
                 'target': tg, 'revenue': rev, 'dt_pct': dt_pct, 'missing': max(0, tg - rev) if tg else None,
                 'done': done, 'total': total, 'std': round(std, 2), 'conf': round(conf, 2) if not future else 0.0,
@@ -155,7 +158,7 @@ class StoreNvbhCheckKpiDaily(models.Model):
                 'kpi': kpi, 'rank': kpi_rank(kpi),
             })
 
-        valid = [r for r in rows if r['target'] > 0]
+        valid = [r for r in rows if r['valid']]
         t_target = sum(r['target'] for r in valid)
         t_rev = sum(r['revenue'] for r in valid)
         t_std = sum(r['std'] for r in valid)
@@ -235,6 +238,7 @@ class StoreNvbhCheckKpiDaily(models.Model):
             ws.hide_gridlines(2)
             for col, w in enumerate([12, 8, 13, 13, 9, 13, 10, 10, 10, 11, 10, 11, 9, 12]):
                 ws.set_column(col, col, w)
+            ws.set_column(14, 14, 6, None, {'hidden': True})  # cột phụ: 1 = ngày tính vào dòng TỔNG (<= hôm nay, có checklist)
             store = data.get('store_name') or ''
             ws.set_row(0, 26)
             ws.merge_range(0, 0, 0, 13, 'BẢNG TÍNH KPI THÁNG - %s%s | THÁNG %s' % (
@@ -281,7 +285,8 @@ class StoreNvbhCheckKpiDaily(models.Model):
                     ws.write_number(row, 10, 0, fmt(kd, 'num'))
                 else:
                     ws.write_formula(row, 10, '=MAX(0,I{0}-J{0})'.format(x), fmt(kd, 'num'), r['real'])
-                ws.write_formula(row, 11, '=IF(OR(C{0}=0,H{0}=0),"-",K{0}/H{0})'.format(x), fmt(kd, 'pct'), r['cl_pct'] if r['cl_pct'] is not None else '-')
+                ws.write_number(row, 14, 1 if r['valid'] else 0)
+                ws.write_formula(row, 11, '=IF(OR(O{0}=0,H{0}=0),"-",K{0}/H{0})'.format(x), fmt(kd, 'pct'), r['cl_pct'] if r['cl_pct'] is not None else '-')
                 ws.write_formula(row, 12, '=IF(OR(C{0}=0,H{0}=0),"-",ROUND($B$3*MIN(100,E{0}*100)+$D$3*MIN(100,L{0}*100),1))'.format(x),
                                  fmt(kd, 'kpi'), r['kpi'] if r['kpi'] is not None else '-')
                 ws.write_formula(row, 13, '=IF(M{0}="-","-",IF(M{0}>=90,"XUẤT SẮC",IF(M{0}>=75,"TỐT",IF(M{0}>=60,"KHÁ",IF(M{0}>=50,"TRUNG BÌNH","YẾU")))))'.format(x),
@@ -294,14 +299,14 @@ class StoreNvbhCheckKpiDaily(models.Model):
             ws.set_row(tr, 24)
             ws.write(tr, 0, 'TỔNG (<= %s)' % (t['until'] or k['today'][:5]), f_tot['lbl'])
             ws.write(tr, 1, '', f_tot['lbl'])
-            ws.write_formula(tr, 2, '=SUMIF(%s,">0",%s)' % (rng('C'), rng('C')), f_tot['money'], t['target'])
-            ws.write_formula(tr, 3, '=SUMIF(%s,">0",%s)' % (rng('C'), rng('D')), f_tot['money'], t['revenue'])
+            ws.write_formula(tr, 2, '=SUMIF(%s,1,%s)' % (rng('O'), rng('C')), f_tot['money'], t['target'])
+            ws.write_formula(tr, 3, '=SUMIF(%s,1,%s)' % (rng('O'), rng('D')), f_tot['money'], t['revenue'])
             ws.write_formula(tr, 4, '=IF($F$3>0,D%d/$F$3,0)' % y, f_tot['pct'], t['dt_pct'])
             ws.write_formula(tr, 5, '=MAX(0,$F$3-D%d)' % y, f_tot['money'], t['missing'])
             ws.write(tr, 6, '-', f_tot['txt'])
-            ws.write_formula(tr, 7, '=SUMIF(%s,">0",%s)' % (rng('C'), rng('H')), f_tot['num'], t['std'])
-            ws.write_formula(tr, 8, '=SUMIF(%s,">0",%s)' % (rng('C'), rng('I')), f_tot['num'], t['conf'])
-            ws.write_formula(tr, 9, '=SUMIF(%s,">0",%s)' % (rng('C'), rng('J')), f_tot['num'], t['minus'])
+            ws.write_formula(tr, 7, '=SUMIF(%s,1,%s)' % (rng('O'), rng('H')), f_tot['num'], t['std'])
+            ws.write_formula(tr, 8, '=SUMIF(%s,1,%s)' % (rng('O'), rng('I')), f_tot['num'], t['conf'])
+            ws.write_formula(tr, 9, '=SUMIF(%s,1,%s)' % (rng('O'), rng('J')), f_tot['num'], t['minus'])
             ws.write_formula(tr, 10, '=MAX(0,I{0}-J{0})'.format(y), f_tot['num'], t['real'])
             ws.write_formula(tr, 11, '=IF(H{0}>0,K{0}/H{0},0)'.format(y), f_tot['pct'], t['cl_pct'])
             ws.write_formula(tr, 12, '=ROUND($B$3*MIN(100,E{0}*100)+$D$3*MIN(100,L{0}*100),1)'.format(y), f_tot['kpi'], t['kpi'])

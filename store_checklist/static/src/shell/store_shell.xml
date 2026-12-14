@@ -550,14 +550,6 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="o_store_total_formula">
-                                <b><i class="fa fa-info-circle"/> Công thức dòng "TỔNG CỘNG KỲ":</b>
-                                <span><b>Tổng việc ca, Đã làm, Số lỗi, Tổng giờ, Điểm chuẩn ca</b> = SUM() cộng các ngày (Tổng giờ = Số giờ của mã ca trong Danh mục ca, chỉ tính ngày nhân viên đã check list).</span>
-                                <span><b>Điểm đạt</b> = AVERAGE() điểm đạt các ngày đã đánh giá xong.</span>
-                                <span><b>Điểm CHT / ASM đánh giá</b> = AVERAGE() điểm do CHT / ASM chấm (chỉ ngày đã chấm đủ).</span>
-                                <span><b>Tỷ lệ đạt (%)</b> = AVERAGE() tỷ lệ đạt từng ngày, tỷ lệ ngày = Điểm đạt ÷ Điểm chuẩn ca × 100.</span>
-                                <span>Ô "-" (chưa có số liệu) không tính vào trung bình.</span>
-                            </div>
                         </t>
                         <div class="o_store_job_empty" t-else="">
                             <i class="fa fa-info-circle"/> Chưa có nhân viên nào check list và lưu trong khoảng đã chọn.

@@ -1069,6 +1069,15 @@ class StoreAsmWorkReport(models.Model):
         return rec._serialize()
 
     @api.model
+    def _xlsx_photo_bytes(self, photos):
+        """Nội dung (bytes) các ảnh sai phạm của một dòng báo cáo để chèn vào ô Excel; không có ảnh -> ''."""
+        ids = [int(p['id']) for p in (photos or []) if p.get('id')]
+        if not ids:
+            return ''
+        atts = self.env['ir.attachment'].sudo().browse(ids).exists()
+        return [a.raw for a in atts if a.raw and (a.mimetype or '').startswith('image/')] or ''
+
+    @api.model
     def export_asm_work_reports_xlsx(self, month=False, store_id=False, q=False):
         data = self.get_asm_work_reports(month=month, store_id=store_id, q=q)
         rows_data = data.get('rows') or []
@@ -1080,7 +1089,7 @@ class StoreAsmWorkReport(models.Model):
             'Check out', 'Vị trí Check out', 'Xác thực Check out',
             'Tên ASM', 'Nhóm công việc', 'Nội dung công việc',
             'Mục tiêu / kế hoạch', 'Kết quả đạt được', 'Chi tiết lỗi',
-            'Ghi chú', 'Số ảnh sai phạm', 'Đính kèm', 'Trạng thái',
+            'Ghi chú', 'Hình ảnh sai phạm', 'Đính kèm', 'Trạng thái',
         ]
         out_rows = []
         stt = 0
@@ -1098,18 +1107,18 @@ class StoreAsmWorkReport(models.Model):
             if lines:
                 for ln in lines:
                     stt += 1
-                    ph_cnt = len(ln.get('photos') or [])
+                    ph_cnt = self._xlsx_photo_bytes(ln.get('photos'))
                     out_rows.append([
                         stt, r.get('date_label', ''), r.get('store_name', ''), time_str,
                         r.get('check_in_at', ''), ci_loc, r.get('check_in_status_label', ''),
                         r.get('check_out_at', ''), co_loc, r.get('check_out_status_label', ''),
                         r.get('user_name', ''), ln.get('task_name', ''), ln.get('work_content', ''),
                         r.get('goal_plan', ''), ln.get('result_label', ''), ln.get('error_detail', ''),
-                        r.get('note', ''), ph_cnt if ph_cnt else '', att_names, r.get('state_label', ''),
+                        r.get('note', ''), ph_cnt, att_names, r.get('state_label', ''),
                     ])
             else:
                 stt += 1
-                ph_cnt = len(r.get('photos') or [])
+                ph_cnt = self._xlsx_photo_bytes(r.get('photos'))
                 grp_lbl = ', '.join(r.get('work_task_names') or r.get('work_group_names') or []) or r.get('work_group', '')
                 out_rows.append([
                     stt, r.get('date_label', ''), r.get('store_name', ''), time_str,
@@ -1117,7 +1126,7 @@ class StoreAsmWorkReport(models.Model):
                     r.get('check_out_at', ''), co_loc, r.get('check_out_status_label', ''),
                     r.get('user_name', ''), grp_lbl, r.get('work_content', ''),
                     r.get('goal_plan', ''), r.get('result_label', ''), r.get('error_detail', ''),
-                    r.get('note', ''), ph_cnt if ph_cnt else '', att_names, r.get('state_label', ''),
+                    r.get('note', ''), ph_cnt, att_names, r.get('state_label', ''),
                 ])
         mkey = data.get('month') or ''
         mlabel = data.get('month_label') or mkey

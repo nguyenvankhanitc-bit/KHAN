@@ -10,6 +10,8 @@ from .store_nvbh_task import TASK_GROUPS
 from .store_shift import SHIFT_TYPES
 
 WORKDAY_QUOTA = 26  # định mức ngày công / tháng để tính điểm trung bình
+XLSX_IMG_PX = 80  # Excel: ảnh nằm trong ô, thu về khung 80 x 80 px
+XLSX_MAX_IMG = 3  # tối đa 3 ảnh xếp ngang trong một ô
 # tiền tố cột kết quả đánh giá theo thứ tự bước trong luồng: bước 1 = eval_result, bước 2 = asm_eval_result, ...
 STEP_PREFIX = ['', 'asm_', 'rsm_', 'adm_']
 
@@ -1426,6 +1428,21 @@ class StoreNvbhCheck(models.Model):
             ], label='Mở phiếu', check_id=c.id))
 
     @api.model
+    def _xlsx_fit_image(self, raw):
+        """Thu ảnh về vừa khung XLSX_IMG_PX x XLSX_IMG_PX (giữ tỉ lệ) -> (BytesIO PNG, chiều rộng px); lỗi / không phải ảnh -> False."""
+        try:
+            from PIL import Image
+            im = Image.open(io.BytesIO(raw))
+            im = im.convert('RGB')
+            im.thumbnail((XLSX_IMG_PX, XLSX_IMG_PX))
+            out = io.BytesIO()
+            im.save(out, format='PNG')
+            out.seek(0)
+            return out, im.size[0]
+        except Exception:
+            return False
+
+    @api.model
     def _xlsx_book(self, sheets, filename):
         """Dựng file Excel: mỗi phần tử của sheets (name, title, subtitle, headers, rows, foot) là một sheet."""
         import re
@@ -1462,7 +1479,22 @@ class StoreNvbhCheck(models.Model):
             sheet.set_row(3, 34)
             widths = [len(str(h)) for h in headers]
 
+            row_h = {}  # dòng có ảnh: nâng chiều cao dòng để ảnh nằm gọn trong ô
+
             def put(r, c, v, text_fmt, num_fmt):
+                if isinstance(v, (list, tuple)):
+                    # danh sách ảnh (bytes): chèn xếp ngang trong ô, ảnh di chuyển / co giãn theo ô (nằm cố định trong ô)
+                    sheet.write_blank(r, c, None, f_mid)
+                    x = 3
+                    for raw in v[:XLSX_MAX_IMG]:
+                        img = self._xlsx_fit_image(raw)
+                        if img:
+                            sheet.insert_image(r, c, 'img.png', {'image_data': img[0], 'x_offset': x, 'y_offset': 3,
+                                                                  'object_position': 1})
+                            x += img[1] + 4
+                            row_h[r] = XLSX_IMG_PX + 8
+                    widths[c] = max(widths[c], int((XLSX_MAX_IMG * (XLSX_IMG_PX + 4) + 6) / 7))
+                    return
                 if isinstance(v, (int, float)) and not isinstance(v, bool):
                     # số nguyên: không hiện dấu thập phân thừa ("8," -> "8"); số 0 hiện "-"
                     if v != int(v):
@@ -1485,6 +1517,8 @@ class StoreNvbhCheck(models.Model):
                     put(r, c, v, f_foot, f_foot_num)
             for c, w in enumerate(widths):
                 sheet.set_column(c, c, max(8, min(w + 2, 60)))
+            for rr, hpx in row_h.items():
+                sheet.set_row(rr, hpx * 0.75)  # px -> point
             sheet.freeze_panes(4, 0)
             sheet.set_landscape()
             sheet.set_paper(9)

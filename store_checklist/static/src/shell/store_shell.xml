@@ -2315,14 +2315,14 @@
                                 <tr>
                                     <th>Ngày</th>
                                     <th>Tên cửa hàng</th>
-                                    <th>Check In / Check out</th>
+                                    <th>Check In<br/>Check out</th>
                                     <th>Vị trí</th>
                                     <th class="ar_col_grp">Nhóm công việc</th>
                                     <th class="ar_col_cnt">Nội dung công việc</th>
                                     <th>Deadline</th>
                                     <th>Mức độ ưu tiên</th>
                                     <th>Mục tiêu / kế hoạch</th>
-                                    <th>Kết quả đạt được</th>
+                                    <th>Kết quả<br/>đạt được</th>
                                     <th>Ghi chú</th>
                                     <th>Hình ảnh sai phạm</th>
                                     <th>Đính kèm</th>

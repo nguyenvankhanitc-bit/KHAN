@@ -2333,13 +2333,13 @@
                             </thead>
                             <tbody>
                                 <t t-foreach="asmRepGroups" t-as="grp" t-key="grp.key">
-                                <tr class="ar_grp_row" t-on-click="() => this.toggleAsmRepStore(grp.key)">
+                                <tr class="ar_grp_row" t-if="asmRepGroups.length &gt; 1" t-on-click="() => this.toggleAsmRepStore(grp.key)">
                                     <td colspan="16">
                                         <i t-attf-class="fa #{grp.open ? 'fa-caret-down' : 'fa-caret-right'} ar_grp_caret"/>
                                         <i class="fa fa-user"/> <b t-esc="grp.name"/> (<t t-esc="grp.rows.length"/> phiếu · <t t-esc="grp.storeCount"/> cửa hàng<t t-if="grp.tasks.length"> · <span class="ar_grp_tasks"><t t-esc="grp.tasks.length"/> việc được giao</span></t>)
                                     </td>
                                 </tr>
-                                <t t-foreach="grp.open ? grp.rows : []" t-as="row" t-key="row.id">
+                                <t t-foreach="(grp.open or asmRepGroups.length === 1) ? grp.rows : []" t-as="row" t-key="row.id">
                                 <tr t-foreach="asmRepSubRows(row)" t-as="sr" t-key="sr.key" t-att-class="sr.isFirst ? 'ar_row_in' : 'ar_row_out'">
                                     <td t-if="sr.isFirst and grp.dateSpan[row.id]" class="c b ar_date_merged" data-label="Ngày" t-att-rowspan="grp.dateSpan[row.id]">
                                         <t t-esc="row.date_label"/>
@@ -2489,7 +2489,7 @@
                                 </tr>
                                 </t>
                                 <!-- Việc được giao cho ASM này (Quản lý công việc → Giao việc), chưa có phiếu: mỗi việc 1 dòng riêng -->
-                                <tr t-foreach="grp.open ? grp.tasks : []" t-as="pt" t-key="'pt_' + pt.daily_task_id" t-att-class="pt.daily_task_state === 'done' ? 'ar_pt_row ar_pt_done' : 'ar_pt_row'">
+                                <tr t-foreach="(grp.open or asmRepGroups.length === 1) ? grp.tasks : []" t-as="pt" t-key="'pt_' + pt.daily_task_id" t-att-class="pt.daily_task_state === 'done' ? 'ar_pt_row ar_pt_done' : 'ar_pt_row'">
                                     <td class="c b" data-label="Ngày" title="Ngày giao việc">
                                         <t t-esc="pt.assign_date || '-'"/>
                                         <span class="ar_pt_by">Việc được giao</span>

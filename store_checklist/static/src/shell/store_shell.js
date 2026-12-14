@@ -4631,6 +4631,12 @@ export class StoreChecklistShell extends Component {
         }
     }
 
+    // Họ và tên ASM hiện ở tiêu đề báo cáo (thay cột "Tên ASM"): 1-3 ASM thì ghi tên, nhiều hơn thì ghi số lượng
+    get asmRepNames() {
+        const names = [...new Set((this.asmRepGroups || []).map((g) => g.name).filter((n) => n && n !== "-"))];
+        return names.length > 3 ? `${names.length} ASM` : names.join(", ");
+    }
+
     // Danh sách Báo cáo CV ASM gom theo cửa hàng (giống Danh sách check list giám sát): dòng nhóm "CỬA HÀNG (số phiếu)" bấm để mở / thu gọn
     get asmRepGroups() {
         const ar = this.state.asmRep;

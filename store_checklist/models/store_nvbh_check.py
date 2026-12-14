@@ -1451,6 +1451,8 @@ class StoreNvbhCheck(models.Model):
         book = xlsxwriter.Workbook(buf, {'in_memory': True})
         f_title = book.add_format({'bold': True, 'font_size': 16, 'align': 'center', 'valign': 'vcenter', 'font_color': '#1E3A6E'})
         f_sub = book.add_format({'italic': True, 'align': 'center', 'font_color': '#475569'})
+        f_title_l = book.add_format({'bold': True, 'font_size': 16, 'align': 'left', 'valign': 'vcenter', 'font_color': '#1E3A6E'})
+        f_sub_l = book.add_format({'italic': True, 'align': 'left', 'valign': 'top', 'font_color': '#475569'})
         f_head = book.add_format({'bold': True, 'font_color': '#FFFFFF', 'bg_color': '#1E3A6E', 'align': 'center', 'valign': 'vcenter',
                                   'border': 1, 'text_wrap': True})
         f_cell = book.add_format({'border': 1, 'valign': 'vcenter', 'text_wrap': True})
@@ -1471,8 +1473,13 @@ class StoreNvbhCheck(models.Model):
             sheet = book.add_worksheet(name)
             headers = sh.get('headers') or []
             n = max(len(headers), 1)
-            sheet.merge_range(0, 0, 0, n - 1, sh.get('title') or '', f_title)
-            sheet.merge_range(1, 0, 1, n - 1, sh.get('subtitle') or '', f_sub)
+            if sh.get('logo') and n > 5:
+                # có logo: tiêu đề nằm ngay bên phải logo (cột D trở đi), canh trái như banner trên màn hình
+                sheet.merge_range(0, 3, 0, n - 1, sh.get('title') or '', f_title_l)
+                sheet.merge_range(1, 3, 1, n - 1, sh.get('subtitle') or '', f_sub_l)
+            else:
+                sheet.merge_range(0, 0, 0, n - 1, sh.get('title') or '', f_title)
+                sheet.merge_range(1, 0, 1, n - 1, sh.get('subtitle') or '', f_sub)
             sheet.set_row(0, 28)
             if sh.get('logo'):
                 # logo công ty ở góc trái tiêu đề (như banner trên màn hình): nâng chiều cao 2 dòng tiêu đề cho vừa logo
@@ -1482,6 +1489,7 @@ class StoreNvbhCheck(models.Model):
                     im.thumbnail((220, 62))
                     bg = Image.new('RGB', im.size, (255, 255, 255))
                     bg.paste(im, mask=im.split()[3])
+                    bg = bg.point(lambda v: 255 if v >= 236 else v)  # nền xám nhạt của logo -> trắng, không còn khung xám
                     lg = io.BytesIO()
                     bg.save(lg, format='PNG')
                     lg.seek(0)

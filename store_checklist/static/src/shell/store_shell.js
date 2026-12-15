@@ -54,7 +54,7 @@ export class StoreChecklistShell extends Component {
             chtm: { mode: "month", month: "", storeId: "", key: "", options: [], staff: false, data: null, tab: "worked", sheet: "", detail: null, pick: false, busy: false,
                 week: null, wdata: null, results: {}, wopen: {}, wbusy: false, comment: "", visit: "", editMode: false, mien: "", swStore: "", sw: null, swNotes: {}, swNotes0: "{}", view: "one", ov: null, ovOpen: {}, hasList: false },
             job: { kind: "nvbh", editMode: false, uploading: 0, saving: false, pendAdd: [], pendDel: [], date: "", storeId: "", stores: [], staff: [], off: [], storeStaff: 0, lineId: "", check: null, snap: "", closed: {} },
-            done: { month: "", storeId: "", mien: "", mienOpen: {}, rowMienOpen: {}, rowStoreOpen: {}, storeStatus: {}, q: "", today: false, errors: false, rows: [], open: {}, all: {}, popup: "", dayPick: "", tab: "list", staff: "", monthly: null, onlyWork: true, kind: "", kpiEdit: null },
+            done: { month: "", storeId: "", mien: "", mienOpen: {}, rowMienOpen: {}, rowStoreOpen: {}, storeStatus: {}, q: "", today: false, errors: false, rows: [], open: {}, all: {}, popup: "", dayPick: "", tab: "list", staff: "", monthly: null, onlyWork: true, kind: "", kpiEdit: null, spOpen: false, spQ: "" },
             needStore: false,
             auditStoreIds: [],
             myRole: "",
@@ -892,6 +892,62 @@ export class StoreChecklistShell extends Component {
     }
 
     // danh sách chọn nhân viên: "Họ tên (ID: mã)" - gồm toàn bộ nhân viên của cửa hàng, không chỉ người đã có checklist
+    // Checklist NV: ô chọn cửa hàng có ô tìm kiếm (bấm mở danh sách, gõ tên để lọc, Enter chọn dòng đầu)
+    get doneStoreLabel() {
+        const st = (this.state.job.stores || []).find((s) => String(s.id) === String(this.state.done.storeId));
+        return st ? "Cửa hàng: " + st.display_name : "Chọn cửa hàng";
+    }
+
+    get doneStoreMatches() {
+        const fold = (v) => (v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
+        const q = fold(this.state.done.spQ).trim();
+        const stores = this.state.job.stores || [];
+        return q ? stores.filter((s) => fold(s.display_name).includes(q)) : stores;
+    }
+
+    isDoneStoreSel(st) {
+        return String(st.id) === String(this.state.done.storeId);
+    }
+
+    toggleDoneStorePick() {
+        const d = this.state.done;
+        d.spOpen = !d.spOpen;
+        d.spQ = "";
+        if (d.spOpen) {
+            setTimeout(() => document.querySelector(".o_done_storepick .sp_q")?.focus(), 30);
+        }
+    }
+
+    closeDoneStorePick() {
+        this.state.done.spOpen = false;
+        this.state.done.spQ = "";
+    }
+
+    onDoneStoreQ(ev) {
+        this.state.done.spQ = ev.target.value;
+    }
+
+    onDoneStoreKey(ev) {
+        if (ev.key === "Escape") {
+            this.closeDoneStorePick();
+        } else if (ev.key === "Enter") {
+            ev.preventDefault();
+            const st = this.doneStoreMatches[0];
+            if (st) {
+                this.pickDoneStore(st);
+            }
+        }
+    }
+
+    pickDoneStore(st) {
+        this.closeDoneStorePick();
+        if (String(st.id) === String(this.state.done.storeId)) {
+            return;
+        }
+        this.state.done.storeId = String(st.id);
+        return this.loadDone().catch((e) => this.notifyError(e));
+    }
+
     // chọn cửa hàng trước: chỉ liệt kê nhân viên thuộc cửa hàng đã chọn
     get doneStaffOptions() {
         if (!this.state.done.storeId) {

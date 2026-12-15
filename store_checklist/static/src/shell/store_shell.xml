@@ -392,11 +392,25 @@
                                 <button type="button" class="o_store_tool print" t-on-click="onTablePrint"><i class="fa fa-print"/> In</button>
                                 <button type="button" class="o_store_tool excel" t-on-click="onTableExport"><i class="fa fa-file-excel-o"/> Xuất Excel</button>
                             </span>
-                            <label class="f"><i class="fa fa-building"/>
-                                <select t-on-change="(ev) => this.onDoneFilter('storeId', ev)">
-                                    <option value="">Chọn cửa hàng</option>
-                                    <option t-foreach="state.job.stores" t-as="st" t-key="st.id" t-att-value="st.id" t-att-selected="jobSel(st.id, state.done.storeId)" t-esc="'Cửa hàng: ' + st.display_name"/>
-                                </select></label>
+                            <div t-att-class="'o_done_storepick' + (state.done.spOpen ? ' is-open' : '')">
+                                <button type="button" class="sp_btn" t-on-click="toggleDoneStorePick" title="Bấm để chọn / tìm cửa hàng">
+                                    <i class="fa fa-building"/> <span class="sp_lbl" t-esc="doneStoreLabel"/> <i class="fa fa-caret-down sp_caret"/>
+                                </button>
+                                <t t-if="state.done.spOpen">
+                                    <div class="sp_backdrop" t-on-click="closeDoneStorePick"/>
+                                    <div class="sp_panel">
+                                        <div class="sp_search"><i class="fa fa-search"/>
+                                            <input type="text" class="sp_q" placeholder="Nhập tên cửa hàng cần tìm..." t-att-value="state.done.spQ"
+                                                   t-on-input="onDoneStoreQ" t-on-keydown="onDoneStoreKey"/></div>
+                                        <div class="sp_list">
+                                            <div t-foreach="doneStoreMatches" t-as="st" t-key="st.id"
+                                                 t-att-class="'sp_it' + (isDoneStoreSel(st) ? ' is-sel' : '') + (st_index === 0 and state.done.spQ ? ' is-first' : '')"
+                                                 t-on-click="() => this.pickDoneStore(st)" t-esc="st.display_name"/>
+                                            <div class="sp_none" t-if="!doneStoreMatches.length">Không tìm thấy cửa hàng phù hợp</div>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
                             <label class="f"><i class="fa fa-user"/>
                                 <select t-on-change="onDoneStaff" t-att-disabled="!state.done.storeId"
                                         t-att-title="state.done.storeId ? 'Nhân viên thuộc cửa hàng đã chọn' : 'Chọn cửa hàng trước để hiện danh sách nhân viên'">

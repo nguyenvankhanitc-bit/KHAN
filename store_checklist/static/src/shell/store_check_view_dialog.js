@@ -84,7 +84,7 @@ export class StoreCheckViewDialog extends Component {
         return (text || "").split(/\r?\n/).filter((x) => x.trim()).length;
     }
 
-    // Điểm đạt theo kết quả đánh giá: Đạt = điểm chuẩn; T.Bình = điểm chuẩn / 2; Không đạt hoặc chưa đánh giá = 0
+    // Điểm đạt theo kết quả đánh giá: Đạt = điểm chuẩn; T.Bình = điểm chuẩn / 2; Không đạt = −điểm chuẩn; chưa đánh giá = 0
     // Số lỗi = số dòng có nội dung trong Chi tiết lỗi (1 dòng = 1 lỗi); có lỗi thì điểm = 0
     lineErrors(line) {
         return this.countErrors(this.finalOf(line).detail);
@@ -98,12 +98,13 @@ export class StoreCheckViewDialog extends Component {
         if (this.lineErrors(line)) {
             return 0;
         }
-        const rate = { good: 1, avg: 0.5, bad: 0 }[this.finalOf(line).result] ?? 0;
+        // Không đạt: trừ bằng điểm chuẩn (−điểm chuẩn)
+        const rate = { good: 1, avg: 0.5, bad: -1 }[this.finalOf(line).result] ?? 0;
         return Math.round((line.score || 0) * rate * 100) / 100;
     }
 
     get points() {
-        return Math.round(this.state.lines.reduce((sum, l) => sum + this.lineScore(l), 0) * 100) / 100;
+        return Math.max(0, Math.round(this.state.lines.reduce((sum, l) => sum + this.lineScore(l), 0) * 100) / 100);
     }
 
     metaOf(p) {

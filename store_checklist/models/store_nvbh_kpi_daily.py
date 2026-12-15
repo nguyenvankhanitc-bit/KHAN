@@ -67,6 +67,8 @@ class StoreNvbhCheckKpiDaily(models.Model):
         result, detail = line._final_eval()
         if not result:
             result, detail = line.eval_result, line.error_detail
+        if result == 'bad':  # Không đạt: trừ bằng điểm chuẩn của mục
+            return 0.0, round(line.max_score or 0.0, 2)
         conf = round((line.max_score or 0.0) * EVAL_SCORE_RATE.get(result or '', 0.0), 2)
         minus = min(conf, line.max_score or 0.0) if count_errors(detail) else 0.0
         return conf, minus

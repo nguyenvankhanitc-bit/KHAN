@@ -3911,10 +3911,11 @@ export class StoreChecklistShell extends Component {
         let points = d.kpi.points || 0;
         let max = d.kpi.max_points || 0;
         if (this.chtwCanEdit) {
-            const f = { good: 1, avg: 0.5, bad: 0 };
+            const f = { good: 1, avg: 0.5, bad: -1 }; // Không đạt: trừ bằng điểm chuẩn
             points += d.groups.reduce((s, g) => s + (g.max_done_eval || 0) * (f[this.state.chtm.results[g.name]] || 0), 0);
             max += d.groups.reduce((s, g) => s + (g.max_eval || 0), 0);
         }
+        points = Math.max(0, points);
         const pct = max ? Math.round((1000 * points) / max) / 10 : 0;
         return { points: Math.round(points * 100) / 100, max, pct, bar: Math.min(pct, 100) };
     }
@@ -4065,12 +4066,13 @@ export class StoreChecklistShell extends Component {
         let points = d.kpi.points || 0;
         let max = d.kpi.max_points || 0;
         if (this.swCanEdit) {
-            const f = { good: 1, avg: 0.5, bad: 0 };
+            const f = { good: 1, avg: 0.5, bad: -1 }; // Không đạt: trừ bằng điểm chuẩn
             for (const r of this.swRows) {
                 points += (r.max_done_eval || 0) * (f[this.state.chtm.results[r.key]] || 0);
                 max += r.max_eval || 0;
             }
         }
+        points = Math.max(0, points);
         const pct = max ? Math.round((1000 * points) / max) / 10 : 0;
         return { points: Math.round(points * 100) / 100, max, pct, bar: Math.min(pct, 100) };
     }
@@ -4476,8 +4478,8 @@ export class StoreChecklistShell extends Component {
         const num = (v) => Math.round((v || 0) * 100) / 100;
         return {
             total: lines.length, doing: count("doing"), done: count("done"), todo: count("todo"),
-            // điểm đạt = điểm quản lý đã đánh giá (Đạt = điểm chuẩn, T.Bình = điểm chuẩn / 2, Không đạt = 0); điểm tối đa = tổng Điểm chuẩn
-            points: num(lines.reduce((sum, l) => sum + (l.actual_score || 0), 0)),
+            // điểm đạt = điểm quản lý đã đánh giá (Đạt = điểm chuẩn, T.Bình = điểm chuẩn / 2, Không đạt = −điểm chuẩn; tổng không âm)
+            points: num(Math.max(0, lines.reduce((sum, l) => sum + (l.actual_score || 0), 0))),
             maxPoints: num(lines.reduce((sum, l) => sum + (l.score || 0), 0)),
         };
     }

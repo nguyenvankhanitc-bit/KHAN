@@ -21,7 +21,8 @@ EVAL_RESULTS = [
     ('bad', 'Không đạt'),
 ]
 
-# Quy tắc điểm khi quản lý đánh giá: Đạt = điểm chuẩn; T.Bình = điểm chuẩn / 2; Không đạt = 0; chưa đánh giá = 0
+# Quy tắc điểm khi quản lý đánh giá: Đạt = điểm chuẩn; T.Bình = điểm chuẩn / 2; Không đạt = TRỪ bằng điểm chuẩn (−điểm chuẩn);
+# chưa đánh giá = 0. Tổng điểm phiếu / cấp đánh giá không âm dưới 0.
 EVAL_SCORE_RATE = {'good': 1.0, 'avg': 0.5, 'bad': 0.0}
 
 
@@ -31,7 +32,10 @@ def count_errors(text):
 
 
 def eval_score(max_score, result, errors=0):
-    """Đạt = điểm chuẩn; T.Bình = điểm chuẩn / 2; Không đạt hoặc chưa đánh giá = 0; có ghi lỗi thì điểm = 0."""
+    """Đạt = điểm chuẩn; T.Bình = điểm chuẩn / 2; Không đạt = −điểm chuẩn (trừ điểm); chưa đánh giá = 0;
+    Đạt / T.Bình mà có ghi lỗi thì điểm = 0."""
+    if result == 'bad':
+        return -round(max_score or 0.0, 2)
     if errors:
         return 0.0
     return round((max_score or 0.0) * EVAL_SCORE_RATE.get(result or '', 0.0), 2)
@@ -89,7 +93,7 @@ class StoreNvbhCheck(models.Model):
     def _compute_points(self):
         # điểm đạt của nhân viên = tổng điểm theo kết quả quản lý đánh giá (Đạt / T.Bình / Không đạt)
         for rec in self:
-            rec.points = sum(rec.line_ids.mapped('actual_score'))
+            rec.points = max(0.0, sum(rec.line_ids.mapped('actual_score')))  # Không đạt trừ điểm, tổng không âm
             rec.error_total = sum(rec.line_ids.mapped('error_count'))
 
     @api.depends('line_ids.status')
@@ -1697,7 +1701,7 @@ class StoreNvbhCheckLine(models.Model):
     error_count = fields.Integer(string='Số lỗi', compute='_compute_error_count', store=True,
                                  help='Mỗi dòng trong Chi tiết lỗi là một lỗi')
     actual_score = fields.Float(string='Điểm đạt', compute='_compute_actual_score', store=True,
-                                help='Đạt = điểm chuẩn; T.Bình = điểm chuẩn / 2; Không đạt, chưa đánh giá hoặc có ghi lỗi = 0')
+                                help='Đạt = điểm chuẩn; T.Bình = điểm chuẩn / 2; Không đạt = −điểm chuẩn; chưa đánh giá hoặc có ghi lỗi = 0')
 
     def _final_eval(self):
         """(KQ, chi tiết lỗi) dùng để tính điểm: lấy kết quả của cấp đánh giá cuối cùng đã hoàn tất trong luồng của phiếu."""

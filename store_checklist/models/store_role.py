@@ -1018,7 +1018,7 @@ class StoreNvbhCheckRole(models.Model):
         if not lines or not all(l[pre + 'eval_result'] for l in lines):
             # cấp này trễ hạn đánh giá (hệ thống đã khóa): điểm cấp đó tính 0đ
             return 0.0 if self._late_stage() == i else None
-        return round(sum(eval_score(l.max_score, l[pre + 'eval_result'], count_errors(l[pre + 'error_detail'])) for l in lines), 2)
+        return max(0.0, round(sum(eval_score(l.max_score, l[pre + 'eval_result'], count_errors(l[pre + 'error_detail'])) for l in lines), 2))
 
     def _step_errors(self, code):
         """Số lỗi do cấp `code` (CHT / ASM / RSM) ghi ở cột Chi tiết lỗi (mỗi dòng là một lỗi);

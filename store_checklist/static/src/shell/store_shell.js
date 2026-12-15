@@ -867,9 +867,11 @@ export class StoreChecklistShell extends Component {
             d.open[d.rows[0].key] = true; // mở sẵn nhân viên đầu tiên
         }
         if (d.tab === "total") {
-            d.storeStaff = await this.orm.call("store.nvbh.check", "get_store_staff_options", [], {
-                month: d.month || false, store_id: d.storeId ? Number(d.storeId) : false,
-            });
+            d.storeStaff = d.storeId
+                ? await this.orm.call("store.nvbh.check", "get_store_staff_options", [], {
+                    month: d.month || false, store_id: Number(d.storeId),
+                })
+                : [];
             await this.loadDoneMonthly();
         }
     }
@@ -890,7 +892,11 @@ export class StoreChecklistShell extends Component {
     }
 
     // danh sách chọn nhân viên: "Họ tên (ID: mã)" - gồm toàn bộ nhân viên của cửa hàng, không chỉ người đã có checklist
+    // chọn cửa hàng trước: chỉ liệt kê nhân viên thuộc cửa hàng đã chọn
     get doneStaffOptions() {
+        if (!this.state.done.storeId) {
+            return [];
+        }
         const seen = new Map();
         for (const r of [...(this.state.done.storeStaff || []), ...this.state.done.rows]) {
             if (!seen.has(r.name) || (!seen.get(r.name).code && r.code)) {

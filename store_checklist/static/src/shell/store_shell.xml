@@ -392,14 +392,16 @@
                                 <button type="button" class="o_store_tool print" t-on-click="onTablePrint"><i class="fa fa-print"/> In</button>
                                 <button type="button" class="o_store_tool excel" t-on-click="onTableExport"><i class="fa fa-file-excel-o"/> Xuất Excel</button>
                             </span>
-                            <label class="f"><i class="fa fa-user"/>
-                                <select t-on-change="onDoneStaff">
-                                    <option t-foreach="doneStaffOptions" t-as="n" t-key="n.name" t-att-value="n.name" t-att-selected="n.name === state.done.staff" t-esc="n.label"/>
-                                </select></label>
-                            <label class="f"><i class="fa fa-users"/>
+                            <label class="f"><i class="fa fa-building"/>
                                 <select t-on-change="(ev) => this.onDoneFilter('storeId', ev)">
-                                    <option value="" t-esc="state.needStore ? 'Chọn cửa hàng' : 'Tất cả cửa hàng'"/>
+                                    <option value="">Chọn cửa hàng</option>
                                     <option t-foreach="state.job.stores" t-as="st" t-key="st.id" t-att-value="st.id" t-att-selected="jobSel(st.id, state.done.storeId)" t-esc="'Cửa hàng: ' + st.display_name"/>
+                                </select></label>
+                            <label class="f"><i class="fa fa-user"/>
+                                <select t-on-change="onDoneStaff" t-att-disabled="!state.done.storeId"
+                                        t-att-title="state.done.storeId ? 'Nhân viên thuộc cửa hàng đã chọn' : 'Chọn cửa hàng trước để hiện danh sách nhân viên'">
+                                    <option value="" t-if="!state.done.storeId">Chọn cửa hàng trước</option>
+                                    <option t-foreach="doneStaffOptions" t-as="n" t-key="n.name" t-att-value="n.name" t-att-selected="n.name === state.done.staff" t-esc="n.label"/>
                                 </select></label>
                             <label class="f"><i class="fa fa-calendar"/>
                                 <select t-on-change="(ev) => this.onDoneFilter('month', ev)">
@@ -418,6 +420,9 @@
                                 </div>
                             </div>
                             <span class="none" t-if="!donePickStores.length">Không có cửa hàng nào thuộc miền này.</span>
+                        </div>
+                        <div class="o_store_job_empty" t-if="!state.done.storeId and !state.needStore">
+                            <i class="fa fa-info-circle"/> Chọn cửa hàng trước, sau đó chọn nhân viên thuộc cửa hàng đó để xem bảng Checklist NV.
                         </div>
                         <t t-if="state.done.monthly">
                             <div class="o_store_total_summary">

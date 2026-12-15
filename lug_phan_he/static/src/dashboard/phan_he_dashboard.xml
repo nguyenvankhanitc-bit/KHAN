@@ -886,7 +886,7 @@
                                               class="o_phan_he_hover_guide"/>
                                     </t>
 
-                                    <t t-foreach="chart.lines" t-as="line" t-key="'ln-' + line.id">
+                                    <t t-foreach="chart.lines" t-as="line" t-key="'ln-' + line_index">
                                         <polyline fill="none"
                                                   t-att-stroke="line.color"
                                                   t-att-stroke-width="line.isTotal ? 3 : 2.2"
@@ -925,7 +925,7 @@
                                 <div t-if="chart.tooltip" class="o_phan_he_trend_tooltip"
                                      t-att-style="'left:' + ((chart.tooltip.x / chart.W) * 100) + '%'">
                                     <strong t-esc="chart.tooltip.label"/>
-                                    <t t-foreach="chart.tooltip.items" t-as="it" t-key="'tip-' + it.id">
+                                    <t t-foreach="chart.tooltip.items" t-as="it" t-key="'tip-' + it_index">
                                         <div class="o_phan_he_trend_tip_row">
                                             <span class="o_phan_he_dot" t-att-style="'background:' + it.color"/>
                                             <span t-esc="it.name"/>

@@ -221,25 +221,84 @@
               name="Dashboard"
               parent="menu_phan_he_camera_root"
               action="action_phan_he_dashboard_camera"
-              sequence="1"/>
+              sequence="1"
+              groups="base.group_user"/>
 
     <menuitem id="menu_phan_he_camera_list"
-              name="Danh sách điểm Camera"
+              name="Danh sách Camera"
               parent="menu_phan_he_camera_root"
-              action="action_phan_he_service_tracking_camera"
-              sequence="2"/>
+              action="action_phan_he_camera_list_master"
+              sequence="3"
+              active="False"
+              groups="base.group_user"/>
 
     <menuitem id="menu_phan_he_camera_entry"
-              name="Nhập liệu"
+              name="Khai báo cửa hàng"
               parent="menu_phan_he_camera_root"
-              action="action_phan_he_service_entry_camera"
-              sequence="3"/>
+              action="action_phan_he_camera_entry_master"
+              sequence="4"
+              groups="base.group_user"/>
+
+    <menuitem id="menu_phan_he_camera_active"
+              name="Camera đang sử dụng"
+              parent="menu_phan_he_camera_root"
+              action="action_phan_he_camera_active_master"
+              sequence="5"
+              groups="base.group_user"/>
+
+    <menuitem id="menu_phan_he_camera_suspend"
+              name="Camera tạm ngưng"
+              parent="menu_phan_he_camera_root"
+              action="action_phan_he_camera_suspend_master"
+              sequence="6"
+              groups="base.group_user"/>
+
+    <menuitem id="menu_phan_he_camera_liquidated"
+              name="Thanh lý"
+              parent="menu_phan_he_camera_root"
+              action="action_phan_he_camera_liquidated_master"
+              sequence="7"
+              active="False"
+              groups="base.group_user"/>
+
+    <menuitem id="menu_phan_he_camera_payment_root"
+              name="Chi phí &amp; thanh toán"
+              parent="menu_phan_he_camera_root"
+              sequence="30"
+              groups="base.group_user"/>
 
     <menuitem id="menu_phan_he_camera_payment"
-              name="Chi phí bảo trì"
-              parent="menu_phan_he_camera_root"
-              action="action_phan_he_payment_camera"
-              sequence="4"/>
+              name="Danh sách thanh toán"
+              parent="menu_phan_he_camera_payment_root"
+              action="action_phan_he_camera_payment_master"
+              sequence="10"/>
+
+    <menuitem id="menu_phan_he_camera_payment_pending"
+              name="Xác nhận TT"
+              parent="menu_phan_he_camera_payment_root"
+              action="action_phan_he_camera_payment_confirm"
+              sequence="20"
+              active="False"/>
+
+    <menuitem id="menu_phan_he_camera_payment_overdue"
+              name="Quá hạn"
+              parent="menu_phan_he_camera_payment_root"
+              action="action_phan_he_camera_payment_overdue_board"
+              sequence="30"
+              active="False"/>
+
+    <menuitem id="menu_phan_he_camera_payment_forecast"
+              name="Lịch dự kiến TT"
+              parent="menu_phan_he_camera_payment_root"
+              action="action_phan_he_camera_payment_forecast"
+              sequence="40"
+              active="False"/>
+
+    <menuitem id="menu_phan_he_camera_cost_estimate"
+              name="Dự toán chi phí"
+              parent="menu_phan_he_camera_payment_root"
+              action="action_phan_he_camera_cost_estimate"
+              sequence="50"/>
 
     <!-- ========== MÁY CHẤM CÔNG ========== -->
     <menuitem id="menu_phan_he_attendance_root"

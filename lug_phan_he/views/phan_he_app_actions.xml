@@ -7,6 +7,57 @@
         <field name="context">{'phan_he_service_type_code': 'camera', 'phan_he_app_title': 'Camera'}</field>
     </record>
 
+    <record id="action_phan_he_camera_list_master" model="ir.actions.client">
+        <field name="name">Danh sách Camera</field>
+        <field name="tag">phan_he_dashboard</field>
+        <field name="context">{'phan_he_service_type_code': 'camera', 'phan_he_app_title': 'Camera', 'phan_he_list_filter': 'all', 'phan_he_open_nav': 'list_all'}</field>
+    </record>
+    <record id="action_phan_he_camera_entry_master" model="ir.actions.client">
+        <field name="name">Khai báo cửa hàng (Camera)</field>
+        <field name="tag">phan_he_dashboard</field>
+        <field name="context">{'phan_he_service_type_code': 'camera', 'phan_he_app_title': 'Camera', 'phan_he_open_nav': 'store_declare'}</field>
+    </record>
+    <record id="action_phan_he_camera_active_master" model="ir.actions.client">
+        <field name="name">Camera đang sử dụng</field>
+        <field name="tag">phan_he_dashboard</field>
+        <field name="context">{'phan_he_service_type_code': 'camera', 'phan_he_app_title': 'Camera', 'phan_he_open_nav': 'list_active'}</field>
+    </record>
+    <record id="action_phan_he_camera_suspend_master" model="ir.actions.client">
+        <field name="name">Camera tạm ngưng</field>
+        <field name="tag">phan_he_dashboard</field>
+        <field name="context">{'phan_he_service_type_code': 'camera', 'phan_he_app_title': 'Camera', 'phan_he_open_nav': 'list_suspend'}</field>
+    </record>
+    <record id="action_phan_he_camera_liquidated_master" model="ir.actions.client">
+        <field name="name">Thanh lý Camera</field>
+        <field name="tag">phan_he_dashboard</field>
+        <field name="context">{'phan_he_service_type_code': 'camera', 'phan_he_app_title': 'Camera', 'phan_he_open_nav': 'list_liquidated'}</field>
+    </record>
+    <record id="action_phan_he_camera_payment_master" model="ir.actions.client">
+        <field name="name">Danh sách thanh toán Camera</field>
+        <field name="tag">phan_he_dashboard</field>
+        <field name="context">{'phan_he_service_type_code': 'camera', 'phan_he_app_title': 'Camera', 'phan_he_open_nav': 'payment_schedule'}</field>
+    </record>
+    <record id="action_phan_he_camera_payment_confirm" model="ir.actions.client">
+        <field name="name">Xác nhận TT Camera</field>
+        <field name="tag">phan_he_dashboard</field>
+        <field name="context">{'phan_he_service_type_code': 'camera', 'phan_he_app_title': 'Camera', 'phan_he_open_nav': 'payment_confirm'}</field>
+    </record>
+    <record id="action_phan_he_camera_payment_overdue_board" model="ir.actions.client">
+        <field name="name">Camera quá hạn</field>
+        <field name="tag">phan_he_dashboard</field>
+        <field name="context">{'phan_he_service_type_code': 'camera', 'phan_he_app_title': 'Camera', 'phan_he_open_nav': 'payment_overdue'}</field>
+    </record>
+    <record id="action_phan_he_camera_payment_forecast" model="ir.actions.client">
+        <field name="name">Lịch dự kiến TT Camera</field>
+        <field name="tag">phan_he_dashboard</field>
+        <field name="context">{'phan_he_service_type_code': 'camera', 'phan_he_app_title': 'Camera', 'phan_he_open_nav': 'payment_forecast'}</field>
+    </record>
+    <record id="action_phan_he_camera_cost_estimate" model="ir.actions.client">
+        <field name="name">Dự toán chi phí Camera</field>
+        <field name="tag">phan_he_dashboard</field>
+        <field name="context">{'phan_he_service_type_code': 'camera', 'phan_he_app_title': 'Camera', 'phan_he_open_nav': 'cost_estimate'}</field>
+    </record>
+
     <record id="action_phan_he_dashboard_attendance" model="ir.actions.client">
         <field name="name">Dashboard Máy chấm công</field>
         <field name="tag">phan_he_dashboard</field>
@@ -127,7 +178,7 @@
         <field name="search_view_id" ref="view_phan_he_service_search"/>
         <field name="view_ids" eval="[(5, 0, 0),
             (0, 0, {'view_mode': 'list', 'view_id': ref('view_phan_he_service_tracking_list')}),
-            (0, 0, {'view_mode': 'form', 'view_id': ref('view_phan_he_service_entry_form')})]"/>
+            (0, 0, {'view_mode': 'form', 'view_id': ref('view_phan_he_camera_entry_form')})]"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Chưa có điểm Camera</p>
         </field>
@@ -143,8 +194,9 @@
             'default_state': 'active',
             'default_ops_status': 'active',
             'form_view_initial_mode': 'edit',
+            'phan_he_service_type_code': 'camera',
         }"/>
-        <field name="view_id" ref="view_phan_he_service_entry_form"/>
+        <field name="view_id" ref="view_phan_he_camera_entry_form"/>
     </record>
 
     <!-- Máy chấm công -->

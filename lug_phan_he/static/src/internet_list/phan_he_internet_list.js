@@ -8,6 +8,7 @@ import { standardActionServiceProps } from "@web/webclient/actions/action_servic
 import { formView } from "@web/views/form/form_view";
 import { PhanHeInternetFormController } from "../internet_form/phan_he_internet_form";
 import { INTERNET_NAV_TO_CODE, internetNavCan } from "../access/internet_menu_nav";
+import { CAMERA_NAV_TO_CODE, cameraNavCan } from "../access/camera_menu_nav";
 
 const WIDTH_KEY = "linkq_sidebar_width";
 const MIN_W = 180;
@@ -290,6 +291,7 @@ export class PhanHeInternetListBoard extends Component {
             detailRecord: null,
             detailForm: {},
             detailInvoicePending: null,
+            revealedPass: {},
             internetMenus: this.props.internetMenus || {},
             moduleRights: this.props.moduleRights || {},
             exporting: false,
@@ -347,7 +349,7 @@ export class PhanHeInternetListBoard extends Component {
             } else {
                 try {
                     const rights = await this.orm.call("phan.he.module.access", "get_user_module_rights", []);
-                    this.state.internetMenus = rights?.internet_menus || {};
+                    this.state.internetMenus = (this.isCamera ? rights?.camera_menus : rights?.internet_menus) || {};
                     this.state.moduleRights = rights || {};
                 } catch {
                     this.state.internetMenus = {};
@@ -530,22 +532,47 @@ export class PhanHeInternetListBoard extends Component {
         return map[this.listFilter] || "Không có dữ liệu";
     }
 
+    get isCamera() {
+        return (this.props.serviceTypeCode || this._serviceTypeCode || "internet").toLowerCase() === "camera";
+    }
+
+    get isCameraInventoryTable() {
+        return this.isCamera && !this.isPeriodPaymentList;
+    }
+
+    toggleRowPass(key) {
+        this.state.revealedPass[key] = !this.state.revealedPass[key];
+    }
+
+    isPassRevealed(key) {
+        return Boolean(this.state.revealedPass[key]);
+    }
+
+    get serviceLabel() {
+        return this.isCamera ? "Camera" : "Internet";
+    }
+
     internetAppCan(op) {
-        // Bảng 2 chỉ cần mở app; CRUD chi tiết do bảng 3 (internetMenus).
-        const app = (this.state.moduleRights || {}).internet || {};
+        // Bảng 2 chỉ cần mở app; CRUD chi tiết do bảng 3 (internetMenus / cameraMenus).
+        const appKey = this.isCamera ? "camera" : "internet";
+        const app = (this.state.moduleRights || {})[appKey] || {};
         if (app.admin) {
             return true;
         }
         return Boolean(app.view || app.create || app.edit || app.delete || app.admin);
     }
 
-    get canWriteNav() {
-        return this.internetAppCan("edit")
-            && internetNavCan(this.state.internetMenus, this.listNavId, "write");
+    _navCan(navId, op = "read") {
+        const fn = this.isCamera ? cameraNavCan : internetNavCan;
+        return fn(this.state.internetMenus, navId, op);
     }
 
-    /** Nút «Thêm mới» trong danh sách Internet: ẩn — tạo mới chỉ qua mục «Thêm mới» ở menu bên trái
-     *  (quyền Thêm của dòng «Thêm mới» trong Phân quyền menu Internet). */
+    get canWriteNav() {
+        return this.internetAppCan("edit")
+            && this._navCan(this.listNavId, "write");
+    }
+
+    /** Nút «Thêm mới» trong danh sách: ẩn — tạo mới chỉ qua mục «Thêm mới» ở menu bên trái. */
     get showListAdd() {
         return false;
     }
@@ -554,18 +581,27 @@ export class PhanHeInternetListBoard extends Component {
         if (!this.internetAppCan("create")) {
             return false;
         }
-        return internetNavCan(this.state.internetMenus, "store_declare", "create")
-            || internetNavCan(this.state.internetMenus, "manage", "create")
-            || internetNavCan(this.state.internetMenus, this.listNavId, "create");
+        return this._navCan("store_declare", "create")
+            || this._navCan("manage", "create")
+            || this._navCan(this.listNavId, "create");
     }
 
     get canUnlinkNav() {
         return this.internetAppCan("delete")
-            && internetNavCan(this.state.internetMenus, this.listNavId, "unlink");
+            && this._navCan(this.listNavId, "unlink");
     }
 
     get pageMeta() {
-        const base = FILTER_TITLES[this.listFilter] || FILTER_TITLES.all;
+        const raw = FILTER_TITLES[this.listFilter] || FILTER_TITLES.all;
+        const base = this.isCamera
+            ? {
+                ...raw,
+                title: (raw.title || "").replace(/Internet/g, "Camera"),
+                subtitle: (raw.subtitle || "")
+                    .replace(/Internet/g, "Camera")
+                    .replace(/đường truyền/g, "hệ thống Camera"),
+            }
+            : raw;
         if (this.isPeriodPaymentList) {
             if (this.isForecastList) {
                 return {
@@ -1751,6 +1787,23 @@ export class PhanHeInternetListBoard extends Component {
             if ((this._serviceTypeCode || "internet") === "server") {
                 listFields.push("hostname", "server_kind_id", "ip_address", "server_spec");
             }
+            if ((this._serviceTypeCode || "internet") === "camera") {
+                listFields.push(
+                    "camera_location_code",
+                    "camera_count",
+                    "camera_retention_days",
+                    "camera_domain",
+                    "camera_ip",
+                    "camera_port",
+                    "camera_username",
+                    "camera_password",
+                    "camera_attendance_ip",
+                    "camera_modem_user",
+                    "camera_modem_password",
+                    "camera_brand",
+                    "camera_online"
+                );
+            }
             if (isPeriodPay) {
                 listFields.push("next_payment_date");
             }
@@ -1958,11 +2011,16 @@ export class PhanHeInternetListBoard extends Component {
         }
         this.state.exporting = true;
         try {
-            const result = await this.orm.call("phan.he.service", "export_internet_list_excel", [
-                this.listFilter,
-                this.state.regionFilter || false,
-                this.state.search || "",
-            ]);
+            const result = await this.orm.call(
+                "phan.he.service",
+                "export_internet_list_excel",
+                [
+                    this.listFilter,
+                    this.state.regionFilter || false,
+                    this.state.search || "",
+                ],
+                { service_type_code: this._serviceTypeCode || "internet" }
+            );
             if (!result?.file_base64) {
                 throw new Error("Không nhận được file Excel.");
             }
@@ -1977,7 +2035,7 @@ export class PhanHeInternetListBoard extends Component {
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
             a.href = url;
-            a.download = result.filename || "Danh_sach_Internet.xlsx";
+            a.download = result.filename || `Danh_sach_${this.serviceLabel}.xlsx`;
             a.click();
             URL.revokeObjectURL(url);
             this.notification.add("Đã xuất file Excel.", { type: "success" });
@@ -2113,9 +2171,23 @@ export class PhanHeInternetListBoard extends Component {
             contract_amount: rec.contract_amount || 0,
             ops_status: rec.ops_status || "active",
             provider_id: provider.id || "",
+            provider_text: provider.name || "",
             usage_address: rec.usage_address || "",
             note: rec.note || "",
             package_name: rec.package_name || "",
+            camera_location_code: rec.camera_location_code || "",
+            camera_count: rec.camera_count != null ? rec.camera_count : 0,
+            camera_retention_days: rec.camera_retention_days != null ? rec.camera_retention_days : 30,
+            camera_domain: rec.camera_domain || "",
+            camera_ip: rec.camera_ip || "",
+            camera_port: rec.camera_port != null ? rec.camera_port : 37788,
+            camera_username: rec.camera_username || "",
+            camera_password: rec.camera_password || "",
+            camera_attendance_ip: rec.camera_attendance_ip || "",
+            camera_modem_user: rec.camera_modem_user || "",
+            camera_modem_password: rec.camera_modem_password || "",
+            camera_brand: rec.camera_brand || "",
+            camera_online: rec.camera_online !== false,
         };
     }
 
@@ -2222,15 +2294,34 @@ export class PhanHeInternetListBoard extends Component {
                 vals[key] = value;
             }
         };
-        put("customer_code", form.customer_code || false);
-        put("bandwidth", form.bandwidth || false);
-        put("date_start", form.date_start || false);
-        put("date_end", form.date_end || false);
-        put("package_name", form.package_name || false);
-        put("usage_address", form.usage_address || false);
-        put("provider_id", form.provider_id ? Number(form.provider_id) : false);
-        if (!closing || Number(form.contract_amount || 0)) {
-            vals.contract_amount = Number(form.contract_amount || 0);
+        if (this.isCamera) {
+            put("camera_location_code", (form.camera_location_code || "").trim() || false);
+            vals.camera_count = Number(form.camera_count || 0);
+            vals.camera_retention_days = Number(form.camera_retention_days || 0);
+            put("camera_domain", (form.camera_domain || "").trim() || false);
+            put("camera_ip", (form.camera_ip || "").trim() || false);
+            vals.camera_port = Number(form.camera_port || 0);
+            put("camera_username", (form.camera_username || "").trim() || false);
+            put("camera_password", (form.camera_password || "").trim() || false);
+            put("camera_attendance_ip", (form.camera_attendance_ip || "").trim() || false);
+            put("camera_modem_user", (form.camera_modem_user || "").trim() || false);
+            put("camera_modem_password", (form.camera_modem_password || "").trim() || false);
+            put("camera_brand", (form.camera_brand || "").trim() || false);
+            vals.camera_online = Boolean(form.camera_online);
+            if ((form.provider_text || "").trim()) {
+                put("provider_text", (form.provider_text || "").trim());
+            }
+        } else {
+            put("date_start", form.date_start || false);
+            put("date_end", form.date_end || false);
+            put("usage_address", form.usage_address || false);
+            put("customer_code", form.customer_code || false);
+            put("bandwidth", form.bandwidth || false);
+            put("package_name", form.package_name || false);
+            put("provider_id", form.provider_id ? Number(form.provider_id) : false);
+            if (!closing || Number(form.contract_amount || 0)) {
+                vals.contract_amount = Number(form.contract_amount || 0);
+            }
         }
         if (this.state.detailInvoicePending?.data) {
             vals.invoice_file = this.state.detailInvoicePending.data;
@@ -2351,9 +2442,17 @@ export class PhanHeInternetListBoard extends Component {
                 default_state: "active",
                 default_service_type_code: this._serviceTypeCode || "internet",
                 phan_he_service_type_code: this._serviceTypeCode || "internet",
-                phan_he_internet_menu:
-                    INTERNET_NAV_TO_CODE[this.listNavId]
-                    || (!resId ? "internet_entry" : "internet_active"),
+                ...(this.isCamera
+                    ? {
+                        phan_he_camera_menu:
+                            CAMERA_NAV_TO_CODE[this.listNavId]
+                            || (!resId ? "camera_entry" : "camera_active"),
+                    }
+                    : {
+                        phan_he_internet_menu:
+                            INTERNET_NAV_TO_CODE[this.listNavId]
+                            || (!resId ? "internet_entry" : "internet_active"),
+                    }),
             },
         });
     }

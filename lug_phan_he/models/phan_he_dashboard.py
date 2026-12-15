@@ -1241,7 +1241,11 @@ class PhanHeDashboard(models.AbstractModel):
             "year": year,
             "prev_year": prev_year,
             "entity_label": "hợp đồng",
-            "subtitle": "Phân tích và so sánh chi phí hợp đồng Internet theo năm",
+            "subtitle": (
+                "Phân tích và so sánh chi phí hợp đồng Camera theo năm"
+                if stype_code == "camera"
+                else "Phân tích và so sánh chi phí hợp đồng Internet theo năm"
+            ),
             "kpi": {
                 "year_total": cur_total,
                 "prev_total": prev_total,
@@ -1601,8 +1605,10 @@ class PhanHeDashboard(models.AbstractModel):
         align_l = Alignment(horizontal="left", vertical="center", wrap_text=True)
         align_r = Alignment(horizontal="right", vertical="center")
 
+        stype_code = (params.get("service_type_code") or "internet").strip().lower() or "internet"
+        svc_upper = "CAMERA" if stype_code == "camera" else "INTERNET"
         ws.merge_cells("A1:D1")
-        ws["A1"].value = f"DỰ TOÁN CHI PHÍ INTERNET NĂM {year}"
+        ws["A1"].value = f"DỰ TOÁN CHI PHÍ {svc_upper} NĂM {year}"
         ws["A1"].font = font_title
         ws["A1"].alignment = Alignment(horizontal="center", vertical="center")
         ws.row_dimensions[1].height = 28
@@ -1714,9 +1720,10 @@ class PhanHeDashboard(models.AbstractModel):
 
         buf = io.BytesIO()
         wb.save(buf)
+        slug = "Camera" if stype_code == "camera" else "Internet"
         return {
             "file_base64": base64.b64encode(buf.getvalue()).decode("ascii"),
-            "filename": f"Du_toan_chi_phi_{year}.xlsx",
+            "filename": f"Du_toan_chi_phi_{slug}_{year}.xlsx",
             "mimetype": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         }
 

@@ -834,6 +834,161 @@
         </field>
     </record>
 
+    <record id="view_phan_he_camera_entry_form" model="ir.ui.view">
+        <field name="name">phan.he.service.camera.entry.form</field>
+        <field name="model">phan.he.service</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <form string="Camera" class="o_phan_he_entry_form o_phan_he_internet_form"
+                  js_class="phan_he_internet_form">
+                <sheet>
+                    <field name="name" invisible="1" force_save="1"/>
+                    <field name="code" invisible="1"/>
+                    <field name="stt" invisible="1"/>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="service_type_id" invisible="1" force_save="1"/>
+                    <field name="state" invisible="1"/>
+                    <field name="contract_amount" invisible="1"/>
+                    <field name="remaining_time" invisible="1"/>
+                    <field name="remaining_days" invisible="1"/>
+                    <field name="alert_level" invisible="1"/>
+                    <field name="payment_info_manual" invisible="1"/>
+                    <field name="next_payment_id" invisible="1"/>
+                    <field name="duration" invisible="1"/>
+
+                    <div class="ph-inet-section">
+                        <div class="ph-inet-section-head">
+                            <span class="ph-inet-num">1</span>
+                            THÔNG TIN ĐỊA ĐIỂM &amp; QUY MÔ
+                        </div>
+                        <div class="ph-inet-grid-4">
+                            <div class="ph-inet-field">
+                                <label for="store_id">
+                                    <i class="fa fa-home"/> Tên địa điểm / Chi nhánh <span class="ph-req">*</span>
+                                </label>
+                                <field name="store_id" nolabel="1" required="1" placeholder="Chọn cửa hàng"/>
+                            </div>
+                            <div class="ph-inet-field">
+                                <label for="camera_location_code">
+                                    <i class="fa fa-tag"/> Mã địa điểm
+                                </label>
+                                <field name="camera_location_code" nolabel="1" placeholder="VD: CH-HUE-01"/>
+                            </div>
+                            <div class="ph-inet-field">
+                                <label for="camera_count">
+                                    <i class="fa fa-video-camera"/> Số lượng camera CH
+                                </label>
+                                <field name="camera_count" nolabel="1"/>
+                            </div>
+                            <div class="ph-inet-field">
+                                <label for="camera_retention_days">
+                                    <i class="fa fa-hdd-o"/> Số ngày lưu trữ (Ngày)
+                                </label>
+                                <field name="camera_retention_days" nolabel="1"/>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ph-inet-section">
+                        <div class="ph-inet-section-head">
+                            <span class="ph-inet-num">2</span>
+                            THÔNG TIN KẾT NỐI CAMERA
+                        </div>
+                        <div class="ph-inet-grid-4">
+                            <div class="ph-inet-field ph-inet-span-2">
+                                <label for="camera_domain">
+                                    <i class="fa fa-globe"/> Địa chỉ Domain / DDNS <span class="ph-req">*</span>
+                                </label>
+                                <field name="camera_domain" nolabel="1" placeholder="VD: sangtamaeonhue.ddns.net"/>
+                            </div>
+                            <div class="ph-inet-field">
+                                <label for="camera_ip">
+                                    <i class="fa fa-sitemap"/> Địa chỉ IP LAN/WAN
+                                </label>
+                                <field name="camera_ip" nolabel="1" placeholder="192.168.1.9"/>
+                            </div>
+                            <div class="ph-inet-field">
+                                <label for="camera_port">
+                                    <i class="fa fa-plug"/> Cổng kết nối (Port) <span class="ph-req">*</span>
+                                </label>
+                                <field name="camera_port" nolabel="1"/>
+                            </div>
+                            <div class="ph-inet-field ph-inet-span-2">
+                                <label for="camera_username">
+                                    <i class="fa fa-user"/> Tài khoản Camera (Username) <span class="ph-req">*</span>
+                                </label>
+                                <field name="camera_username" nolabel="1" placeholder="admin"/>
+                            </div>
+                            <div class="ph-inet-field ph-inet-span-2">
+                                <label for="camera_password">
+                                    <i class="fa fa-key"/> Mật khẩu Camera (Password) <span class="ph-req">*</span>
+                                </label>
+                                <field name="camera_password" nolabel="1" password="True"/>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ph-inet-section">
+                        <div class="ph-inet-section-head">
+                            <span class="ph-inet-num">3</span>
+                            THIẾT BỊ ĐI KÈM &amp; MẠNG
+                        </div>
+                        <div class="ph-inet-grid-4">
+                            <div class="ph-inet-field">
+                                <label for="camera_attendance_ip">
+                                    <i class="fa fa-clock-o"/> IP Máy chấm công
+                                </label>
+                                <field name="camera_attendance_ip" nolabel="1" placeholder="192.168.1.15"/>
+                            </div>
+                            <div class="ph-inet-field">
+                                <label for="camera_modem_user">
+                                    <i class="fa fa-user-o"/> Username Modem
+                                </label>
+                                <field name="camera_modem_user" nolabel="1" placeholder="admin"/>
+                            </div>
+                            <div class="ph-inet-field">
+                                <label for="camera_modem_password">
+                                    <i class="fa fa-lock"/> Password Modem
+                                </label>
+                                <field name="camera_modem_password" nolabel="1" password="True"/>
+                            </div>
+                            <div class="ph-inet-field">
+                                <label for="camera_brand">
+                                    <i class="fa fa-camera"/> Hãng sản xuất / Loại camera
+                                </label>
+                                <field name="camera_brand" nolabel="1" placeholder="Dahua / Hikvision"/>
+                            </div>
+                            <div class="ph-inet-field">
+                                <label for="camera_online">
+                                    <i class="fa fa-signal"/> Trạng thái kết nối (Online)
+                                </label>
+                                <field name="camera_online" nolabel="1" widget="boolean_toggle"/>
+                            </div>
+                            <div class="ph-inet-field">
+                                <label for="ops_status">
+                                    <i class="fa fa-circle-o"/> Trạng thái vận hành
+                                </label>
+                                <field name="ops_status" nolabel="1" required="1" widget="phan_he_ops_status"/>
+                            </div>
+                            <div class="ph-inet-field ph-inet-span-2">
+                                <label for="provider_text">
+                                    <i class="fa fa-building-o"/> Nhà cung cấp (tùy chọn)
+                                </label>
+                                <field name="provider_text" nolabel="1" placeholder="Nhập tên nhà cung cấp..."/>
+                            </div>
+                            <div class="ph-inet-field ph-inet-span-4">
+                                <label for="note">
+                                    <i class="fa fa-sticky-note-o"/> Ghi chú
+                                </label>
+                                <field name="note" nolabel="1" placeholder="Camera lắp tại sảnh và quầy thu ngân, lưu trữ 30 ngày qua đầu ghi."/>
+                            </div>
+                        </div>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
     <record id="view_phan_he_server_tracking_list" model="ir.ui.view">
         <field name="name">phan.he.service.server.list</field>
         <field name="model">phan.he.service</field>

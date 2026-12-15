@@ -2,20 +2,132 @@
 
 from odoo import api, fields, models
 
-# (menu_code, menu_name, is_folder, parent_code) — menu thực tế của Dịch vụ Camera.
+# (menu_code, menu_name, is_folder, parent_code) — cấu trúc giống Internet, đổi sang Camera.
 CAMERA_MENU_TREE = [
-    ("overview", "TỔNG QUAN", True, False),
-    ("camera_dashboard", "Dashboard", False, "overview"),
-    ("manage", "QUẢN LÝ CAMERA", True, False),
-    ("camera_list", "Danh sách điểm Camera", False, "manage"),
-    ("camera_entry", "Nhập liệu", False, "manage"),
-    ("payment", "CHI PHÍ", True, False),
-    ("camera_payment", "Chi phí bảo trì", False, "payment"),
+    ("menu_overview", "TỔNG QUAN", True, False),
+    ("overview_dashboard", "Tổng quan Dashboard", False, "menu_overview"),
+    ("group_manage_camera", "QUẢN LÝ CAMERA", True, False),
+    ("camera_active", "Đang sử dụng", False, "group_manage_camera"),
+    ("camera_suspend", "Tạm ngưng", False, "group_manage_camera"),
+    ("camera_entry", "Thêm mới", False, "group_manage_camera"),
+    ("group_cost_payment", "CHI PHÍ & THANH TOÁN", True, False),
+    ("payment_schedule", "Danh sách thanh toán", False, "group_cost_payment"),
+    ("cost_estimate", "Dự toán chi phí", False, "group_cost_payment"),
+    ("group_reports", "BÁO CÁO", True, False),
+    ("report_month", "Chi phí tháng", False, "group_reports"),
+    ("report_quarter", "Chi phí quý", False, "group_reports"),
+    ("report_year", "Chi phí năm", False, "group_reports"),
+    ("group_settings", "CÀI ĐẶT", True, False),
+    ("setting_store", "Cửa hàng", False, "group_settings"),
+    ("setting_area", "Khu vực / Chi nhánh", False, "group_settings"),
+    ("setting_region", "Miền", False, "group_settings"),
+    ("setting_provider", "Nhà cung cấp", False, "group_settings"),
+    ("setting_bank", "Tài khoản ngân hàng", False, "group_settings"),
 ]
 
 CAMERA_MENU_LABEL = {code: name for code, name, _f, _p in CAMERA_MENU_TREE}
+CAMERA_MENU_IS_FOLDER = {code: is_folder for code, _n, is_folder, _p in CAMERA_MENU_TREE}
 CAMERA_MENU_PARENT = {code: parent or False for code, _n, _f, parent in CAMERA_MENU_TREE}
+CAMERA_MENU_CODES = [code for code, _n, _f, _p in CAMERA_MENU_TREE]
+
+PARENT_CHILD = {}
+for code, _name, _is_folder, parent in CAMERA_MENU_TREE:
+    if parent:
+        PARENT_CHILD.setdefault(parent, []).append(code)
+PARENT_CHILD = {k: tuple(v) for k, v in PARENT_CHILD.items()}
+
+# Menu Camera cũ → menu mới để không mất quyền khi nâng cấp.
+LEGACY_CAMERA_MENU_MAP = {
+    "overview": "menu_overview",
+    "camera_dashboard": "overview_dashboard",
+    "manage": "group_manage_camera",
+    "camera_list": "camera_active",
+    "payment": "group_cost_payment",
+    "camera_payment": "payment_schedule",
+}
+OBSOLETE_CAMERA_MENU_CODES = frozenset(LEGACY_CAMERA_MENU_MAP.keys())
+
 PERM_BOOLS = ("can_read", "can_create", "can_write", "can_unlink")
+OP_TO_MENU_FLAG = {
+    "read": "read",
+    "create": "create",
+    "write": "write",
+    "unlink": "unlink",
+}
+CAMERA_STATUS_TO_MENU = {
+    "active": "camera_active",
+    "suspend": "camera_suspend",
+    "liquidated": "camera_liquidation",
+}
+CAMERA_SERVICE_READ_MENUS = (
+    "camera_active",
+    "camera_suspend",
+    "camera_liquidation",
+    "camera_entry",
+    "report_month",
+    "report_quarter",
+    "report_year",
+    "payment_schedule",
+    "payment_confirm",
+    "payment_overdue",
+    "payment_forecast",
+    "cost_estimate",
+    "overview_dashboard",
+)
+
+
+def camera_menu_op_allowed(menus, menu_code, operation):
+    row = (menus or {}).get(menu_code) or {}
+    if row.get("admin"):
+        return True
+    flag = OP_TO_MENU_FLAG.get(operation)
+    return bool(flag and row.get(flag))
+
+
+def _empty_camera_menu_rights():
+    return {
+        code: {"read": False, "create": False, "write": False, "unlink": False, "admin": False}
+        for code in CAMERA_MENU_CODES
+    }
+
+
+def _full_camera_menu_rights():
+    return {
+        code: {"read": True, "create": True, "write": True, "unlink": True, "admin": True}
+        for code in CAMERA_MENU_CODES
+    }
+
+
+def _fold_parent_rights(result):
+    for parent, children in PARENT_CHILD.items():
+        if parent not in result:
+            continue
+        for child in children:
+            row = result.get(child) or {}
+            for op in ("read", "create", "write", "unlink", "admin"):
+                result[parent][op] = result[parent][op] or bool(row.get(op))
+    return result
+
+
+def _apply_app_gate_to_camera_menus(menus, app):
+    app = app or {}
+    if app.get("admin"):
+        return menus
+    app_open = bool(
+        app.get("view")
+        or app.get("create")
+        or app.get("edit")
+        or app.get("delete")
+        or app.get("admin")
+    )
+    if app_open:
+        return menus
+    for _code, flags in (menus or {}).items():
+        if not isinstance(flags, dict):
+            continue
+        for key in ("read", "create", "write", "unlink", "admin"):
+            flags[key] = False
+    return menus
 
 
 class SecurityCameraMenuPermission(models.Model):
@@ -58,6 +170,14 @@ class SecurityCameraMenuPermission(models.Model):
             label = CAMERA_MENU_LABEL.get(rec.menu_code) or rec.menu_code or ""
             rec.menu_name = ("📁  %s" % label) if rec.is_folder else ("    └─  %s" % label)
 
+    @api.onchange("can_admin")
+    def _onchange_can_admin(self):
+        if self.can_admin:
+            self.can_read = self.can_create = self.can_write = self.can_unlink = True
+            for child in self.child_ids:
+                child.can_admin = True
+                child.can_read = child.can_create = child.can_write = child.can_unlink = True
+
     def write(self, vals):
         vals = dict(vals)
         if any(vals.get(fname) for fname in ("can_create", "can_write", "can_unlink", "can_admin")):
@@ -74,6 +194,11 @@ class SecurityCameraMenuPermission(models.Model):
                 child_vals = {key: bool(rec[key]) for key in perm_keys}
                 if child_vals:
                     rec.child_ids.with_context(skip_camera_menu_cascade=True).write(child_vals)
+        if vals.get("can_admin"):
+            for rec in self:
+                child_vals = {fname: True for fname in PERM_BOOLS}
+                child_vals["can_admin"] = True
+                rec.child_ids.with_context(skip_camera_menu_cascade=True).write(child_vals)
         roles = self.mapped("role_id")
         if roles and not self.env.context.get("skip_camera_app_sync"):
             roles._sync_camera_app_line_from_menus()
@@ -109,14 +234,83 @@ class PhanHeModuleAccessCameraMenu(models.Model):
             if to_write:
                 line.with_context(skip_camera_app_sync=True).write(to_write)
 
+    @api.model
+    def default_get(self, fields_list):
+        res = super().default_get(fields_list)
+        if "camera_menu_permission_ids" in fields_list and not res.get("camera_menu_permission_ids"):
+            res["camera_menu_permission_ids"] = self._default_camera_menu_commands()
+        return res
+
+    @api.model
+    def _default_camera_menu_commands(self):
+        commands = []
+        for seq, (code, _name, is_folder, _parent) in enumerate(CAMERA_MENU_TREE, start=1):
+            commands.append((0, 0, {
+                "sequence": seq * 10,
+                "menu_code": code,
+                "is_folder": is_folder,
+            }))
+        return commands
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        records = super().create(vals_list)
+        records._ensure_camera_menu_lines()
+        return records
+
+    def write(self, vals):
+        res = super().write(vals)
+        if self.env.context.get("phan_he_ensure_lines"):
+            self._ensure_camera_menu_lines()
+        return res
+
     def web_read(self, specification):
         if self.ids and specification and "camera_menu_permission_ids" in specification:
             self._ensure_camera_menu_lines()
             self.invalidate_recordset(["camera_menu_permission_ids"])
         return super().web_read(specification)
 
+    def _migrate_legacy_camera_menu_lines(self):
+        for rec in self:
+            if not rec.id:
+                continue
+            by_code = {line.menu_code: line for line in rec.camera_menu_permission_ids}
+            for old_code, new_code in LEGACY_CAMERA_MENU_MAP.items():
+                old = by_code.get(old_code)
+                if not old or not new_code:
+                    continue
+                target = by_code.get(new_code)
+                flags = {
+                    "can_read": bool(old.can_read),
+                    "can_create": bool(old.can_create),
+                    "can_write": bool(old.can_write),
+                    "can_unlink": bool(old.can_unlink),
+                    "can_admin": bool(old.can_admin),
+                }
+                if target:
+                    updates = {}
+                    for fname, val in flags.items():
+                        if val and not target[fname]:
+                            updates[fname] = True
+                    if updates:
+                        target.with_context(skip_camera_menu_cascade=True).write(updates)
+                    old.with_context(skip_camera_menu_cascade=True).unlink()
+                else:
+                    old.with_context(skip_camera_menu_cascade=True).write(
+                        {"menu_code": new_code}
+                    )
+                    by_code[new_code] = old
+                by_code.pop(old_code, None)
+            obsolete = rec.camera_menu_permission_ids.filtered(
+                lambda l: l.menu_code in OBSOLETE_CAMERA_MENU_CODES
+                or l.menu_code not in CAMERA_MENU_CODES
+            )
+            if obsolete:
+                obsolete.with_context(skip_camera_menu_cascade=True).unlink()
+
     def _ensure_camera_menu_lines(self):
         Line = self.env["security.camera.menu.permission"].sudo()
+        self._migrate_legacy_camera_menu_lines()
         for rec in self:
             if not rec.id:
                 continue
@@ -135,7 +329,7 @@ class PhanHeModuleAccessCameraMenu(models.Model):
                     if updates:
                         line.with_context(skip_camera_menu_cascade=True).write(updates)
                     continue
-                to_create.append({
+                vals = {
                     "role_id": rec.id,
                     "menu_code": code,
                     "sequence": meta["sequence"],
@@ -145,7 +339,28 @@ class PhanHeModuleAccessCameraMenu(models.Model):
                     "can_write": fresh,
                     "can_unlink": fresh,
                     "can_admin": fresh,
-                })
+                }
+                if not fresh and code == "camera_suspend":
+                    src = existing.get("camera_active")
+                    if src:
+                        vals.update({
+                            "can_read": bool(src.can_read),
+                            "can_create": bool(src.can_create),
+                            "can_write": bool(src.can_write),
+                            "can_unlink": bool(src.can_unlink),
+                            "can_admin": bool(src.can_admin),
+                        })
+                elif not fresh and code == "cost_estimate":
+                    src = existing.get("payment_schedule")
+                    if src:
+                        vals.update({
+                            "can_read": bool(src.can_read),
+                            "can_create": bool(src.can_create),
+                            "can_write": bool(src.can_write),
+                            "can_unlink": bool(src.can_unlink),
+                            "can_admin": bool(src.can_admin),
+                        })
+                to_create.append(vals)
             if to_create:
                 Line.with_context(skip_camera_menu_cascade=True).create(to_create)
             for line in rec.camera_menu_permission_ids:
@@ -166,3 +381,51 @@ class PhanHeModuleAccessCameraMenu(models.Model):
             parent_id = parent.id if parent else False
             if line.parent_id.id != parent_id:
                 line.with_context(skip_camera_menu_cascade=True).write({"parent_id": parent_id})
+
+    @api.model
+    def get_user_camera_menu_rights(self, user_id=None):
+        user = self.env["res.users"].browse(user_id or self.env.user.id)
+        groups = self.sudo().search(
+            [
+                ("user_ids", "in", user.id),
+                ("active", "=", True),
+                "|",
+                ("company_id", "=", False),
+                ("company_id", "in", user.company_ids.ids),
+            ]
+        )
+        bypass = user.has_group("lug_phan_he.group_phan_he_admin") or user.has_group(
+            "base.group_system"
+        )
+        if bypass:
+            return _full_camera_menu_rights()
+        result = _empty_camera_menu_rights()
+        if not groups:
+            return result
+        for line in groups.mapped("camera_menu_permission_ids"):
+            code = LEGACY_CAMERA_MENU_MAP.get(line.menu_code, line.menu_code)
+            if code not in result:
+                continue
+            result[code]["read"] = result[code]["read"] or bool(line.can_read)
+            result[code]["create"] = result[code]["create"] or bool(line.can_create)
+            result[code]["write"] = result[code]["write"] or bool(line.can_write)
+            result[code]["unlink"] = result[code]["unlink"] or bool(line.can_unlink)
+            result[code]["admin"] = result[code]["admin"] or bool(line.can_admin)
+        result = _fold_parent_rights(result)
+        app = (self._get_user_module_rights_impl(user.id).get("camera") or {})
+        return _apply_app_gate_to_camera_menus(result, app)
+
+    @api.model
+    def camera_operation_allowed(self, menu_codes, operation, user_id=None):
+        menus = self.get_user_camera_menu_rights(user_id)
+        codes = menu_codes if isinstance(menu_codes, (list, tuple, set)) else [menu_codes]
+        return any(camera_menu_op_allowed(menus, code, operation) for code in codes if code)
+
+    @api.model
+    def _phan_he_extend_module_rights(self, result, user_id):
+        super()._phan_he_extend_module_rights(result, user_id)
+        menus = self.get_user_camera_menu_rights(user_id)
+        result["camera_menus"] = _apply_app_gate_to_camera_menus(
+            menus, result.get("camera") or {}
+        )
+        return result

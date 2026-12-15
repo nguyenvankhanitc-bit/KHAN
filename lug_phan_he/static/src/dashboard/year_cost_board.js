@@ -69,12 +69,18 @@ export class PhanHeYearCostBoard extends Component {
         return this.isServer ? "Thiết bị / Mã" : "Khách hàng / Mã hợp đồng";
     }
 
+    get isCamera() {
+        return (this.props.serviceTypeCode || "internet") === "camera";
+    }
+
     get subtitle() {
         return (
             this.state.data.subtitle
             || (this.isServer
                 ? "Phân tích và so sánh chi phí máy chủ, thiết bị theo năm"
-                : "Phân tích và so sánh chi phí hợp đồng Internet theo năm")
+                : this.isCamera
+                    ? "Phân tích và so sánh chi phí hợp đồng Camera theo năm"
+                    : "Phân tích và so sánh chi phí hợp đồng Internet theo năm")
         );
     }
 

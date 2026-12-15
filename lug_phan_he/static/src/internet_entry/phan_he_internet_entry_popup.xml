@@ -2,11 +2,32 @@
 <templates xml:space="preserve">
     <t t-name="lug_phan_he.PhanHeInternetEntryPopup" owl="1">
         <div class="lq-entry-overlay" t-on-click="onOverlayClick">
-            <div class="lq-entry-modal is-excel" t-on-click.stop="">
-                <header class="lq-entry-head">
+            <div t-att-class="'lq-entry-modal is-excel' + (isCamera ? ' is-camera-master' : '')" t-on-click.stop="">
+                <header t-if="isCamera" class="lq-entry-head lq-cam-master-head">
+                    <div class="lq-entry-head-text">
+                        <h2 t-esc="cameraHeaderTitle"/>
+                        <p>Quản lý tập trung đầu ghi, hạ tầng mạng và danh sách mắt camera IP theo mô hình Master-Detail</p>
+                    </div>
+                    <div class="lq-cam-head-right">
+                        <button type="button"
+                                t-att-class="'lq-cam-status-badge ' + (state.form.camera_online ? 'is-active' : 'is-offline')"
+                                title="Nhấn để chuyển trạng thái hoạt động"
+                                t-on-click="toggleCameraOnlineBadge">
+                            <i t-att-class="state.form.camera_online ? 'fa fa-check-circle' : 'fa fa-times-circle'"/>
+                            <t t-if="state.form.camera_online">Đang hoạt động</t>
+                            <t t-else="">Tạm ngưng</t>
+                        </button>
+                        <button type="button" class="lq-entry-close" title="Đóng"
+                                t-att-disabled="state.saving"
+                                t-on-click="onCancel">
+                            <i class="fa fa-times"/>
+                        </button>
+                    </div>
+                </header>
+                <header t-else="" class="lq-entry-head">
                     <div class="lq-entry-head-text">
                         <h2 t-esc="title"/>
-                        <p>Nhập thông tin hợp đồng Internet — bố cục dạng bảng (desktop)</p>
+                        <p>Nhập thông tin hợp đồng <t t-esc="serviceLabel"/> — bố cục dạng bảng (desktop)</p>
                     </div>
                     <button type="button" class="lq-entry-close" title="Đóng"
                             t-att-disabled="state.saving"
@@ -17,6 +38,305 @@
 
                 <t t-if="state.loading">
                     <div class="lq-entry-loading">Đang tải...</div>
+                </t>
+                <t t-elif="isCamera">
+                    <div class="lq-entry-body lq-cam-body">
+                        <!-- Card 1: THÔNG TIN CỬA HÀNG & ĐẦU GHI (NVR) -->
+                        <div class="lq-cam-card">
+                            <div class="lq-cam-card-head">
+                                <i class="fa fa-home"/> THÔNG TIN CỬA HÀNG &amp; ĐẦU GHI (NVR)
+                            </div>
+                            <div class="lq-cam-grid is-4">
+                                <!-- Row 1 -->
+                                <div class="lq-cam-field">
+                                    <label>Tên cửa hàng <span class="lq-req">*</span></label>
+                                    <div class="lq-cam-store-select">
+                                        <t t-if="selectedStoreName">
+                                            <span class="lq-cam-store-chip">
+                                                <span class="lq-cam-store-chip-text" t-esc="selectedStoreName"/>
+                                                <button type="button" class="lq-cam-store-chip-clear"
+                                                        title="Bỏ chọn cửa hàng"
+                                                        t-on-click.stop="clearStore">×</button>
+                                            </span>
+                                        </t>
+                                        <select t-att-class="selectedStoreName ? 'has-chip' : ''"
+                                                t-att-value="state.form.store_id"
+                                                t-on-change="onStoreChange">
+                                            <option value="">Chọn cửa hàng...</option>
+                                            <t t-foreach="state.stores" t-as="s" t-key="s.id">
+                                                <option t-att-value="s.id" t-esc="s.name"/>
+                                            </t>
+                                        </select>
+                                        <i class="fa fa-angle-down lq-cam-select-caret"/>
+                                    </div>
+                                </div>
+                                <div class="lq-cam-field">
+                                    <label>Mã cửa hàng</label>
+                                    <input type="text" placeholder="CH-HUE-01"
+                                           t-att-value="state.form.camera_location_code"
+                                           t-on-input="(ev) => this.onField('camera_location_code', ev)"/>
+                                </div>
+                                <div class="lq-cam-field">
+                                    <label>Domain / DDNS</label>
+                                    <input type="text" placeholder="sangtamaeonhue.ddns.net"
+                                           t-att-value="state.form.camera_domain"
+                                           t-on-input="(ev) => this.onField('camera_domain', ev)"/>
+                                </div>
+                                <div class="lq-cam-field">
+                                    <label>Số ngày lưu trữ</label>
+                                    <div class="lq-cam-unit-wrap">
+                                        <input type="number" min="0" step="1" placeholder="30"
+                                               t-att-value="state.form.camera_retention_days"
+                                               t-on-input="(ev) => this.onField('camera_retention_days', ev)"/>
+                                        <span class="lq-cam-unit">Ngày</span>
+                                    </div>
+                                </div>
+
+                                <!-- Row 2 -->
+                                <div class="lq-cam-field">
+                                    <label>IP Đầu ghi (NVR)</label>
+                                    <input type="text" placeholder="192.168.1.9"
+                                           t-att-value="state.form.camera_ip"
+                                           t-on-input="(ev) => this.onField('camera_ip', ev)"/>
+                                </div>
+                                <div class="lq-cam-field">
+                                    <label>Cổng kết nối (Port)</label>
+                                    <input type="number" min="1" max="65535" step="1" placeholder="37788"
+                                           t-att-value="state.form.camera_port"
+                                           t-on-input="(ev) => this.onField('camera_port', ev)"/>
+                                </div>
+                                <div class="lq-cam-field">
+                                    <label>Username NVR</label>
+                                    <input type="text" placeholder="admin"
+                                           t-att-value="state.form.camera_username"
+                                           t-on-input="(ev) => this.onField('camera_username', ev)"/>
+                                </div>
+                                <div class="lq-cam-field">
+                                    <label>Password NVR</label>
+                                    <div class="lq-cam-pass-wrap">
+                                        <input t-att-type="state.showCamPass ? 'text' : 'password'"
+                                               placeholder="Nhập mật khẩu..."
+                                               t-att-value="state.form.camera_password"
+                                               t-on-input="(ev) => this.onField('camera_password', ev)"/>
+                                        <button type="button" class="lq-cam-eye"
+                                                title="Hiện/Ẩn mật khẩu"
+                                                t-on-click="toggleShowCamPass">
+                                            <i t-att-class="state.showCamPass ? 'fa fa-eye' : 'fa fa-eye-slash'"/>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Row 3 -->
+                                <div class="lq-cam-field">
+                                    <label>
+                                        IP Máy chấm công
+                                        <i class="fa fa-question-circle-o lq-cam-help"
+                                           title="Địa chỉ IP LAN của máy chấm công tại cửa hàng"/>
+                                    </label>
+                                    <input type="text" placeholder="192.168.1.15"
+                                           t-att-value="state.form.camera_attendance_ip"
+                                           t-on-input="(ev) => this.onField('camera_attendance_ip', ev)"/>
+                                </div>
+                                <div class="lq-cam-field">
+                                    <label>Username Modem</label>
+                                    <input type="text" placeholder="admin"
+                                           t-att-value="state.form.camera_modem_user"
+                                           t-on-input="(ev) => this.onField('camera_modem_user', ev)"/>
+                                </div>
+                                <div class="lq-cam-field">
+                                    <label>Password Modem</label>
+                                    <div class="lq-cam-pass-wrap">
+                                        <input t-att-type="state.showModemPass ? 'text' : 'password'"
+                                               placeholder="••••••••"
+                                               t-att-value="state.form.camera_modem_password"
+                                               t-on-input="(ev) => this.onField('camera_modem_password', ev)"/>
+                                        <button type="button" class="lq-cam-eye"
+                                                title="Hiện/Ẩn mật khẩu"
+                                                t-on-click="toggleShowModemPass">
+                                            <i t-att-class="state.showModemPass ? 'fa fa-eye' : 'fa fa-eye-slash'"/>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="lq-cam-field">
+                                    <label>Nhà mạng / Ghi chú</label>
+                                    <input type="text"
+                                           placeholder="Viettel / Đầu ghi chính lắp tại phòng kỹ thuật"
+                                           t-att-value="state.form.note"
+                                           t-on-input="(ev) => this.onField('note', ev)"/>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card 2: DANH SÁCH CHI TIẾT IP CAMERA -->
+                        <div class="lq-cam-card lq-cam-ch-card">
+                            <div class="lq-cam-card-head">
+                                <i class="fa fa-video-camera"/>
+                                DANH SÁCH CHI TIẾT IP CAMERA (<t t-esc="state.channels.length"/> KÊNH)
+                            </div>
+
+                            <div class="lq-cam-ch-table-wrap">
+                                <table class="lq-cam-ch-table">
+                                    <thead>
+                                        <tr>
+                                            <th class="col-ch">Kênh (CH)</th>
+                                            <th class="col-loc">Vị trí lắp đặt</th>
+                                            <th class="col-ip">Địa chỉ IP Camera</th>
+                                            <th class="col-port">Cổng (Port)</th>
+                                            <th class="col-user">Username</th>
+                                            <th class="col-pass">Password</th>
+                                            <th class="col-st">Trạng thái</th>
+                                            <th class="col-act">Thao tác</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-if="!state.channels.length">
+                                            <tr>
+                                                <td colspan="8" class="lq-cam-ch-empty">
+                                                    Chưa có mắt camera IP nào. Nhấn <b>+ Thêm Camera (Add Camera)</b> bên dưới để thêm mới.
+                                                </td>
+                                            </tr>
+                                        </t>
+                                        <t t-foreach="state.channels" t-as="ch" t-key="ch._key">
+                                            <tr t-if="ch._editing" class="is-editing">
+                                                <td class="col-ch">
+                                                    <input type="text" class="lq-ch-input" placeholder="CH01"
+                                                           t-att-value="ch.channel_code"
+                                                           t-on-input="(ev) => this.onChannelField(ch._key, 'channel_code', ev)"/>
+                                                </td>
+                                                <td class="col-loc">
+                                                    <input type="text" class="lq-ch-input" placeholder="Cửa chính / Sảnh"
+                                                           t-att-value="ch.location"
+                                                           t-on-input="(ev) => this.onChannelField(ch._key, 'location', ev)"/>
+                                                </td>
+                                                <td class="col-ip">
+                                                    <input type="text" class="lq-ch-input" placeholder="192.168.1.101"
+                                                           t-att-value="ch.ip_address"
+                                                           t-on-input="(ev) => this.onChannelField(ch._key, 'ip_address', ev)"/>
+                                                </td>
+                                                <td class="col-port">
+                                                    <input type="number" class="lq-ch-input" min="1" max="65535" placeholder="80"
+                                                           t-att-value="ch.port"
+                                                           t-on-input="(ev) => this.onChannelField(ch._key, 'port', ev)"/>
+                                                </td>
+                                                <td class="col-user">
+                                                    <input type="text" class="lq-ch-input" placeholder="admin"
+                                                           t-att-value="ch.username"
+                                                           t-on-input="(ev) => this.onChannelField(ch._key, 'username', ev)"/>
+                                                </td>
+                                                <td class="col-pass">
+                                                    <div class="lq-ch-pass-edit">
+                                                        <input t-att-type="ch._showPass ? 'text' : 'password'"
+                                                               class="lq-ch-input" placeholder="••••••••"
+                                                               t-att-value="ch.password"
+                                                               t-on-input="(ev) => this.onChannelField(ch._key, 'password', ev)"/>
+                                                        <button type="button" class="lq-ch-eye"
+                                                                title="Hiện/Ẩn mật khẩu"
+                                                                t-on-click="() => this.toggleChannelPass(ch._key)">
+                                                            <i t-att-class="ch._showPass ? 'fa fa-eye' : 'fa fa-eye-slash'"/>
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                                <td class="col-st">
+                                                    <button type="button"
+                                                            t-att-class="'lq-ch-status ' + (ch.online ? 'is-on' : 'is-off')"
+                                                            t-on-click="() => this.toggleChannelOnline(ch._key)">
+                                                        <i t-att-class="ch.online ? 'fa fa-check-circle' : 'fa fa-times-circle'"/>
+                                                        <t t-if="ch.online">Đang kết nối</t>
+                                                        <t t-else="">Mất kết nối</t>
+                                                    </button>
+                                                </td>
+                                                <td class="col-act">
+                                                    <div class="lq-ch-acts">
+                                                        <button type="button" class="lq-ch-btn is-done"
+                                                                title="Xong"
+                                                                t-on-click="() => this.toggleEditChannel(ch._key)">
+                                                            <i class="fa fa-check"/>
+                                                        </button>
+                                                        <button type="button" class="lq-ch-btn is-del"
+                                                                title="Xóa kênh"
+                                                                t-on-click="() => this.onRemoveChannel(ch._key)">
+                                                            <i class="fa fa-trash-o"/>
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                            <tr t-else="">
+                                                <td class="col-ch"><strong t-esc="ch.channel_code || '—'"/></td>
+                                                <td class="col-loc" t-esc="ch.location || '—'"/>
+                                                <td class="col-ip" t-esc="ch.ip_address || '—'"/>
+                                                <td class="col-port" t-esc="ch.port || '—'"/>
+                                                <td class="col-user" t-esc="ch.username || '—'"/>
+                                                <td class="col-pass">
+                                                    <t t-if="ch.password">
+                                                        <span class="lq-ch-pass-text"
+                                                              t-on-click="() => this.toggleChannelPass(ch._key)"
+                                                              title="Nhấn để hiện/ẩn mật khẩu"
+                                                              t-esc="ch._showPass ? ch.password : '••••••••'"/>
+                                                    </t>
+                                                    <t t-else="">—</t>
+                                                </td>
+                                                <td class="col-st">
+                                                    <button type="button"
+                                                            t-att-class="'lq-ch-status ' + (ch.online ? 'is-on' : 'is-off')"
+                                                            title="Nhấn để chuyển trạng thái"
+                                                            t-on-click="() => this.toggleChannelOnline(ch._key)">
+                                                        <i t-att-class="ch.online ? 'fa fa-check-circle' : 'fa fa-times-circle'"/>
+                                                        <t t-if="ch.online">Đang kết nối</t>
+                                                        <t t-else="">Mất kết nối</t>
+                                                    </button>
+                                                </td>
+                                                <td class="col-act">
+                                                    <div class="lq-ch-acts">
+                                                        <button type="button" class="lq-ch-btn is-edit"
+                                                                title="Chỉnh sửa"
+                                                                t-on-click="() => this.toggleEditChannel(ch._key)">
+                                                            <i class="fa fa-pencil"/>
+                                                        </button>
+                                                        <button type="button" class="lq-ch-btn is-del"
+                                                                title="Xóa"
+                                                                t-on-click="() => this.onRemoveChannel(ch._key)">
+                                                            <i class="fa fa-trash-o"/>
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="lq-cam-ch-footer">
+                                <button type="button" class="lq-cam-add-ch-btn" t-on-click="onAddChannel">
+                                    <i class="fa fa-plus"/> Thêm Camera (Add Camera)
+                                </button>
+                                <span class="lq-cam-ch-total">
+                                    Tổng số: <b t-esc="state.channels.length"/> mắt camera IP liên kết
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <footer class="lq-entry-actions lq-cam-actions">
+                        <button type="button" class="lq-entry-cancel"
+                                t-att-disabled="state.saving"
+                                t-on-click="onCancel">
+                            <i class="fa fa-times"/> Hủy bỏ
+                        </button>
+                        <div class="lq-cam-actions-right">
+                            <button t-if="!isEdit" type="button" class="lq-cam-save-next"
+                                    t-att-disabled="state.saving"
+                                    t-on-click="onSaveAndNew">
+                                <i class="fa fa-floppy-o"/> Lưu và thêm tiếp
+                            </button>
+                            <button type="button" class="lq-entry-save lq-cam-save-btn"
+                                    t-att-disabled="state.saving"
+                                    t-on-click="() => this.onSave(false)">
+                                <i class="fa fa-check"/>
+                                <t t-if="state.saving"> Đang lưu...</t>
+                                <t t-else=""> Lưu thông tin</t>
+                            </button>
+                        </div>
+                    </footer>
                 </t>
                 <t t-else="">
                     <div class="lq-entry-body">
@@ -40,47 +360,61 @@
                                 </div>
                                 <div class="lq-entry-field">
                                     <label>Nhà cung cấp <span class="lq-req">*</span></label>
-                                    <select t-att-value="state.form.provider_id"
-                                            t-on-change="(ev) => this.onField('provider_id', ev)">
-                                        <option value="">Chọn nhà cung cấp</option>
-                                        <t t-foreach="state.providers" t-as="p" t-key="p.id">
-                                            <option t-att-value="p.id" t-esc="p.name"/>
-                                        </t>
-                                    </select>
+                                    <t t-if="isCamera">
+                                        <input type="text"
+                                               list="lq-camera-provider-list"
+                                               placeholder="Nhập tên nhà cung cấp..."
+                                               t-att-value="state.form.provider_text"
+                                               t-on-input="(ev) => this.onField('provider_text', ev)"/>
+                                        <datalist id="lq-camera-provider-list">
+                                            <t t-foreach="state.providers" t-as="p" t-key="p.id">
+                                                <option t-att-value="p.name"/>
+                                            </t>
+                                        </datalist>
+                                    </t>
+                                    <t t-else="">
+                                        <select t-att-value="state.form.provider_id"
+                                                t-on-change="(ev) => this.onField('provider_id', ev)">
+                                            <option value="">Chọn nhà cung cấp</option>
+                                            <t t-foreach="state.providers" t-as="p" t-key="p.id">
+                                                <option t-att-value="p.id" t-esc="p.name"/>
+                                            </t>
+                                        </select>
+                                    </t>
                                 </div>
 
-                                <div class="lq-entry-field">
+                                <div class="lq-entry-field" t-if="!isCamera">
                                     <label>Mã hợp đồng</label>
                                     <input type="text" placeholder="VD: HD-VCPNT-001"
                                            t-att-value="state.form.code"
                                            t-on-input="(ev) => this.onField('code', ev)"/>
                                 </div>
-                                <div class="lq-entry-field">
+                                <div class="lq-entry-field" t-if="!isCamera">
                                     <label>Mã khách hàng</label>
                                     <input type="text" placeholder="VD: SGH414537"
                                            t-att-value="state.form.customer_code"
                                            t-on-input="(ev) => this.onField('customer_code', ev)"/>
                                 </div>
-                                <div class="lq-entry-field">
+                                <div class="lq-entry-field" t-if="!isCamera">
                                     <label>Băng thông</label>
                                     <input type="text" placeholder="100 Mbps"
                                            t-att-value="state.form.bandwidth"
                                            t-on-input="(ev) => this.onField('bandwidth', ev)"/>
                                 </div>
 
-                                <div class="lq-entry-field">
+                                <div class="lq-entry-field" t-if="!isCamera">
                                     <label>Cước tháng <span class="lq-req">*</span></label>
                                     <input type="number" min="0" step="1000" placeholder="0 VNĐ"
                                            t-att-value="state.form.contract_amount"
                                            t-on-input="(ev) => this.onField('contract_amount', ev)"/>
                                 </div>
                                 <div class="lq-entry-field">
-                                    <label>Số tiền thanh toán <span class="lq-req">*</span></label>
+                                    <label>Số tiền thanh toán <span t-if="!isCamera" class="lq-req">*</span></label>
                                     <input type="number" min="0" step="1000" placeholder="0 VNĐ"
                                            t-att-value="state.form.next_payment_amount"
                                            t-on-input="(ev) => this.onField('next_payment_amount', ev)"/>
                                 </div>
-                                <div class="lq-entry-field">
+                                <div class="lq-entry-field" t-if="!isCamera">
                                     <label>Loại thanh toán</label>
                                     <select t-att-value="state.form.payment_type"
                                             t-on-change="(ev) => this.onField('payment_type', ev)">
@@ -125,25 +459,25 @@
                             <div class="lq-entry-sheet-title">2. Thông tin thanh toán</div>
                             <div class="lq-entry-grid">
                                 <div class="lq-entry-field">
-                                    <label>Số tiền thanh toán <span class="lq-req">*</span></label>
+                                    <label>Số tiền thanh toán <span t-if="!isCamera" class="lq-req">*</span></label>
                                     <input type="number" min="0" step="1000" placeholder="0 VNĐ"
                                            t-att-value="state.form.next_payment_amount"
                                            t-on-input="(ev) => this.onField('next_payment_amount', ev)"/>
                                 </div>
                                 <div class="lq-entry-field">
-                                    <label>Tên tài khoản <span class="lq-req">*</span></label>
+                                    <label>Tên tài khoản <span t-if="!isCamera" class="lq-req">*</span></label>
                                     <input type="text" placeholder="Tên chủ tài khoản"
                                            t-att-value="state.form.bank_account_holder"
                                            t-on-input="(ev) => this.onField('bank_account_holder', ev)"/>
                                 </div>
                                 <div class="lq-entry-field">
-                                    <label>Số tài khoản <span class="lq-req">*</span></label>
+                                    <label>Số tài khoản <span t-if="!isCamera" class="lq-req">*</span></label>
                                     <input type="text" placeholder="Số tài khoản"
                                            t-att-value="state.form.bank_account_number"
                                            t-on-input="(ev) => this.onField('bank_account_number', ev)"/>
                                 </div>
                                 <div class="lq-entry-field">
-                                    <label>Ngân hàng <span class="lq-req">*</span></label>
+                                    <label>Ngân hàng <span t-if="!isCamera" class="lq-req">*</span></label>
                                     <input type="text" placeholder="VD: Vietcombank - Chi nhánh..."
                                            t-att-value="state.form.bank_display"
                                            t-on-input="(ev) => this.onField('bank_display', ev)"/>

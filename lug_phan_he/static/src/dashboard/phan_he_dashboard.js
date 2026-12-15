@@ -23,6 +23,13 @@ import {
     internetNavCan,
 } from "../access/internet_menu_nav";
 import {
+    CAMERA_NAV_TO_CODE,
+    cameraMenuCan,
+    cameraNavCan,
+    filterCameraNavSections,
+    firstAllowedCameraNav,
+} from "../access/camera_menu_nav";
+import {
     filterServerNavSections,
     firstAllowedServerNav,
     serverNavCan,
@@ -379,6 +386,90 @@ const INTERNET_NAV_SECTIONS = [
     },
 ];
 
+const CAMERA_NAV_SECTIONS = [
+    {
+        id: "manage",
+        label: "Quản lý Camera",
+        icon: "fa-sitemap",
+        iconTone: "manage",
+        children: [
+            {
+                id: "list_active",
+                label: "Đang sử dụng",
+                icon: "fa-video-camera",
+                statusTone: "active",
+                iconTone: "active",
+                tone: "danger",
+                badgeKey: "list_active",
+                action: "lug_phan_he.action_phan_he_camera_active_master",
+            },
+            {
+                id: "list_suspend",
+                label: "Tạm ngưng",
+                icon: "fa-video-camera",
+                statusTone: "suspend",
+                iconTone: "suspend",
+                tone: "danger",
+                badgeKey: "list_suspend",
+                action: "lug_phan_he.action_phan_he_camera_suspend_master",
+            },
+            {
+                id: "store_declare",
+                label: "Thêm mới",
+                icon: "fa-video-camera",
+                iconTone: "store",
+                action: "lug_phan_he.action_phan_he_service_entry_camera",
+            },
+        ],
+    },
+    {
+        id: "payment",
+        label: "Chi phí & thanh toán",
+        icon: "fa-credit-card",
+        iconTone: "payment",
+        children: [
+            {
+                id: "payment_schedule",
+                label: "Danh sách thanh toán",
+                icon: "fa-calendar",
+                iconTone: "payment",
+                tone: "danger",
+                badgeKey: "payment_schedule",
+            },
+            {
+                id: "cost_estimate",
+                label: "Dự toán chi phí",
+                icon: "fa-calculator",
+                iconTone: "payment",
+            },
+        ],
+    },
+    {
+        id: "reports",
+        label: "Báo cáo",
+        icon: "fa-bar-chart",
+        iconTone: "report",
+        children: [
+            { id: "report_month", label: "Chi phí tháng", icon: "fa-line-chart", iconTone: "report", reportPeriod: "month" },
+            { id: "report_quarter", label: "Chi phí quý", icon: "fa-area-chart", iconTone: "report", reportPeriod: "quarter" },
+            { id: "report_year", label: "Chi phí năm", icon: "fa-pie-chart", iconTone: "report", reportPeriod: "year" },
+        ],
+    },
+    {
+        id: "settings",
+        label: "Cài đặt",
+        icon: "fa-cog",
+        children: [
+            {
+                id: "settings_provider",
+                label: "Nhà cung cấp",
+                icon: "fa-building",
+                action: "lug_phan_he.action_phan_he_provider",
+            },
+        ],
+    },
+];
+
 function formatNumber(n) {
     return new Intl.NumberFormat("vi-VN").format(Math.round(Number(n || 0)));
 }
@@ -472,6 +563,7 @@ export class PhanHeDashboard extends Component {
             inet: {},
             it: {},
             internetMenus: {},
+            cameraMenus: {},
             moduleRights: {},
             serverMenus: {},
             paymentReport: { tables: [] },
@@ -528,6 +620,11 @@ export class PhanHeDashboard extends Component {
                     this.state.internetMenus = rights?.internet_menus || {};
                     // Badge sidebar không chặn mở list — chạy nền.
                     this.loadNavBadges();
+                } else if (this.serviceTypeCode === "camera") {
+                    const rights = await this.orm.call("phan.he.module.access", "get_user_module_rights", []);
+                    this.state.moduleRights = rights || {};
+                    this.state.cameraMenus = rights?.camera_menus || {};
+                    this.loadNavBadges();
                 } else if (this.serviceTypeCode === "server") {
                     const rights = await this.orm.call("phan.he.module.access", "get_user_module_rights", []);
                     this.state.moduleRights = rights || {};
@@ -543,6 +640,18 @@ export class PhanHeDashboard extends Component {
                     if ((!openNav || openNav === "overview") && !internetNavCan(menus, "overview")) {
                         const first = firstAllowedInternetNav(
                             filterInternetNavSections(INTERNET_NAV_SECTIONS, menus)
+                        );
+                        openNav = first ? first.id : false;
+                    }
+                }
+                if (this.serviceTypeCode === "camera") {
+                    const menus = this.state.cameraMenus;
+                    if (openNav && !cameraNavCan(menus, openNav === "overview" ? "overview" : openNav)) {
+                        openNav = false;
+                    }
+                    if ((!openNav || openNav === "overview") && !cameraNavCan(menus, "overview")) {
+                        const first = firstAllowedCameraNav(
+                            filterCameraNavSections(CAMERA_NAV_SECTIONS, menus)
                         );
                         openNav = first ? first.id : false;
                     }
@@ -604,7 +713,7 @@ export class PhanHeDashboard extends Component {
                     this.state.loading = false;
                     return;
                 }
-                if (this.serviceTypeCode === "internet" || this.serviceTypeCode === "server") {
+                if (this.serviceTypeCode === "internet" || this.serviceTypeCode === "camera" || this.serviceTypeCode === "server") {
                     await loadBundle("web.chartjs_lib");
                 }
                 if (this.actionContext.phan_he_dash_view === "reports") {
@@ -683,11 +792,28 @@ export class PhanHeDashboard extends Component {
         return this.actionContext.phan_he_service_type_code || "internet";
     }
 
+    get isCameraDash() {
+        return this.serviceTypeCode === "camera";
+    }
+
+    get isInternetLike() {
+        return this.serviceTypeCode === "internet" || this.serviceTypeCode === "camera";
+    }
+
+    get serviceLabel() {
+        return this.isCameraDash ? "Camera" : "Internet";
+    }
+
     get appTitle() {
         if (this.serviceTypeCode === "internet") {
             return this.actionContext.phan_he_app_title
                 || this.state.data.app_title
                 || "Dịch vụ Internet";
+        }
+        if (this.serviceTypeCode === "camera") {
+            return this.actionContext.phan_he_app_title
+                || this.state.data.app_title
+                || "Dịch vụ Camera";
         }
         return this.actionContext.phan_he_app_title
             || this.state.data.app_title
@@ -696,7 +822,7 @@ export class PhanHeDashboard extends Component {
 
     get isInternetDash() {
         return (
-            this.serviceTypeCode === "internet"
+            this.isInternetLike
             && this.state.activeNav !== "reports"
             && this.state.contentMode !== "view"
             && this.state.contentMode !== "month_cost"
@@ -715,7 +841,7 @@ export class PhanHeDashboard extends Component {
     }
 
     get isInternetMaster() {
-        return this.serviceTypeCode === "internet" || this.serviceTypeCode === "server";
+        return this.isInternetLike || this.serviceTypeCode === "server";
     }
 
     get isServerDash() {
@@ -729,6 +855,9 @@ export class PhanHeDashboard extends Component {
     get overviewTitle() {
         if (this.isServerDash) {
             return "Tổng quan máy chủ";
+        }
+        if (this.isCameraDash) {
+            return "Tổng quan chi phí & sử dụng Camera";
         }
         return "Tổng quan chi phí & sử dụng Internet";
     }
@@ -1317,6 +1446,9 @@ export class PhanHeDashboard extends Component {
         if (code === "internet") {
             return filterInternetNavSections(INTERNET_NAV_SECTIONS, this.state.internetMenus);
         }
+        if (code === "camera") {
+            return filterCameraNavSections(CAMERA_NAV_SECTIONS, this.state.cameraMenus);
+        }
         if (code === "server") {
             return filterServerNavSections(SERVER_NAV_SECTIONS, this.state.serverMenus);
         }
@@ -1406,6 +1538,9 @@ export class PhanHeDashboard extends Component {
         if (this.serviceTypeCode === "internet") {
             return internetNavCan(this.state.internetMenus, "overview");
         }
+        if (this.serviceTypeCode === "camera") {
+            return cameraNavCan(this.state.cameraMenus, "overview");
+        }
         if (this.serviceTypeCode === "server") {
             return serverNavCan(this.state.serverMenus, "overview");
         }
@@ -1460,7 +1595,7 @@ export class PhanHeDashboard extends Component {
 
     onOverview() {
         if (
-            (this.serviceTypeCode === "internet" || this.serviceTypeCode === "server")
+            (this.isInternetLike || this.serviceTypeCode === "server")
             && !this.canSeeInternetOverview
         ) {
             const first = firstAllowedInternetNav(this.navSections);
@@ -1492,6 +1627,10 @@ export class PhanHeDashboard extends Component {
             return;
         }
         if (this.serviceTypeCode === "internet" && !internetNavCan(this.state.internetMenus, child.id)) {
+            this.notification.add("Bạn không có quyền xem mục này.", { type: "warning" });
+            return;
+        }
+        if (this.serviceTypeCode === "camera" && !cameraNavCan(this.state.cameraMenus, child.id)) {
             this.notification.add("Bạn không có quyền xem mục này.", { type: "warning" });
             return;
         }
@@ -1803,7 +1942,9 @@ export class PhanHeDashboard extends Component {
         const entryAction =
             this.serviceTypeCode === "server"
                 ? "lug_phan_he.action_phan_he_service_entry_server"
-                : "lug_phan_he.action_phan_he_service_entry";
+                : this.serviceTypeCode === "camera"
+                    ? "lug_phan_he.action_phan_he_service_entry_camera"
+                    : "lug_phan_he.action_phan_he_service_entry";
         if (!resId && this.serviceTypeCode !== "server") {
             this.openEntryPopup(false);
             return;
@@ -1825,8 +1966,9 @@ export class PhanHeDashboard extends Component {
     }
 
     internetAppCan(_op) {
-        // Bảng 2 chỉ cần mở app Internet; CRUD theo bảng 3.
-        const app = (this.state.moduleRights || {}).internet || {};
+        // Bảng 2 chỉ cần mở app Internet/Camera; CRUD theo bảng 3.
+        const appKey = this.isCameraDash ? "camera" : "internet";
+        const app = (this.state.moduleRights || {})[appKey] || {};
         if (app.admin) {
             return true;
         }
@@ -1834,6 +1976,21 @@ export class PhanHeDashboard extends Component {
     }
 
     resolveInternetCreateMenu() {
+        if (this.isCameraDash) {
+            const menus = this.state.cameraMenus || {};
+            const candidates = [
+                CAMERA_NAV_TO_CODE[this.state.activeNav] || this.state.activeNav,
+                "camera_active",
+                "camera_entry",
+                "group_manage_camera",
+            ];
+            for (const code of candidates) {
+                if (code && cameraMenuCan(menus, code, "create")) {
+                    return code;
+                }
+            }
+            return "camera_active";
+        }
         const menus = this.state.internetMenus || {};
         const candidates = [
             INTERNET_NAV_TO_CODE[this.state.activeNav] || this.state.activeNav,
@@ -1851,16 +2008,18 @@ export class PhanHeDashboard extends Component {
 
     openEntryPopup(resId = false) {
         // Bảng 2 (app) AND bảng 3 (menu Đang sử dụng / Thêm mới / nhóm cha).
-        const menus = this.state.internetMenus || {};
+        const isCam = this.isCameraDash;
+        const menus = isCam ? (this.state.cameraMenus || {}) : (this.state.internetMenus || {});
+        const navCan = isCam ? cameraNavCan : internetNavCan;
         const canCreate = this.internetAppCan("create") && (
-            internetNavCan(menus, "store_declare", "create")
-            || internetNavCan(menus, "manage", "create")
-            || internetNavCan(menus, this.state.activeNav || "list_active", "create")
+            navCan(menus, "store_declare", "create")
+            || navCan(menus, "manage", "create")
+            || navCan(menus, this.state.activeNav || "list_active", "create")
         );
         const canWrite = this.internetAppCan("edit") && (
-            internetNavCan(menus, "store_declare", "write")
-            || internetNavCan(menus, "manage", "write")
-            || internetNavCan(menus, this.state.activeNav || "list_active", "write")
+            navCan(menus, "store_declare", "write")
+            || navCan(menus, "manage", "write")
+            || navCan(menus, this.state.activeNav || "list_active", "write")
         );
         if (resId ? !canWrite : !canCreate) {
             this.notification.add(resId ? "Bạn không có quyền Sửa." : "Bạn không có quyền Thêm.", {
@@ -1869,7 +2028,7 @@ export class PhanHeDashboard extends Component {
             return;
         }
         // Giữ nav hiện tại (vd Đang sử dụng); không ép sang Thêm mới nếu chưa cấp quyền.
-        if (internetNavCan(menus, "store_declare", "read") || internetNavCan(menus, "store_declare", "create")) {
+        if (navCan(menus, "store_declare", "read") || navCan(menus, "store_declare", "create")) {
             this.state.activeNav = "store_declare";
         }
         this.state.openGroups.manage = true;
@@ -1881,7 +2040,7 @@ export class PhanHeDashboard extends Component {
     closeEntryPopup() {
         this.state.entryPopupOpen = false;
         this.state.entryPopupResId = false;
-        this.state.entryCreateMenu = "internet_active";
+        this.state.entryCreateMenu = this.isCameraDash ? "camera_active" : "internet_active";
     }
 
     openItAssetPopup(resId = false) {
@@ -2017,13 +2176,14 @@ export class PhanHeDashboard extends Component {
             this.state.viewKey += 1;
             return;
         }
-        // Chặn mọi đường mở list phan.he.payment khi đang ở Lịch thanh toán Internet.
+        // Chặn mọi đường mở list phan.he.payment khi đang ở Lịch thanh toán Internet / Camera.
         const paymentListActions = new Set([
             "lug_phan_he.action_phan_he_payment",
             "lug_phan_he.action_phan_he_payment_due_soon",
+            "lug_phan_he.action_phan_he_payment_camera",
         ]);
         if (
-            this.serviceTypeCode === "internet"
+            this.isInternetLike
             && extra.type !== "form"
             && (OWL_LIST_NAV[navId] || paymentListActions.has(xmlid) || navId === "payment_schedule")
         ) {
@@ -2038,7 +2198,8 @@ export class PhanHeDashboard extends Component {
         }
         const isEntry =
             navId === "store_declare"
-            || xmlid === "lug_phan_he.action_phan_he_service_entry";
+            || xmlid === "lug_phan_he.action_phan_he_service_entry"
+            || xmlid === "lug_phan_he.action_phan_he_service_entry_camera";
         if (isEntry && (extra.resId === false || extra.resId === undefined) && extra.type !== "form") {
             // Mở form mới → popup, không embed trang form rộng hẹp.
             this.openEntryPopup(false);
@@ -2080,25 +2241,38 @@ export class PhanHeDashboard extends Component {
             this.state.viewKey += 1;
             this.state.contentMode = "view";
             const menuKey = this.state.activeNav || navId;
-            const menuCode = INTERNET_NAV_TO_CODE[menuKey] || false;
             const isInternetAcl = this.serviceTypeCode === "internet";
+            const isCameraAcl = this.serviceTypeCode === "camera";
             const isServerAcl = this.serviceTypeCode === "server";
+            const menuCode = isCameraAcl
+                ? (CAMERA_NAV_TO_CODE[menuKey] || false)
+                : (INTERNET_NAV_TO_CODE[menuKey] || false);
             const canWrite = isInternetAcl
                 ? (this.internetAppCan("edit") && (
                     internetNavCan(this.state.internetMenus, menuKey, "write")
                     || (menuKey === "store_declare" && internetNavCan(this.state.internetMenus, "store_declare", "write"))
                 ))
-                : isServerAcl
-                    ? serverNavCan(this.state.serverMenus, menuKey, "write")
-                    : true;
+                : isCameraAcl
+                    ? (this.internetAppCan("edit") && (
+                        cameraNavCan(this.state.cameraMenus, menuKey, "write")
+                        || (menuKey === "store_declare" && cameraNavCan(this.state.cameraMenus, "store_declare", "write"))
+                    ))
+                    : isServerAcl
+                        ? serverNavCan(this.state.serverMenus, menuKey, "write")
+                        : true;
             const canCreate = isInternetAcl
                 ? (this.internetAppCan("create") && (
                     internetNavCan(this.state.internetMenus, menuKey, "create")
                     || internetNavCan(this.state.internetMenus, "store_declare", "create")
                 ))
-                : isServerAcl
-                    ? serverNavCreate(this.state.serverMenus, menuKey)
-                    : true;
+                : isCameraAcl
+                    ? (this.internetAppCan("create") && (
+                        cameraNavCan(this.state.cameraMenus, menuKey, "create")
+                        || cameraNavCan(this.state.cameraMenus, "store_declare", "create")
+                    ))
+                    : isServerAcl
+                        ? serverNavCreate(this.state.serverMenus, menuKey)
+                        : true;
             const viewContext = {
                 ...this.parseActionContext(act.context),
                 phan_he_service_type_code: this.serviceTypeCode,
@@ -2113,6 +2287,8 @@ export class PhanHeDashboard extends Component {
             delete viewContext.search_default_filter_active_state;
             if (isInternetAcl) {
                 viewContext.phan_he_internet_menu = menuCode || (extra.resId ? "internet_active" : "internet_entry");
+            } else if (isCameraAcl) {
+                viewContext.phan_he_camera_menu = menuCode || (extra.resId ? "camera_active" : "camera_entry");
             }
             const viewProps = {
                 resModel: act.res_model,
@@ -2221,7 +2397,7 @@ export class PhanHeDashboard extends Component {
         this.state.filters.date_to = `${pad2(to.getDate())}/${pad2(to.getMonth() + 1)}/${to.getFullYear()}`;
         this._openGroupForNav("reports");
         this.state.embeddedViewProps = null;
-        if (period === "month" && this.serviceTypeCode === "internet") {
+        if (period === "month" && this.isInternetLike) {
             this.state.activeNav = "report_month";
             this.state.contentMode = "month_cost";
             this.state.loading = false;
@@ -2233,7 +2409,7 @@ export class PhanHeDashboard extends Component {
             this.state.loading = false;
             return;
         }
-        if (period === "quarter" && this.serviceTypeCode === "internet") {
+        if (period === "quarter" && this.isInternetLike) {
             this.state.activeNav = "report_quarter";
             this.state.contentMode = "quarter_cost";
             this.state.loading = false;
@@ -2245,7 +2421,7 @@ export class PhanHeDashboard extends Component {
             this.state.loading = false;
             return;
         }
-        if (period === "year" && this.serviceTypeCode === "internet") {
+        if (period === "year" && this.isInternetLike) {
             this.state.activeNav = "report_year";
             this.state.contentMode = "year_cost";
             this.state.loading = false;
@@ -3612,21 +3788,21 @@ export class PhanHeDashboard extends Component {
             return;
         }
         if (
-            (this.serviceTypeCode === "internet" || this.serviceTypeCode === "server")
+            (this.isInternetLike || this.serviceTypeCode === "server")
             && this.state.contentMode === "owl_list"
         ) {
             this.state.loading = false;
             return;
         }
         if (
-            (this.serviceTypeCode === "internet" || this.serviceTypeCode === "server")
+            (this.isInternetLike || this.serviceTypeCode === "server")
             && this.state.contentMode === "payment_board"
         ) {
             this.state.loading = false;
             return;
         }
         if (
-            (this.serviceTypeCode === "internet" || this.serviceTypeCode === "server")
+            (this.isInternetLike || this.serviceTypeCode === "server")
             && (this.state.contentMode === "month_cost" || this.state.contentMode === "quarter_cost" || this.state.contentMode === "year_cost" || this.state.contentMode === "cost_estimate")
         ) {
             this.state.loading = false;
@@ -3636,7 +3812,7 @@ export class PhanHeDashboard extends Component {
             await this.loadItDash();
             return;
         }
-        if (this.serviceTypeCode === "internet" && this.state.activeNav !== "reports") {
+        if (this.isInternetLike && this.state.activeNav !== "reports") {
             await this.loadInternetDash();
             return;
         }

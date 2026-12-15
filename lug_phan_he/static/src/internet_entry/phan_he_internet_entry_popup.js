@@ -67,6 +67,7 @@ function emptyForm() {
     return {
         store_id: "",
         provider_id: "",
+        provider_text: "",
         code: "",
         customer_code: "",
         bandwidth: "",
@@ -83,6 +84,20 @@ function emptyForm() {
         note: "",
         invoice_file: null,
         invoice_filename: "",
+        // Camera fields
+        camera_location_code: "",
+        camera_count: "5",
+        camera_retention_days: "30",
+        camera_domain: "",
+        camera_ip: "",
+        camera_port: "37788",
+        camera_username: "admin",
+        camera_password: "",
+        camera_attendance_ip: "",
+        camera_modem_user: "admin",
+        camera_modem_password: "",
+        camera_brand: "Dahua / Hikvision",
+        camera_online: true,
     };
 }
 
@@ -102,6 +117,7 @@ export class PhanHeInternetEntryPopup extends Component {
     static template = "lug_phan_he.PhanHeInternetEntryPopup";
     static props = {
         resId: { type: [Number, Boolean], optional: true },
+        serviceTypeCode: { type: String, optional: true },
         createMenuCode: { type: String, optional: true },
         onClose: Function,
         onSaved: { type: Function, optional: true },
@@ -120,7 +136,12 @@ export class PhanHeInternetEntryPopup extends Component {
             serviceTypeId: false,
             form: emptyForm(),
             mienLabel: "",
+            showCamPass: false,
+            showModemPass: false,
+            channels: [],
+            removedChannelIds: [],
         });
+        this._chSeq = 1;
         onWillStart(async () => {
             await this.loadMeta();
             if (this.props.resId) {
@@ -130,12 +151,132 @@ export class PhanHeInternetEntryPopup extends Component {
         });
     }
 
+    get serviceTypeCode() {
+        return (this.props.serviceTypeCode || "internet").toLowerCase();
+    }
+
+    get isCamera() {
+        return this.serviceTypeCode === "camera";
+    }
+
+    get serviceLabel() {
+        return this.isCamera ? "Camera" : "Internet";
+    }
+
     get isEdit() {
         return Boolean(this.props.resId);
     }
 
     get title() {
+        if (this.isCamera) {
+            return this.isEdit ? "CHỈNH SỬA THÔNG TIN CAMERA" : "THÊM MỚI CAMERA";
+        }
         return this.isEdit ? "CHỈNH SỬA HỢP ĐỒNG" : "THÊM HỢP ĐỒNG MỚI";
+    }
+
+    get selectedStoreName() {
+        const store = this.state.stores.find((s) => String(s.id) === String(this.state.form.store_id));
+        return store?.name || "";
+    }
+
+    get cameraHeaderTitle() {
+        const name = this.selectedStoreName;
+        return name ? `Quản Lý Hệ Thống Camera - ${name}` : "Quản Lý Hệ Thống Camera";
+    }
+
+    clearStore() {
+        this.state.form.store_id = "";
+        this.state.form.camera_location_code = "";
+        this.state.mienLabel = "";
+    }
+
+    toggleCameraOnlineBadge() {
+        const next = !this.state.form.camera_online;
+        this.state.form.camera_online = next;
+        this.state.form.ops_status = next ? "active" : "suspend";
+    }
+
+    onAddChannel() {
+        const idx = this.state.channels.length + 1;
+        const code = `CH${String(idx).padStart(2, "0")}`;
+        this.state.channels.push({
+            _key: `new_${this._chSeq++}`,
+            id: false,
+            channel_code: code,
+            location: "",
+            ip_address: "",
+            port: "80",
+            username: this.state.form.camera_username || "admin",
+            password: this.state.form.camera_password || "",
+            online: true,
+            _editing: true,
+            _showPass: false,
+        });
+    }
+
+    onChannelField(key, field, ev) {
+        const ch = this.state.channels.find((c) => c._key === key);
+        if (ch) {
+            ch[field] = ev.target.value;
+        }
+    }
+
+    toggleEditChannel(key) {
+        const ch = this.state.channels.find((c) => c._key === key);
+        if (ch) {
+            ch._editing = !ch._editing;
+        }
+    }
+
+    toggleChannelPass(key) {
+        const ch = this.state.channels.find((c) => c._key === key);
+        if (ch) {
+            ch._showPass = !ch._showPass;
+        }
+    }
+
+    toggleChannelOnline(key) {
+        const ch = this.state.channels.find((c) => c._key === key);
+        if (ch) {
+            ch.online = !ch.online;
+        }
+    }
+
+    onRemoveChannel(key) {
+        const idx = this.state.channels.findIndex((c) => c._key === key);
+        if (idx === -1) {
+            return;
+        }
+        const [removed] = this.state.channels.splice(idx, 1);
+        if (removed?.id) {
+            this.state.removedChannelIds.push(removed.id);
+        }
+    }
+
+    get cameraBrands() {
+        return [
+            "Dahua / Hikvision",
+            "Hikvision",
+            "Dahua",
+            "KBVision",
+            "Imou",
+            "Ezviz",
+            "Vantech",
+            "UNV (Uniview)",
+            "Khác",
+        ];
+    }
+
+    toggleShowCamPass() {
+        this.state.showCamPass = !this.state.showCamPass;
+    }
+
+    toggleShowModemPass() {
+        this.state.showModemPass = !this.state.showModemPass;
+    }
+
+    onToggleCameraOnline(ev) {
+        this.state.form.camera_online = Boolean(ev.target.checked);
     }
 
     async loadMeta() {
@@ -154,7 +295,7 @@ export class PhanHeInternetEntryPopup extends Component {
             ),
             this.orm.searchRead(
                 "phan.he.service.type",
-                [["code", "=", "internet"]],
+                [["code", "=", this.serviceTypeCode]],
                 ["id"],
                 { limit: 1 }
             ),
@@ -186,6 +327,19 @@ export class PhanHeInternetEntryPopup extends Component {
                 "note",
                 "code",
                 "invoice_filename",
+                "camera_location_code",
+                "camera_count",
+                "camera_retention_days",
+                "camera_domain",
+                "camera_ip",
+                "camera_port",
+                "camera_username",
+                "camera_password",
+                "camera_attendance_ip",
+                "camera_modem_user",
+                "camera_modem_password",
+                "camera_brand",
+                "camera_online",
             ],
             { limit: 1 }
         );
@@ -196,6 +350,7 @@ export class PhanHeInternetEntryPopup extends Component {
         this.state.form = {
             store_id: rec.store_id?.[0] ? String(rec.store_id[0]) : "",
             provider_id: rec.provider_id?.[0] ? String(rec.provider_id[0]) : "",
+            provider_text: rec.provider_id?.[1] || "",
             code: rec.code || "",
             customer_code: rec.customer_code || "",
             bandwidth: rec.bandwidth || "",
@@ -212,8 +367,48 @@ export class PhanHeInternetEntryPopup extends Component {
             note: rec.note || "",
             invoice_file: null,
             invoice_filename: rec.invoice_filename || "",
+            camera_location_code: rec.camera_location_code || "",
+            camera_count: rec.camera_count != null ? String(rec.camera_count) : "",
+            camera_retention_days: rec.camera_retention_days != null ? String(rec.camera_retention_days) : "",
+            camera_domain: rec.camera_domain || "",
+            camera_ip: rec.camera_ip || "",
+            camera_port: rec.camera_port != null ? String(rec.camera_port) : "",
+            camera_username: rec.camera_username || "",
+            camera_password: rec.camera_password || "",
+            camera_attendance_ip: rec.camera_attendance_ip || "",
+            camera_modem_user: rec.camera_modem_user || "",
+            camera_modem_password: rec.camera_modem_password || "",
+            camera_brand: rec.camera_brand || "",
+            camera_online: rec.camera_online !== false,
         };
         this.syncMienFromStore();
+        if (this.isCamera) {
+            try {
+                const chRows = await this.orm.searchRead(
+                    "phan.he.camera.channel",
+                    [["service_id", "=", resId]],
+                    ["id", "sequence", "channel_code", "location", "ip_address", "port", "username", "password", "online"],
+                    { order: "sequence, id" }
+                );
+                this.state.channels = (chRows || []).map((c) => ({
+                    _key: `db_${c.id}`,
+                    id: c.id,
+                    channel_code: c.channel_code || "",
+                    location: c.location || "",
+                    ip_address: c.ip_address || "",
+                    port: c.port != null ? String(c.port) : "80",
+                    username: c.username || "",
+                    password: c.password || "",
+                    online: c.online !== false,
+                    _editing: false,
+                    _showPass: false,
+                }));
+                this.state.removedChannelIds = [];
+            } catch {
+                this.state.channels = [];
+                this.state.removedChannelIds = [];
+            }
+        }
     }
 
     syncMienFromStore() {
@@ -230,6 +425,9 @@ export class PhanHeInternetEntryPopup extends Component {
         const store = this.state.stores.find((s) => String(s.id) === String(this.state.form.store_id));
         if (store?.address) {
             this.state.form.usage_address = store.address;
+        }
+        if (this.isCamera && store?.code) {
+            this.state.form.camera_location_code = store.code;
         }
     }
 
@@ -259,6 +457,18 @@ export class PhanHeInternetEntryPopup extends Component {
 
     validate() {
         const f = this.state.form;
+        if (this.isCamera) {
+            if (!f.store_id) {
+                return "Vui lòng chọn Tên cửa hàng.";
+            }
+            if (f.camera_port !== "" && (Number.isNaN(Number(f.camera_port)) || Number(f.camera_port) <= 0)) {
+                return "Cổng kết nối (Port) không hợp lệ.";
+            }
+            if (!this.state.serviceTypeId && !this.isEdit) {
+                return "Chưa cấu hình loại dịch vụ Camera.";
+            }
+            return null;
+        }
         if (!f.store_id) {
             return "Vui lòng chọn cửa hàng.";
         }
@@ -286,7 +496,7 @@ export class PhanHeInternetEntryPopup extends Component {
             return "Vui lòng nhập đủ thông tin thanh toán (tài khoản / ngân hàng).";
         }
         if (!this.state.serviceTypeId && !this.isEdit) {
-            return "Chưa cấu hình loại dịch vụ Internet.";
+            return `Chưa cấu hình loại dịch vụ ${this.serviceLabel}.`;
         }
         return null;
     }
@@ -295,25 +505,66 @@ export class PhanHeInternetEntryPopup extends Component {
         const f = this.state.form;
         const ops = f.ops_status || "active";
         const closing = ops === "liquidated" || ops === "cancel";
-        const vals = {
-            store_id: Number(f.store_id),
-            provider_id: Number(f.provider_id),
-            code: (f.code || "").trim() || false,
-            customer_code: f.customer_code || false,
-            bandwidth: f.bandwidth || false,
-            contract_amount: Number(f.contract_amount || 0),
-            next_payment_amount: Number(f.next_payment_amount || 0),
-            payment_type: f.payment_type || "prepaid_12",
-            date_start: parseDisplayDate(f.date_start) || false,
-            date_end: parseDisplayDate(f.date_end) || false,
-            ops_status: ops,
-            state: ops,
-            usage_address: f.usage_address || false,
-            bank_account_holder: f.bank_account_holder || false,
-            bank_account_number: f.bank_account_number || false,
-            bank_display: f.bank_display || false,
-            note: f.note || false,
-        };
+        const channelCommands = this.isCamera
+            ? [
+                ...this.state.removedChannelIds.map((id) => [2, id, 0]),
+                ...this.state.channels.map((ch, idx) => {
+                    const payload = {
+                        sequence: (idx + 1) * 10,
+                        channel_code: (ch.channel_code || "").trim() || `CH${String(idx + 1).padStart(2, "0")}`,
+                        location: (ch.location || "").trim() || false,
+                        ip_address: (ch.ip_address || "").trim() || false,
+                        port: Number(ch.port || 80),
+                        username: (ch.username || "").trim() || false,
+                        password: (ch.password || "").trim() || false,
+                        online: Boolean(ch.online),
+                    };
+                    return ch.id ? [1, ch.id, payload] : [0, 0, payload];
+                }),
+            ]
+            : [];
+        const vals = this.isCamera
+            ? {
+                store_id: Number(f.store_id),
+                camera_location_code: (f.camera_location_code || "").trim() || false,
+                camera_count: this.state.channels.length,
+                camera_retention_days: Number(f.camera_retention_days || 0),
+                camera_domain: (f.camera_domain || "").trim() || false,
+                camera_ip: (f.camera_ip || "").trim() || false,
+                camera_port: Number(f.camera_port || 0),
+                camera_username: (f.camera_username || "").trim() || false,
+                camera_password: (f.camera_password || "").trim() || false,
+                camera_attendance_ip: (f.camera_attendance_ip || "").trim() || false,
+                camera_modem_user: (f.camera_modem_user || "").trim() || false,
+                camera_modem_password: (f.camera_modem_password || "").trim() || false,
+                camera_brand: (f.camera_brand || "").trim() || false,
+                camera_online: Boolean(f.camera_online),
+                camera_channel_ids: channelCommands,
+                contract_amount: 0,
+                ops_status: ops,
+                state: ops,
+                usage_address: f.usage_address || false,
+                note: f.note || false,
+            }
+            : {
+                store_id: Number(f.store_id),
+                provider_id: Number(f.provider_id),
+                code: (f.code || "").trim() || false,
+                customer_code: f.customer_code || false,
+                bandwidth: f.bandwidth || false,
+                contract_amount: Number(f.contract_amount || 0),
+                next_payment_amount: Number(f.next_payment_amount || 0),
+                payment_type: f.payment_type || "prepaid_12",
+                date_start: parseDisplayDate(f.date_start) || false,
+                date_end: parseDisplayDate(f.date_end) || false,
+                ops_status: ops,
+                state: ops,
+                usage_address: f.usage_address || false,
+                bank_account_holder: f.bank_account_holder || false,
+                bank_account_number: f.bank_account_number || false,
+                bank_display: f.bank_display || false,
+                note: f.note || false,
+            };
         // Sửa → Thanh lý: bỏ field trống khỏi vals để không xóa NCC / ngày bắt đầu / kết thúc.
         if (closing && this.isEdit) {
             for (const key of [
@@ -347,7 +598,7 @@ export class PhanHeInternetEntryPopup extends Component {
         return vals;
     }
 
-    async onSave() {
+    async onSave(keepOpen = false) {
         if (this.state.saving) {
             return;
         }
@@ -364,29 +615,49 @@ export class PhanHeInternetEntryPopup extends Component {
                 await this.orm.write("phan.he.service", [resId], vals);
             } else {
                 const createCtx = {
-                    phan_he_service_type_code: "internet",
-                    phan_he_internet_menu: this.props.createMenuCode || "internet_active",
+                    phan_he_service_type_code: this.serviceTypeCode,
                     default_ops_status: "active",
                     default_state: "active",
                 };
+                if (this.isCamera) {
+                    createCtx.phan_he_camera_menu = this.props.createMenuCode || "camera_active";
+                } else {
+                    createCtx.phan_he_internet_menu = this.props.createMenuCode || "internet_active";
+                }
                 resId = await this.orm.create("phan.he.service", [vals], { context: createCtx });
                 if (Array.isArray(resId)) {
                     resId = resId[0];
                 }
             }
-            this.notification.add(this.isEdit ? "Đã cập nhật hợp đồng." : "Đã lưu hợp đồng mới.", {
-                type: "success",
-            });
+            this.notification.add(
+                this.isEdit
+                    ? (this.isCamera ? "Đã cập nhật thông tin Camera." : "Đã cập nhật hợp đồng.")
+                    : (this.isCamera ? "Đã lưu thông tin Camera." : "Đã lưu hợp đồng mới."),
+                { type: "success" }
+            );
+            if (keepOpen && !this.isEdit) {
+                this.state.form = emptyForm();
+                this.state.mienLabel = "";
+                this.state.showCamPass = false;
+                this.state.showModemPass = false;
+                this.state.channels = [];
+                this.state.removedChannelIds = [];
+                return;
+            }
             this.props.onSaved?.(resId);
             this.props.onClose();
         } catch (error) {
             this.notification.add(
-                error?.data?.message || error?.message || "Không lưu được hợp đồng.",
+                error?.data?.message || error?.message || "Không lưu được dữ liệu.",
                 { type: "danger" }
             );
         } finally {
             this.state.saving = false;
         }
+    }
+
+    onSaveAndNew() {
+        return this.onSave(true);
     }
 
     onCancel() {

@@ -95,6 +95,29 @@ class PhanHeService(models.Model):
         string="Cấu hình",
         compute="_compute_server_spec",
     )
+    # --- Thông tin riêng cho Dịch vụ Camera ---
+    camera_location_code = fields.Char(string="Mã địa điểm", tracking=True)
+    camera_count = fields.Integer(string="Số lượng camera CH", default=0, tracking=True)
+    camera_retention_days = fields.Integer(
+        string="Số ngày lưu trữ dữ liệu (Ngày)", default=30, tracking=True
+    )
+    camera_domain = fields.Char(string="Địa chỉ Domain / DDNS", tracking=True)
+    camera_ip = fields.Char(string="Địa chỉ IP LAN/WAN", tracking=True)
+    camera_port = fields.Integer(string="Cổng kết nối (Port)", default=37777, tracking=True)
+    camera_username = fields.Char(string="Tài khoản Camera (Username)", tracking=True)
+    camera_password = fields.Char(string="Mật khẩu Camera (Password)")
+    camera_attendance_ip = fields.Char(string="IP Máy chấm công", tracking=True)
+    camera_modem_user = fields.Char(string="Username Modem", tracking=True)
+    camera_modem_password = fields.Char(string="Password Modem")
+    camera_brand = fields.Char(string="Hãng sản xuất / Loại camera", tracking=True)
+    camera_online = fields.Boolean(
+        string="Trạng thái kết nối (Online)", default=True, tracking=True
+    )
+    camera_channel_ids = fields.One2many(
+        "phan.he.camera.channel",
+        "service_id",
+        string="Danh sách IP Camera",
+    )
     bandwidth_display = fields.Char(
         string="Băng thông",
         compute="_compute_bandwidth_display",
@@ -137,6 +160,7 @@ class PhanHeService(models.Model):
         currency_field="currency_id",
         tracking=True,
         required=True,
+        default=0.0,
         readonly=False,
     )
     currency_id = fields.Many2one(
@@ -212,6 +236,12 @@ class PhanHeService(models.Model):
     provider_id = fields.Many2one(
         "phan.he.provider", string="Nhà cung cấp",
         tracking=True, ondelete="set null", index=True,
+    )
+    provider_text = fields.Char(
+        string="Nhà cung cấp",
+        compute="_compute_provider_text",
+        inverse="_inverse_provider_text",
+        help="Nhập trực tiếp tên nhà cung cấp (tự động liên kết hoặc tạo mới).",
     )
     company_id = fields.Many2one(related="store_id.company_id", store=True, readonly=True)
     payment_ids = fields.One2many("phan.he.payment", "service_id", string="Danh sách thanh toán")
@@ -389,6 +419,43 @@ class PhanHeService(models.Model):
             status = self.ops_status or "active"
         return [STATUS_TO_MENU.get(status, "internet_active")]
 
+    def _phan_he_camera_menu_code(self):
+        if self and self.id:
+            status = (self.ops_status or "active")
+            from .camera_menu_permission import CAMERA_STATUS_TO_MENU
+            return CAMERA_STATUS_TO_MENU.get(status, "camera_active")
+        return self.env.context.get("phan_he_camera_menu") or "camera_entry"
+
+    def _phan_he_camera_menu_codes(self, operation):
+        from .camera_menu_permission import CAMERA_SERVICE_READ_MENUS, CAMERA_STATUS_TO_MENU
+        if self and self.id:
+            if (self.service_type_id.code or self.category or "").lower() != "camera":
+                return []
+        else:
+            ctx_type = (self.env.context.get("phan_he_service_type_code") or "").lower()
+            if ctx_type != "camera":
+                return []
+        if operation == "read":
+            return list(CAMERA_SERVICE_READ_MENUS)
+        if operation == "create":
+            ctx = self.env.context.get("phan_he_camera_menu")
+            codes = [
+                "camera_entry",
+                "camera_active",
+                "camera_suspend",
+                "camera_liquidation",
+                "group_manage_camera",
+            ]
+            if ctx and ctx not in codes:
+                codes.insert(0, ctx)
+            elif ctx:
+                codes = [ctx] + [c for c in codes if c != ctx]
+            return codes
+        status = "active"
+        if self and self.id:
+            status = self.ops_status or "active"
+        return [CAMERA_STATUS_TO_MENU.get(status, "camera_active")]
+
 
     @api.depends("cpu_cores", "ram_gb", "storage_gb")
     def _compute_server_spec(self):
@@ -564,6 +631,32 @@ class PhanHeService(models.Model):
                 rec.payment_info_text = rec.provider_id.name
             else:
                 rec.payment_info_text = False
+
+    @api.depends("provider_id", "provider_id.name")
+    def _compute_provider_text(self):
+        for rec in self:
+            rec.provider_text = rec.provider_id.name or ""
+
+    @api.model
+    def resolve_provider_by_name(self, name):
+        text = (name or "").strip()
+        if not text:
+            return False
+        Provider = self.env["phan.he.provider"].sudo()
+        existing = Provider.with_context(active_test=False).search(
+            [("name", "=ilike", text)], limit=1
+        )
+        if existing:
+            if not existing.active:
+                existing.active = True
+            return existing.id
+        created = Provider.create({"name": text})
+        return created.id
+
+    def _inverse_provider_text(self):
+        for rec in self:
+            text = (rec.provider_text or "").strip()
+            rec.provider_id = self.resolve_provider_by_name(text) if text else False
 
     @api.depends("bank_name", "bank_branch")
     def _compute_bank_display(self):
@@ -2091,6 +2184,11 @@ class PhanHeService(models.Model):
             "date_start", "date_end", "bandwidth", "contract_amount",
             "ops_status", "state", "store_mien", "next_payment_amount",
             "note", "invoice_filename",
+            "camera_location_code", "camera_count", "camera_retention_days",
+            "camera_domain", "camera_ip", "camera_port",
+            "camera_username", "camera_password", "camera_attendance_ip",
+            "camera_modem_user", "camera_modem_password",
+            "camera_brand", "camera_online",
         ])
         order = order or self.INTERNET_LIST_ORDER
         total = self.search_count(domain)
@@ -2138,11 +2236,13 @@ class PhanHeService(models.Model):
         start = self._excel_dmy(rec.date_start)
         end = self._excel_dmy(rec.date_end)
         store = rec.store_id.name or rec.name or ""
+        stype = (rec.service_type_id.code or rec.category or "internet").lower()
+        svc_word = "camera" if stype == "camera" else "internet"
         if pkg and start and end:
             return f"Thanh toán {pkg} từ: {start} - {end}"
         if start and end:
-            return f"Thanh toán cước internet {store} từ: {start} - {end}"
-        return f"Thanh toán cước internet {store} Tháng {month}/{year}"
+            return f"Thanh toán cước {svc_word} {store} từ: {start} - {end}"
+        return f"Thanh toán cước {svc_word} {store} Tháng {month}/{year}"
 
     def _excel_account_block(self, rec):
         pay = rec._get_next_payment_record()
@@ -2175,8 +2275,10 @@ class PhanHeService(models.Model):
         return "\n".join(lines)
 
     @api.model
-    def export_internet_list_excel(self, filter_code="payment_due", region=None, search=""):
-        """Xuất Excel mẫu thanh toán internet (STT, CÔNG TY, CỬA HÀNG, MÃ KH, NỘI DUNG, SỐ TIỀN, TK)."""
+    def export_internet_list_excel(
+        self, filter_code="payment_due", region=None, search="", service_type_code="internet"
+    ):
+        """Xuất Excel mẫu thanh toán Internet / Camera (STT, CÔNG TY, CỬA HÀNG, MÃ KH, NỘI DUNG, SỐ TIỀN, TK)."""
         import base64
         import io
         import os
@@ -2189,7 +2291,12 @@ class PhanHeService(models.Model):
 
             raise UserError("Thiếu thư viện openpyxl trên server.") from exc
 
-        domain = self.internet_board_domain(filter_code or "payment_due")
+        stype_code = self._service_type_code_norm(service_type_code)
+        svc_upper = "CAMERA" if stype_code == "camera" else "INTERNET"
+        svc_slug = "camera" if stype_code == "camera" else "internet"
+        domain = self.internet_board_domain(
+            filter_code or "payment_due", service_type_code=stype_code
+        )
         if region:
             domain.append(("store_mien", "=", region))
         q = (search or "").strip()
@@ -2226,7 +2333,7 @@ class PhanHeService(models.Model):
 
         ws.merge_cells("A1:G1")
         ws.row_dimensions[1].height = 36
-        ws["A1"].value = f"DANH SÁCH THANH TOÁN INTERNET THÁNG T{month}/{year} "
+        ws["A1"].value = f"DANH SÁCH THANH TOÁN {svc_upper} THÁNG T{month}/{year} "
         ws["A1"].font = font_title
         ws["A1"].alignment = Alignment(horizontal="center", vertical="center")
         ws.row_dimensions[2].height = 18
@@ -2329,7 +2436,7 @@ class PhanHeService(models.Model):
 
         buf = io.BytesIO()
         wb.save(buf)
-        fname = f"Thanh toan internet T{month} {year}.xlsx"
+        fname = f"Thanh toan {svc_slug} T{month} {year}.xlsx"
         return {
             "file_base64": base64.b64encode(buf.getvalue()).decode("ascii"),
             "filename": fname,
@@ -2741,3 +2848,25 @@ class PhanHeService(models.Model):
         if not previous:
             return 0.0 if not current else 100.0
         return round(((current - previous) / previous) * 100.0, 1)
+
+
+class PhanHeCameraChannel(models.Model):
+    _name = "phan.he.camera.channel"
+    _description = "Chi tiết mắt IP Camera theo đầu ghi"
+    _order = "sequence, id"
+
+    service_id = fields.Many2one(
+        "phan.he.service",
+        string="Hệ thống Camera",
+        required=True,
+        ondelete="cascade",
+        index=True,
+    )
+    sequence = fields.Integer(string="Thứ tự", default=10)
+    channel_code = fields.Char(string="Kênh (CH)", required=True, default="CH01")
+    location = fields.Char(string="Vị trí lắp đặt")
+    ip_address = fields.Char(string="Địa chỉ IP Camera")
+    port = fields.Integer(string="Cổng (Port)", default=80)
+    username = fields.Char(string="Username", default="admin")
+    password = fields.Char(string="Password")
+    online = fields.Boolean(string="Đang kết nối", default=True)

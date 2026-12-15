@@ -31,7 +31,7 @@
                     <PhanHeInternetListBoard
                             listFilter="state.listFilter"
                             listReloadToken="state.listReloadToken"
-                            internetMenus="state.internetMenus"
+                            internetMenus="isCameraDash ? state.cameraMenus : state.internetMenus"
                             moduleRights="state.moduleRights"
                             serviceTypeCode="serviceTypeCode"
                             onOpenEntry.bind="openEntryForm"
@@ -76,6 +76,7 @@
             <t t-if="state.entryPopupOpen">
                 <PhanHeInternetEntryPopup
                         resId="state.entryPopupResId"
+                        serviceTypeCode="serviceTypeCode"
                         createMenuCode="state.entryCreateMenu"
                         onClose.bind="closeEntryPopup"
                         onSaved.bind="onEntryPopupSaved"/>
@@ -599,7 +600,7 @@
                         <div class="lq-ov-row is-mid">
                             <section class="lq-ov-card is-region-bar">
                                 <header>
-                                    <strong>Chi phí Internet theo miền (tháng)</strong>
+                                    <strong>Chi phí <t t-esc="serviceLabel"/> theo miền (tháng)</strong>
                                     <div class="lq-ov-legend">
                                         <span><i class="is-this"/> Tháng này</span>
                                         <span><i class="is-last"/> Tháng trước</span>
@@ -662,7 +663,7 @@
                         <div class="lq-ov-row is-triple">
                             <section class="lq-ov-card">
                                 <header>
-                                    <strong>Chi phí Internet theo năm</strong>
+                                    <strong>Chi phí <t t-esc="serviceLabel"/> theo năm</strong>
                                     <div class="lq-ov-legend is-sm">
                                         <t t-foreach="(inetOv.year_lines and inetOv.year_lines.series) or []" t-as="ys" t-key="ys.year">
                                             <span><i t-att-style="'background:' + ys.color"/> <t t-esc="ys.label"/></span>

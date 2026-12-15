@@ -253,11 +253,17 @@ export class PhanHePaymentBoard extends Component {
         return Boolean(this.ui?.isSmall);
     }
 
+    get serviceLabel() {
+        return (this.props.serviceTypeCode || "internet").toLowerCase() === "camera"
+            ? "Camera"
+            : "Internet";
+    }
+
     get pageMeta() {
         if (this.isForecast) {
             return {
                 title: "Lịch dự kiến TT",
-                subtitle: `Internet đang sử dụng · dự kiến tháng ${this.state.month}/${this.state.year}`,
+                subtitle: `${this.serviceLabel} đang sử dụng · dự kiến tháng ${this.state.month}/${this.state.year}`,
             };
         }
         return {

@@ -162,9 +162,13 @@
                                             </div>
                                         </div>
                                         <div class="lq-today-fee-row">
-                                            <div>
+                                            <div t-if="!isCamera">
                                                 <span>Cước tháng</span>
                                                 <b t-esc="formatMoney(rec.contract_amount)"/>
+                                            </div>
+                                            <div t-else="">
+                                                <span>Số tiền thanh toán</span>
+                                                <b t-esc="formatMoney(rec.next_payment_amount)"/>
                                             </div>
                                             <div>
                                                 <span>Thời gian còn lại</span>
@@ -176,7 +180,7 @@
                                                 <i class="fa fa-building-o"/>
                                                 <t t-esc="providerName(rec)"/>
                                             </span>
-                                            <span>
+                                            <span t-if="!isCamera">
                                                 <i class="fa fa-wifi"/>
                                                 <t t-esc="rec.bandwidth || '—'"/>
                                             </span>
@@ -220,14 +224,14 @@
             <div class="lq-board-crumb">
                 <span>Quản lý dịch vụ</span>
                 <i class="fa fa-angle-right"/>
-                <span>Internet</span>
+                <span t-esc="serviceLabel"/>
                 <i class="fa fa-angle-right"/>
                 <b t-esc="pageMeta.title"/>
             </div>
 
             <div class="lq-board-head">
                 <div class="lq-board-title">
-                    <span class="lq-wifi"><i class="fa fa-wifi"/></span>
+                    <span class="lq-wifi"><i t-att-class="isCamera ? 'fa fa-video-camera' : 'fa fa-wifi'"/></span>
                     <div>
                         <h1 t-esc="pageMeta.title"/>
                         <p t-esc="pageMeta.subtitle"/>
@@ -418,21 +422,41 @@
                 <t t-else="">
                     <div class="lq-table-body">
                     <div class="lq-table-scroll" t-ref="tableScroll">
-                        <table class="lq-inet-table is-sticky-store">
+                        <table t-att-class="'lq-inet-table is-sticky-store' + (isCameraInventoryTable ? ' is-camera-inventory' : '')">
                             <thead>
-                                <tr>
+                                <tr t-if="isCameraInventoryTable">
                                     <th class="col-check">
                                         <input type="checkbox" t-att-checked="allSelectedOnPage" t-on-change="toggleSelectAll"/>
                                     </th>
                                     <th class="col-stt">STT</th>
-                                    <th class="col-store">Cửa hàng / Mã KH</th>
+                                    <th class="col-store">Tên địa điểm / Mã</th>
+                                    <th>SL Camera</th>
+                                    <th>Lưu trữ</th>
+                                    <th>Domain / DDNS</th>
+                                    <th>IP LAN/WAN</th>
+                                    <th>Port</th>
+                                    <th>Tài khoản Camera</th>
+                                    <th>IP Máy chấm công</th>
+                                    <th>Modem (User / Pass)</th>
+                                    <th>Hãng / Loại</th>
+                                    <th>Kết nối</th>
+                                    <th class="col-ops">Trạng thái</th>
+                                    <th class="col-note">Ghi chú</th>
+                                    <th class="col-act">Thao tác</th>
+                                </tr>
+                                <tr t-else="">
+                                    <th class="col-check">
+                                        <input type="checkbox" t-att-checked="allSelectedOnPage" t-on-change="toggleSelectAll"/>
+                                    </th>
+                                    <th class="col-stt">STT</th>
+                                    <th class="col-store"><t t-if="isCamera">Cửa hàng</t><t t-else="">Cửa hàng / Mã KH</t></th>
                                     <th class="col-provider">Nhà cung cấp</th>
-                                    <th class="col-bw">Băng thông</th>
+                                    <th class="col-bw" t-if="!isCamera">Băng thông</th>
                                     <th class="col-date-start">Ngày bắt đầu</th>
                                     <th class="col-date-end">
                                         Ngày kết thúc
                                     </th>
-                                    <th class="col-fee">Cước tháng</th>
+                                    <th class="col-fee" t-if="!isCamera">Cước tháng</th>
                                     <th class="col-pay">Số tiền thanh toán</th>
                                     <th class="col-note">Ghi chú</th>
                                     <th class="col-invoice">Hóa đơn</th>
@@ -443,10 +467,93 @@
                             </thead>
                             <tbody>
                                 <t t-if="!pageRecords.length">
-                                    <tr><td colspan="14" class="lq-empty" t-esc="emptyMessage"/></tr>
+                                    <tr><td t-att-colspan="isCameraInventoryTable ? 16 : (isCamera ? 12 : 14)" class="lq-empty" t-esc="emptyMessage"/></tr>
                                 </t>
                                 <t t-foreach="pageRecords" t-as="rec" t-key="rec.id">
-                                    <tr>
+                                    <tr t-if="isCameraInventoryTable">
+                                        <td class="col-check">
+                                            <input type="checkbox"
+                                                   t-att-checked="!!state.selected[rec.id]"
+                                                   t-on-change="(ev) => this.toggleSelect(rec.id, ev)"/>
+                                        </td>
+                                        <td class="col-stt" t-esc="rec.stt"/>
+                                        <td class="col-store">
+                                            <button type="button" class="lq-name lq-store-link"
+                                                    title="Xem / Chỉnh sửa"
+                                                    t-on-click.stop="() => this.openStore(rec)">
+                                                <t t-esc="storeName(rec)"/>
+                                            </button>
+                                            <small t-esc="rec.camera_location_code || '—'"/>
+                                        </td>
+                                        <td class="text-center"><strong t-esc="rec.camera_count || 0"/></td>
+                                        <td class="text-center">
+                                            <t t-if="rec.camera_retention_days"><t t-esc="rec.camera_retention_days"/> ngày</t>
+                                            <t t-else="">—</t>
+                                        </td>
+                                        <td t-esc="rec.camera_domain || '—'"/>
+                                        <td t-esc="rec.camera_ip || '—'"/>
+                                        <td class="text-center" t-esc="rec.camera_port || '—'"/>
+                                        <td>
+                                            <div><strong t-esc="rec.camera_username || '—'"/></div>
+                                            <div t-if="rec.camera_password" class="d-inline-flex align-items-center gap-1">
+                                                <small t-esc="isPassRevealed('cam_' + rec.id) ? rec.camera_password : '••••••••'"/>
+                                                <button type="button" class="btn btn-link btn-sm p-0 text-muted"
+                                                        title="Hiện/Ẩn mật khẩu"
+                                                        t-on-click.stop="() => this.toggleRowPass('cam_' + rec.id)">
+                                                    <i t-att-class="isPassRevealed('cam_' + rec.id) ? 'fa fa-eye-slash' : 'fa fa-eye'"/>
+                                                </button>
+                                            </div>
+                                        </td>
+                                        <td t-esc="rec.camera_attendance_ip || '—'"/>
+                                        <td>
+                                            <div><t t-esc="rec.camera_modem_user || '—'"/></div>
+                                            <div t-if="rec.camera_modem_password" class="d-inline-flex align-items-center gap-1">
+                                                <small t-esc="isPassRevealed('mdm_' + rec.id) ? rec.camera_modem_password : '••••••••'"/>
+                                                <button type="button" class="btn btn-link btn-sm p-0 text-muted"
+                                                        title="Hiện/Ẩn mật khẩu Modem"
+                                                        t-on-click.stop="() => this.toggleRowPass('mdm_' + rec.id)">
+                                                    <i t-att-class="isPassRevealed('mdm_' + rec.id) ? 'fa fa-eye-slash' : 'fa fa-eye'"/>
+                                                </button>
+                                            </div>
+                                        </td>
+                                        <td t-esc="rec.camera_brand || '—'"/>
+                                        <td>
+                                            <span t-att-class="rec.camera_online !== false ? 'lq-ops-pill is-active' : 'lq-ops-pill is-liquidated'">
+                                                <t t-if="rec.camera_online !== false">Online</t>
+                                                <t t-else="">Offline</t>
+                                            </span>
+                                        </td>
+                                        <td class="col-ops">
+                                            <span t-attf-class="lq-ops-pill is-{{opsStatusCode(rec)}}">
+                                                <t t-esc="opsStatusLabel(rec)"/>
+                                            </span>
+                                        </td>
+                                        <td class="col-note">
+                                            <span class="lq-note-cell"
+                                                  t-att-title="rec.note || ''"
+                                                  t-esc="noteLabel(rec)"/>
+                                        </td>
+                                        <td class="col-act">
+                                            <div class="lq-row-acts">
+                                                <button t-if="canWriteNav" type="button" class="lq-act is-edit"
+                                                        title="Chỉnh sửa"
+                                                        t-on-click.stop="() => this.openStore(rec)">
+                                                    <i class="fa fa-pencil"/>
+                                                </button>
+                                                <button t-if="!canWriteNav" type="button" class="lq-act is-view"
+                                                        title="Xem"
+                                                        t-on-click.stop="() => this.openStore(rec)">
+                                                    <i class="fa fa-eye"/>
+                                                </button>
+                                                <button t-if="canUnlinkNav" type="button" class="lq-act is-del"
+                                                        title="Xóa"
+                                                        t-on-click.stop="() => this.archiveRecord(rec)">
+                                                    <i class="fa fa-trash"/>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr t-else="">
                                         <td class="col-check">
                                             <input type="checkbox"
                                                    t-att-checked="!!state.selected[rec.id]"
@@ -459,7 +566,7 @@
                                                     t-on-click.stop="() => this.openStore(rec)">
                                                 <t t-esc="storeName(rec)"/>
                                             </button>
-                                            <small t-esc="customerCodeLabel(rec)"/>
+                                            <small t-if="!isCamera" t-esc="customerCodeLabel(rec)"/>
                                         </td>
                                         <td class="col-provider">
                                             <button type="button" class="lq-isp lq-isp-link"
@@ -470,10 +577,10 @@
                                                 <t t-esc="providerName(rec)"/>
                                             </button>
                                         </td>
-                                        <td class="col-bw" t-esc="rec.bandwidth || '—'"/>
+                                        <td class="col-bw" t-if="!isCamera" t-esc="rec.bandwidth || '—'"/>
                                         <td class="col-date-start" t-esc="formatDate(rec.date_start)"/>
                                         <td class="col-date-end" t-esc="formatDate(rec.date_end)"/>
-                                        <td class="col-fee" t-esc="formatMoney(rec.contract_amount)"/>
+                                        <td class="col-fee" t-if="!isCamera" t-esc="formatMoney(rec.contract_amount)"/>
                                         <td class="col-pay lq-money">
                                             <t t-if="isPeriodPaymentList" t-esc="formatMoney(rec.forecast_amount)"/>
                                             <t t-else="" t-esc="formatMoney(rec.next_payment_amount)"/>
@@ -594,7 +701,7 @@
                                     <span>Cửa hàng</span>
                                     <b t-esc="storeName(detailRec)"/>
                                 </label>
-                                <label>
+                                <label t-if="!isCamera">
                                     <span>Mã khách hàng</span>
                                     <t t-if="state.detailEditing">
                                         <input type="text" t-att-value="state.detailForm.customer_code"
@@ -605,19 +712,33 @@
                                 <label>
                                     <span>Nhà cung cấp</span>
                                     <t t-if="state.detailEditing">
-                                        <select t-att-value="state.detailForm.provider_id"
-                                                t-on-change="(ev) => this.onDetailField('provider_id', ev)">
-                                            <option value="">— Chọn —</option>
-                                            <t t-foreach="state.providers" t-as="p" t-key="p.id">
-                                                <option t-att-value="p.id"
-                                                        t-att-selected="String(state.detailForm.provider_id) === String(p.id)"
-                                                        t-esc="p.name"/>
-                                            </t>
-                                        </select>
+                                        <t t-if="isCamera">
+                                            <input type="text"
+                                                   list="lq-detail-camera-provider-list"
+                                                   placeholder="Nhập tên nhà cung cấp..."
+                                                   t-att-value="state.detailForm.provider_text"
+                                                   t-on-input="(ev) => this.onDetailField('provider_text', ev)"/>
+                                            <datalist id="lq-detail-camera-provider-list">
+                                                <t t-foreach="state.providers" t-as="p" t-key="p.id">
+                                                    <option t-att-value="p.name"/>
+                                                </t>
+                                            </datalist>
+                                        </t>
+                                        <t t-else="">
+                                            <select t-att-value="state.detailForm.provider_id"
+                                                    t-on-change="(ev) => this.onDetailField('provider_id', ev)">
+                                                <option value="">— Chọn —</option>
+                                                <t t-foreach="state.providers" t-as="p" t-key="p.id">
+                                                    <option t-att-value="p.id"
+                                                            t-att-selected="String(state.detailForm.provider_id) === String(p.id)"
+                                                            t-esc="p.name"/>
+                                                </t>
+                                            </select>
+                                        </t>
                                     </t>
                                     <t t-else=""><b t-esc="providerName(detailRec)"/></t>
                                 </label>
-                                <label>
+                                <label t-if="!isCamera">
                                     <span>Băng thông</span>
                                     <t t-if="state.detailEditing">
                                         <input type="text" placeholder="VD: 100Mbps"
@@ -642,7 +763,7 @@
                                     </t>
                                     <t t-else=""><b t-esc="formatDate(state.detailForm.date_end)"/></t>
                                 </label>
-                                <label>
+                                <label t-if="!isCamera">
                                     <span>Cước tháng</span>
                                     <t t-if="state.detailEditing">
                                         <input type="number" min="0" step="1000"
@@ -669,7 +790,7 @@
                                     <span>Thời gian còn lại</span>
                                     <b t-esc="remainLabel(detailRec)"/>
                                 </label>
-                                <label>
+                                <label t-if="!isCamera">
                                     <span>Loại thanh toán</span>
                                     <t t-if="state.detailEditing">
                                         <input type="text" t-att-value="state.detailForm.package_name"

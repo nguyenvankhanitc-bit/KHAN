@@ -505,6 +505,77 @@
     small { color: #94a3b8; display: block; margin-top: 2px; font-size: 12px; }
     .lq-code { color: #334155; font-weight: 600; }
     .lq-money { font-weight: 700; }
+
+    &.is-camera-inventory {
+        --lq-left-check: 0px;
+        --lq-left-stt: 44px;
+        --lq-left-store: 96px;
+        width: max-content !important;
+        min-width: 100% !important;
+        max-width: none !important;
+        table-layout: auto !important;
+
+        th,
+        td {
+            white-space: nowrap !important;
+            overflow: visible !important;
+            text-overflow: clip !important;
+        }
+
+        thead th {
+            background: #15803d !important;
+            color: #ffffff !important;
+            border-bottom: 1px solid #166534;
+            border-right: 1px solid rgba(255, 255, 255, 0.18);
+            box-shadow: 0 1px 0 #166534;
+            &:last-child {
+                border-right: 0;
+            }
+        }
+
+        thead .col-check,
+        thead .col-stt,
+        thead .col-store {
+            background: #15803d !important;
+            color: #ffffff !important;
+        }
+
+        thead .col-store {
+            box-shadow: 6px 0 10px -6px rgba(15, 23, 42, 0.28), 0 1px 0 #166534;
+        }
+
+        .col-stt {
+            width: 52px;
+            min-width: 52px;
+            max-width: 52px;
+        }
+
+        .col-store {
+            left: var(--lq-left-store);
+            width: auto !important;
+            min-width: 180px !important;
+            max-width: none !important;
+            white-space: nowrap !important;
+        }
+
+        .col-ops,
+        .col-note,
+        .col-act {
+            width: auto !important;
+            min-width: max-content !important;
+            max-width: none !important;
+            white-space: nowrap !important;
+        }
+
+        .col-note .lq-note-cell {
+            display: inline-block !important;
+            -webkit-line-clamp: unset !important;
+            -webkit-box-orient: initial !important;
+            overflow: visible !important;
+            white-space: nowrap !important;
+            word-break: normal !important;
+        }
+    }
 }
 
 .lq-isp {

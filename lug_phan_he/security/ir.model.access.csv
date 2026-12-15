@@ -175,3 +175,8 @@ access_phan_he_it_cost_category_internal_menu,phan.he.it.cost.category internal 
 access_phan_he_it_renewal_cycle_internal_menu,phan.he.it.renewal.cycle internal (menu Máy chủ),model_phan_he_it_renewal_cycle,base.group_user,1,1,1,1
 access_phan_he_it_ticket_internal_menu,phan.he.it.ticket internal (menu Máy chủ),model_phan_he_it_ticket,base.group_user,1,1,1,1
 access_phan_he_it_reminder_config_internal_menu,phan.he.it.reminder.config internal (menu Máy chủ),model_phan_he_it_reminder_config,base.group_user,1,1,1,1
+access_phan_he_camera_channel_user,phan.he.camera.channel.user,model_phan_he_camera_channel,base.group_user,1,1,1,1
+access_phan_he_camera_channel_admin,phan.he.camera.channel.admin,model_phan_he_camera_channel,group_phan_he_admin,1,1,1,1
+access_phan_he_camera_channel_system,phan.he.camera.channel.system,model_phan_he_camera_channel,base.group_system,1,1,1,1
+access_phan_he_camera_channel_viewer,phan.he.camera.channel.viewer,model_phan_he_camera_channel,group_phan_he_viewer,1,0,0,0
+access_phan_he_camera_channel_staff,phan.he.camera.channel.staff,model_phan_he_camera_channel,group_phan_he_staff,1,1,1,1

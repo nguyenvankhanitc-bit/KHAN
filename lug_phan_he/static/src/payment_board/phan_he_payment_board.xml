@@ -149,7 +149,7 @@
             <div class="lq-board-crumb">
                 <span>Quản lý dịch vụ</span>
                 <i class="fa fa-angle-right"/>
-                <span>Internet</span>
+                <span t-esc="serviceLabel"/>
                 <i class="fa fa-angle-right"/>
                 <b t-esc="pageMeta.title"/>
             </div>

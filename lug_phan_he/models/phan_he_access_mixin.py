@@ -103,6 +103,37 @@ class PhanHeAccessMixin(models.AbstractModel):
                 forbidden |= rec
         return forbidden
 
+    def _phan_he_camera_menu_code(self):
+        return self.env.context.get("phan_he_camera_menu") or False
+
+    def _phan_he_camera_menu_codes(self, operation):
+        code = False
+        if self and len(self) == 1 and self.id:
+            code = self._phan_he_camera_menu_code()
+        else:
+            code = self.env.context.get("phan_he_camera_menu") or self._phan_he_camera_menu_code()
+        return [code] if code else []
+
+    def _camera_menu_forbidden(self, operation):
+        if self._phan_he_bypass_internet_menus():
+            return self.browse()
+        Access = self.env["phan.he.module.access"]
+        if not hasattr(Access, "camera_operation_allowed"):
+            return self.browse()
+        if not self:
+            codes = self._phan_he_camera_menu_codes(operation)
+            if not codes:
+                return self.browse()
+            if Access.camera_operation_allowed(codes, operation):
+                return self.browse()
+            return self
+        forbidden = self.browse()
+        for rec in self:
+            codes = rec._phan_he_camera_menu_codes(operation)
+            if codes and not Access.camera_operation_allowed(codes, operation):
+                forbidden |= rec
+        return forbidden
+
     def _check_access(self, operation):
         result = super()._check_access(operation)
         if result is not None:
@@ -113,6 +144,12 @@ class PhanHeAccessMixin(models.AbstractModel):
                 raise self._phan_he_make_access_error(operation, internet_denied)
 
             return internet_denied, _raise_internet
+        camera_denied = self._camera_menu_forbidden(operation)
+        if camera_denied is not None and camera_denied:
+            def _raise_camera():
+                raise self._phan_he_make_access_error(operation, camera_denied)
+
+            return camera_denied, _raise_camera
         if self._phan_he_bypass_matrix():
             return None
         # Chưa gán vào nhóm phân quyền → giữ ACL Odoo cũ
@@ -157,6 +194,9 @@ class PhanHeAccessMixin(models.AbstractModel):
             codes = self._phan_he_internet_menu_codes("create")
             if codes and not self.env["phan.he.module.access"].internet_operation_allowed(codes, "create"):
                 raise AccessError("Bạn không có quyền Thêm trên menu Internet này.")
+            cam_codes = self._phan_he_camera_menu_codes("create")
+            if cam_codes and not self.env["phan.he.module.access"].camera_operation_allowed(cam_codes, "create"):
+                raise AccessError("Bạn không có quyền Thêm trên menu Camera này.")
         if not self._phan_he_bypass_matrix() and self._phan_he_user_in_access_group():
             rights = self.env["phan.he.module.access"].get_user_module_rights()
             for vals in vals_list:

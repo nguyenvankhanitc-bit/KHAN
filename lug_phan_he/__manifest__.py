@@ -153,6 +153,7 @@ Quản lý dịch vụ
             "lug_phan_he/static/src/internet_form/phan_he_internet_form.js",
             "lug_phan_he/static/src/internet_form/phan_he_internet_form.xml",
             "lug_phan_he/static/src/access/internet_menu_nav.js",
+            "lug_phan_he/static/src/access/camera_menu_nav.js",
             "lug_phan_he/static/src/access/server_menu_nav.js",
             "lug_phan_he/static/src/access/user_perm_matrix.scss",
             "lug_phan_he/static/src/access/user_perm_matrix.js",

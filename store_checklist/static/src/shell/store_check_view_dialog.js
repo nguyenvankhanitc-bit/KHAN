@@ -62,15 +62,22 @@ export class StoreCheckViewDialog extends Component {
     }
 
     // Kết quả dùng để tính điểm: cấp cuối cùng đã hoàn tất (hoặc đang chấm) có kết quả cho dòng đó
+    // Kết quả dùng tính điểm: cấp cao nhất đã có kết quả. Cấp chưa chốt (đang đánh giá dở, vd. ASM chấm các mục NV đã làm
+    // khi NV chưa xong checklist) vẫn được cộng nhưng đánh dấu "tạm tính" để mọi người xem đều thấy điểm theo kết quả đã lưu.
     finalOf(line) {
         for (let k = this.steps.length - 1; k >= 0; k--) {
             const s = this.steps[k];
             const ev = line.ev[k];
-            if ((s.done || s.can_edit) && ev && ev.result) {
-                return ev;
+            if (ev && ev.result) {
+                return s.done ? ev : { ...ev, provisional: true };
             }
         }
         return { result: "", detail: "" };
+    }
+
+    // true khi Tổng điểm đạt có cộng kết quả của cấp chưa chốt
+    get pointsProvisional() {
+        return this.state.lines.some((l) => this.finalOf(l).provisional);
     }
 
     countErrors(text) {

@@ -19,7 +19,7 @@
                     <span class="k done"><i class="fa fa-check"/> Đã làm: <b t-esc="props.payload.kpi.done"/></span>
                     <span class="k todo"><i class="fa fa-times"/> Chưa làm: <b t-esc="props.payload.kpi.todo"/></span>
                     <span class="k errors"><i class="fa fa-exclamation-triangle"/> Tổng số lỗi: <b t-esc="errorTotal"/></span>
-                    <span class="k points"><i class="fa fa-star"/> Tổng điểm đạt: <b t-esc="points"/> / <t t-esc="props.payload.max_points"/></span>
+                    <span class="k points" t-att-title="pointsProvisional ? 'Tạm tính theo kết quả đã lưu của cấp đánh giá chưa chốt (Đạt = điểm chuẩn, T.Bình = 1/2, Không đạt / có lỗi = 0)' : 'Đạt = điểm chuẩn, T.Bình = 1/2, Không đạt / có lỗi = 0'"><i class="fa fa-star"/> Tổng điểm đạt: <b t-esc="points"/> / <t t-esc="props.payload.max_points"/><small t-if="pointsProvisional" class="ms-1">(tạm tính)</small></span>
                 </div>
                 <!-- Điện thoại: tiêu đề bảng bị ẩn (bảng chuyển thành thẻ) nên nút Tất cả của từng cấp đánh giá đặt ở đây -->
                 <div class="o_store_sx_mall" t-if="steps.length">

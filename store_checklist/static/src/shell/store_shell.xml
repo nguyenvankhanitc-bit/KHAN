@@ -708,7 +708,7 @@
                                         <th class="h_ns perf_id">ID HRM</th>
                                         <th class="h_ns perf_pos">Chức vụ</th>
                                         <th class="h_sl perf_money">Target NV<br/>(VNĐ)</th>
-                                        <th class="h_sl perf_money">Doanh thu đạt<br/>(VNĐ)</th>
+                                        <th class="h_sl perf_money" title="Tổng doanh thu theo ngày (đã lưu) của nhân viên từ đầu tháng đến ngày hiện tại">Doanh thu thực tế<br/>(VNĐ)</th>
                                         <th class="h_sl perf_pctc">% Đạt<br/>Target</th>
                                         <th class="h_sl perf_money">DT Còn Thiếu<br/>(VNĐ)</th>
                                         <th class="h_ck kp_grp" t-foreach="pd.group_names or []" t-as="gn" t-key="gn_index"><span t-esc="gn"/></th>
@@ -809,7 +809,7 @@
                                 <div><span>1. Điểm Thực Đạt:</span> MAX(0, Tổng điểm các nhóm CHT xác nhận − Điểm Trừ / Lỗi) — mỗi mục chỉ trừ tối đa bằng điểm chuẩn của mục đó.</div>
                                 <div><span>2. Tỷ lệ đạt Checklist %:</span> Điểm Thực Đạt ÷ Điểm Chuẩn Phụ Trách (chỉ tính các ngày đã tới có phiếu checklist).</div>
                                 <div><span>3. Điểm KPI 0-100:</span> ROUND(w_DT × MIN(100, % Đạt Target) + w_CL × MIN(100, % Đạt Checklist), 1) — w_DT <t t-esc="fmtNum(pd.kpi_cfg ? pd.kpi_cfg.w_dt : 50)"/>%, w_CL <t t-esc="fmtNum(pd.kpi_cfg ? pd.kpi_cfg.w_cl : 50)"/>% · <t t-esc="pd.rank_legend"/>.</div>
-                                <div class="upd">Target NV theo Phân Bổ Target · Doanh thu đạt theo Doanh thu theo ngày (đã lưu) · Cập nhật: <t t-esc="pd.updated_at"/></div>
+                                <div class="upd">Target NV theo Phân Bổ Target · Doanh thu thực tế = tổng Doanh thu theo ngày (đã lưu) đến ngày hiện tại · Cập nhật: <t t-esc="pd.updated_at"/></div>
                             </div>
                         </div>
                         <!-- Giao diện di động theo mẫu: thẻ từng nhân viên thu gọn/mở rộng, không cuộn ngang -->
@@ -840,7 +840,7 @@
                                                         <b t-esc="fmtRevDisplay(r.target_nv)"/>
                                                     </div>
                                                     <div class="perf_mc_m">
-                                                        <span>Doanh thu đạt (VNĐ)</span>
+                                                        <span>Doanh thu thực tế (VNĐ)</span>
                                                         <b class="red" t-esc="fmtRevDisplay(r.revenue)"/>
                                                     </div>
                                                     <div class="perf_mc_m">

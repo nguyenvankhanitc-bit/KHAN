@@ -913,8 +913,11 @@ class StoreNvbhCheckKpi(models.Model):
             return out
         targets = {t.store_id.id: t for t in self.env['store.nvbh.target'].sudo().search(
             [('month', '=', mkey), ('store_id', 'in', sids)])}
+        # Doanh thu thực tế: cộng dồn đến ngày hiện tại (không tính doanh thu nhập trước cho ngày sau hôm nay)
+        today = fields.Date.context_today(self)
         revs = self.env['store.nvbh.revenue'].sudo().search([
-            ('store_id', 'in', sids), ('work_date', '>=', start), ('work_date', '<', end), ('is_saved', '=', True)])
+            ('store_id', 'in', sids), ('work_date', '>=', start), ('work_date', '<', end), ('work_date', '<=', today),
+            ('is_saved', '=', True)])
         rev_code, rev_name, rev_store = {}, {}, {}
         for r in revs:
             sid = r.store_id.id
@@ -1025,7 +1028,7 @@ class StoreNvbhCheckKpi(models.Model):
         ncol = C_RANK + 1
         kcfg = data.get('kpi_cfg') or {'w_dt': 50.0, 'w_cl': 50.0}
         w_dt, w_cl = ('%g' % (kcfg['w_dt'] / 100.0)), ('%g' % (kcfg['w_cl'] / 100.0))
-        headers = ['STT', 'Cửa hàng', 'Họ và tên nhân viên', 'ID HRM', 'Chức vụ', 'Target NV\n(VNĐ)', 'Doanh thu đạt\n(VNĐ)',
+        headers = ['STT', 'Cửa hàng', 'Họ và tên nhân viên', 'ID HRM', 'Chức vụ', 'Target NV\n(VNĐ)', 'Doanh thu thực tế\n(VNĐ)',
                    '% Đạt\nTarget', 'DT Còn Thiếu\n(VNĐ)', *data['group_names'], 'Điểm Chuẩn\nPhụ Trách', 'Điểm Trừ /\nĐiểm Lỗi',
                    'Điểm Thực\nĐạt', 'Tỷ lệ đạt\nChecklist (%)', 'Điểm KPI\n(0-100)', 'Xếp loại KPI']
         widths = [6, 12, 26, 10, 9, 15, 15, 10, 15, *([12] * ng), 12, 11, 11, 12, 11, 14]
@@ -1198,7 +1201,7 @@ class StoreNvbhCheckKpi(models.Model):
                 ws.merge_range(r, 4, r, ncol - 1, txt, f_wk_val)
                 ws.set_row(r, 22)
             r += 1
-            ws.write_string(r, 0, 'Ghi chú: Target NV lấy từ Phân Bổ Target (Target CH x Phân bổ %%); Doanh thu đạt lấy từ Doanh thu theo ngày (đã lưu); '
+            ws.write_string(r, 0, 'Ghi chú: Target NV lấy từ Phân Bổ Target (Target CH x Phân bổ %%); Doanh thu thực tế = tổng Doanh thu theo ngày (đã lưu) của NV đến ngày hiện tại; '
                                   'các cột %%, tổng tự động tính bằng công thức. Cập nhật: %s' % data['updated_at'], f_foot)
             r += 3
             third = max(1, ncol // 3)

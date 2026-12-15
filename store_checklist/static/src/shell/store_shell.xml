@@ -3403,8 +3403,10 @@
                                         <td class="c"><span t-att-class="'st st-' + jobLineStatus(line)" t-esc="jobStatusLabel(jobLineStatus(line))"/></td>
                                         <td><input type="text" class="note" t-att-value="line.note" placeholder="Nhập ghi chú..." t-att-disabled="jobInputsLocked" t-on-input="(ev) => this.onJobNote(line, ev)"/></td>
                                         <td class="o_store_job_photo">
-                                            <div class="jp_thumbs" t-if="(line.photos || []).length">
-                                                <span class="jp_thumb" t-foreach="line.photos" t-as="ph" t-key="ph.id">
+                                            <t t-set="jphs" t-value="jobPhotos(line)"/>
+                                            <div class="jp_thumbs" t-if="jphs.length">
+                                                <span t-att-class="'jp_thumb' + (ph.pending ? ' is-pending' : '')" t-foreach="jphs" t-as="ph" t-key="ph.id"
+                                                      t-att-title="ph.pending ? 'Ảnh mới, chưa lưu: bấm Lưu để ghi nhận' : ''">
                                                     <a t-att-href="ph.url" target="_blank" t-att-title="ph.name"><img t-att-src="ph.thumb_url" t-att-alt="ph.name"/></a>
                                                     <button type="button" class="jp_rm" t-if="!jobInputsLocked" title="Xóa ảnh" t-on-click="() => this.onJobPhotoRemove(line, ph)"><i class="fa fa-times"/></button>
                                                 </span>
@@ -3425,17 +3427,22 @@
                             </tbody>
                         </table>
                         <div class="o_store_job_actions">
-                            <button type="button" class="btn btn-warning" t-if="jobReedit and !state.job.editMode" t-on-click="onJobEdit"
-                                    title="Mở để sửa check list đã gửi (sửa xong bấm Lưu, phiếu chuyển lại cấp trên đánh giá)"><i class="fa fa-pencil"/> Chỉnh sửa</button>
-                            <button type="button" class="btn btn-primary" t-att-disabled="!jobDirty or jobInputsLocked" t-on-click="onJobSave"><i class="fa fa-save"/> Lưu</button>
-                            <button type="button" class="btn btn-secondary" t-att-disabled="!jobDirty and !state.job.editMode" t-on-click="onJobCancel">Hủy</button>
-                            <button type="button" class="btn btn-info text-white" t-if="jobCanSubmit" t-att-disabled="jobDirty or !jobAllDone" t-on-click="onJobSubmit"
+                            <button type="button" class="btn btn-warning" t-if="!jobLocked and !state.job.editMode" t-on-click="onJobEdit"
+                                    t-att-title="jobReedit ? 'Mở để sửa check list đã gửi (sửa xong bấm Lưu, phiếu chuyển lại cấp trên đánh giá)' : 'Mở để tick / ghi chú / thêm hình ảnh, sửa xong bấm Lưu'"><i class="fa fa-pencil"/> Chỉnh sửa</button>
+                            <t t-if="state.job.editMode">
+                                <button type="button" class="btn btn-primary" t-att-disabled="!jobDirty or jobInputsLocked" t-on-click="onJobSave">
+                                    <i t-att-class="state.job.saving ? 'fa fa-spinner fa-spin' : 'fa fa-save'"/> Lưu</button>
+                                <button type="button" class="btn btn-secondary" t-att-disabled="state.job.saving" t-on-click="onJobCancel">Hủy</button>
+                            </t>
+                            <button type="button" class="btn btn-info text-white" t-if="jobCanSubmit and !state.job.editMode" t-att-disabled="jobDirty or !jobAllDone" t-on-click="onJobSubmit"
                                     t-att-title="jobAllDone ? 'Lưu xong rồi gửi cấp trên' : 'Hoàn tất tất cả công việc trước khi gửi'"><i class="fa fa-paper-plane"/> Gửi cấp trên đánh giá</button>
                             <button type="button" class="btn btn-success" t-if="jobCanReview and state.job.check.state !== 'draft'" t-on-click="onJobReview"
                                     title="Mở phiếu để đánh giá Đạt / Không đạt từng công việc theo luồng đánh giá"><i class="fa fa-star"/> Đánh giá</button>
                             <button type="button" class="btn btn-outline-secondary" t-elif="state.job.check.state !== 'draft'" t-on-click="onJobReview"
                                     title="Xem phiếu và kết quả đánh giá của các cấp"><i class="fa fa-eye"/> Xem đánh giá</button>
                             <span class="dirty" t-if="jobDirty"><i class="fa fa-exclamation-circle"/> Có thay đổi chưa lưu</span>
+                            <span class="hint" t-elif="!jobLocked and !state.job.editMode"><i class="fa fa-info-circle"/> Bấm <b>Chỉnh sửa</b> để tick / ghi chú / thêm hình ảnh, xong bấm <b>Lưu</b> mới ghi nhận</span>
+                            <span class="hint" t-elif="state.job.editMode"><i class="fa fa-pencil"/> Đang chỉnh sửa: bấm <b>Lưu</b> để ghi nhận, <b>Hủy</b> để bỏ thay đổi</span>
                         </div>
                     </t>
                     <div class="o_store_job_empty" t-else="">

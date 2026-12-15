@@ -53,7 +53,7 @@ export class StoreChecklistShell extends Component {
                 list: { month: "", storeId: "", mien: "", q: "", rows: [], stores: [], closed: {}, canCreate: false, busy: false } },
             chtm: { mode: "month", month: "", storeId: "", key: "", options: [], staff: false, data: null, tab: "worked", sheet: "", detail: null, pick: false, busy: false,
                 week: null, wdata: null, results: {}, wopen: {}, wbusy: false, comment: "", visit: "", editMode: false, mien: "", swStore: "", sw: null, swNotes: {}, swNotes0: "{}", view: "one", ov: null, ovOpen: {}, hasList: false },
-            job: { kind: "nvbh", editMode: false, uploading: 0, date: "", storeId: "", stores: [], staff: [], off: [], storeStaff: 0, lineId: "", check: null, snap: "", closed: {} },
+            job: { kind: "nvbh", editMode: false, uploading: 0, saving: false, pendAdd: [], pendDel: [], date: "", storeId: "", stores: [], staff: [], off: [], storeStaff: 0, lineId: "", check: null, snap: "", closed: {} },
             done: { month: "", storeId: "", mien: "", mienOpen: {}, rowMienOpen: {}, rowStoreOpen: {}, storeStatus: {}, q: "", today: false, errors: false, rows: [], open: {}, all: {}, popup: "", dayPick: "", tab: "list", staff: "", monthly: null, onlyWork: true, kind: "", kpiEdit: null },
             needStore: false,
             auditStoreIds: [],
@@ -4451,6 +4451,7 @@ export class StoreChecklistShell extends Component {
     async loadJobChecklist() {
         const job = this.state.job;
         job.editMode = false;
+        this._clearJobPending();
         // Checklist CV ASM: thẻ là ASM (id âm = hồ sơ nhân viên), phiếu theo ASM + ngày, không theo lịch xếp ca
         job.check = !job.lineId ? null : job.kind === "asm"
             ? await this.orm.call("store.nvbh.check", "get_asm_checklist", [-Number(job.lineId), job.date])
@@ -4464,7 +4465,26 @@ export class StoreChecklistShell extends Component {
     }
 
     get jobDirty() {
-        return Boolean(this.state.job.check) && this.jobSnapshot() !== this.state.job.snap;
+        const job = this.state.job;
+        return Boolean(job.check) && (this.jobSnapshot() !== job.snap || job.pendAdd.length > 0 || job.pendDel.length > 0);
+    }
+
+    // ảnh chờ lưu: ảnh mới chụp / chọn chỉ giữ trên màn hình, ảnh bấm × chỉ đánh dấu xóa; bấm Lưu mới gửi lên
+    _clearJobPending() {
+        const job = this.state.job;
+        for (const a of job.pendAdd || []) {
+            URL.revokeObjectURL(a.url);
+        }
+        job.pendAdd = [];
+        job.pendDel = [];
+    }
+
+    jobPhotos(line) {
+        const job = this.state.job;
+        const kept = (line.photos || []).filter((p) => !job.pendDel.includes(p.id));
+        const added = job.pendAdd.filter((a) => a.lineId === line.id)
+            .map((a) => ({ id: a.key, url: a.url, thumb_url: a.url, name: a.name, pending: true }));
+        return [...kept, ...added];
     }
 
     // KPI và trạng thái tính ngay trên màn hình theo ô tích / ghi chú đang nhập (chưa lưu)
@@ -4555,8 +4575,9 @@ export class StoreChecklistShell extends Component {
         return Boolean(c) && c.state !== "draft" && c.can_execute === true;
     }
 
+    // mặc định chỉ xem: bấm "Chỉnh sửa" mới mở tick / ghi chú / hình ảnh, bấm "Lưu" mới ghi nhận
     get jobInputsLocked() {
-        return this.jobLocked || (this.jobReedit && !this.state.job.editMode);
+        return this.jobLocked || !this.state.job.editMode || this.state.job.saving;
     }
 
     onJobEdit() {
@@ -4568,7 +4589,7 @@ export class StoreChecklistShell extends Component {
     }
 
     onJobToggle(line) {
-        if (this.jobLocked) {
+        if (this.jobInputsLocked) {
             return;
         }
         line.is_done = !line.is_done;
@@ -4594,39 +4615,41 @@ export class StoreChecklistShell extends Component {
         if (!files.length || this.jobInputsLocked) {
             return;
         }
-        this.state.job.uploading = line.id;
+        const job = this.state.job;
+        job.uploading = line.id;
         try {
-            let payload = null;
             for (const file of files) {
                 const data = await this._readAsmPhotoBase64(file);
                 if (data) {
-                    payload = await this.orm.call("store.nvbh.check", "upload_line_photo", [line.id, file.name, data]);
+                    this._jobPendSeq = (this._jobPendSeq || 0) + 1;
+                    job.pendAdd.push({ key: "new_" + this._jobPendSeq, lineId: line.id, name: file.name, data, url: URL.createObjectURL(file) });
                 }
-            }
-            if (payload) {
-                this._applyJobPayload(payload);
-                this.notification.add("Đã gửi hình ảnh", { type: "success" });
             }
         } catch (error) {
             this.notifyError(error);
         } finally {
-            this.state.job.uploading = 0;
+            job.uploading = 0;
         }
     }
 
-    async onJobPhotoRemove(line, ph) {
+    onJobPhotoRemove(line, ph) {
         if (this.jobInputsLocked) {
             return;
         }
-        try {
-            this._applyJobPayload(await this.orm.call("store.nvbh.check", "remove_line_photo", [line.id, ph.id]));
-        } catch (error) {
-            this.notifyError(error);
+        const job = this.state.job;
+        if (ph.pending) {
+            const i = job.pendAdd.findIndex((a) => a.key === ph.id);
+            if (i >= 0) {
+                URL.revokeObjectURL(job.pendAdd[i].url);
+                job.pendAdd.splice(i, 1);
+            }
+        } else if (!job.pendDel.includes(ph.id)) {
+            job.pendDel.push(ph.id);
         }
     }
 
     onJobAll(ev) {
-        if (this.jobLocked) {
+        if (this.jobInputsLocked) {
             ev.target.checked = this.jobAllDone;
             return;
         }
@@ -4637,15 +4660,32 @@ export class StoreChecklistShell extends Component {
 
     async onJobSave() {
         const check = this.state.job.check;
-        if (!check || !this.jobDirty) {
+        const job = this.state.job;
+        if (!check || !this.jobDirty || job.saving) {
             return;
         }
+        job.saving = true;
         try {
             const changes = check.lines.map((l) => ({ id: l.id, is_done: l.is_done, note: (l.note || "").trim() }));
             const wasReedit = this.jobReedit;
-            this.state.job.check = await this.orm.call("store.nvbh.check", "save_checklist", [check.id, changes]);
-            this.state.job.snap = this.jobSnapshot();
-            this.state.job.editMode = false;
+            // gửi ảnh chờ lưu trước (gửi xong ảnh nào thì bỏ khỏi danh sách chờ, lỗi giữa chừng thì không gửi trùng)
+            while (job.pendAdd.length) {
+                const a = job.pendAdd[0];
+                await this.orm.call("store.nvbh.check", "upload_line_photo", [a.lineId, a.name, a.data]);
+                URL.revokeObjectURL(a.url);
+                job.pendAdd.shift();
+            }
+            while (job.pendDel.length) {
+                const id = job.pendDel[0];
+                const line = check.lines.find((l) => (l.photos || []).some((p) => p.id === id));
+                if (line) {
+                    await this.orm.call("store.nvbh.check", "remove_line_photo", [line.id, id]);
+                }
+                job.pendDel.shift();
+            }
+            job.check = await this.orm.call("store.nvbh.check", "save_checklist", [check.id, changes]);
+            job.snap = this.jobSnapshot();
+            job.editMode = false;
             if (wasReedit) {
                 this.notification.add("Đã lưu chỉnh sửa · phiếu chuyển lại cấp trên đánh giá", { type: "info" });
             }
@@ -4654,6 +4694,8 @@ export class StoreChecklistShell extends Component {
         } catch (error) {
             this.notifyError(error);
             return;
+        } finally {
+            job.saving = false;
         }
         // lưu xong mà đã làm đủ mọi công việc: tự gửi phiếu cho người đánh giá tiếp theo
         if (this.jobCanSubmit && this.jobAllDone) {

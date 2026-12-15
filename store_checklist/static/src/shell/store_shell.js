@@ -60,6 +60,8 @@ export class StoreChecklistShell extends Component {
             myRole: "",
             kpi: { month: "", mien: "", closedStores: {}, storeStatus: {}, storeId: "", stores: [], staffOpts: [], staff: "", data: null, busy: false, tab: "staff", overview: null, profile: "kpi" },
             perf: { month: "", mien: "", asmId: "", storeId: "", rank: "", q: "", data: null, busy: false, closed: {}, mOpen: {}, mWeek: {} },
+            // Danh sách check list NVBH: phiếu NV đã check list, dropdown theo ngày
+            cl: { month: "", mien: "", storeId: "", q: "", data: null, open: {} },
             kpiAsm: { month: "", mien: "", asmId: "", tab: "compare", pillarIdx: 0, rankFilter: "", data: null, closed: {}, openStores: {}, busy: false },
             mg: { month: "", date: "", storeStatus: {}, storeId: "", q: "", errors: false, active: true, evalMode: "day", name: "", names: [], rows: [], evalRows: [], week: { days: [], rows: [], week_label: "" }, busy: false },
             openGroups: { audit: true, nvbh: false, nvbh_jobs_folder: true, evaluation: false, supervision: false, nvbh_work: false, settings: true },
@@ -247,6 +249,8 @@ export class StoreChecklistShell extends Component {
             { id: "nvbh_revenue", label: "Doanh thu", icon: "fa-money", sub: true, permId: "nvbh_revenue" },
             // Mục con "Công việc" của Checklist NVBH: màn hình có 2 tab (Check list công việc / Lịch làm việc)
             { id: "nvbh_jobs", label: "Công việc check list", icon: "fa-tasks", sub: true, permId: "nvbh_jobs", action: "store_checklist.action_store_nvbh_jobs" },
+            // Các phiếu NVBH nhân viên đã check list (đã lưu / gửi), dropdown theo ngày; dùng quyền của Đánh giá checklist NV
+            { id: "nvbh_checklist", label: "Danh sách check list NVBH", icon: "fa-list-ul", sub: true, permId: "nvbh_done" },
             // Danh sách nhân viên đã check list (đã bấm Lưu); bấm vào tên để xem nội dung
             { id: "nvbh_done", label: "Đánh giá checklist NV", icon: "fa-check-square-o", sub: true, permId: "nvbh_done", action: "store_checklist.action_store_nvbh_done" },
             // Quản lý & đánh giá checklist NVBH: 2 tab Bảng Nhân viên (theo tháng) / Bảng Đánh giá (theo ngày)
@@ -1635,6 +1639,86 @@ export class StoreChecklistShell extends Component {
 
     fmtKpiPct(n) {
         return n === null || n === undefined ? "-" : new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n) + "%";
+    }
+
+    // ---- Danh sách check list NVBH: phiếu nhân viên đã check list, mỗi ngày một dropdown (mới nhất lên trước) ----
+    async openDayListPage() {
+        try {
+            const cl = this.state.cl;
+            this.state.activeNav = "nvbh_checklist";
+            this.state.contentMode = "list";
+            this.state.embeddedViewProps = null;
+            if (!cl.month) {
+                const d = new Date();
+                cl.month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+                cl.mien = this.state.done.mien || ""; // mặc định Miền theo hồ sơ nhân viên
+            }
+            if (!this.state.job.stores.length) {
+                this.state.job.stores = await this.orm.call("store.nvbh.check", "get_my_stores", []);
+            }
+            await this.loadDayList();
+        } catch (error) {
+            this.notifyError(error);
+        }
+    }
+
+    async loadDayList() {
+        const cl = this.state.cl;
+        cl.data = await this.orm.call("store.nvbh.check", "get_nvbh_day_list", [], {
+            month: cl.month || false, mien: cl.mien || false, store_id: cl.storeId ? Number(cl.storeId) : false, q: cl.q.trim() || false,
+        });
+    }
+
+    onDayListFilter(field, ev) {
+        this.state.cl[field] = ev.target.value;
+        if (field === "mien") {
+            this.state.cl.storeId = "";
+        }
+        return this.loadDayList().catch((e) => this.notifyError(e));
+    }
+
+    onDayListSearch(ev) {
+        this.state.cl.q = ev.target.value;
+        clearTimeout(this._clTimer);
+        this._clTimer = setTimeout(() => this.loadDayList().catch((e) => this.notifyError(e)), 350);
+    }
+
+    get dayListStores() {
+        const m = this.state.cl.mien;
+        return (this.state.job.stores || []).filter((s) => !m || !s.mien || s.mien === m);
+    }
+
+    // ngày đầu tiên (mới nhất) mở sẵn, các ngày khác thu gọn; bấm tiêu đề ngày để mở / thu
+    isDayListOpen(key, idx) {
+        const o = this.state.cl.open;
+        return Object.prototype.hasOwnProperty.call(o, key) ? Boolean(o[key]) : idx === 0;
+    }
+
+    toggleDayList(key, idx) {
+        this.state.cl.open[key] = !this.isDayListOpen(key, idx);
+    }
+
+    get dayListAllOpen() {
+        const days = this.state.cl.data?.days || [];
+        return days.length > 0 && days.every((d, i) => this.isDayListOpen(d.key, i));
+    }
+
+    toggleDayListAll() {
+        const target = !this.dayListAllOpen;
+        for (const d of this.state.cl.data?.days || []) {
+            this.state.cl.open[d.key] = target;
+        }
+    }
+
+    async openDayListCheck(item) {
+        try {
+            const payload = await this.orm.call("store.nvbh.check", "read_checklist", [item.id]);
+            if (payload) {
+                this.dialog.add(StoreCheckViewDialog, { payload, onSaved: () => this.loadDayList() });
+            }
+        } catch (error) {
+            this.notifyError(error);
+        }
     }
 
     // ---- BC Hiệu suất NVBH: mỗi dòng một nhân viên, xếp hạng theo Tổng KPI ----
@@ -6411,6 +6495,7 @@ export class StoreChecklistShell extends Component {
                     : this.state.rev.tab === "month"
                     ? `DOANH THU THÁNG${this.state.rev.mData?.month_label ? " · THÁNG " + this.state.rev.mData.month_label : ""}`
                     : `DOANH THU THEO NGÀY${this.state.rev.data?.date_label ? " · NGÀY " + this.state.rev.data.date_label : ""}`,
+            nvbh_checklist: `DANH SÁCH CHECK LIST NVBH${this.state.cl.data?.month_label ? " · THÁNG " + this.state.cl.data.month_label : ""}`,
             report_nvbh_perf: `BÁO CÁO HIỆU SUẤT NHÂN VIÊN BÁN HÀNG${this.state.perf.data?.month_label ? " · THÁNG " + this.state.perf.data.month_label : ""}`,
             report_nvbh_asm: `BÁO CÁO QUẢN TRỊ KHU VỰC THEO ASM${this.state.kpiAsm.data?.month_label ? " · THÁNG " + this.state.kpiAsm.data.month_label : ""}`,
             nvbh_done: this.state.done.kind === "asm" ? "DANH SÁCH CHECKLIST ASM" : this.state.done.tab === "total" ? "BẢNG CHECKLIST TỔNG" : "ĐÁNH GIÁ CHECKLIST NHÂN VIÊN",
@@ -8153,6 +8238,9 @@ export class StoreChecklistShell extends Component {
         }
         if (navId === "report_nvbh_perf") {
             return this.openPerfPage();
+        }
+        if (navId === "nvbh_checklist") {
+            return this.openDayListPage();
         }
         if (navId === "nvbh_cht") {
             return this.openJobsPage("cht");

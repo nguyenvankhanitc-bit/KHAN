@@ -5796,3 +5796,54 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
     > div span { font-weight: 700; color: #0f172a; }
     .upd { margin-top: 4px; font-size: .8rem; color: #64748b; }
 }
+
+// ---- Checklist NVBH > Danh sách check list NVBH: dropdown theo ngày ----
+.o_store_daylist_page { padding: 4px 2px 16px;
+    .dl_toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .dl_chips { display: flex; flex-wrap: wrap; gap: 6px;
+        .chip { padding: 5px 12px; border-radius: 999px; font-weight: 700; font-size: .85rem; }
+        .c-blue { background: #e0e7ff; color: #1e3a8a; }
+        .c-green { background: #dcfce7; color: #15803d; }
+        .c-amber { background: #fef3c7; color: #92400e; }
+    }
+    .dl_filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px;
+        label { display: flex; flex-direction: column; gap: 2px; margin: 0; font-size: .78rem; color: #64748b; }
+        select, input { min-width: 150px; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; font-size: .88rem; }
+        .dl_toggle_all { padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; font-weight: 600; color: #334155; }
+    }
+    .dl_day { margin-bottom: 8px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; overflow: hidden; }
+    .dl_day_hd { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; cursor: pointer; background: #f8fafc; color: #1e3a5f; user-select: none;
+        &:hover { background: #eef2ff; }
+        .dl_caret { width: 14px; color: #64748b; }
+        .dl_meta { color: #64748b; font-size: .85rem; }
+        .dl_badge { margin-left: auto; padding: 3px 10px; border-radius: 999px; font-size: .8rem; font-weight: 700; }
+        .dl_badge.is-ok { background: #dcfce7; color: #15803d; }
+        .dl_badge.is-wait { background: #fef3c7; color: #92400e; }
+    }
+    .dl_day.is-open .dl_day_hd { background: #e0e7ff; border-bottom: 1px solid #cbd5e1; }
+    .dl_day_bd { overflow-x: auto; }
+    .dl_table { width: 100%; min-width: 1050px; border-collapse: collapse; font-size: .88rem;
+        th { background: #1e3a5f; color: #fff; padding: 7px 8px; text-align: center; font-weight: 700; white-space: nowrap; }
+        td { padding: 7px 8px; border-top: 1px solid #e2e8f0; white-space: nowrap; }
+        td.c { text-align: center; }
+        td.l { text-align: left; }
+        td.b { font-weight: 700; }
+        td.ok { color: #15803d; font-weight: 700; }
+        td.warn { color: #c2410c; font-weight: 700; }
+        td.bad { color: #dc2626; font-weight: 700; }
+        td.dl_code { color: #64748b; font-size: .8rem; }
+        tbody tr { cursor: pointer; }
+        tbody tr:hover td { background: #f0f9ff; }
+    }
+    .dl_st { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .8rem; font-weight: 700; }
+    .dl_st.tone-ok { background: #dcfce7; color: #15803d; }
+    .dl_st.tone-wait { background: #fef3c7; color: #92400e; }
+    .dl_st.tone-warn { background: #ffedd5; color: #c2410c; }
+    .dl_st.tone-bad { background: #fee2e2; color: #b91c1c; }
+    .dl_view { padding: 3px 10px; border: 1px solid #93c5fd; border-radius: 6px; background: #eff6ff; color: #1d4ed8; font-weight: 600; }
+}
+@media (max-width: 767.98px) {
+    .o_store_daylist_page .dl_filters label, .o_store_daylist_page .dl_filters select, .o_store_daylist_page .dl_filters input { width: 100%; min-width: 0; }
+    .o_store_daylist_page .dl_filters label { flex: 1 1 45%; }
+    .o_store_daylist_page .dl_day_hd .dl_badge { margin-left: 0; }
+}

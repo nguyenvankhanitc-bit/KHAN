@@ -21,7 +21,7 @@
                 <h3>Bạn chưa được phân quyền</h3>
                 <p>Tài khoản của bạn chưa được gán nhóm phân quyền Checklist Audit. Vui lòng liên hệ Quản lý để được cấp quyền.</p>
             </div>
-            <div class="o_store_list_wrap" t-att-class="(showOwnAdd or showSettingsAdd ? 'has-own-add ' : '') + (state.isManager ? '' : 'is-plain-user')" t-if="state.contentMode === 'list' and (state.embeddedViewProps or reportNavs.includes(state.activeNav) or (state.activeNav === 'access' and state.perm) or (state.activeNav === 'photo_retention' and state.photoCfg) or state.activeNav === 'nvbh_jobs' or state.activeNav === 'nvbh_revenue' or state.activeNav === 'report_nvbh_asm' or state.activeNav === 'report_nvbh_perf' or state.activeNav === 'report_flow_nvbh' or state.activeNav === 'nvbh_cht' or state.activeNav === 'nvbh_asmcv' or state.activeNav === 'nvbh_asm_report' or state.activeNav === 'nvbh_audit' or state.activeNav === 'nvbh_schedule' or state.activeNav === 'nvbh_done' or isMgTabs)">
+            <div class="o_store_list_wrap" t-att-class="(showOwnAdd or showSettingsAdd ? 'has-own-add ' : '') + (state.isManager ? '' : 'is-plain-user')" t-if="state.contentMode === 'list' and (state.embeddedViewProps or reportNavs.includes(state.activeNav) or (state.activeNav === 'access' and state.perm) or (state.activeNav === 'photo_retention' and state.photoCfg) or state.activeNav === 'nvbh_jobs' or state.activeNav === 'nvbh_revenue' or state.activeNav === 'report_nvbh_asm' or state.activeNav === 'report_nvbh_perf' or state.activeNav === 'nvbh_checklist' or state.activeNav === 'report_flow_nvbh' or state.activeNav === 'nvbh_cht' or state.activeNav === 'nvbh_asmcv' or state.activeNav === 'nvbh_asm_report' or state.activeNav === 'nvbh_audit' or state.activeNav === 'nvbh_schedule' or state.activeNav === 'nvbh_done' or isMgTabs)">
                 <div class="o_store_pick_notice" t-if="needStorePick and !(isAuditListNav and state.auditStoreIds === false)"><i class="fa fa-info-circle"/> <t t-if="isAuditListNav and state.auditStoreIds and state.auditStoreIds.length">Đang hiện phiếu của tất cả cửa hàng bạn được phân quyền. Chọn một cửa hàng ở bộ lọc để xem riêng.</t><t t-elif="isAuditListNav">Bạn chưa được phân quyền cửa hàng nào — đang hiện các phiếu do bạn đánh giá.</t><t t-else="">Hãy chọn một cửa hàng ở bộ lọc để xem dữ liệu.</t></div>
                 <div class="o_store_back" t-if="state.canBack">
                     <button type="button" t-on-click="goBack"><i class="fa fa-arrow-left"/> Quay lại</button>
@@ -32,7 +32,7 @@
                     <img class="o_store_audit_icon" src="/store_checklist/static/src/shell/img/audit_icon.png" alt=""/>
                     <div>
                         <h2 t-esc="listTitle"/>
-                        <p t-if="state.activeNav !== 'nvbh_asm_report'" t-esc="state.activeNav === 'nvbh_revenue' ? (state.rev.tab === 'target' ? 'Nhập Target Cửa Hàng và số tiền Target từng nhân viên • % phân bổ tự động tính' : state.rev.tab === 'month' ? 'Thể hiện tất cả doanh thu cửa hàng trong tháng • Bấm vào cửa hàng để xem chi tiết theo nhân viên &amp; từng ngày' : 'Tự động liên kết Lịch xếp ca hằng ngày (Họ và tên NV, ID) • Nhập doanh thu xong bấm Lưu mới thực hiện, tự khóa sau 48h') : state.activeNav === 'nvbh_audit' ? 'Giám sát trực tiếp tại cửa hàng • Ghi nhận kết quả kèm dẫn chứng thực tế &amp; Yêu cầu khắc phục (Action Plan)' : state.activeNav === 'nvbh_asm_report' ? 'Ghi nhận chi tiết công việc thực tế của ASM tại từng cửa hàng quản lý (lưu phiếu tự động Hoàn thành)' : state.activeNav === 'nvbh_asmcv' ? 'Theo lịch xếp ca ASM: ASM check list công việc (Danh sách công việc ASM) → RSM đánh giá (nếu có) → Admin / Admin tổng duyệt kết quả cuối cùng' : state.activeNav === 'nvbh_cht' ? 'Theo lịch xếp ca: CHT check list công việc (Danh sách công việc CHT) → thông báo ASM → ASM đánh giá, quyết định điểm cuối cùng' : state.activeNav === 'report_flow_nvbh' ? 'Quy trình: lịch xếp ca → NVBH check list (D → hết D+4) → CHT đánh giá (4 ngày) → ASM chốt điểm theo lần ghé thăm (hết tuần kế tiếp) → báo cáo' : state.activeNav === 'report_nvbh_perf' ? 'Đánh giá hiệu suất từng nhân viên bán hàng: 5 nhóm công việc checklist, hoàn thành việc, kỷ luật, doanh số, thái độ' : state.activeNav === 'report_nvbh_asm' ? 'Theo dõi và quản lý hiệu quả hoạt động các cửa hàng theo ASM' : state.activeNav === 'report_sup' ? 'Tổng quan hiệu suất kiểm tra và đánh giá cửa hàng trong tháng' : state.activeNav === 'report_flow' ? 'Quy trình 4 bước: giám sát kiểm tra → xử lý vi phạm → kiểm soát → báo cáo giám đốc' : state.activeNav === 'report_manager' ? 'Thống kê, đánh giá hiệu quả quản lý trong tháng' : state.activeNav === 'report_rank' ? 'Theo dõi kết quả đánh giá và xếp loại cửa hàng theo tháng' : state.activeNav === 'violation_stores' ? 'Các cửa hàng đã có biên bản do giám sát kiểm tra' : state.activeNav === 'nvbh_staff' ? 'Danh sách nhân viên bán hàng của các cửa hàng được đánh giá' : state.activeNav === 'nvbh_autocheckin' ? 'Tự ghi giờ Check in khi Cửa hàng trưởng / ASM / RSM / Giám sát mở Odoo • Nhận diện cửa hàng theo wifi cửa hàng hoặc GPS' : state.activeNav === 'nvbh_today' ? 'Ca làm việc hôm nay của nhân viên theo Lịch xếp ca, nhóm theo miền và cửa hàng' : isMgTabs ? 'Theo dõi hồ sơ nhân sự và chấm điểm công việc theo ngày / theo tuần' : state.activeNav === 'nvbh_done' ? (state.done.kind === 'asm' ? 'Các phiếu checklist công việc của ASM đã lưu • Bấm vào tên để xem lại từng ngày và điểm đánh giá' : state.done.tab === 'total' ? 'Tổng hợp theo dõi và kiểm tra checklist công việc của nhân viên theo ngày hằng tháng' : 'Tổng hợp theo dõi ngày công theo nhân viên, bấm vào tên để xem chi tiết từng ngày') : state.activeNav === 'nvbh_schedule' ? 'Phân ca làm việc cho nhân viên bán hàng theo cửa hàng và ngày' : state.activeNav === 'nvbh_jobs' ? 'Tích làm việc theo ca hằng ngày → gửi thông báo CHT → CHT đánh giá → ASM chốt điểm cuối cùng (theo lần ghé thăm)' : state.activeNav === 'violation_all' ? 'Các lỗi chưa xử lý của biên bản giám sát kèm trạng thái kiểm soát' : ['gs', 'report_gs'].includes(state.activeNav) ? 'Theo dõi và quản lý các phiếu giám sát cửa hàng' : 'Theo dõi và quản lý các phiếu đánh giá cửa hàng'"/>
+                        <p t-if="state.activeNav !== 'nvbh_asm_report'" t-esc="state.activeNav === 'nvbh_checklist' ? 'Các phiếu check list nhân viên bán hàng đã lưu / gửi, gom theo từng ngày • Bấm vào ngày để mở danh sách, bấm vào phiếu để xem chi tiết' : state.activeNav === 'nvbh_revenue' ? (state.rev.tab === 'target' ? 'Nhập Target Cửa Hàng và số tiền Target từng nhân viên • % phân bổ tự động tính' : state.rev.tab === 'month' ? 'Thể hiện tất cả doanh thu cửa hàng trong tháng • Bấm vào cửa hàng để xem chi tiết theo nhân viên &amp; từng ngày' : 'Tự động liên kết Lịch xếp ca hằng ngày (Họ và tên NV, ID) • Nhập doanh thu xong bấm Lưu mới thực hiện, tự khóa sau 48h') : state.activeNav === 'nvbh_audit' ? 'Giám sát trực tiếp tại cửa hàng • Ghi nhận kết quả kèm dẫn chứng thực tế &amp; Yêu cầu khắc phục (Action Plan)' : state.activeNav === 'nvbh_asm_report' ? 'Ghi nhận chi tiết công việc thực tế của ASM tại từng cửa hàng quản lý (lưu phiếu tự động Hoàn thành)' : state.activeNav === 'nvbh_asmcv' ? 'Theo lịch xếp ca ASM: ASM check list công việc (Danh sách công việc ASM) → RSM đánh giá (nếu có) → Admin / Admin tổng duyệt kết quả cuối cùng' : state.activeNav === 'nvbh_cht' ? 'Theo lịch xếp ca: CHT check list công việc (Danh sách công việc CHT) → thông báo ASM → ASM đánh giá, quyết định điểm cuối cùng' : state.activeNav === 'report_flow_nvbh' ? 'Quy trình: lịch xếp ca → NVBH check list (D → hết D+4) → CHT đánh giá (4 ngày) → ASM chốt điểm theo lần ghé thăm (hết tuần kế tiếp) → báo cáo' : state.activeNav === 'report_nvbh_perf' ? 'Đánh giá hiệu suất từng nhân viên bán hàng: 5 nhóm công việc checklist, hoàn thành việc, kỷ luật, doanh số, thái độ' : state.activeNav === 'report_nvbh_asm' ? 'Theo dõi và quản lý hiệu quả hoạt động các cửa hàng theo ASM' : state.activeNav === 'report_sup' ? 'Tổng quan hiệu suất kiểm tra và đánh giá cửa hàng trong tháng' : state.activeNav === 'report_flow' ? 'Quy trình 4 bước: giám sát kiểm tra → xử lý vi phạm → kiểm soát → báo cáo giám đốc' : state.activeNav === 'report_manager' ? 'Thống kê, đánh giá hiệu quả quản lý trong tháng' : state.activeNav === 'report_rank' ? 'Theo dõi kết quả đánh giá và xếp loại cửa hàng theo tháng' : state.activeNav === 'violation_stores' ? 'Các cửa hàng đã có biên bản do giám sát kiểm tra' : state.activeNav === 'nvbh_staff' ? 'Danh sách nhân viên bán hàng của các cửa hàng được đánh giá' : state.activeNav === 'nvbh_autocheckin' ? 'Tự ghi giờ Check in khi Cửa hàng trưởng / ASM / RSM / Giám sát mở Odoo • Nhận diện cửa hàng theo wifi cửa hàng hoặc GPS' : state.activeNav === 'nvbh_today' ? 'Ca làm việc hôm nay của nhân viên theo Lịch xếp ca, nhóm theo miền và cửa hàng' : isMgTabs ? 'Theo dõi hồ sơ nhân sự và chấm điểm công việc theo ngày / theo tuần' : state.activeNav === 'nvbh_done' ? (state.done.kind === 'asm' ? 'Các phiếu checklist công việc của ASM đã lưu • Bấm vào tên để xem lại từng ngày và điểm đánh giá' : state.done.tab === 'total' ? 'Tổng hợp theo dõi và kiểm tra checklist công việc của nhân viên theo ngày hằng tháng' : 'Tổng hợp theo dõi ngày công theo nhân viên, bấm vào tên để xem chi tiết từng ngày') : state.activeNav === 'nvbh_schedule' ? 'Phân ca làm việc cho nhân viên bán hàng theo cửa hàng và ngày' : state.activeNav === 'nvbh_jobs' ? 'Tích làm việc theo ca hằng ngày → gửi thông báo CHT → CHT đánh giá → ASM chốt điểm cuối cùng (theo lần ghé thăm)' : state.activeNav === 'violation_all' ? 'Các lỗi chưa xử lý của biên bản giám sát kèm trạng thái kiểm soát' : ['gs', 'report_gs'].includes(state.activeNav) ? 'Theo dõi và quản lý các phiếu giám sát cửa hàng' : 'Theo dõi và quản lý các phiếu đánh giá cửa hàng'"/>
                         <div class="o_store_banner_who" t-if="state.activeNav === 'nvbh_asm_report' and asmRepNames">Họ và tên ASM: <b t-esc="asmRepNames"/></div>
                     </div>
                     <div class="asm_banner_stats" t-if="state.activeNav === 'report_nvbh_asm' and state.kpiAsm.data">
@@ -575,6 +575,79 @@
                                 <tr><td><b>ASM</b></td><td>4 ngày kể từ khi CHT đánh giá xong</td><td class="warn">Khóa phiếu, ghi nhận ASM trễ hạn, điểm ASM = 0</td></tr>
                             </tbody>
                         </table>
+                    </div>
+                </div>
+                <div class="o_store_daylist_page" t-if="state.activeNav === 'nvbh_checklist'">
+                    <t t-set="cl" t-value="state.cl"/>
+                    <div class="dl_toolbar">
+                        <div class="dl_chips" t-if="cl.data">
+                            <span class="chip c-blue"><i class="fa fa-list-ul"/> <t t-esc="cl.data.total"/> phiếu check list</span>
+                            <span class="chip c-green"><i class="fa fa-check-circle"/> <t t-esc="cl.data.evaluated"/> đã đánh giá</span>
+                            <span class="chip c-amber"><i class="fa fa-clock-o"/> <t t-esc="cl.data.total - cl.data.evaluated"/> chưa đánh giá xong</span>
+                        </div>
+                        <div class="dl_filters">
+                            <label><span>Tháng</span>
+                                <select t-on-change="(ev) => this.onDayListFilter('month', ev)">
+                                    <option t-foreach="monthOptions" t-as="m" t-key="m.value" t-att-value="m.value" t-att-selected="m.value === cl.month" t-esc="m.label"/>
+                                </select></label>
+                            <label><span>Miền</span>
+                                <select t-on-change="(ev) => this.onDayListFilter('mien', ev)">
+                                    <option value="" t-att-selected="!cl.mien">Tất cả miền</option>
+                                    <option value="Nam" t-att-selected="cl.mien === 'Nam'">Miền Nam</option>
+                                    <option value="ĐTT" t-att-selected="cl.mien === 'ĐTT'">Miền ĐTT</option>
+                                    <option value="Bắc" t-att-selected="cl.mien === 'Bắc'">Miền Bắc</option>
+                                    <option value="VP" t-att-selected="cl.mien === 'VP'">Văn phòng</option>
+                                </select></label>
+                            <label><span>Cửa hàng</span>
+                                <select t-on-change="(ev) => this.onDayListFilter('storeId', ev)">
+                                    <option value="" t-att-selected="!cl.storeId">Tất cả cửa hàng</option>
+                                    <option t-foreach="dayListStores" t-as="st" t-key="st.id" t-att-value="st.id" t-att-selected="jobSel(st.id, cl.storeId)" t-esc="st.display_name"/>
+                                </select></label>
+                            <label><span>Tìm nhân viên</span>
+                                <input type="search" placeholder="Tên, ID, mã phiếu..." t-att-value="cl.q" t-on-input="onDayListSearch"/></label>
+                            <button type="button" class="dl_toggle_all" t-if="cl.data and cl.data.days.length &gt; 1" t-on-click="toggleDayListAll">
+                                <i t-attf-class="fa #{dayListAllOpen ? 'fa-compress' : 'fa-expand'}"/> <t t-esc="dayListAllOpen ? 'Thu gọn tất cả' : 'Mở tất cả'"/>
+                            </button>
+                        </div>
+                    </div>
+                    <t t-if="cl.data and cl.data.days.length">
+                        <div t-foreach="cl.data.days" t-as="d" t-key="d.key" t-attf-class="dl_day #{isDayListOpen(d.key, d_index) ? 'is-open' : ''}">
+                            <div class="dl_day_hd" t-on-click="() => this.toggleDayList(d.key, d_index)">
+                                <i t-attf-class="fa #{isDayListOpen(d.key, d_index) ? 'fa-chevron-down' : 'fa-chevron-right'} dl_caret"/>
+                                <i class="fa fa-calendar"/>
+                                <b><t t-esc="d.weekday"/>, <t t-esc="d.date"/></b>
+                                <span class="dl_meta"><t t-esc="d.count"/> phiếu · <t t-esc="d.store_count"/> cửa hàng</span>
+                                <span t-attf-class="dl_badge #{d.ok === d.count ? 'is-ok' : 'is-wait'}"><t t-esc="d.ok"/>/<t t-esc="d.count"/> đã đánh giá</span>
+                            </div>
+                            <div class="dl_day_bd" t-if="isDayListOpen(d.key, d_index)">
+                                <table class="dl_table">
+                                    <thead><tr>
+                                        <th>STT</th><th>Cửa hàng</th><th>Họ và tên nhân viên</th><th>ID HRM</th><th>Chức vụ</th><th>Mã ca</th>
+                                        <th>Việc đã làm</th><th>Số lỗi</th><th>Điểm đạt</th><th>Trạng thái</th><th>Gửi lúc</th><th>Mã phiếu</th><th/>
+                                    </tr></thead>
+                                    <tbody>
+                                        <tr t-foreach="d.items" t-as="it" t-key="it.id" t-on-click="() => this.openDayListCheck(it)">
+                                            <td class="c" t-esc="it_index + 1"/>
+                                            <td class="c b" t-esc="it.store"/>
+                                            <td class="l b" t-esc="it.staff"/>
+                                            <td class="c" t-esc="it.emp_code or '-'"/>
+                                            <td class="c" t-esc="it.position or '-'"/>
+                                            <td class="c b" t-esc="it.shift"/>
+                                            <td t-attf-class="c #{it.done &lt; it.total ? 'warn' : 'ok'}"><t t-esc="it.done"/>/<t t-esc="it.total"/></td>
+                                            <td t-attf-class="c #{it.errors ? 'bad' : ''}" t-esc="it.errors"/>
+                                            <td class="c"><t t-if="it.evaluated"><t t-esc="fmtNum(it.points)"/>/<t t-esc="fmtNum(it.max_points)"/></t><t t-else="">-</t></td>
+                                            <td class="c"><span t-attf-class="dl_st tone-#{it.tone}" t-esc="it.status"/></td>
+                                            <td class="c" t-esc="it.sent or '-'"/>
+                                            <td class="c dl_code" t-esc="it.code"/>
+                                            <td class="c"><button type="button" class="dl_view" t-on-click.stop="() => this.openDayListCheck(it)"><i class="fa fa-eye"/> Xem</button></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </t>
+                    <div class="o_store_job_empty" t-elif="cl.data">
+                        <i class="fa fa-info-circle"/> Chưa có nhân viên nào check list trong phạm vi đã chọn.
                     </div>
                 </div>
                 <div class="o_store_kpi_page o_store_asm_kpi_page o_store_perf_page" t-if="state.activeNav === 'report_nvbh_perf'">

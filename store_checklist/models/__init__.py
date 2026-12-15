@@ -27,3 +27,4 @@ from . import store_app_device
 from . import store_auto_checkin
 from . import ctkm_asset_fix
 from . import store_nvbh_kpi_daily
+from . import store_nvbh_daylist

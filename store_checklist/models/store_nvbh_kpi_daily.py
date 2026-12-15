@@ -126,7 +126,9 @@ class StoreNvbhCheckKpiDaily(models.Model):
                     if gi is not None:
                         groups[gi] += a
         t_target = target_day * len(days)
-        t_rev = round(sum(round(revenue.get(d, 0.0)) for d in days))
+        # Doanh thu thực tế: cộng MỌI ngày có doanh thu đã lưu trong tháng (<= hôm nay), kể cả ngày không có phiếu checklist
+        # (khớp Doanh thu tháng / Theo dõi Target)
+        t_rev = round(sum(round(v) for d, v in revenue.items() if d <= today))
         real = max(0.0, conf - minus)
         m_dt = (t_rev / target_month) if target_month > 0 else 0.0
         m_cl = (real / std) if std > 0 else 0.0
@@ -206,7 +208,8 @@ class StoreNvbhCheckKpiDaily(models.Model):
 
         valid = [r for r in rows if r['valid']]
         t_target = sum(r['target'] for r in valid)
-        t_rev = sum(r['revenue'] for r in valid)
+        # Doanh thu: cộng mọi ngày <= hôm nay có doanh thu (kể cả ngày không có phiếu checklist), khớp Doanh thu tháng
+        t_rev = sum(r['revenue'] for r in rows if r['kind'] != 'future')
         t_std = sum(r['std'] for r in valid)
         t_conf = sum(r['conf'] for r in valid)
         t_minus = sum(r['minus'] for r in valid)
@@ -311,7 +314,8 @@ class StoreNvbhCheckKpiDaily(models.Model):
             for col, h in enumerate(heads):
                 ws.write(4, col, h, f_head)
             ws.freeze_panes(5, 0)
-            rows = [r for r in k['rows'] if not (only_work and r['kind'] == 'off')]
+            # ngày OFF vẫn giữ nếu có doanh thu, để dòng TỔNG Doanh thu (=SUM) khớp
+            rows = [r for r in k['rows'] if not (only_work and r['kind'] == 'off' and not r['revenue'])]
             r0 = 5
             for i, r in enumerate(rows):
                 x = r0 + i + 1  # số dòng Excel (1-based)
@@ -350,7 +354,7 @@ class StoreNvbhCheckKpiDaily(models.Model):
             ws.write(tr, 0, 'TỔNG (<= %s)' % (t['until'] or k['today'][:5]), f_tot['lbl'])
             ws.write(tr, 1, '', f_tot['lbl'])
             ws.write_formula(tr, 2, '=SUMIF(%s,1,%s)' % (rng('O'), rng('C')), f_tot['money'], t['target'])
-            ws.write_formula(tr, 3, '=SUMIF(%s,1,%s)' % (rng('O'), rng('D')), f_tot['money'], t['revenue'])
+            ws.write_formula(tr, 3, '=SUM(%s)' % rng('D'), f_tot['money'], t['revenue'])
             ws.write_formula(tr, 4, '=IF($F$3>0,D%d/$F$3,0)' % y, f_tot['pct'], t['dt_pct'])
             ws.write_formula(tr, 5, '=MAX(0,$F$3-D%d)' % y, f_tot['money'], t['missing'])
             ws.write(tr, 6, '-', f_tot['txt'])

@@ -487,7 +487,7 @@
                                         <tr>
                                             <td colspan="2" class="c" title="Chỉ tính các ngày &lt;= hôm nay có phiếu checklist">TỔNG (&lt;= <t t-esc="doneKpi.total.until || '-'"/>)</td>
                                             <td class="r" title="SUM(Target Ngày NV) các ngày hợp lệ" t-esc="kpiMoney(doneKpi.total.target)"/>
-                                            <td class="r" title="SUM(Doanh thu thực tế) các ngày hợp lệ" t-esc="kpiMoney(doneKpi.total.revenue)"/>
+                                            <td class="r" title="SUM(Doanh thu thực tế) mọi ngày có doanh thu trong tháng (kể cả ngày không có checklist)" t-esc="kpiMoney(doneKpi.total.revenue)"/>
                                             <td class="r" title="% Đạt Target Tháng = Tổng Doanh thu thực tế ÷ Target Tháng NV" t-esc="kpiPct(doneKpi.total.dt_pct)"/>
                                             <td class="r" title="MAX(0, Target Tháng NV − Tổng Doanh thu thực tế)" t-esc="kpiMoney(doneKpi.total.missing)"/>
                                             <td class="c">-</td>

@@ -7362,6 +7362,11 @@ export class StoreChecklistShell extends Component {
             this.state.embeddedViewProps = null;
             return this.loadPerm();
         }
+        if (child?.id === "nvbh_checklist") {
+            // Danh sách check list NVBH: phiếu NV đã check list, dropdown theo ngày
+            this.track({ child });
+            return this.openDayListPage();
+        }
         if (child?.id === "nvbh_cht") {
             // Checklist CV CHT: trang Công việc check list ở chế độ CHT (cùng giao diện / tính năng với NVBH)
             this.track({ child });

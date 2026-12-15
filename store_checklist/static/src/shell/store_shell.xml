@@ -606,20 +606,21 @@
                             <label><span>Tìm nhân viên</span>
                                 <input type="search" placeholder="Tên, ID, mã phiếu..." t-att-value="cl.q" t-on-input="onDayListSearch"/></label>
                             <button type="button" class="dl_toggle_all" t-if="cl.data and cl.data.days.length &gt; 1" t-on-click="toggleDayListAll">
-                                <i t-attf-class="fa #{dayListAllOpen ? 'fa-compress' : 'fa-expand'}"/> <t t-esc="dayListAllOpen ? 'Thu gọn tất cả' : 'Mở tất cả'"/>
+                                <i t-attf-class="fa #{cl.allOpen ? 'fa-compress' : 'fa-expand'}"/> <t t-esc="cl.allOpen ? 'Thu gọn tất cả' : 'Mở tất cả'"/>
                             </button>
                         </div>
                     </div>
                     <t t-if="cl.data and cl.data.days.length">
-                        <div t-foreach="cl.data.days" t-as="d" t-key="d.key" t-attf-class="dl_day #{isDayListOpen(d.key, d_index) ? 'is-open' : ''}">
-                            <div class="dl_day_hd" t-on-click="() => this.toggleDayList(d.key, d_index)">
-                                <i t-attf-class="fa #{isDayListOpen(d.key, d_index) ? 'fa-chevron-down' : 'fa-chevron-right'} dl_caret"/>
+                        <!-- dropdown gốc của trình duyệt (details/summary): mở / thu ngay, không vẽ lại cả trang -->
+                        <details t-foreach="cl.data.days" t-as="d" t-key="d.key" class="dl_day" t-att-open="cl.allOpen or d_index === 0">
+                            <summary class="dl_day_hd">
+                                <i class="fa fa-chevron-right dl_caret"/>
                                 <i class="fa fa-calendar"/>
                                 <b><t t-esc="d.weekday"/>, <t t-esc="d.date"/></b>
                                 <span class="dl_meta"><t t-esc="d.count"/> phiếu · <t t-esc="d.store_count"/> cửa hàng</span>
                                 <span t-attf-class="dl_badge #{d.ok === d.count ? 'is-ok' : 'is-wait'}"><t t-esc="d.ok"/>/<t t-esc="d.count"/> đã đánh giá</span>
-                            </div>
-                            <div class="dl_day_bd" t-if="isDayListOpen(d.key, d_index)">
+                            </summary>
+                            <div class="dl_day_bd">
                                 <table class="dl_table">
                                     <thead><tr>
                                         <th>STT</th><th>Cửa hàng</th><th>Họ và tên nhân viên</th><th>ID HRM</th><th>Chức vụ</th><th>Mã ca</th>
@@ -644,7 +645,7 @@
                                     </tbody>
                                 </table>
                             </div>
-                        </div>
+                        </details>
                     </t>
                     <div class="o_store_job_empty" t-elif="cl.data">
                         <i class="fa fa-info-circle"/> Chưa có nhân viên nào check list trong phạm vi đã chọn.

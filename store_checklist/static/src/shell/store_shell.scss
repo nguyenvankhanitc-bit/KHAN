@@ -5847,3 +5847,9 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
     .o_store_daylist_page .dl_filters label { flex: 1 1 45%; }
     .o_store_daylist_page .dl_day_hd .dl_badge { margin-left: 0; }
 }
+// details/summary: bỏ mũi tên mặc định, xoay icon khi mở
+.o_store_daylist_page details.dl_day > summary { list-style: none; }
+.o_store_daylist_page details.dl_day > summary::-webkit-details-marker { display: none; }
+.o_store_daylist_page details.dl_day .dl_caret { transition: transform .15s; }
+.o_store_daylist_page details.dl_day[open] .dl_caret { transform: rotate(90deg); }
+.o_store_daylist_page details.dl_day[open] > .dl_day_hd { background: #e0e7ff; border-bottom: 1px solid #cbd5e1; }

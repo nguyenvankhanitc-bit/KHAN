@@ -61,7 +61,7 @@ export class StoreChecklistShell extends Component {
             kpi: { month: "", mien: "", closedStores: {}, storeStatus: {}, storeId: "", stores: [], staffOpts: [], staff: "", data: null, busy: false, tab: "staff", overview: null, profile: "kpi" },
             perf: { month: "", mien: "", asmId: "", storeId: "", rank: "", q: "", data: null, busy: false, closed: {}, mOpen: {}, mWeek: {} },
             // Danh sách check list NVBH: phiếu NV đã check list, dropdown theo ngày
-            cl: { month: "", mien: "", storeId: "", q: "", data: null, open: {} },
+            cl: { month: "", mien: "", storeId: "", q: "", data: null, allOpen: false },
             kpiAsm: { month: "", mien: "", asmId: "", tab: "compare", pillarIdx: 0, rankFilter: "", data: null, closed: {}, openStores: {}, busy: false },
             mg: { month: "", date: "", storeStatus: {}, storeId: "", q: "", errors: false, active: true, evalMode: "day", name: "", names: [], rows: [], evalRows: [], week: { days: [], rows: [], week_label: "" }, busy: false },
             openGroups: { audit: true, nvbh: false, nvbh_jobs_folder: true, evaluation: false, supervision: false, nvbh_work: false, settings: true },
@@ -1688,26 +1688,14 @@ export class StoreChecklistShell extends Component {
         return (this.state.job.stores || []).filter((s) => !m || !s.mien || s.mien === m);
     }
 
-    // ngày đầu tiên (mới nhất) mở sẵn, các ngày khác thu gọn; bấm tiêu đề ngày để mở / thu
-    isDayListOpen(key, idx) {
-        const o = this.state.cl.open;
-        return Object.prototype.hasOwnProperty.call(o, key) ? Boolean(o[key]) : idx === 0;
-    }
-
-    toggleDayList(key, idx) {
-        this.state.cl.open[key] = !this.isDayListOpen(key, idx);
-    }
-
-    get dayListAllOpen() {
-        const days = this.state.cl.data?.days || [];
-        return days.length > 0 && days.every((d, i) => this.isDayListOpen(d.key, i));
-    }
-
+    // mỗi ngày là một <details>: trình duyệt tự mở / thu (không qua state, không vẽ lại cả trang).
+    // Nút Mở tất cả / Thu gọn tất cả: đặt thẳng thuộc tính open của các ngày rồi đổi nhãn nút
     toggleDayListAll() {
-        const target = !this.dayListAllOpen;
-        for (const d of this.state.cl.data?.days || []) {
-            this.state.cl.open[d.key] = target;
+        const target = !this.state.cl.allOpen;
+        for (const el of document.querySelectorAll(".o_store_daylist_page details.dl_day")) {
+            el.open = target;
         }
+        this.state.cl.allOpen = target;
     }
 
     async openDayListCheck(item) {

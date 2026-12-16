@@ -72,6 +72,9 @@
                 <t t-if="isCameraOverview">
                     <PhanHeCameraOverview/>
                 </t>
+                <t t-if="state.contentMode === 'camera_perm'">
+                    <PhanHeCameraPermAdmin/>
+                </t>
                 <t t-if="isCameraNoAccess">
                     <div class="alert alert-warning m-4">
                         <i class="fa fa-lock me-2"/>Bạn chưa được cấp quyền xem mục nào của Dịch vụ Camera. Vui lòng liên hệ quản trị.
@@ -83,7 +86,7 @@
                             reloadToken="state.itReportToken"
                             onOpenCost.bind="openItReportCost"/>
                 </t>
-                <t t-if="!isCameraOverview and !isCameraNoAccess and state.contentMode !== 'owl_list' and state.contentMode !== 'payment_board' and state.contentMode !== 'month_cost' and state.contentMode !== 'quarter_cost' and state.contentMode !== 'year_cost' and state.contentMode !== 'cost_estimate' and state.contentMode !== 'camera_cost' and state.contentMode !== 'it_cost_report'">
+                <t t-if="!isCameraOverview and !isCameraNoAccess and state.contentMode !== 'owl_list' and state.contentMode !== 'payment_board' and state.contentMode !== 'month_cost' and state.contentMode !== 'quarter_cost' and state.contentMode !== 'year_cost' and state.contentMode !== 'cost_estimate' and state.contentMode !== 'camera_cost' and state.contentMode !== 'camera_perm' and state.contentMode !== 'it_cost_report'">
                     <t t-call="lug_phan_he.PhanHeDashboardInner"/>
                 </t>
             </PhanHeInternetShell>

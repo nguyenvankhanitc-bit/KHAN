@@ -13,6 +13,7 @@ import { PhanHePaymentBoard } from "../payment_board/phan_he_payment_board";
 import { PhanHeCostEstimateBoard } from "../cost_estimate/phan_he_cost_estimate";
 import { PhanHeCameraCostBoard } from "../camera_cost/phan_he_camera_cost";
 import { PhanHeCameraOverview } from "../camera_cost/phan_he_camera_overview";
+import { PhanHeCameraPermAdmin } from "../camera_perm/phan_he_camera_perm";
 import { PhanHeInternetEntryPopup } from "../internet_entry/phan_he_internet_entry_popup";
 import { PhanHeItAssetEntryPopup } from "../it_entry/phan_he_it_asset_entry_popup";
 import { PhanHeItCostEntryPopup } from "../it_entry/phan_he_it_cost_entry_popup";
@@ -502,6 +503,7 @@ export class PhanHeDashboard extends Component {
         PhanHeCostEstimateBoard,
         PhanHeCameraCostBoard,
         PhanHeCameraOverview,
+        PhanHeCameraPermAdmin,
         PhanHePaymentBoard,
         PhanHeInternetEntryPopup,
         PhanHeItAssetEntryPopup,
@@ -1647,18 +1649,19 @@ export class PhanHeDashboard extends Component {
         return null;
     }
 
-    // Camera → Cài đặt → Phân quyền Camera: mở form phân quyền dịch vụ Camera (cây menu XEM/THÊM/SỬA/XÓA/QUẢN TRỊ)
-    async openCameraPermission() {
+    // Camera → Cài đặt → Phân quyền Camera: màn nhóm quyền + ma trận Xem/Thêm/Sửa/Xóa (giống Checklist Camera)
+    openCameraPermission() {
         if (!this.state.moduleRights?.camera_perm?.manage) {
             this.notification.add("Chỉ Quản trị viên mới được cấu hình phân quyền Camera.", { type: "warning" });
             return;
         }
-        try {
-            const act = await this.orm.call("phan.he.module.access", "action_open_camera_permission", []);
-            await this.action.doAction(act);
-        } catch (error) {
-            this.notification.add(error?.data?.message || error?.message || String(error), { type: "danger" });
-        }
+        this.state.activeNav = "settings_perm";
+        this._openGroupForNav("settings_perm");
+        this.state.contentMode = "camera_perm";
+        this.state.embeddedViewProps = null;
+        this.state.listActionXml = null;
+        this.state.entryPopupOpen = false;
+        this.state.loading = false;
     }
 
     onNavChild(child) {

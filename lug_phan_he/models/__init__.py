@@ -48,3 +48,4 @@ from . import hr_store
 from . import linkq_employee
 from . import store_permission
 from . import ir_ui_menu
+from . import camera_perm_rule

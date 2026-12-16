@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Quản lý dịch vụ",
-    "version": "19.0.2.616.0",
+    "version": "19.0.2.617.0",
     "category": "Operations",
     "summary": "Quản lý dịch vụ: Internet, Camera, Máy chấm công, LinkQ ERP, Máy chủ",
     "description": """
@@ -142,6 +142,9 @@ Quản lý dịch vụ
             "lug_phan_he/static/src/camera_cost/phan_he_camera_overview.scss",
             "lug_phan_he/static/src/camera_cost/phan_he_camera_overview.js",
             "lug_phan_he/static/src/camera_cost/phan_he_camera_overview.xml",
+            "lug_phan_he/static/src/camera_perm/phan_he_camera_perm.scss",
+            "lug_phan_he/static/src/camera_perm/phan_he_camera_perm.js",
+            "lug_phan_he/static/src/camera_perm/phan_he_camera_perm.xml",
             "lug_phan_he/static/src/internet_entry/phan_he_internet_entry_popup.scss",
             "lug_phan_he/static/src/internet_entry/phan_he_internet_entry_popup.js",
             "lug_phan_he/static/src/internet_entry/phan_he_internet_entry_popup.xml",

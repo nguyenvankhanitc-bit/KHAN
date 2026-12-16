@@ -186,3 +186,5 @@ access_phan_he_camera_cost_admin,phan.he.camera.cost.admin,model_phan_he_camera_
 access_phan_he_camera_cost_system,phan.he.camera.cost.system,model_phan_he_camera_cost,base.group_system,1,1,1,1
 access_phan_he_camera_cost_viewer,phan.he.camera.cost.viewer,model_phan_he_camera_cost,group_phan_he_viewer,1,0,0,0
 access_phan_he_camera_cost_staff,phan.he.camera.cost.staff,model_phan_he_camera_cost,group_phan_he_staff,1,1,1,1
+access_phan_he_camera_perm_rule_system,phan.he.camera.perm.rule.system,model_phan_he_camera_perm_rule,base.group_system,1,1,1,1
+access_phan_he_camera_perm_rule_admin,phan.he.camera.perm.rule.admin,model_phan_he_camera_perm_rule,group_phan_he_admin,1,1,1,1

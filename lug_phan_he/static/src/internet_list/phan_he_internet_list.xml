@@ -429,19 +429,25 @@
                                         <input type="checkbox" t-att-checked="allSelectedOnPage" t-on-change="toggleSelectAll"/>
                                     </th>
                                     <th class="col-stt">STT</th>
-                                    <th class="col-store">Tên địa điểm / Mã</th>
-                                    <th>SL Camera</th>
-                                    <th>Lưu trữ</th>
+                                    <th class="col-store">Tên cửa hàng</th>
+                                    <th>Khu vực</th>
                                     <th>Domain / DDNS</th>
-                                    <th>IP LAN/WAN</th>
-                                    <th>Port</th>
-                                    <th>Tài khoản Camera</th>
+                                    <th>Số ngày lưu trữ</th>
+                                    <th>IP Đầu ghi (NVR)</th>
+                                    <th>Cổng kết nối (Port)</th>
+                                    <th>Username NVR</th>
+                                    <th>Password NVR</th>
                                     <th>IP Máy chấm công</th>
-                                    <th>Modem (User / Pass)</th>
-                                    <th>Hãng / Loại</th>
-                                    <th>Kết nối</th>
-                                    <th class="col-ops">Trạng thái</th>
+                                    <th>Username Modem</th>
+                                    <th>Password Modem</th>
+                                    <th>Hãng Camera</th>
                                     <th class="col-note">Ghi chú</th>
+                                    <th>Số tiền</th>
+                                    <th>Năm mua</th>
+                                    <th>Nhà CC</th>
+                                    <th class="col-invoice">File hợp đồng</th>
+                                    <th>Số kênh</th>
+                                    <th class="col-ops">Trạng thái</th>
                                     <th class="col-act">Thao tác</th>
                                 </tr>
                                 <tr t-else="">
@@ -467,7 +473,7 @@
                             </thead>
                             <tbody>
                                 <t t-if="!pageRecords.length">
-                                    <tr><td t-att-colspan="isCameraInventoryTable ? 16 : (isCamera ? 12 : 14)" class="lq-empty" t-esc="emptyMessage"/></tr>
+                                    <tr><td t-att-colspan="isCameraInventoryTable ? 22 : (isCamera ? 12 : 14)" class="lq-empty" t-esc="emptyMessage"/></tr>
                                 </t>
                                 <t t-foreach="pageRecords" t-as="rec" t-key="rec.id">
                                     <tr t-if="isCameraInventoryTable">
@@ -483,55 +489,71 @@
                                                     t-on-click.stop="() => this.openStore(rec)">
                                                 <t t-esc="storeName(rec)"/>
                                             </button>
-                                            <small t-esc="rec.camera_location_code || '—'"/>
                                         </td>
-                                        <td class="text-center"><strong t-esc="rec.camera_count || 0"/></td>
+                                        <td t-esc="cameraRegionLabel(rec)"/>
+                                        <td t-esc="rec.camera_domain || '—'"/>
                                         <td class="text-center">
                                             <t t-if="rec.camera_retention_days"><t t-esc="rec.camera_retention_days"/> ngày</t>
                                             <t t-else="">—</t>
                                         </td>
-                                        <td t-esc="rec.camera_domain || '—'"/>
                                         <td t-esc="rec.camera_ip || '—'"/>
                                         <td class="text-center" t-esc="rec.camera_port || '—'"/>
+                                        <td t-esc="rec.camera_username || '—'"/>
                                         <td>
-                                            <div><strong t-esc="rec.camera_username || '—'"/></div>
                                             <div t-if="rec.camera_password" class="d-inline-flex align-items-center gap-1">
-                                                <small t-esc="isPassRevealed('cam_' + rec.id) ? rec.camera_password : '••••••••'"/>
+                                                <span t-esc="isPassRevealed('cam_' + rec.id) ? rec.camera_password : '••••••••'"/>
                                                 <button type="button" class="btn btn-link btn-sm p-0 text-muted"
-                                                        title="Hiện/Ẩn mật khẩu"
+                                                        title="Hiện/Ẩn mật khẩu NVR"
                                                         t-on-click.stop="() => this.toggleRowPass('cam_' + rec.id)">
                                                     <i t-att-class="isPassRevealed('cam_' + rec.id) ? 'fa fa-eye-slash' : 'fa fa-eye'"/>
                                                 </button>
                                             </div>
+                                            <t t-else="">—</t>
                                         </td>
                                         <td t-esc="rec.camera_attendance_ip || '—'"/>
+                                        <td t-esc="rec.camera_modem_user || '—'"/>
                                         <td>
-                                            <div><t t-esc="rec.camera_modem_user || '—'"/></div>
                                             <div t-if="rec.camera_modem_password" class="d-inline-flex align-items-center gap-1">
-                                                <small t-esc="isPassRevealed('mdm_' + rec.id) ? rec.camera_modem_password : '••••••••'"/>
+                                                <span t-esc="isPassRevealed('mdm_' + rec.id) ? rec.camera_modem_password : '••••••••'"/>
                                                 <button type="button" class="btn btn-link btn-sm p-0 text-muted"
                                                         title="Hiện/Ẩn mật khẩu Modem"
                                                         t-on-click.stop="() => this.toggleRowPass('mdm_' + rec.id)">
                                                     <i t-att-class="isPassRevealed('mdm_' + rec.id) ? 'fa fa-eye-slash' : 'fa fa-eye'"/>
                                                 </button>
                                             </div>
+                                            <t t-else="">—</t>
                                         </td>
                                         <td t-esc="rec.camera_brand || '—'"/>
-                                        <td>
-                                            <span t-att-class="rec.camera_online !== false ? 'lq-ops-pill is-active' : 'lq-ops-pill is-liquidated'">
-                                                <t t-if="rec.camera_online !== false">Online</t>
-                                                <t t-else="">Offline</t>
-                                            </span>
-                                        </td>
-                                        <td class="col-ops">
-                                            <span t-attf-class="lq-ops-pill is-{{opsStatusCode(rec)}}">
-                                                <t t-esc="opsStatusLabel(rec)"/>
-                                            </span>
-                                        </td>
                                         <td class="col-note">
                                             <span class="lq-note-cell"
                                                   t-att-title="rec.note || ''"
                                                   t-esc="noteLabel(rec)"/>
+                                        </td>
+                                        <td class="lq-money">
+                                            <t t-if="rec.camera_amount" t-esc="formatMoney(rec.camera_amount)"/>
+                                            <t t-else="">—</t>
+                                        </td>
+                                        <td class="text-center">
+                                            <t t-if="rec.date_start" t-esc="formatDate(rec.date_start)"/>
+                                            <t t-elif="rec.camera_purchase_year" t-esc="rec.camera_purchase_year"/>
+                                            <t t-else="">—</t>
+                                        </td>
+                                        <td t-esc="providerName(rec)"/>
+                                        <td class="col-invoice">
+                                            <button t-if="hasInvoice(rec)"
+                                                    type="button"
+                                                    class="lq-act is-view"
+                                                    t-att-title="rec.invoice_filename || 'Xem file hợp đồng'"
+                                                    t-on-click.stop="() => this.viewInvoice(rec)">
+                                                <i class="fa fa-eye"/>
+                                            </button>
+                                            <span t-else="" class="lq-invoice-empty">—</span>
+                                        </td>
+                                        <td class="text-center"><strong t-esc="rec.camera_count || 0"/></td>
+                                        <td class="col-ops">
+                                            <span t-attf-class="lq-ops-pill is-{{opsStatusCode(rec)}}">
+                                                <t t-esc="opsStatusLabel(rec)"/>
+                                            </span>
                                         </td>
                                         <td class="col-act">
                                             <div class="lq-row-acts">

@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="lug_phan_he.PhanHeCameraOverview" owl="1">
+        <div class="lq-cam-ov-wrap">
+            <div class="lq-cam-ov-sheet">
+                <header class="lq-cam-ov-head">
+                    <div>
+                        <h1>THỐNG KÊ CAMERA &amp; CHI PHÍ THEO KHU VỰC</h1>
+                        <p>Dữ liệu tổng hợp toàn hệ thống cửa hàng</p>
+                    </div>
+                    <div class="lq-cam-ov-filters">
+                        <select t-att-value="state.region" t-on-change="onRegionChange" title="Lọc theo khu vực">
+                            <option value="all">Tất cả khu vực</option>
+                            <t t-foreach="state.regions" t-as="rg" t-key="rg.code">
+                                <option t-att-value="rg.code" t-esc="rg.label"/>
+                            </t>
+                        </select>
+                        <select t-att-value="state.period" t-on-change="onPeriodChange" title="Kỳ thời gian">
+                            <option value="all">Tất cả thời gian</option>
+                            <option value="this_month">Tháng này</option>
+                            <option value="this_year">Năm nay</option>
+                            <option value="last_year">Năm trước</option>
+                        </select>
+                        <select t-att-value="state.costScope" t-on-change="onCostScopeChange" title="Phạm vi chi phí">
+                            <option value="all">Tất cả chi phí</option>
+                            <option value="repair_only">Sửa chữa &amp; Bảo trì</option>
+                        </select>
+                    </div>
+                </header>
+
+                <t t-if="state.loading">
+                    <div class="lq-cam-ov-loading">Đang tải thống kê Camera...</div>
+                </t>
+                <t t-else="">
+                    <div class="lq-cam-ov-grid">
+                        <!-- Card trái: SỐ CỬA HÀNG CAMERA THEO KHU VỰC -->
+                        <section class="lq-cam-ov-card">
+                            <div class="lq-cam-ov-card-head">
+                                <h2>
+                                    <i class="fa fa-video-camera lq-ico-purple"/>
+                                    SỐ CỬA HÀNG CAMERA THEO KHU VỰC
+                                </h2>
+                                <p>
+                                    Tổng cộng: <b><t t-esc="state.totalStores"/> cửa hàng</b>
+                                    <span class="lq-cam-ov-dot">·</span>
+                                    <span><t t-esc="state.totalCameras"/> mắt camera</span>
+                                </p>
+                            </div>
+
+                            <div class="lq-cam-ov-chart-area">
+                                <div class="lq-cam-ov-bars">
+                                    <t t-foreach="state.rows" t-as="row" t-key="row.code">
+                                        <div class="lq-cam-ov-bar-row">
+                                            <div class="lq-cam-ov-bar-label">
+                                                <strong t-esc="row.label"/>
+                                                <small><t t-esc="row.store_count"/> cửa hàng</small>
+                                            </div>
+                                            <div class="lq-cam-ov-bar-track">
+                                                <div t-if="row.store_count > 0"
+                                                     class="lq-cam-ov-bar-fill"
+                                                     t-att-style="'width:' + storeBarWidth(row) + ';background:' + row.store_color">
+                                                    <span t-esc="row.store_count"/>
+                                                </div>
+                                                <span t-else="" class="lq-cam-ov-bar-zero">0</span>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+
+                                <div class="lq-cam-ov-axis">
+                                    <div class="lq-cam-ov-axis-spacer"/>
+                                    <div class="lq-cam-ov-axis-ticks">
+                                        <t t-foreach="storeTicks" t-as="tk" t-key="tk_index">
+                                            <span t-esc="tk"/>
+                                        </t>
+                                    </div>
+                                </div>
+
+                                <!-- Box chú thích tỷ trọng % nổi góc dưới phải -->
+                                <div class="lq-cam-ov-legend-box">
+                                    <t t-foreach="state.rows" t-as="row" t-key="row.code">
+                                        <div class="lq-cam-ov-legend-item">
+                                            <span class="lq-cam-ov-swatch" t-att-style="'background:' + row.store_color"/>
+                                            <span class="lq-cam-ov-lname" t-esc="row.label"/>
+                                            <b t-esc="formatPct(row.store_pct)"/>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Card phải: CHI PHÍ CAMERA THEO KHU VỰC -->
+                        <section class="lq-cam-ov-card">
+                            <div class="lq-cam-ov-card-head">
+                                <h2>
+                                    <i class="fa fa-dollar lq-ico-green"/>
+                                    <t t-esc="costCardTitle"/>
+                                </h2>
+                                <p>
+                                    Tổng chi phí: <b class="is-green" t-esc="formatMoney(state.totalCost)"/>
+                                </p>
+                            </div>
+
+                            <div class="lq-cam-ov-chart-area is-cost-area">
+                                <div class="lq-cam-ov-bars">
+                                    <t t-foreach="state.rows" t-as="row" t-key="row.code">
+                                        <div class="lq-cam-ov-bar-row">
+                                            <div class="lq-cam-ov-bar-label">
+                                                <strong t-esc="row.label"/>
+                                                <small t-esc="formatMoney(row.total_amount)"/>
+                                            </div>
+                                            <div class="lq-cam-ov-bar-track">
+                                                <div t-if="row.total_amount > 0"
+                                                     class="lq-cam-ov-bar-fill is-cost"
+                                                     t-att-style="'width:' + costBarWidth(row) + ';background:' + row.cost_color">
+                                                    <span t-esc="formatMoney(row.total_amount)"/>
+                                                </div>
+                                                <span t-else="" class="lq-cam-ov-bar-zero">0 đ</span>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+
+                                <div class="lq-cam-ov-axis">
+                                    <div class="lq-cam-ov-axis-spacer"/>
+                                    <div class="lq-cam-ov-axis-ticks">
+                                        <t t-foreach="costTicks" t-as="tk" t-key="tk_index">
+                                            <span t-esc="tk"/>
+                                        </t>
+                                    </div>
+                                </div>
+
+                                <!-- Box Donut nổi góc dưới phải -->
+                                <div class="lq-cam-ov-donut-card">
+                                    <div class="lq-cam-ov-donut-svg">
+                                        <svg viewBox="0 0 128 128" width="124" height="124">
+                                            <t t-if="!costDonutSlices.length">
+                                                <circle cx="64" cy="64" r="41" fill="none" stroke="#e2e8f0" stroke-width="24"/>
+                                            </t>
+                                            <t t-foreach="costDonutSlices" t-as="sl" t-key="sl.code">
+                                                <path t-att-d="sl.d" t-att-fill="sl.color" stroke="#ffffff" stroke-width="1.5"/>
+                                                <text t-if="sl.showLabel"
+                                                      t-att-x="sl.lx"
+                                                      t-att-y="sl.ly"
+                                                      text-anchor="middle"
+                                                      dominant-baseline="central"
+                                                      fill="#ffffff"
+                                                      font-size="9.5"
+                                                      font-weight="700"
+                                                      t-esc="formatPct(sl.pct)"/>
+                                            </t>
+                                        </svg>
+                                    </div>
+                                    <div class="lq-cam-ov-donut-legend">
+                                        <t t-foreach="state.rows" t-as="row" t-key="row.code">
+                                            <div class="lq-cam-ov-dl-item">
+                                                <span class="lq-cam-ov-swatch" t-att-style="'background:' + row.cost_color"/>
+                                                <span t-esc="row.label + ':'"/>
+                                                <b t-esc="formatMoney(row.total_amount)"/>
+                                            </div>
+                                        </t>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+</templates>

@@ -859,7 +859,7 @@
                     <div class="ph-inet-section">
                         <div class="ph-inet-section-head">
                             <span class="ph-inet-num">1</span>
-                            THÔNG TIN ĐỊA ĐIỂM &amp; QUY MÔ
+                            THÔNG TIN ĐỊA ĐIỂM
                         </div>
                         <div class="ph-inet-grid-4">
                             <div class="ph-inet-field">
@@ -982,7 +982,41 @@
                                 </label>
                                 <field name="note" nolabel="1" placeholder="Camera lắp tại sảnh và quầy thu ngân, lưu trữ 30 ngày qua đầu ghi."/>
                             </div>
+                            <div class="ph-inet-field">
+                                <label for="camera_amount">
+                                    <i class="fa fa-money"/> Số tiền
+                                </label>
+                                <field name="camera_amount" nolabel="1"/>
+                            </div>
+                            <div class="ph-inet-field">
+                                <label for="camera_purchase_year">
+                                    <i class="fa fa-calendar"/> Năm mua
+                                </label>
+                                <field name="camera_purchase_year" nolabel="1"/>
+                            </div>
                         </div>
+                    </div>
+
+                    <div class="ph-inet-section">
+                        <div class="ph-inet-section-head">
+                            <span class="ph-inet-num">4</span>
+                            DANH SÁCH CHI TIẾT IP CAMERA
+                        </div>
+                        <field name="camera_channel_ids" nolabel="1">
+                            <list editable="bottom" string="Danh sách mắt IP Camera">
+                                <field name="sequence" widget="handle"/>
+                                <field name="channel_code" string="Kênh (CH)"/>
+                                <field name="device_type" string="Tên thiết bị"/>
+                                <field name="location" string="Vị trí lắp đặt"/>
+                                <field name="ip_address" string="Địa chỉ IP Camera"/>
+                                <field name="port" string="Cổng (Port)"/>
+                                <field name="username" string="Tên đăng nhập"/>
+                                <field name="password" string="Mật khẩu" password="True"/>
+                                <field name="quantity" string="Số lượng"/>
+                                <field name="capacity" string="Dung lượng"/>
+                                <field name="warranty_months" string="Bảo hành"/>
+                            </list>
+                        </field>
                     </div>
                 </sheet>
             </form>

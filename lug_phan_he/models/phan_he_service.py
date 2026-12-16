@@ -3,6 +3,7 @@
 from dateutil.relativedelta import relativedelta
 
 from odoo import api, fields, models
+from odoo.exceptions import AccessError
 
 
 class PhanHeService(models.Model):
@@ -110,6 +111,8 @@ class PhanHeService(models.Model):
     camera_modem_user = fields.Char(string="Username Modem", tracking=True)
     camera_modem_password = fields.Char(string="Password Modem")
     camera_brand = fields.Char(string="Hãng sản xuất / Loại camera", tracking=True)
+    camera_amount = fields.Float(string="Số tiền", default=0.0, tracking=True)
+    camera_purchase_year = fields.Integer(string="Năm mua", tracking=True)
     camera_online = fields.Boolean(
         string="Trạng thái kết nối (Online)", default=True, tracking=True
     )
@@ -117,6 +120,11 @@ class PhanHeService(models.Model):
         "phan.he.camera.channel",
         "service_id",
         string="Danh sách IP Camera",
+    )
+    camera_cost_ids = fields.One2many(
+        "phan.he.camera.cost",
+        "service_id",
+        string="Lịch sử chi phí Camera",
     )
     bandwidth_display = fields.Char(
         string="Băng thông",
@@ -442,8 +450,6 @@ class PhanHeService(models.Model):
             codes = [
                 "camera_entry",
                 "camera_active",
-                "camera_suspend",
-                "camera_liquidation",
                 "group_manage_camera",
             ]
             if ctx and ctx not in codes:
@@ -2176,6 +2182,20 @@ class PhanHeService(models.Model):
         }
 
     @api.model
+    def _check_camera_list_read(self, domain):
+        """Danh sách Camera (domain lọc service_type_id.code = camera): bắt buộc có quyền XEM menu Camera."""
+        is_camera = any(
+            isinstance(term, (list, tuple)) and len(term) == 3
+            and term[0] == "service_type_id.code" and term[1] == "=" and term[2] == "camera"
+            for term in domain or []
+        )
+        if not is_camera or self._phan_he_bypass_internet_menus():
+            return
+        from .camera_menu_permission import CAMERA_SERVICE_READ_MENUS
+        if not self.env["phan.he.module.access"].camera_operation_allowed(list(CAMERA_SERVICE_READ_MENUS), "read"):
+            raise AccessError("Bạn chưa được cấp quyền Xem danh sách Camera.")
+
+    @api.model
     def search_internet_list_page(self, domain=None, fields_list=None, offset=0, limit=10, order=None):
         """Một RPC: total + records (tránh search_count + search_read 2 round-trip)."""
         domain = list(domain or [])
@@ -2188,9 +2208,10 @@ class PhanHeService(models.Model):
             "camera_domain", "camera_ip", "camera_port",
             "camera_username", "camera_password", "camera_attendance_ip",
             "camera_modem_user", "camera_modem_password",
-            "camera_brand", "camera_online",
+            "camera_brand", "camera_amount", "camera_purchase_year", "camera_online",
         ])
         order = order or self.INTERNET_LIST_ORDER
+        self._check_camera_list_read(domain)
         total = self.search_count(domain)
         records = self.search_read(
             domain,
@@ -2864,9 +2885,609 @@ class PhanHeCameraChannel(models.Model):
     )
     sequence = fields.Integer(string="Thứ tự", default=10)
     channel_code = fields.Char(string="Kênh (CH)", required=True, default="CH01")
+    device_type = fields.Selection(
+        selection=[
+            ("camera", "Camera"),
+            ("switch_poe", "Switch PoE"),
+            ("hdd", "Ổ cứng"),
+        ],
+        string="Tên thiết bị",
+        default="camera",
+    )
     location = fields.Char(string="Vị trí lắp đặt")
     ip_address = fields.Char(string="Địa chỉ IP Camera")
     port = fields.Integer(string="Cổng (Port)", default=80)
     username = fields.Char(string="Username", default="admin")
     password = fields.Char(string="Password")
+    quantity = fields.Integer(string="Số lượng", default=1)
+    capacity = fields.Char(string="Dung lượng")
+    warranty_months = fields.Integer(string="Bảo hành", default=0)
     online = fields.Boolean(string="Đang kết nối", default=True)
+
+
+class PhanHeCameraCost(models.Model):
+    _name = "phan.he.camera.cost"
+    _description = "Chi phí sửa chữa / bảo trì / đầu tư Camera"
+    _order = "date desc, id desc"
+
+    # ---- Phân quyền theo menu Camera (Danh sách chi phí / Chi phí sửa chữa / Tổng quan)
+    def _camera_cost_bypass(self):
+        user = self.env.user
+        return bool(self.env.su or user.has_group("base.group_system") or user.has_group("lug_phan_he.group_phan_he_admin"))
+
+    def _camera_cost_allowed(self, operation):
+        if self._camera_cost_bypass():
+            return True
+        from .camera_menu_permission import CAMERA_COST_READ_MENUS, CAMERA_COST_WRITE_MENUS
+        codes = CAMERA_COST_READ_MENUS if operation == "read" else CAMERA_COST_WRITE_MENUS
+        return self.env["phan.he.module.access"].camera_operation_allowed(list(codes), operation)
+
+    def _camera_cost_check(self, operation):
+        if not self._camera_cost_allowed(operation):
+            label = {"read": "Xem", "create": "Thêm", "write": "Sửa", "unlink": "Xóa"}.get(operation, operation)
+            raise AccessError("Bạn chưa được cấp quyền %s chi phí Camera." % label)
+
+    def _search(self, domain, *args, **kwargs):
+        if not self._camera_cost_allowed("read"):
+            domain = [("id", "=", 0)]
+        return super()._search(domain, *args, **kwargs)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        self._camera_cost_check("create")
+        return super().create(vals_list)
+
+    def write(self, vals):
+        self._camera_cost_check("write")
+        return super().write(vals)
+
+    def unlink(self):
+        self._camera_cost_check("unlink")
+        return super().unlink()
+
+    service_id = fields.Many2one(
+        "phan.he.service",
+        string="Hệ thống Camera",
+        required=True,
+        ondelete="cascade",
+        index=True,
+    )
+    store_id = fields.Many2one(
+        related="service_id.store_id",
+        string="Cửa hàng",
+        store=True,
+        readonly=True,
+        index=True,
+    )
+    store_mien = fields.Selection(
+        related="service_id.store_mien",
+        string="Miền",
+        store=True,
+        readonly=True,
+        index=True,
+    )
+    date = fields.Date(
+        string="Ngày",
+        required=True,
+        default=fields.Date.context_today,
+        index=True,
+    )
+    cost_type = fields.Selection(
+        selection=[
+            ("invest", "Đầu tư"),
+            ("repair", "Sửa chữa"),
+            ("maintenance", "Bảo trì"),
+        ],
+        string="Loại chi phí",
+        required=True,
+        default="repair",
+        index=True,
+    )
+    name = fields.Char(string="Nội dung", required=True)
+    amount = fields.Float(string="Thành tiền", required=True, default=0.0)
+    note = fields.Text(string="Ghi chú")
+
+    @api.model
+    def _region_label(self, raw):
+        return {
+            "Nam": "Miền Nam",
+            "ĐTT": "Miền ĐTT",
+            "Bắc": "Miền Bắc",
+            "VP": "Văn phòng",
+        }.get(raw or "", raw or "—")
+
+    @api.model
+    def _dmy(self, val):
+        if not val:
+            return "—"
+        try:
+            y, m, d = str(val)[:10].split("-")
+            return f"{d}/{m}/{y}"
+        except Exception:
+            return str(val)
+
+    @api.model
+    def get_camera_cost_board(self, region=False, store_id=False, cost_type=False, search=""):
+        self._camera_cost_check("read")
+        Service = self.env["phan.he.service"]
+        base_domain = [
+            ("active", "=", True),
+            ("service_type_id.code", "=", "camera"),
+            ("ops_status", "=", "active"),
+        ]
+        all_services = Service.search(base_domain, order="store_mien_rank asc, store_name_sort asc, id asc")
+
+        region_opts = []
+        seen_regions = set()
+        store_opts = []
+        for s in all_services:
+            rkey = s.store_mien or ""
+            if rkey and rkey not in seen_regions:
+                seen_regions.add(rkey)
+                region_opts.append({"code": rkey, "label": self._region_label(rkey)})
+            store_opts.append({
+                "service_id": s.id,
+                "store_id": s.store_id.id,
+                "name": s.store_id.name or s.name or f"Camera #{s.id}",
+                "region": rkey,
+                "region_label": self._region_label(rkey),
+            })
+
+        q = (search or "").strip().lower()
+        target_store_id = int(store_id) if store_id and str(store_id).isdigit() else False
+        services = all_services
+        if region and region != "all":
+            services = services.filtered(lambda s: (s.store_mien or "") == region)
+        if target_store_id:
+            services = services.filtered(lambda s: s.store_id.id == target_store_id)
+
+        costs = self.search([("service_id", "in", services.ids)], order="date asc, id asc")
+        costs_by_svc = {}
+        for c in costs:
+            costs_by_svc.setdefault(c.service_id.id, []).append(c)
+
+        type_labels = {
+            "invest": "Đầu tư",
+            "repair": "Sửa chữa",
+            "maintenance": "Bảo trì",
+        }
+
+        summary_rows = []
+        cost_rows = []
+        tot_invest = tot_repair = tot_maint = 0.0
+
+        for s in services:
+            store_name = s.store_id.name or s.name or "—"
+            rkey = s.store_mien or ""
+            rlabel = self._region_label(rkey)
+            init_amount = float(s.camera_amount or 0.0)
+            svc_costs = costs_by_svc.get(s.id, [])
+
+            if q:
+                match_store = q in store_name.lower() or q in rlabel.lower()
+                match_cost = any(
+                    q in (c.name or "").lower() or q in (c.note or "").lower()
+                    for c in svc_costs
+                )
+                if not match_store and not match_cost:
+                    continue
+
+            invest_sum = init_amount
+            repair_sum = 0.0
+            maint_sum = 0.0
+            history = []
+
+            if init_amount > 0:
+                init_date = (
+                    self._dmy(s.date_start)
+                    if s.date_start
+                    else (
+                        f"01/01/{s.camera_purchase_year}"
+                        if s.camera_purchase_year
+                        else self._dmy(s.create_date and s.create_date.date())
+                    )
+                )
+                history.append({
+                    "id": f"init_{s.id}",
+                    "date": str(s.date_start or (f"{s.camera_purchase_year}-01-01" if s.camera_purchase_year else "")),
+                    "date_display": init_date,
+                    "cost_type": "invest",
+                    "cost_type_label": "Đầu tư",
+                    "name": "Lắp đặt hệ thống",
+                    "amount": init_amount,
+                    "note": s.note or "",
+                    "is_initial": True,
+                })
+
+            for c in svc_costs:
+                amt = float(c.amount or 0.0)
+                if c.cost_type == "invest":
+                    invest_sum += amt
+                elif c.cost_type == "maintenance":
+                    maint_sum += amt
+                else:
+                    repair_sum += amt
+
+                entry = {
+                    "id": c.id,
+                    "service_id": s.id,
+                    "store_id": s.store_id.id,
+                    "store_name": store_name,
+                    "region": rkey,
+                    "region_label": rlabel,
+                    "date": str(c.date or ""),
+                    "date_display": self._dmy(c.date),
+                    "cost_type": c.cost_type,
+                    "cost_type_label": type_labels.get(c.cost_type, c.cost_type),
+                    "name": c.name or "",
+                    "amount": amt,
+                    "note": c.note or "",
+                    "is_initial": False,
+                }
+                history.append(entry)
+                if not cost_type or cost_type == "all" or c.cost_type == cost_type:
+                    if not q or q in store_name.lower() or q in (c.name or "").lower() or q in (c.note or "").lower():
+                        cost_rows.append(entry)
+
+            row_total = invest_sum + repair_sum + maint_sum
+            tot_invest += invest_sum
+            tot_repair += repair_sum
+            tot_maint += maint_sum
+
+            summary_rows.append({
+                "stt": len(summary_rows) + 1,
+                "service_id": s.id,
+                "store_id": s.store_id.id,
+                "store_name": store_name,
+                "region": rkey,
+                "region_label": rlabel,
+                "invest": invest_sum,
+                "repair": repair_sum,
+                "maintenance": maint_sum,
+                "total": row_total,
+                "history": history,
+            })
+
+        cost_rows.sort(key=lambda r: (r["date"] or "", r["id"] or 0), reverse=True)
+        for idx, r in enumerate(cost_rows, 1):
+            r["stt"] = idx
+
+        return {
+            "summary_rows": summary_rows,
+            "cost_rows": cost_rows,
+            "totals": {
+                "invest": tot_invest,
+                "repair": tot_repair,
+                "maintenance": tot_maint,
+                "total": tot_invest + tot_repair + tot_maint,
+            },
+            "regions": region_opts,
+            "stores": store_opts,
+        }
+
+    @api.model
+    def export_camera_cost_excel(self, mode="summary", region=False, store_id=False, cost_type=False, search=""):
+        self._camera_cost_check("read")
+        import base64
+        import io
+        try:
+            import openpyxl
+            from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+            from openpyxl.utils import get_column_letter
+        except ImportError as exc:
+            from odoo.exceptions import UserError
+            raise UserError("Thiếu thư viện openpyxl trên server.") from exc
+
+        data = self.get_camera_cost_board(
+            region=region, store_id=store_id, cost_type=cost_type, search=search
+        )
+        summary_rows = data.get("summary_rows") or []
+        totals = data.get("totals") or {}
+
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = "Danh sach chi phi Camera"
+
+        font_title = Font(name="Times New Roman", size=15, bold=True, color="FFFFFF")
+        font_header = Font(name="Times New Roman", size=11, bold=True, color="FFFFFF")
+        font_cell = Font(name="Times New Roman", size=10)
+        font_bold = Font(name="Times New Roman", size=10, bold=True)
+        fill_green = PatternFill("solid", fgColor="15803D")
+        fill_total = PatternFill("solid", fgColor="DCFCE7")
+        thin = Border(
+            left=Side(style="thin", color="CBD5E1"),
+            right=Side(style="thin", color="CBD5E1"),
+            top=Side(style="thin", color="CBD5E1"),
+            bottom=Side(style="thin", color="CBD5E1"),
+        )
+        align_c = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        align_l = Alignment(horizontal="left", vertical="center", wrap_text=True)
+        align_r = Alignment(horizontal="right", vertical="center")
+        money_fmt = "#,##0"
+
+        headers = ["STT", "Cửa hàng", "Khu vực", "Số tiền (đ)", "Sửa chữa (đ)", "Bảo trì (đ)", "Tổng (đ)"]
+        ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(headers))
+        ws["A1"].value = "DANH SÁCH CHI PHÍ DỊCH VỤ CAMERA"
+        ws["A1"].font = font_title
+        ws["A1"].fill = fill_green
+        ws["A1"].alignment = align_c
+        ws.row_dimensions[1].height = 30
+
+        ws.row_dimensions[3].height = 24
+        for col, h in enumerate(headers, 1):
+            c = ws.cell(3, col, h)
+            c.font = font_header
+            c.fill = fill_green
+            c.border = thin
+            c.alignment = align_c
+
+        for idx, row in enumerate(summary_rows, 1):
+            r = 3 + idx
+            vals = [
+                idx,
+                row["store_name"],
+                row["region_label"],
+                row["invest"],
+                row["repair"],
+                row["maintenance"],
+                row["total"],
+            ]
+            for col, val in enumerate(vals, 1):
+                cell = ws.cell(r, col, val)
+                cell.font = font_bold if col == 7 else font_cell
+                cell.border = thin
+                if col == 1:
+                    cell.alignment = align_c
+                elif col <= 3:
+                    cell.alignment = align_l
+                else:
+                    cell.alignment = align_r
+                    cell.number_format = money_fmt
+
+        tot_r = 3 + len(summary_rows) + 1
+        tot_vals = [
+            "",
+            "TỔNG CỘNG",
+            "",
+            totals.get("invest", 0.0),
+            totals.get("repair", 0.0),
+            totals.get("maintenance", 0.0),
+            totals.get("total", 0.0),
+        ]
+        for col, val in enumerate(tot_vals, 1):
+            cell = ws.cell(tot_r, col, val)
+            cell.font = font_bold
+            cell.fill = fill_total
+            cell.border = thin
+            if col >= 4:
+                cell.alignment = align_r
+                cell.number_format = money_fmt
+            else:
+                cell.alignment = align_l
+
+        ws2 = wb.create_sheet("Lich su chi phi")
+        h2 = ["STT", "Ngày", "Cửa hàng", "Khu vực", "Loại chi phí", "Nội dung", "Thành tiền (đ)", "Ghi chú"]
+        ws2.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(h2))
+        ws2["A1"].value = "LỊCH SỬ CHI PHÍ & SỬA CHỮA CAMERA"
+        ws2["A1"].font = font_title
+        ws2["A1"].fill = fill_green
+        ws2["A1"].alignment = align_c
+        ws2.row_dimensions[1].height = 30
+
+        ws2.row_dimensions[3].height = 24
+        for col, h in enumerate(h2, 1):
+            c = ws2.cell(3, col, h)
+            c.font = font_header
+            c.fill = fill_green
+            c.border = thin
+            c.alignment = align_c
+
+        detail_idx = 0
+        detail_sum = 0.0
+        for srow in summary_rows:
+            for item in srow.get("history") or []:
+                if mode == "repair" and item.get("is_initial"):
+                    continue
+                if cost_type and cost_type != "all" and item.get("cost_type") != cost_type:
+                    continue
+                detail_idx += 1
+                r = 3 + detail_idx
+                amt = float(item.get("amount") or 0.0)
+                detail_sum += amt
+                vals = [
+                    detail_idx,
+                    item.get("date_display") or "",
+                    srow["store_name"],
+                    srow["region_label"],
+                    item.get("cost_type_label") or "",
+                    item.get("name") or "",
+                    amt,
+                    item.get("note") or "",
+                ]
+                for col, val in enumerate(vals, 1):
+                    cell = ws2.cell(r, col, val)
+                    cell.font = font_cell
+                    cell.border = thin
+                    if col in (1, 2, 5):
+                        cell.alignment = align_c
+                    elif col == 7:
+                        cell.alignment = align_r
+                        cell.number_format = money_fmt
+                    else:
+                        cell.alignment = align_l
+
+        tot_r2 = 3 + detail_idx + 1
+        for col, val in enumerate(["", "", "TỔNG CHI PHÍ LŨY KẾ", "", "", "", detail_sum, ""], 1):
+            cell = ws2.cell(tot_r2, col, val)
+            cell.font = font_bold
+            cell.fill = fill_total
+            cell.border = thin
+            if col == 7:
+                cell.alignment = align_r
+                cell.number_format = money_fmt
+            else:
+                cell.alignment = align_l
+
+        for sheet in (ws, ws2):
+            for col in range(1, (sheet.max_column or 1) + 1):
+                maxlen = 10
+                for r in range(3, min(sheet.max_row or 3, 200) + 1):
+                    maxlen = max(maxlen, len(str(sheet.cell(r, col).value or "")))
+                sheet.column_dimensions[get_column_letter(col)].width = min(36, max(12, maxlen + 3))
+
+        buf = io.BytesIO()
+        wb.save(buf)
+        slug = "Chi_phi_sua_chua_Camera" if mode == "repair" else "Danh_sach_chi_phi_Camera"
+        return {
+            "file_base64": base64.b64encode(buf.getvalue()).decode("ascii"),
+            "filename": f"{slug}.xlsx",
+            "mimetype": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        }
+
+    @api.model
+    def get_camera_overview(self, region=False, period="all", cost_scope="all"):
+        """Dữ liệu tổng quan Camera theo khu vực: số cửa hàng & chi phí."""
+        if not self._camera_cost_bypass() and not self.env["phan.he.module.access"].camera_operation_allowed(
+                ["overview_dashboard"], "read"):
+            raise AccessError("Bạn chưa được cấp quyền Xem Tổng quan Camera.")
+        today = fields.Date.context_today(self)
+        Service = self.env["phan.he.service"]
+        domain = [
+            ("active", "=", True),
+            ("service_type_id.code", "=", "camera"),
+            ("ops_status", "=", "active"),
+        ]
+        all_services = Service.search(domain, order="store_mien_rank asc, store_name_sort asc, id asc")
+
+        services = all_services
+        if region and region != "all":
+            services = services.filtered(lambda s: (s.store_mien or "") == region)
+
+        # Lọc chi phí sửa chữa / bảo trì theo kỳ
+        cost_domain = [("service_id", "in", services.ids)]
+        if period == "this_month":
+            m_start = today.replace(day=1)
+            m_end = m_start + relativedelta(months=1, days=-1)
+            cost_domain += [("date", ">=", m_start), ("date", "<=", m_end)]
+        elif period == "this_year":
+            cost_domain += [
+                ("date", ">=", today.replace(month=1, day=1)),
+                ("date", "<=", today.replace(month=12, day=31)),
+            ]
+        elif period == "last_year":
+            ly = today.year - 1
+            cost_domain += [
+                ("date", ">=", fields.Date.to_date(f"{ly}-01-01")),
+                ("date", "<=", fields.Date.to_date(f"{ly}-12-31")),
+            ]
+
+        costs = self.search(cost_domain)
+        cost_by_svc = {}
+        for c in costs:
+            cost_by_svc[c.service_id.id] = cost_by_svc.get(c.service_id.id, 0.0) + float(c.amount or 0.0)
+
+        # Nhóm theo khu vực chuẩn (giữ thứ tự Nam -> Bắc -> ĐTT -> VP)
+        order_keys = ["Nam", "Bắc", "ĐTT", "VP"]
+        store_colors = {
+            "Nam": "#6b5b95",
+            "Bắc": "#4f959d",
+            "ĐTT": "#7c6ee6",
+            "VP": "#3b82f6",
+        }
+        cost_colors = {
+            "Nam": "#1b6e35",
+            "Bắc": "#2f8f4e",
+            "ĐTT": "#5ca971",
+            "VP": "#86c598",
+        }
+
+        buckets = {}
+        for s in services:
+            rkey = s.store_mien or "Khác"
+            b = buckets.setdefault(
+                rkey,
+                {
+                    "code": rkey,
+                    "label": self._region_label(rkey),
+                    "store_count": 0,
+                    "camera_count": 0,
+                    "invest_amount": 0.0,
+                    "repair_amount": 0.0,
+                    "total_amount": 0.0,
+                    "store_color": store_colors.get(rkey, "#64748b"),
+                    "cost_color": cost_colors.get(rkey, "#22c55e"),
+                },
+            )
+            b["store_count"] += 1
+            b["camera_count"] += int(s.camera_count or 0)
+            rep = cost_by_svc.get(s.id, 0.0)
+            inv = 0.0
+            if cost_scope != "repair_only":
+                if period == "all":
+                    inv = float(s.camera_amount or 0.0)
+                elif period == "this_year":
+                    if (s.date_start and s.date_start.year == today.year) or s.camera_purchase_year == today.year:
+                        inv = float(s.camera_amount or 0.0)
+                elif period == "last_year":
+                    if (s.date_start and s.date_start.year == today.year - 1) or s.camera_purchase_year == today.year - 1:
+                        inv = float(s.camera_amount or 0.0)
+                elif period == "this_month":
+                    if s.date_start and s.date_start.year == today.year and s.date_start.month == today.month:
+                        inv = float(s.camera_amount or 0.0)
+            b["invest_amount"] += inv
+            b["repair_amount"] += rep
+            b["total_amount"] += inv + rep
+
+        # Bảo đảm 3 khu vực chính luôn hiện khi chọn Tất cả khu vực
+        if not region or region == "all":
+            for rk in ("Nam", "Bắc", "ĐTT"):
+                buckets.setdefault(
+                    rk,
+                    {
+                        "code": rk,
+                        "label": self._region_label(rk),
+                        "store_count": 0,
+                        "camera_count": 0,
+                        "invest_amount": 0.0,
+                        "repair_amount": 0.0,
+                        "total_amount": 0.0,
+                        "store_color": store_colors[rk],
+                        "cost_color": cost_colors[rk],
+                    },
+                )
+
+        rows = sorted(
+            buckets.values(),
+            key=lambda r: (
+                order_keys.index(r["code"]) if r["code"] in order_keys else 99,
+                -r["store_count"],
+            ),
+        )
+
+        total_stores = sum(r["store_count"] for r in rows)
+        total_cameras = sum(r["camera_count"] for r in rows)
+        total_cost = sum(r["total_amount"] for r in rows)
+        max_stores = max((r["store_count"] for r in rows), default=0)
+        max_cost = max((r["total_amount"] for r in rows), default=0.0)
+
+        for r in rows:
+            r["store_pct"] = round((r["store_count"] / total_stores) * 100.0, 1) if total_stores else 0.0
+            r["cost_pct"] = round((r["total_amount"] / total_cost) * 100.0, 1) if total_cost else 0.0
+            r["store_bar_pct"] = round((r["store_count"] / max_stores) * 100.0, 1) if max_stores else 0.0
+            r["cost_bar_pct"] = round((r["total_amount"] / max_cost) * 100.0, 1) if max_cost else 0.0
+
+        region_options = [
+            {"code": rk, "label": self._region_label(rk)}
+            for rk in order_keys
+            if rk in buckets or rk in ("Nam", "Bắc", "ĐTT")
+        ]
+
+        return {
+            "rows": rows,
+            "total_stores": total_stores,
+            "total_cameras": total_cameras,
+            "total_cost": total_cost,
+            "max_stores": max_stores,
+            "max_cost": max_cost,
+            "regions": region_options,
+        }

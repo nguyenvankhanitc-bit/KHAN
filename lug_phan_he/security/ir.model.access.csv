@@ -180,3 +180,9 @@ access_phan_he_camera_channel_admin,phan.he.camera.channel.admin,model_phan_he_c
 access_phan_he_camera_channel_system,phan.he.camera.channel.system,model_phan_he_camera_channel,base.group_system,1,1,1,1
 access_phan_he_camera_channel_viewer,phan.he.camera.channel.viewer,model_phan_he_camera_channel,group_phan_he_viewer,1,0,0,0
 access_phan_he_camera_channel_staff,phan.he.camera.channel.staff,model_phan_he_camera_channel,group_phan_he_staff,1,1,1,1
+
+access_phan_he_camera_cost_user,phan.he.camera.cost.user,model_phan_he_camera_cost,base.group_user,1,1,1,1
+access_phan_he_camera_cost_admin,phan.he.camera.cost.admin,model_phan_he_camera_cost,group_phan_he_admin,1,1,1,1
+access_phan_he_camera_cost_system,phan.he.camera.cost.system,model_phan_he_camera_cost,base.group_system,1,1,1,1
+access_phan_he_camera_cost_viewer,phan.he.camera.cost.viewer,model_phan_he_camera_cost,group_phan_he_viewer,1,0,0,0
+access_phan_he_camera_cost_staff,phan.he.camera.cost.staff,model_phan_he_camera_cost,group_phan_he_staff,1,1,1,1

@@ -52,13 +52,15 @@ class PhanHeProvider(models.Model):
         }
 
     def _phan_he_service_code(self):
-        return "internet"
+        return self._phan_he_shared_service_code()
 
     def _phan_he_internet_menu_codes(self, operation):
         access = self.env["phan.he.module.access"]
         if hasattr(access, "server_operation_allowed") and access.server_operation_allowed(
             "settings_provider", operation
         ):
+            return []
+        if self._phan_he_camera_setting_ok("setting_provider", operation):
             return []
         from .internet_menu_permission import SERVICE_READ_MENUS
         if operation == "read":
@@ -138,9 +140,11 @@ class PhanHeBankAccount(models.Model):
             rec.name = " — ".join(parts) if parts else "Tài khoản"
 
     def _phan_he_service_code(self):
-        return "internet"
+        return self._phan_he_shared_service_code()
 
     def _phan_he_internet_menu_codes(self, operation):
+        if self._phan_he_camera_setting_ok("setting_bank", operation):
+            return []
         from .internet_menu_permission import SERVICE_READ_MENUS
         if operation == "read":
             return list(SERVICE_READ_MENUS) + ["setting_bank"]

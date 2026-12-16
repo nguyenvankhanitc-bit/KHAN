@@ -139,6 +139,10 @@ class PhanHeModuleAccess(models.Model):
         string="Hiện tab Cửa hàng",
         compute="_compute_show_menu_pages",
     )
+    show_menu_camera = fields.Boolean(
+        string="Hiện tab Menu Camera",
+        compute="_compute_show_menu_pages",
+    )
 
     LINKQ_PRESET_DEFS = (
         ("preset_view", "Chỉ xem", ()),
@@ -186,7 +190,12 @@ class PhanHeModuleAccess(models.Model):
             )
             rec.show_menu_linkq = has_linkq
             rec.show_menu_server = has_server
+            has_camera = bool(
+                (rec.code or "").strip().lower() == "camera"
+                or (lines.get("camera") and (lines["camera"].perm_view or lines["camera"].perm_admin))
+            )
             rec.show_menu_internet = has_internet
+            rec.show_menu_camera = has_camera
             rec.show_menu_store = has_linkq
 
     @api.depends("group_ids", "group_ids.user_ids", "custom_user_ids")

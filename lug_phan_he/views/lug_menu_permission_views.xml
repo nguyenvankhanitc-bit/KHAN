@@ -65,6 +65,25 @@
                         </list>
                     </field>
                 </page>
+                <page string="3. Phân quyền Menu Camera" name="page_camera_menu_permission"
+                      invisible="not show_menu_camera">
+                    <field name="camera_menu_permission_ids" nolabel="1"
+                           widget="linkq_menu_permission_tree"
+                           options="{'header': 'MENU CAMERA'}">
+                        <list create="0" delete="0" default_order="sequence">
+                            <field name="sequence" column_invisible="1"/>
+                            <field name="is_folder"/>
+                            <field name="parent_id"/>
+                            <field name="menu_code"/>
+                            <field name="menu_name"/>
+                            <field name="can_read"/>
+                            <field name="can_create"/>
+                            <field name="can_write"/>
+                            <field name="can_unlink"/>
+                            <field name="can_admin"/>
+                        </list>
+                    </field>
+                </page>
                 <page string="3. Phân quyền Cửa hàng (Lịch ca &amp; Nhân sự)" name="page_store_permission"
                       invisible="not show_menu_store">
                     <div class="mb-3">

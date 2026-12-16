@@ -15,6 +15,11 @@ const OPS_STATUS = [
     { value: "liquidated", label: "Thanh lý" },
 ];
 
+const ACCESSORY_DEVICE_TYPES = [
+    { value: "switch_poe", label: "Switch PoE" },
+    { value: "hdd", label: "Ổ cứng" },
+];
+
 function formatDisplayDate(date) {
     return `${String(date.getDate()).padStart(2, "0")}/${String(date.getMonth() + 1).padStart(2, "0")}/${date.getFullYear()}`;
 }
@@ -60,6 +65,23 @@ function parseDisplayDate(value) {
     return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
+function formatAmountDots(value) {
+    const digits = String(value ?? "").replace(/\D+/g, "");
+    if (!digits) {
+        return "";
+    }
+    const num = Number(digits);
+    if (!Number.isFinite(num) || num === 0) {
+        return "";
+    }
+    return new Intl.NumberFormat("vi-VN").format(num);
+}
+
+function parseAmountDots(value) {
+    const digits = String(value ?? "").replace(/\D+/g, "");
+    return digits ? Number(digits) : 0;
+}
+
 function emptyForm() {
     const today = new Date();
     const end = new Date(today);
@@ -84,6 +106,7 @@ function emptyForm() {
         note: "",
         invoice_file: null,
         invoice_filename: "",
+        invoice_cleared: false,
         // Camera fields
         camera_location_code: "",
         camera_count: "5",
@@ -96,7 +119,10 @@ function emptyForm() {
         camera_attendance_ip: "",
         camera_modem_user: "admin",
         camera_modem_password: "",
-        camera_brand: "Dahua / Hikvision",
+        camera_brand: "Hikvision",
+        camera_amount: "",
+        camera_purchase_year: "",
+        camera_purchase_date: "",
         camera_online: true,
     };
 }
@@ -128,6 +154,7 @@ export class PhanHeInternetEntryPopup extends Component {
         this.notification = useService("notification");
         this.paymentTypes = PAYMENT_TYPES;
         this.opsStatuses = OPS_STATUS;
+        this.accessoryDeviceTypes = ACCESSORY_DEVICE_TYPES;
         this.state = useState({
             loading: true,
             saving: false,
@@ -139,6 +166,7 @@ export class PhanHeInternetEntryPopup extends Component {
             showCamPass: false,
             showModemPass: false,
             channels: [],
+            accessories: [],
             removedChannelIds: [],
         });
         this._chSeq = 1;
@@ -196,22 +224,72 @@ export class PhanHeInternetEntryPopup extends Component {
         this.state.form.ops_status = next ? "active" : "suspend";
     }
 
+    accessoryTypeLabel(val) {
+        const hit = ACCESSORY_DEVICE_TYPES.find((item) => item.value === val);
+        return hit ? hit.label : "Switch PoE";
+    }
+
     onAddChannel() {
         const idx = this.state.channels.length + 1;
         const code = `CH${String(idx).padStart(2, "0")}`;
-        this.state.channels.push({
-            _key: `new_${this._chSeq++}`,
-            id: false,
-            channel_code: code,
-            location: "",
-            ip_address: "",
-            port: "80",
-            username: this.state.form.camera_username || "admin",
-            password: this.state.form.camera_password || "",
-            online: true,
-            _editing: true,
-            _showPass: false,
-        });
+        this.state.channels = [
+            ...this.state.channels,
+            {
+                _key: `new_${this._chSeq++}`,
+                id: false,
+                channel_code: code,
+                device_type: "camera",
+                location: "",
+                ip_address: "",
+                port: "80",
+                username: this.state.form.camera_username || "admin",
+                password: this.state.form.camera_password || "",
+                warranty_months: "",
+                online: true,
+                _editing: true,
+                _showPass: false,
+            },
+        ];
+    }
+
+    onAddAccessory() {
+        this.state.accessories = [
+            ...this.state.accessories,
+            {
+                _key: `acc_${this._chSeq++}`,
+                id: false,
+                device_type: "switch_poe",
+                quantity: "1",
+                capacity: "",
+                warranty_months: "",
+                _editing: true,
+            },
+        ];
+    }
+
+    onAccessoryField(key, field, ev) {
+        const item = this.state.accessories.find((a) => a._key === key);
+        if (item) {
+            item[field] = ev.target.value;
+        }
+    }
+
+    toggleEditAccessory(key) {
+        const item = this.state.accessories.find((a) => a._key === key);
+        if (item) {
+            item._editing = !item._editing;
+        }
+    }
+
+    onRemoveAccessory(key) {
+        const target = this.state.accessories.find((a) => a._key === key);
+        if (!target) {
+            return;
+        }
+        if (target.id) {
+            this.state.removedChannelIds = [...this.state.removedChannelIds, target.id];
+        }
+        this.state.accessories = this.state.accessories.filter((a) => a._key !== key);
     }
 
     onChannelField(key, field, ev) {
@@ -243,26 +321,25 @@ export class PhanHeInternetEntryPopup extends Component {
     }
 
     onRemoveChannel(key) {
-        const idx = this.state.channels.findIndex((c) => c._key === key);
-        if (idx === -1) {
+        const target = this.state.channels.find((c) => c._key === key);
+        if (!target) {
             return;
         }
-        const [removed] = this.state.channels.splice(idx, 1);
-        if (removed?.id) {
-            this.state.removedChannelIds.push(removed.id);
+        if (target.id) {
+            this.state.removedChannelIds = [...this.state.removedChannelIds, target.id];
         }
+        this.state.channels = this.state.channels.filter((c) => c._key !== key);
     }
 
     get cameraBrands() {
         return [
-            "Dahua / Hikvision",
             "Hikvision",
             "Dahua",
             "KBVision",
-            "Imou",
             "Ezviz",
+            "Imou",
+            "TP-Link",
             "Vantech",
-            "UNV (Uniview)",
             "Khác",
         ];
     }
@@ -339,6 +416,8 @@ export class PhanHeInternetEntryPopup extends Component {
                 "camera_modem_user",
                 "camera_modem_password",
                 "camera_brand",
+                "camera_amount",
+                "camera_purchase_year",
                 "camera_online",
             ],
             { limit: 1 }
@@ -367,6 +446,7 @@ export class PhanHeInternetEntryPopup extends Component {
             note: rec.note || "",
             invoice_file: null,
             invoice_filename: rec.invoice_filename || "",
+            invoice_cleared: false,
             camera_location_code: rec.camera_location_code || "",
             camera_count: rec.camera_count != null ? String(rec.camera_count) : "",
             camera_retention_days: rec.camera_retention_days != null ? String(rec.camera_retention_days) : "",
@@ -379,6 +459,9 @@ export class PhanHeInternetEntryPopup extends Component {
             camera_modem_user: rec.camera_modem_user || "",
             camera_modem_password: rec.camera_modem_password || "",
             camera_brand: rec.camera_brand || "",
+            camera_amount: rec.camera_amount ? formatAmountDots(Math.round(rec.camera_amount)) : "",
+            camera_purchase_year: rec.camera_purchase_year ? String(rec.camera_purchase_year) : "",
+            camera_purchase_date: rec.date_start ? isoToDisplay(rec.date_start) : (rec.camera_purchase_year ? `01/01/${rec.camera_purchase_year}` : ""),
             camera_online: rec.camera_online !== false,
         };
         this.syncMienFromStore();
@@ -387,25 +470,46 @@ export class PhanHeInternetEntryPopup extends Component {
                 const chRows = await this.orm.searchRead(
                     "phan.he.camera.channel",
                     [["service_id", "=", resId]],
-                    ["id", "sequence", "channel_code", "location", "ip_address", "port", "username", "password", "online"],
+                    ["id", "sequence", "channel_code", "device_type", "location", "ip_address", "port", "username", "password", "quantity", "capacity", "warranty_months", "online"],
                     { order: "sequence, id" }
                 );
-                this.state.channels = (chRows || []).map((c) => ({
-                    _key: `db_${c.id}`,
-                    id: c.id,
-                    channel_code: c.channel_code || "",
-                    location: c.location || "",
-                    ip_address: c.ip_address || "",
-                    port: c.port != null ? String(c.port) : "80",
-                    username: c.username || "",
-                    password: c.password || "",
-                    online: c.online !== false,
-                    _editing: false,
-                    _showPass: false,
-                }));
+                const cams = [];
+                const accs = [];
+                for (const c of chRows || []) {
+                    if (c.device_type === "switch_poe" || c.device_type === "hdd") {
+                        accs.push({
+                            _key: `db_${c.id}`,
+                            id: c.id,
+                            device_type: c.device_type,
+                            quantity: c.quantity != null ? String(c.quantity) : "1",
+                            capacity: c.capacity || "",
+                            warranty_months: c.warranty_months ? String(c.warranty_months) : "",
+                            _editing: false,
+                        });
+                    } else {
+                        cams.push({
+                            _key: `db_${c.id}`,
+                            id: c.id,
+                            channel_code: c.channel_code || "",
+                            device_type: "camera",
+                            location: c.location || "",
+                            ip_address: c.ip_address || "",
+                            port: c.port != null ? String(c.port) : "80",
+                            username: c.username || "",
+                            password: c.password || "",
+                            warranty_months: c.warranty_months ? String(c.warranty_months) : "",
+                            online: c.online !== false,
+                            _editing: false,
+                            _showPass: false,
+                        });
+                    }
+                }
+                this.state.channels = cams;
+                this.state.accessories = accs;
                 this.state.removedChannelIds = [];
             } catch {
                 this.state.channels = [];
+                this.state.accessories = [];
                 this.state.removedChannelIds = [];
             }
         }
@@ -413,7 +517,13 @@ export class PhanHeInternetEntryPopup extends Component {
 
     syncMienFromStore() {
         const store = this.state.stores.find((s) => String(s.id) === String(this.state.form.store_id));
-        this.state.mienLabel = store?.mien || store?.mien_id?.[1] || "";
+        const mienMap = {
+            Nam: "Miền Nam",
+            "ĐTT": "Miền ĐTT",
+            "Bắc": "Miền Bắc",
+            VP: "Văn phòng",
+        };
+        this.state.mienLabel = store?.mien_id?.[1] || mienMap[store?.mien] || store?.mien || "";
         if (store?.address && !this.state.form.usage_address) {
             this.state.form.usage_address = store.address;
         }
@@ -435,6 +545,12 @@ export class PhanHeInternetEntryPopup extends Component {
         this.state.form[field] = ev.target.value;
     }
 
+    onCameraAmountInput(ev) {
+        const formatted = formatAmountDots(ev.target.value);
+        this.state.form.camera_amount = formatted;
+        ev.target.value = formatted;
+    }
+
     async onInvoiceChange(ev) {
         const file = ev.target.files?.[0];
         ev.target.value = "";
@@ -445,14 +561,16 @@ export class PhanHeInternetEntryPopup extends Component {
             const data = await fileToBase64(file);
             this.state.form.invoice_file = data;
             this.state.form.invoice_filename = file.name;
+            this.state.form.invoice_cleared = false;
         } catch {
-            this.notification.add("Không đọc được file hóa đơn.", { type: "danger" });
+            this.notification.add("Không đọc được file đính kèm.", { type: "danger" });
         }
     }
 
     clearInvoice() {
         this.state.form.invoice_file = null;
         this.state.form.invoice_filename = "";
+        this.state.form.invoice_cleared = true;
     }
 
     validate() {
@@ -463,6 +581,9 @@ export class PhanHeInternetEntryPopup extends Component {
             }
             if (f.camera_port !== "" && (Number.isNaN(Number(f.camera_port)) || Number(f.camera_port) <= 0)) {
                 return "Cổng kết nối (Port) không hợp lệ.";
+            }
+            if ((f.camera_purchase_date || "").trim() && !parseDisplayDate(f.camera_purchase_date)) {
+                return "Năm mua phải theo định dạng dd/mm/yyyy (VD: 15/03/2026).";
             }
             if (!this.state.serviceTypeId && !this.isEdit) {
                 return "Chưa cấu hình loại dịch vụ Camera.";
@@ -512,17 +633,31 @@ export class PhanHeInternetEntryPopup extends Component {
                     const payload = {
                         sequence: (idx + 1) * 10,
                         channel_code: (ch.channel_code || "").trim() || `CH${String(idx + 1).padStart(2, "0")}`,
+                        device_type: "camera",
                         location: (ch.location || "").trim() || false,
                         ip_address: (ch.ip_address || "").trim() || false,
                         port: Number(ch.port || 80),
                         username: (ch.username || "").trim() || false,
                         password: (ch.password || "").trim() || false,
+                        warranty_months: ch.warranty_months ? Number(ch.warranty_months) : 0,
                         online: Boolean(ch.online),
                     };
                     return ch.id ? [1, ch.id, payload] : [0, 0, payload];
                 }),
+                ...this.state.accessories.map((acc, idx) => {
+                    const payload = {
+                        sequence: 1000 + (idx + 1) * 10,
+                        channel_code: acc.device_type === "hdd" ? `HDD${idx + 1}` : `POE${idx + 1}`,
+                        device_type: acc.device_type || "switch_poe",
+                        quantity: acc.quantity ? Number(acc.quantity) : 1,
+                        capacity: (acc.capacity || "").trim() || false,
+                        warranty_months: acc.warranty_months ? Number(acc.warranty_months) : 0,
+                    };
+                    return acc.id ? [1, acc.id, payload] : [0, 0, payload];
+                }),
             ]
             : [];
+        const purchaseIso = this.isCamera ? parseDisplayDate(f.camera_purchase_date) : null;
         const vals = this.isCamera
             ? {
                 store_id: Number(f.store_id),
@@ -538,6 +673,10 @@ export class PhanHeInternetEntryPopup extends Component {
                 camera_modem_user: (f.camera_modem_user || "").trim() || false,
                 camera_modem_password: (f.camera_modem_password || "").trim() || false,
                 camera_brand: (f.camera_brand || "").trim() || false,
+                camera_amount: parseAmountDots(f.camera_amount),
+                date_start: purchaseIso || false,
+                camera_purchase_year: purchaseIso ? Number(purchaseIso.slice(0, 4)) : 0,
+                provider_text: (f.provider_text || "").trim() || false,
                 camera_online: Boolean(f.camera_online),
                 camera_channel_ids: channelCommands,
                 contract_amount: 0,
@@ -593,7 +732,10 @@ export class PhanHeInternetEntryPopup extends Component {
         }
         if (f.invoice_file) {
             vals.invoice_file = f.invoice_file;
-            vals.invoice_filename = f.invoice_filename || "hoa_don";
+            vals.invoice_filename = f.invoice_filename || (this.isCamera ? "hop_dong" : "hoa_don");
+        } else if (f.invoice_cleared && this.isEdit) {
+            vals.invoice_file = false;
+            vals.invoice_filename = false;
         }
         return vals;
     }
@@ -641,6 +783,7 @@ export class PhanHeInternetEntryPopup extends Component {
                 this.state.showCamPass = false;
                 this.state.showModemPass = false;
                 this.state.channels = [];
+                this.state.accessories = [];
                 this.state.removedChannelIds = [];
                 return;
             }

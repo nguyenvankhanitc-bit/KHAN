@@ -240,7 +240,7 @@
               groups="base.group_user"/>
 
     <menuitem id="menu_phan_he_camera_active"
-              name="Camera đang sử dụng"
+              name="Danh sách camera"
               parent="menu_phan_he_camera_root"
               action="action_phan_he_camera_active_master"
               sequence="5"
@@ -251,6 +251,7 @@
               parent="menu_phan_he_camera_root"
               action="action_phan_he_camera_suspend_master"
               sequence="6"
+              active="False"
               groups="base.group_user"/>
 
     <menuitem id="menu_phan_he_camera_liquidated"
@@ -268,7 +269,7 @@
               groups="base.group_user"/>
 
     <menuitem id="menu_phan_he_camera_payment"
-              name="Danh sách thanh toán"
+              name="Danh sách chi phí"
               parent="menu_phan_he_camera_payment_root"
               action="action_phan_he_camera_payment_master"
               sequence="10"/>
@@ -295,7 +296,7 @@
               active="False"/>
 
     <menuitem id="menu_phan_he_camera_cost_estimate"
-              name="Dự toán chi phí"
+              name="Chi phí sửa chữa"
               parent="menu_phan_he_camera_payment_root"
               action="action_phan_he_camera_cost_estimate"
               sequence="50"/>

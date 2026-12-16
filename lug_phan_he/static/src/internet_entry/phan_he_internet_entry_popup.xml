@@ -71,10 +71,11 @@
                                     </div>
                                 </div>
                                 <div class="lq-cam-field">
-                                    <label>Mã cửa hàng</label>
-                                    <input type="text" placeholder="CH-HUE-01"
-                                           t-att-value="state.form.camera_location_code"
-                                           t-on-input="(ev) => this.onField('camera_location_code', ev)"/>
+                                    <label>Khu vực</label>
+                                    <input type="text" readonly="readonly"
+                                           class="is-ro"
+                                           placeholder="Tự tra cứu theo cửa hàng"
+                                           t-att-value="state.mienLabel || ''"/>
                                 </div>
                                 <div class="lq-cam-field">
                                     <label>Domain / DDNS</label>
@@ -158,11 +159,62 @@
                                     </div>
                                 </div>
                                 <div class="lq-cam-field">
-                                    <label>Nhà mạng / Ghi chú</label>
+                                    <label>Hãng Camera</label>
+                                    <select t-att-value="state.form.camera_brand"
+                                            t-on-change="(ev) => this.onField('camera_brand', ev)">
+                                        <option value="">Chọn hãng camera...</option>
+                                        <t t-foreach="cameraBrands" t-as="b" t-key="b">
+                                            <option t-att-value="b" t-esc="b"/>
+                                        </t>
+                                    </select>
+                                </div>
+                                <div class="lq-cam-field is-full">
+                                    <label>Ghi chú</label>
                                     <input type="text"
-                                           placeholder="Viettel / Đầu ghi chính lắp tại phòng kỹ thuật"
+                                           placeholder="Đầu ghi chính lắp tại phòng kỹ thuật..."
                                            t-att-value="state.form.note"
                                            t-on-input="(ev) => this.onField('note', ev)"/>
+                                </div>
+                                <!-- Row 4: Số tiền, Năm mua, Nhà CC -->
+                                <div class="lq-cam-field">
+                                    <label>Số tiền</label>
+                                    <input type="text" inputmode="numeric" placeholder="VD: 10.000.000"
+                                           t-att-value="state.form.camera_amount"
+                                           t-on-input="onCameraAmountInput"/>
+                                </div>
+                                <div class="lq-cam-field">
+                                    <label>Năm mua</label>
+                                    <input type="text" inputmode="numeric" autocomplete="off" placeholder="dd/mm/yyyy"
+                                           t-att-value="state.form.camera_purchase_date"
+                                           t-on-input="(ev) => this.onField('camera_purchase_date', ev)"/>
+                                </div>
+                                <div class="lq-cam-field">
+                                    <label>Nhà CC</label>
+                                    <input type="text"
+                                           autocomplete="off"
+                                           placeholder="Nhập tên nhà cung cấp..."
+                                           t-att-value="state.form.provider_text"
+                                           t-on-input="(ev) => this.onField('provider_text', ev)"/>
+                                </div>
+                                <div class="lq-cam-field">
+                                    <label>File hợp đồng</label>
+                                    <div class="lq-entry-invoice">
+                                        <t t-if="state.form.invoice_filename">
+                                            <div class="lq-entry-invoice-row">
+                                                <i class="fa fa-file-text-o"/>
+                                                <span t-esc="state.form.invoice_filename"/>
+                                                <button type="button" t-on-click="clearInvoice">Xóa</button>
+                                            </div>
+                                        </t>
+                                        <label class="lq-entry-upload">
+                                            <i class="fa fa-cloud-upload"/>
+                                            <span t-if="state.form.invoice_filename">Đổi file hợp đồng</span>
+                                            <span t-else="">Tải file hợp đồng</span>
+                                            <input type="file" class="d-none"
+                                                   accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx"
+                                                   t-on-change="onInvoiceChange"/>
+                                        </label>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -182,9 +234,9 @@
                                             <th class="col-loc">Vị trí lắp đặt</th>
                                             <th class="col-ip">Địa chỉ IP Camera</th>
                                             <th class="col-port">Cổng (Port)</th>
-                                            <th class="col-user">Username</th>
-                                            <th class="col-pass">Password</th>
-                                            <th class="col-st">Trạng thái</th>
+                                            <th class="col-user">Tên đăng nhập</th>
+                                            <th class="col-pass">Mật khẩu</th>
+                                            <th class="col-st">Bảo hành</th>
                                             <th class="col-act">Thao tác</th>
                                         </tr>
                                     </thead>
@@ -237,13 +289,9 @@
                                                     </div>
                                                 </td>
                                                 <td class="col-st">
-                                                    <button type="button"
-                                                            t-att-class="'lq-ch-status ' + (ch.online ? 'is-on' : 'is-off')"
-                                                            t-on-click="() => this.toggleChannelOnline(ch._key)">
-                                                        <i t-att-class="ch.online ? 'fa fa-check-circle' : 'fa fa-times-circle'"/>
-                                                        <t t-if="ch.online">Đang kết nối</t>
-                                                        <t t-else="">Mất kết nối</t>
-                                                    </button>
+                                                    <input type="number" class="lq-ch-input" min="0" step="1" placeholder="VD: 12"
+                                                           t-att-value="ch.warranty_months"
+                                                           t-on-input="(ev) => this.onChannelField(ch._key, 'warranty_months', ev)"/>
                                                 </td>
                                                 <td class="col-act">
                                                     <div class="lq-ch-acts">
@@ -275,16 +323,7 @@
                                                     </t>
                                                     <t t-else="">—</t>
                                                 </td>
-                                                <td class="col-st">
-                                                    <button type="button"
-                                                            t-att-class="'lq-ch-status ' + (ch.online ? 'is-on' : 'is-off')"
-                                                            title="Nhấn để chuyển trạng thái"
-                                                            t-on-click="() => this.toggleChannelOnline(ch._key)">
-                                                        <i t-att-class="ch.online ? 'fa fa-check-circle' : 'fa fa-times-circle'"/>
-                                                        <t t-if="ch.online">Đang kết nối</t>
-                                                        <t t-else="">Mất kết nối</t>
-                                                    </button>
-                                                </td>
+                                                <td class="col-st" t-esc="ch.warranty_months || '—'"/>
                                                 <td class="col-act">
                                                     <div class="lq-ch-acts">
                                                         <button type="button" class="lq-ch-btn is-edit"
@@ -306,7 +345,7 @@
                             </div>
 
                             <div class="lq-cam-ch-footer">
-                                <button type="button" class="lq-cam-add-ch-btn" t-on-click="onAddChannel">
+                                <button type="button" class="lq-cam-add-ch-btn" t-on-click.prevent.stop="() => this.onAddChannel()">
                                     <i class="fa fa-plus"/> Thêm Camera (Add Camera)
                                 </button>
                                 <span class="lq-cam-ch-total">
@@ -314,26 +353,132 @@
                                 </span>
                             </div>
                         </div>
+
+                        <!-- Card 3: SWITCH POE & Ổ CỨNG -->
+                        <div class="lq-cam-card lq-cam-ch-card">
+                            <div class="lq-cam-card-head">
+                                <i class="fa fa-hdd-o"/>
+                                SWITCH POE &amp; Ổ CỨNG (<t t-esc="state.accessories.length"/> THIẾT BỊ)
+                            </div>
+
+                            <div class="lq-cam-ch-table-wrap">
+                                <table class="lq-cam-ch-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Tên thiết bị</th>
+                                            <th style="width: 130px;">Số lượng</th>
+                                            <th>Dung lượng</th>
+                                            <th style="width: 140px;">Bảo hành</th>
+                                            <th class="col-act">Thao tác</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-if="!state.accessories.length">
+                                            <tr>
+                                                <td colspan="5" class="lq-cam-ch-empty">
+                                                    Chưa có Switch PoE / Ổ cứng nào. Nhấn <b>+ Thêm thiết bị</b> bên dưới để thêm mới.
+                                                </td>
+                                            </tr>
+                                        </t>
+                                        <t t-foreach="state.accessories" t-as="acc" t-key="acc._key">
+                                            <tr t-if="acc._editing" class="is-editing">
+                                                <td>
+                                                    <select class="lq-ch-input"
+                                                            t-att-value="acc.device_type"
+                                                            t-on-change="(ev) => this.onAccessoryField(acc._key, 'device_type', ev)">
+                                                        <t t-foreach="accessoryDeviceTypes" t-as="dt" t-key="dt.value">
+                                                            <option t-att-value="dt.value"
+                                                                    t-att-selected="acc.device_type === dt.value"
+                                                                    t-esc="dt.label"/>
+                                                        </t>
+                                                    </select>
+                                                </td>
+                                                <td>
+                                                    <input type="number" class="lq-ch-input" min="1" step="1" placeholder="1"
+                                                           t-att-value="acc.quantity"
+                                                           t-on-input="(ev) => this.onAccessoryField(acc._key, 'quantity', ev)"/>
+                                                </td>
+                                                <td>
+                                                    <input type="text" class="lq-ch-input" placeholder="VD: 4TB, 8 Port..."
+                                                           t-att-value="acc.capacity"
+                                                           t-on-input="(ev) => this.onAccessoryField(acc._key, 'capacity', ev)"/>
+                                                </td>
+                                                <td>
+                                                    <input type="number" class="lq-ch-input" min="0" step="1" placeholder="VD: 12"
+                                                           t-att-value="acc.warranty_months"
+                                                           t-on-input="(ev) => this.onAccessoryField(acc._key, 'warranty_months', ev)"/>
+                                                </td>
+                                                <td class="col-act">
+                                                    <div class="lq-ch-acts">
+                                                        <button type="button" class="lq-ch-btn is-done"
+                                                                title="Xong"
+                                                                t-on-click="() => this.toggleEditAccessory(acc._key)">
+                                                            <i class="fa fa-check"/>
+                                                        </button>
+                                                        <button type="button" class="lq-ch-btn is-del"
+                                                                title="Xóa thiết bị"
+                                                                t-on-click="() => this.onRemoveAccessory(acc._key)">
+                                                            <i class="fa fa-trash-o"/>
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                            <tr t-else="">
+                                                <td><strong t-esc="accessoryTypeLabel(acc.device_type)"/></td>
+                                                <td t-esc="acc.quantity || '1'"/>
+                                                <td t-esc="acc.capacity || '—'"/>
+                                                <td t-esc="acc.warranty_months || '—'"/>
+                                                <td class="col-act">
+                                                    <div class="lq-ch-acts">
+                                                        <button type="button" class="lq-ch-btn is-edit"
+                                                                title="Chỉnh sửa"
+                                                                t-on-click="() => this.toggleEditAccessory(acc._key)">
+                                                            <i class="fa fa-pencil"/>
+                                                        </button>
+                                                        <button type="button" class="lq-ch-btn is-del"
+                                                                title="Xóa"
+                                                                t-on-click="() => this.onRemoveAccessory(acc._key)">
+                                                            <i class="fa fa-trash-o"/>
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="lq-cam-ch-footer">
+                                <button type="button" class="lq-cam-add-ch-btn" t-on-click.prevent.stop="() => this.onAddAccessory()">
+                                    <i class="fa fa-plus"/> Thêm thiết bị
+                                </button>
+                                <span class="lq-cam-ch-total">
+                                    Tổng số: <b t-esc="state.accessories.length"/> thiết bị
+                                </span>
+                            </div>
+                        </div>
                     </div>
 
-                    <footer class="lq-entry-actions lq-cam-actions">
-                        <button type="button" class="lq-entry-cancel"
-                                t-att-disabled="state.saving"
-                                t-on-click="onCancel">
-                            <i class="fa fa-times"/> Hủy bỏ
-                        </button>
+                    <footer class="lq-entry-actions lq-cam-actions is-right">
                         <div class="lq-cam-actions-right">
-                            <button t-if="!isEdit" type="button" class="lq-cam-save-next"
+                            <button t-if="!isEdit" type="button" class="lq-entry-save lq-cam-save-btn"
                                     t-att-disabled="state.saving"
                                     t-on-click="onSaveAndNew">
-                                <i class="fa fa-floppy-o"/> Lưu và thêm tiếp
+                                <i class="fa fa-floppy-o"/>
+                                <t t-if="state.saving"> Đang lưu...</t>
+                                <t t-else=""> Lưu và thêm mới</t>
                             </button>
-                            <button type="button" class="lq-entry-save lq-cam-save-btn"
+                            <button t-else="" type="button" class="lq-entry-save lq-cam-save-btn"
                                     t-att-disabled="state.saving"
                                     t-on-click="() => this.onSave(false)">
                                 <i class="fa fa-check"/>
                                 <t t-if="state.saving"> Đang lưu...</t>
-                                <t t-else=""> Lưu thông tin</t>
+                                <t t-else=""> Lưu thay đổi</t>
+                            </button>
+                            <button type="button" class="lq-entry-cancel"
+                                    t-att-disabled="state.saving"
+                                    t-on-click="onCancel">
+                                <i class="fa fa-times"/> Hủy bỏ
                             </button>
                         </div>
                     </footer>

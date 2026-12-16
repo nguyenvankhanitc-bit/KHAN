@@ -11,6 +11,8 @@ import { PhanHeInternetListBoard, PhanHeMonthCostBoard, PhanHeQuarterCostBoard }
 import { PhanHeYearCostBoard } from "./year_cost_board";
 import { PhanHePaymentBoard } from "../payment_board/phan_he_payment_board";
 import { PhanHeCostEstimateBoard } from "../cost_estimate/phan_he_cost_estimate";
+import { PhanHeCameraCostBoard } from "../camera_cost/phan_he_camera_cost";
+import { PhanHeCameraOverview } from "../camera_cost/phan_he_camera_overview";
 import { PhanHeInternetEntryPopup } from "../internet_entry/phan_he_internet_entry_popup";
 import { PhanHeItAssetEntryPopup } from "../it_entry/phan_he_it_asset_entry_popup";
 import { PhanHeItCostEntryPopup } from "../it_entry/phan_he_it_cost_entry_popup";
@@ -395,23 +397,13 @@ const CAMERA_NAV_SECTIONS = [
         children: [
             {
                 id: "list_active",
-                label: "Đang sử dụng",
+                label: "Danh sách camera",
                 icon: "fa-video-camera",
                 statusTone: "active",
                 iconTone: "active",
                 tone: "danger",
                 badgeKey: "list_active",
                 action: "lug_phan_he.action_phan_he_camera_active_master",
-            },
-            {
-                id: "list_suspend",
-                label: "Tạm ngưng",
-                icon: "fa-video-camera",
-                statusTone: "suspend",
-                iconTone: "suspend",
-                tone: "danger",
-                badgeKey: "list_suspend",
-                action: "lug_phan_he.action_phan_he_camera_suspend_master",
             },
             {
                 id: "store_declare",
@@ -430,29 +422,16 @@ const CAMERA_NAV_SECTIONS = [
         children: [
             {
                 id: "payment_schedule",
-                label: "Danh sách thanh toán",
-                icon: "fa-calendar",
+                label: "Danh sách chi phí",
+                icon: "fa-money",
                 iconTone: "payment",
-                tone: "danger",
-                badgeKey: "payment_schedule",
             },
             {
                 id: "cost_estimate",
-                label: "Dự toán chi phí",
-                icon: "fa-calculator",
+                label: "Chi phí sửa chữa",
+                icon: "fa-wrench",
                 iconTone: "payment",
             },
-        ],
-    },
-    {
-        id: "reports",
-        label: "Báo cáo",
-        icon: "fa-bar-chart",
-        iconTone: "report",
-        children: [
-            { id: "report_month", label: "Chi phí tháng", icon: "fa-line-chart", iconTone: "report", reportPeriod: "month" },
-            { id: "report_quarter", label: "Chi phí quý", icon: "fa-area-chart", iconTone: "report", reportPeriod: "quarter" },
-            { id: "report_year", label: "Chi phí năm", icon: "fa-pie-chart", iconTone: "report", reportPeriod: "year" },
         ],
     },
     {
@@ -465,6 +444,12 @@ const CAMERA_NAV_SECTIONS = [
                 label: "Nhà cung cấp",
                 icon: "fa-building",
                 action: "lug_phan_he.action_phan_he_provider",
+            },
+            {
+                id: "settings_perm",
+                label: "Phân quyền Camera",
+                icon: "fa-shield",
+                adminOnly: true,
             },
         ],
     },
@@ -515,6 +500,8 @@ export class PhanHeDashboard extends Component {
         PhanHeQuarterCostBoard,
         PhanHeYearCostBoard,
         PhanHeCostEstimateBoard,
+        PhanHeCameraCostBoard,
+        PhanHeCameraOverview,
         PhanHePaymentBoard,
         PhanHeInternetEntryPopup,
         PhanHeItAssetEntryPopup,
@@ -550,6 +537,8 @@ export class PhanHeDashboard extends Component {
             listReloadToken: 0,
             paymentBoardMode: "confirm",
             paymentBoardToken: 0,
+            cameraCostMode: "summary",
+            cameraCostToken: 0,
             contentMode: "dashboard",
             itReportKey: "month",
             itReportToken: 0,
@@ -689,6 +678,14 @@ export class PhanHeDashboard extends Component {
                     this.state.loading = false;
                     return;
                 }
+                if (this.serviceTypeCode === "camera" && (openNav === "payment_schedule" || openNav === "cost_estimate")) {
+                    this.state.contentMode = "camera_cost";
+                    this.state.cameraCostMode = openNav === "cost_estimate" ? "repair" : "summary";
+                    this.state.activeNav = openNav;
+                    this._openGroupForNav(openNav);
+                    this.state.loading = false;
+                    return;
+                }
                 if (openNav === "cost_estimate") {
                     this.state.contentMode = "cost_estimate";
                     this.state.activeNav = "cost_estimate";
@@ -736,7 +733,7 @@ export class PhanHeDashboard extends Component {
         });
         useEffect(
             () => {
-                if (!this.isInternetDash || this.state.loading || this.state.contentMode === "owl_list" || this.state.contentMode === "month_cost" || this.state.contentMode === "quarter_cost" || this.state.contentMode === "year_cost" || this.state.contentMode === "cost_estimate" || this.state.contentMode === "payment_board") {
+                if (!this.isInternetDash || this.state.loading || this.state.contentMode === "owl_list" || this.state.contentMode === "month_cost" || this.state.contentMode === "quarter_cost" || this.state.contentMode === "year_cost" || this.state.contentMode === "cost_estimate" || this.state.contentMode === "payment_board" || this.state.contentMode === "camera_cost") {
                     return () => {};
                 }
                 this.renderInetCharts();
@@ -820,15 +817,34 @@ export class PhanHeDashboard extends Component {
             || "Quản lý dịch vụ";
     }
 
+    get isCameraOverview() {
+        return (
+            this.serviceTypeCode === "camera"
+            && this.state.activeNav === "overview"
+            && this.state.contentMode === "dashboard"
+            && this.canSeeInternetOverview
+        );
+    }
+
+    get isCameraNoAccess() {
+        return (
+            this.serviceTypeCode === "camera"
+            && this.state.activeNav === "overview"
+            && this.state.contentMode === "dashboard"
+            && !this.canSeeInternetOverview
+        );
+    }
+
     get isInternetDash() {
         return (
-            this.isInternetLike
+            this.serviceTypeCode === "internet"
             && this.state.activeNav !== "reports"
             && this.state.contentMode !== "view"
             && this.state.contentMode !== "month_cost"
             && this.state.contentMode !== "quarter_cost"
             && this.state.contentMode !== "year_cost"
             && this.state.contentMode !== "cost_estimate"
+            && this.state.contentMode !== "camera_cost"
         );
     }
 
@@ -1447,7 +1463,16 @@ export class PhanHeDashboard extends Component {
             return filterInternetNavSections(INTERNET_NAV_SECTIONS, this.state.internetMenus);
         }
         if (code === "camera") {
-            return filterCameraNavSections(CAMERA_NAV_SECTIONS, this.state.cameraMenus);
+            // «Phân quyền Camera» chỉ hiện với Quản trị (server trả camera_perm.manage)
+            const isAdmin = Boolean(this.state.moduleRights?.camera_perm?.manage);
+            const sections = CAMERA_NAV_SECTIONS.map((section) => ({
+                ...section,
+                children: (section.children || []).filter((child) => !child.adminOnly || isAdmin),
+            }));
+            const menus = isAdmin
+                ? { ...this.state.cameraMenus, settings_perm: { read: true }, group_settings: { ...(this.state.cameraMenus?.group_settings || {}), read: true } }
+                : this.state.cameraMenus;
+            return filterCameraNavSections(sections, menus);
         }
         if (code === "server") {
             return filterServerNavSections(SERVER_NAV_SECTIONS, this.state.serverMenus);
@@ -1622,6 +1647,20 @@ export class PhanHeDashboard extends Component {
         return null;
     }
 
+    // Camera → Cài đặt → Phân quyền Camera: mở form phân quyền dịch vụ Camera (cây menu XEM/THÊM/SỬA/XÓA/QUẢN TRỊ)
+    async openCameraPermission() {
+        if (!this.state.moduleRights?.camera_perm?.manage) {
+            this.notification.add("Chỉ Quản trị viên mới được cấu hình phân quyền Camera.", { type: "warning" });
+            return;
+        }
+        try {
+            const act = await this.orm.call("phan.he.module.access", "action_open_camera_permission", []);
+            await this.action.doAction(act);
+        } catch (error) {
+            this.notification.add(error?.data?.message || error?.message || String(error), { type: "danger" });
+        }
+    }
+
     onNavChild(child) {
         if (!child) {
             return;
@@ -1630,12 +1669,29 @@ export class PhanHeDashboard extends Component {
             this.notification.add("Bạn không có quyền xem mục này.", { type: "warning" });
             return;
         }
+        if (this.serviceTypeCode === "camera" && child.id === "settings_perm") {
+            this.openCameraPermission();
+            return;
+        }
         if (this.serviceTypeCode === "camera" && !cameraNavCan(this.state.cameraMenus, child.id)) {
             this.notification.add("Bạn không có quyền xem mục này.", { type: "warning" });
             return;
         }
         if (this.serviceTypeCode === "server" && !serverNavCan(this.state.serverMenus, child.id)) {
             this.notification.add("Bạn không có quyền xem mục này.", { type: "warning" });
+            return;
+        }
+        // Camera: Danh sách chi phí / Chi phí sửa chữa → board riêng.
+        if (this.serviceTypeCode === "camera" && (child.id === "payment_schedule" || child.id === "cost_estimate")) {
+            this.state.activeNav = child.id;
+            this._openGroupForNav(child.id);
+            this.state.contentMode = "camera_cost";
+            this.state.cameraCostMode = child.id === "cost_estimate" ? "repair" : "summary";
+            this.state.cameraCostToken = (this.state.cameraCostToken || 0) + 1;
+            this.state.embeddedViewProps = null;
+            this.state.listActionXml = null;
+            this.state.entryPopupOpen = false;
+            this.state.loading = false;
             return;
         }
         // Lịch thanh toán / Quá hạn / Dự kiến TT / list Internet → board OWL hợp đồng.
@@ -1945,6 +2001,10 @@ export class PhanHeDashboard extends Component {
                 : this.serviceTypeCode === "camera"
                     ? "lug_phan_he.action_phan_he_service_entry_camera"
                     : "lug_phan_he.action_phan_he_service_entry";
+        if (this.serviceTypeCode === "camera") {
+            this.openEntryPopup(resId || false);
+            return;
+        }
         if (!resId && this.serviceTypeCode !== "server") {
             this.openEntryPopup(false);
             return;
@@ -2027,8 +2087,8 @@ export class PhanHeDashboard extends Component {
             });
             return;
         }
-        // Giữ nav hiện tại (vd Đang sử dụng); không ép sang Thêm mới nếu chưa cấp quyền.
-        if (navCan(menus, "store_declare", "read") || navCan(menus, "store_declare", "create")) {
+        // Giữ nav hiện tại (vd Đang sử dụng) khi sửa; chỉ chuyển sang Thêm mới khi tạo mới.
+        if (!resId && (navCan(menus, "store_declare", "read") || navCan(menus, "store_declare", "create"))) {
             this.state.activeNav = "store_declare";
         }
         this.state.openGroups.manage = true;
@@ -2122,7 +2182,9 @@ export class PhanHeDashboard extends Component {
         this.state.activeNav = "list_active";
         this.state.embeddedViewProps = null;
         this.state.listActionXml = null;
+        this.state.listReloadToken = (this.state.listReloadToken || 0) + 1;
         this.state.viewKey += 1;
+        this.loadNavBadges();
     }
 
     async openEmbedded(child, extra = {}) {
@@ -3803,13 +3865,17 @@ export class PhanHeDashboard extends Component {
         }
         if (
             (this.isInternetLike || this.serviceTypeCode === "server")
-            && (this.state.contentMode === "month_cost" || this.state.contentMode === "quarter_cost" || this.state.contentMode === "year_cost" || this.state.contentMode === "cost_estimate")
+            && (this.state.contentMode === "month_cost" || this.state.contentMode === "quarter_cost" || this.state.contentMode === "year_cost" || this.state.contentMode === "cost_estimate" || this.state.contentMode === "camera_cost")
         ) {
             this.state.loading = false;
             return;
         }
         if (this.serviceTypeCode === "server" && this.state.activeNav !== "reports") {
             await this.loadItDash();
+            return;
+        }
+        if (this.serviceTypeCode === "camera" && this.state.activeNav === "overview") {
+            this.state.loading = false;
             return;
         }
         if (this.isInternetLike && this.state.activeNav !== "reports") {

@@ -112,9 +112,11 @@ class PhanHeStore(models.Model):
         }
 
     def _phan_he_service_code(self):
-        return "internet"
+        return self._phan_he_shared_service_code()
 
     def _phan_he_internet_menu_codes(self, operation):
+        if self._phan_he_camera_setting_ok("setting_store", operation):
+            return []
         from .internet_menu_permission import SERVICE_READ_MENUS
         if operation == "read":
             return list(SERVICE_READ_MENUS) + ["setting_store"]

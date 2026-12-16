@@ -1,22 +1,18 @@
 # -*- coding: utf-8 -*-
 
-from odoo import api, fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import AccessError, UserError
 
 # (menu_code, menu_name, is_folder, parent_code) — cấu trúc giống Internet, đổi sang Camera.
 CAMERA_MENU_TREE = [
     ("menu_overview", "TỔNG QUAN", True, False),
     ("overview_dashboard", "Tổng quan Dashboard", False, "menu_overview"),
     ("group_manage_camera", "QUẢN LÝ CAMERA", True, False),
-    ("camera_active", "Đang sử dụng", False, "group_manage_camera"),
-    ("camera_suspend", "Tạm ngưng", False, "group_manage_camera"),
+    ("camera_active", "Danh sách camera", False, "group_manage_camera"),
     ("camera_entry", "Thêm mới", False, "group_manage_camera"),
     ("group_cost_payment", "CHI PHÍ & THANH TOÁN", True, False),
-    ("payment_schedule", "Danh sách thanh toán", False, "group_cost_payment"),
-    ("cost_estimate", "Dự toán chi phí", False, "group_cost_payment"),
-    ("group_reports", "BÁO CÁO", True, False),
-    ("report_month", "Chi phí tháng", False, "group_reports"),
-    ("report_quarter", "Chi phí quý", False, "group_reports"),
-    ("report_year", "Chi phí năm", False, "group_reports"),
+    ("payment_schedule", "Danh sách chi phí", False, "group_cost_payment"),
+    ("cost_estimate", "Chi phí sửa chữa", False, "group_cost_payment"),
     ("group_settings", "CÀI ĐẶT", True, False),
     ("setting_store", "Cửa hàng", False, "group_settings"),
     ("setting_area", "Khu vực / Chi nhánh", False, "group_settings"),
@@ -54,26 +50,22 @@ OP_TO_MENU_FLAG = {
     "write": "write",
     "unlink": "unlink",
 }
+# Sidebar Camera chỉ còn một danh sách ("Danh sách camera") cho mọi trạng thái hợp đồng.
 CAMERA_STATUS_TO_MENU = {
     "active": "camera_active",
-    "suspend": "camera_suspend",
-    "liquidated": "camera_liquidation",
+    "suspend": "camera_active",
+    "liquidated": "camera_active",
 }
 CAMERA_SERVICE_READ_MENUS = (
-    "camera_active",
-    "camera_suspend",
-    "camera_liquidation",
-    "camera_entry",
-    "report_month",
-    "report_quarter",
-    "report_year",
-    "payment_schedule",
-    "payment_confirm",
-    "payment_overdue",
-    "payment_forecast",
-    "cost_estimate",
     "overview_dashboard",
+    "camera_active",
+    "camera_entry",
+    "payment_schedule",
+    "cost_estimate",
 )
+# Chi phí Camera (Danh sách chi phí / Chi phí sửa chữa)
+CAMERA_COST_READ_MENUS = ("overview_dashboard", "payment_schedule", "cost_estimate")
+CAMERA_COST_WRITE_MENUS = ("cost_estimate",)
 
 
 def camera_menu_op_allowed(menus, menu_code, operation):
@@ -417,9 +409,36 @@ class PhanHeModuleAccessCameraMenu(models.Model):
 
     @api.model
     def camera_operation_allowed(self, menu_codes, operation, user_id=None):
-        menus = self.get_user_camera_menu_rights(user_id)
+        # Dùng quyền đã cache (get_user_module_rights) — gồm cả Ma trận theo user, không tính lại mỗi bản ghi.
+        menus = (self.get_user_module_rights(user_id) or {}).get("camera_menus") or {}
         codes = menu_codes if isinstance(menu_codes, (list, tuple, set)) else [menu_codes]
         return any(camera_menu_op_allowed(menus, code, operation) for code in codes if code)
+
+    @api.model
+    def _camera_perm_admin(self, user=None):
+        """Được mở / sửa màn Phân quyền Camera: Quản trị hệ thống hoặc Admin phân hệ."""
+        user = user or self.env.user
+        return bool(user.has_group("base.group_system") or user.has_group("lug_phan_he.group_phan_he_admin"))
+
+    @api.model
+    def action_open_camera_permission(self):
+        """Camera → Cài đặt → Phân quyền Camera: mở form phân quyền dịch vụ Camera (giống Internet)."""
+        if not self._camera_perm_admin():
+            raise AccessError(_("Chỉ Quản trị viên mới được cấu hình phân quyền Camera."))
+        rec = self.sudo().with_context(active_test=False).search([("code", "=", "camera")], limit=1)
+        if not rec:
+            raise UserError(_("Chưa có nhóm quyền Dịch vụ Camera."))
+        rec._ensure_camera_menu_lines()
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Phân quyền Camera"),
+            "res_model": "phan.he.module.access",
+            "res_id": rec.id,
+            "view_mode": "form",
+            "views": [(self.env.ref("lug_phan_he.view_phan_he_service_perm_form").id, "form")],
+            "target": "current",
+            "context": {"phan_he_service_buckets": True},
+        }
 
     @api.model
     def _phan_he_extend_module_rights(self, result, user_id):
@@ -428,4 +447,6 @@ class PhanHeModuleAccessCameraMenu(models.Model):
         result["camera_menus"] = _apply_app_gate_to_camera_menus(
             menus, result.get("camera") or {}
         )
+        user = self.env["res.users"].browse(user_id or self.env.user.id)
+        result["camera_perm"] = {"manage": bool(self._camera_perm_admin(user))}
         return result

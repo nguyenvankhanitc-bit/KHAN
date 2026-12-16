@@ -12,10 +12,20 @@ from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 
 from .internet_menu_permission import INTERNET_MENU_TREE
+from .camera_menu_permission import CAMERA_MENU_TREE
 from .lug_menu_permission import MENU_TREE as LINKQ_MENU_TREE
 from .server_menu_permission import SERVER_MENU_TREE
 
 SERVER_CATALOG_CLASH = {"overview"} | {code for code, _n, _f, _p in INTERNET_MENU_TREE}
+CAMERA_CATALOG_PREFIX = "cam_"
+CAMERA_RUNTIME_MAP = {CAMERA_CATALOG_PREFIX + code: code for code, _n, _f, _p in CAMERA_MENU_TREE}
+# Mục Camera cũ của ma trận → mục mới (giữ quyền đã tick khi nâng cấp)
+CAMERA_RETIRED_CATALOG = {
+    "camera_overview": ("cam_overview_dashboard",),
+    "camera_list": ("cam_camera_active",),
+    "camera_entry": ("cam_camera_entry",),
+    "camera_payment": ("cam_payment_schedule", "cam_cost_estimate"),
+}
 
 
 def _server_catalog_code_of(code):
@@ -42,14 +52,16 @@ def _build_unified_tree():
             parent or "app_internet",
             bool(is_folder),
         ))
-    # Camera — menu thực tế trên hệ thống
-    for code, name, parent in (
-        ("camera_overview", "Tổng quan", "app_camera"),
-        ("camera_list", "Danh sách", "app_camera"),
-        ("camera_entry", "Nhập liệu", "app_camera"),
-        ("camera_payment", "Thanh toán", "app_camera"),
-    ):
-        rows.append((code, name, "camera", parent, False))
+    # Camera — cùng cây menu sidebar Camera (CAMERA_MENU_TREE) như Internet; mã catalog thêm tiền tố «cam_»
+    # (trùng mã với Internet: menu_overview, payment_schedule, setting_*…), CAMERA_RUNTIME_MAP đổi ngược khi tính quyền.
+    for code, name, is_folder, parent in CAMERA_MENU_TREE:
+        rows.append((
+            CAMERA_CATALOG_PREFIX + code,
+            name,
+            "camera",
+            (CAMERA_CATALOG_PREFIX + parent) if parent else "app_camera",
+            bool(is_folder),
+        ))
     # Checklist Camera — menu thực tế của module camera_checklist
     for code, name in (
         ("ccl_schedule_grid", "Lịch check camera"),
@@ -107,6 +119,7 @@ APP_LABELS = {
 # Cột tổng hợp theo mẫu Excel (User × quyền truy cập ứng dụng)
 SUMMARY_APPS = (
     ("internet", "Internet", "app_internet"),
+    ("camera", "Camera", "app_camera"),
     ("camera_checklist", "Checklist", "app_camera_checklist"),
     ("attendance", "Máy chấm", "app_attendance"),
     ("server", "Máy chủ", "app_server"),
@@ -194,6 +207,26 @@ class PhanHePermMenu(models.Model):
             parent_id = parent.id if parent else False
             if line.parent_id.id != parent_id:
                 line.write({"parent_id": parent_id})
+        # Mục Camera cũ → chuyển quyền user sang mục mới rồi ẩn
+        old_cam = Menu.search([("code", "in", list(CAMERA_RETIRED_CATALOG)), ("active", "=", True)])
+        if old_cam:
+            Perm = self.env["phan.he.user.menu.perm"].sudo()
+            flags = ("can_view", "can_create", "can_edit", "can_delete", "can_admin")
+            for old in old_cam:
+                for line in Perm.search([("menu_id", "=", old.id)]):
+                    for new_code in CAMERA_RETIRED_CATALOG[old.code]:
+                        target = created.get(new_code)
+                        if not target:
+                            continue
+                        cur = Perm.search([("user_id", "=", line.user_id.id), ("menu_id", "=", target.id)], limit=1)
+                        vals = {f: True for f in flags if line[f]}
+                        if cur:
+                            upd = {f: True for f in vals if not cur[f]}
+                            if upd:
+                                cur.write(upd)
+                        elif vals:
+                            Perm.create(dict(vals, user_id=line.user_id.id, menu_id=target.id))
+            old_cam.write({"active": False})
         # Menu đã bỏ khỏi sidebar Máy chủ.
         retired = Menu.search([
             ("code", "in", ("it_cost_confirm", "it_ticket_support", "it_ticket_incident")),
@@ -553,6 +586,7 @@ class PhanHeModuleAccessUserMatrix(models.Model):
             for code in APP_LABELS
         }
         internet_menus = {}
+        camera_menus = {}
         server_menus = {}
         linkq_menus = {}
 
@@ -578,6 +612,9 @@ class PhanHeModuleAccessUserMatrix(models.Model):
             }
             if app == "internet":
                 internet_menus[runtime] = flags
+            elif app == "camera":
+                if code in CAMERA_RUNTIME_MAP:
+                    camera_menus[CAMERA_RUNTIME_MAP[code]] = flags
             elif app == "server":
                 server_menus[runtime] = flags
             elif app == "linkq_nb":
@@ -593,6 +630,7 @@ class PhanHeModuleAccessUserMatrix(models.Model):
             "bypass": False,
             "apps": apps,
             "internet_menus": internet_menus,
+            "camera_menus": camera_menus,
             "server_menus": server_menus,
             "linkq_menus": linkq_menus,
         }
@@ -619,6 +657,26 @@ class PhanHeModuleAccessUserMatrix(models.Model):
             app = (matrix.get("apps") or {}).get("internet") or {}
             return _apply_app_gate_to_internet_menus(result, app)
         return super().get_user_internet_menu_rights(user_id)
+
+    @api.model
+    def get_user_camera_menu_rights(self, user_id=None):
+        matrix = self.get_user_matrix_rights(user_id)
+        if matrix.get("configured"):
+            from .camera_menu_permission import (
+                _apply_app_gate_to_camera_menus,
+                _empty_camera_menu_rights,
+                _fold_parent_rights as _fold_camera_parent_rights,
+            )
+            result = _empty_camera_menu_rights()
+            for code, flags in (matrix.get("camera_menus") or {}).items():
+                if code not in result:
+                    continue
+                for key in ("read", "create", "write", "unlink", "admin"):
+                    result[code][key] = bool(flags.get(key))
+            result = _fold_camera_parent_rights(result)
+            app = (matrix.get("apps") or {}).get("camera") or {}
+            return _apply_app_gate_to_camera_menus(result, app)
+        return super().get_user_camera_menu_rights(user_id)
 
     @api.model
     def get_user_server_menu_rights(self, user_id=None):
@@ -722,6 +780,12 @@ class PhanHeModuleAccessUserMatrix(models.Model):
         result["internet_menus"] = _apply_app_gate_to_internet_menus(
             self.get_user_internet_menu_rights(user_id),
             result.get("internet") or {},
+        )
+        from .camera_menu_permission import _apply_app_gate_to_camera_menus
+
+        result["camera_menus"] = _apply_app_gate_to_camera_menus(
+            self.get_user_camera_menu_rights(user_id),
+            result.get("camera") or {},
         )
         result["server_menus"] = self.get_user_server_menu_rights(user_id)
         result["linkq_menus"] = self.get_user_linkq_menu_rights(user_id)

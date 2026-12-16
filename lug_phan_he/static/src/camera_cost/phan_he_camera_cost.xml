@@ -1,0 +1,318 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="lug_phan_he.PhanHeCameraCostBoard" owl="1">
+        <div class="lq-cam-cost-board">
+            <div class="lq-cam-cost-crumb">
+                <span>Quản lý dịch vụ</span>
+                <i class="fa fa-angle-right"/>
+                <span>Camera</span>
+                <i class="fa fa-angle-right"/>
+                <b t-esc="pageTitle"/>
+            </div>
+
+            <header class="lq-cam-cost-head">
+                <div class="lq-cam-cost-title">
+                    <span class="lq-cam-cost-icon">
+                        <i t-att-class="isRepairMode ? 'fa fa-wrench' : 'fa fa-money'"/>
+                    </span>
+                    <div>
+                        <h1 t-esc="pageTitle"/>
+                        <p t-esc="pageSubtitle"/>
+                    </div>
+                </div>
+                <div class="lq-cam-cost-actions">
+                    <button t-if="isRepairMode and canCreateCost" type="button" class="lq-cc-btn is-primary" t-on-click="() => this.openCreateModal()">
+                        <i class="fa fa-plus"/> Thêm chi phí
+                    </button>
+                    <button type="button" class="lq-cc-btn is-excel"
+                            t-att-disabled="state.exporting"
+                            t-on-click="exportExcel">
+                        <i class="fa fa-file-excel-o"/>
+                        <t t-if="state.exporting"> Đang xuất...</t>
+                        <t t-else=""> Xuất Excel</t>
+                    </button>
+                    <button type="button" class="lq-cc-btn is-light"
+                            t-att-disabled="state.loading"
+                            t-on-click="() => this.load()">
+                        <i class="fa fa-refresh"/> Làm mới
+                    </button>
+                </div>
+            </header>
+
+            <!-- Bộ lọc theo Miền, Cửa hàng, Tìm kiếm -->
+            <div class="lq-cam-cost-filters">
+                <div class="lq-cc-filter">
+                    <i class="fa fa-map-marker"/>
+                    <select t-att-value="state.region" t-on-change="onRegionChange">
+                        <option value="all">Tất cả miền</option>
+                        <t t-foreach="state.regions" t-as="rg" t-key="rg.code">
+                            <option t-att-value="rg.code" t-esc="rg.label"/>
+                        </t>
+                    </select>
+                </div>
+                <div class="lq-cc-filter">
+                    <i class="fa fa-building-o"/>
+                    <select t-att-value="state.storeId" t-on-change="onStoreChange">
+                        <option value="all">Tất cả cửa hàng</option>
+                        <t t-foreach="filteredStoreOptions" t-as="st" t-key="st.service_id">
+                            <option t-att-value="st.store_id" t-esc="st.name"/>
+                        </t>
+                    </select>
+                </div>
+                <div class="lq-cc-filter" t-if="isRepairMode">
+                    <i class="fa fa-tag"/>
+                    <select t-att-value="state.costType" t-on-change="onCostTypeChange">
+                        <option value="all">Tất cả loại chi phí</option>
+                        <option value="repair">Sửa chữa</option>
+                        <option value="maintenance">Bảo trì</option>
+                    </select>
+                </div>
+                <div class="lq-cc-search">
+                    <i class="fa fa-search"/>
+                    <input type="text" placeholder="Tìm cửa hàng, nội dung chi phí..."
+                           t-att-value="state.search"
+                           t-on-input="onSearchInput"/>
+                </div>
+            </div>
+
+            <!-- 4 KPI -->
+            <div class="lq-cam-cost-kpis">
+                <article class="lq-cc-kpi">
+                    <span>Số tiền</span>
+                    <strong t-att-title="formatFull(state.totals.invest)" t-esc="formatShort(state.totals.invest)"/>
+                </article>
+                <article class="lq-cc-kpi">
+                    <span>Sửa chữa</span>
+                    <strong t-att-title="formatFull(state.totals.repair)" t-esc="formatShort(state.totals.repair)"/>
+                </article>
+                <article class="lq-cc-kpi">
+                    <span>Bảo trì</span>
+                    <strong t-att-title="formatFull(state.totals.maintenance)" t-esc="formatShort(state.totals.maintenance)"/>
+                </article>
+                <article class="lq-cc-kpi is-total">
+                    <span>Tổng chi phí lũy kế</span>
+                    <strong t-att-title="formatFull(state.totals.total)" t-esc="formatShort(state.totals.total)"/>
+                </article>
+            </div>
+
+            <t t-if="state.loading">
+                <div class="lq-cc-loading">Đang tải dữ liệu...</div>
+            </t>
+
+            <!-- CHẾ ĐỘ 1: DANH SÁCH CHI PHÍ (Tổng hợp theo cửa hàng) -->
+            <t t-elif="!isRepairMode">
+                <section class="lq-cc-card">
+                    <div class="lq-cc-table-wrap">
+                        <table class="lq-cc-table">
+                            <thead>
+                                <tr>
+                                    <th class="is-center" style="width: 64px;">STT</th>
+                                    <th>Cửa hàng</th>
+                                    <th>Khu vực</th>
+                                    <th class="is-right">Số tiền</th>
+                                    <th class="is-right">Sửa chữa</th>
+                                    <th class="is-right">Bảo trì</th>
+                                    <th class="is-right">Tổng</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-if="!groupedSummaryRows.length">
+                                    <tr>
+                                        <td colspan="7" class="lq-cc-empty">Chưa có dữ liệu chi phí Camera.</td>
+                                    </tr>
+                                </t>
+                                <t t-foreach="groupedSummaryRows" t-as="grp" t-key="grp.key">
+                                    <tr class="lq-cc-group-row" t-on-click="() => this.toggleRegionGroup(grp.key)">
+                                        <td class="is-center">
+                                            <i t-att-class="isRegionExpanded(grp.key) ? 'fa fa-chevron-down lq-cc-caret' : 'fa fa-chevron-right lq-cc-caret'"/>
+                                        </td>
+                                        <td colspan="2">
+                                            <strong class="lq-cc-group-title" t-esc="grp.label"/>
+                                            <span class="lq-cc-group-count">
+                                                (<t t-esc="grp.rows.length"/> cửa hàng)
+                                            </span>
+                                        </td>
+                                        <td class="is-right is-bold" t-esc="formatShort(grp.invest)"/>
+                                        <td class="is-right is-bold" t-esc="formatShort(grp.repair)"/>
+                                        <td class="is-right is-bold" t-esc="formatShort(grp.maintenance)"/>
+                                        <td class="is-right is-bold is-green-sub" t-esc="formatShort(grp.total)"/>
+                                    </tr>
+                                    <t t-if="isRegionExpanded(grp.key)">
+                                        <t t-foreach="grp.rows" t-as="row" t-key="row.service_id">
+                                            <tr class="lq-cc-child-row">
+                                                <td class="is-center" t-esc="row.groupStt"/>
+                                                <td class="lq-cc-child-store"><strong t-esc="row.store_name"/></td>
+                                                <td t-esc="row.region_label"/>
+                                                <td class="is-right" t-att-title="formatFull(row.invest)" t-esc="formatShort(row.invest)"/>
+                                                <td class="is-right" t-att-title="formatFull(row.repair)" t-esc="formatShort(row.repair)"/>
+                                                <td class="is-right" t-att-title="formatFull(row.maintenance)" t-esc="formatShort(row.maintenance)"/>
+                                                <td class="is-right is-bold" t-att-title="formatFull(row.total)" t-esc="formatShort(row.total)"/>
+                                            </tr>
+                                        </t>
+                                    </t>
+                                </t>
+                            </tbody>
+                            <tfoot t-if="state.summaryRows.length">
+                                <tr>
+                                    <td/>
+                                    <td><strong>TỔNG CỘNG</strong></td>
+                                    <td/>
+                                    <td class="is-right"><strong t-esc="formatShort(state.totals.invest)"/></td>
+                                    <td class="is-right"><strong t-esc="formatShort(state.totals.repair)"/></td>
+                                    <td class="is-right"><strong t-esc="formatShort(state.totals.maintenance)"/></td>
+                                    <td class="is-right is-green-total"><strong t-esc="formatShort(state.totals.total)"/></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </section>
+            </t>
+
+            <!-- CHẾ ĐỘ 2: CHI PHÍ SỬA CHỮA (1 bảng duy nhất) -->
+            <t t-else="">
+                <section class="lq-cc-card">
+                    <div class="lq-cc-table-wrap">
+                        <table class="lq-cc-table">
+                            <thead>
+                                <tr>
+                                    <th class="is-center" style="width: 60px;">STT</th>
+                                    <th style="width: 120px;">Ngày</th>
+                                    <th>Cửa hàng</th>
+                                    <th>Khu vực</th>
+                                    <th style="width: 120px;">Loại chi phí</th>
+                                    <th>Nội dung</th>
+                                    <th class="is-right" style="width: 150px;">Thành tiền</th>
+                                    <th>Ghi chú</th>
+                                    <th class="is-center" style="width: 96px;">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-if="!state.costRows.length">
+                                    <tr>
+                                        <td colspan="9" class="lq-cc-empty">
+                                            Chưa có phiếu chi phí sửa chữa nào. Nhấn <b>+ Thêm chi phí</b> để tạo mới.
+                                        </td>
+                                    </tr>
+                                </t>
+                                <t t-foreach="state.costRows" t-as="row" t-key="row.id">
+                                    <tr>
+                                        <td class="is-center" t-esc="row.stt"/>
+                                        <td t-esc="row.date_display"/>
+                                        <td><strong t-esc="row.store_name"/></td>
+                                        <td t-esc="row.region_label"/>
+                                        <td>
+                                            <span t-att-class="'lq-cc-badge is-' + row.cost_type"
+                                                  t-esc="row.cost_type_label"/>
+                                        </td>
+                                        <td t-esc="row.name"/>
+                                        <td class="is-right is-bold"
+                                            t-att-title="formatFull(row.amount)"
+                                            t-esc="formatShort(row.amount)"/>
+                                        <td t-esc="row.note || '—'"/>
+                                        <td class="is-center">
+                                            <button type="button" class="lq-cc-icon-btn" t-if="canWriteCost"
+                                                    title="Chỉnh sửa"
+                                                    t-on-click.stop="() => this.openEditModal(row)">
+                                                <i class="fa fa-pencil"/>
+                                            </button>
+                                            <button type="button" class="lq-cc-icon-btn is-del" t-if="canUnlinkCost"
+                                                    title="Xóa"
+                                                    t-on-click.stop="() => this.deleteCost(row)">
+                                                <i class="fa fa-trash-o"/>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                            <tfoot t-if="state.costRows.length">
+                                <tr>
+                                    <td colspan="6"><strong>TỔNG CHI PHÍ</strong></td>
+                                    <td class="is-right is-green-total">
+                                        <strong t-att-title="formatFull(repairTotalAmount)"
+                                                t-esc="formatShort(repairTotalAmount)"/>
+                                    </td>
+                                    <td colspan="2"/>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </section>
+            </t>
+
+            <!-- Popup Thêm / Sửa Chi phí -->
+            <div t-if="state.modalOpen" class="lq-cc-overlay" t-on-click="closeModal">
+                <div class="lq-cc-modal" t-on-click.stop="">
+                    <header class="lq-cc-modal-head">
+                        <h3>
+                            <t t-if="state.editingId">Chỉnh sửa chi phí Camera</t>
+                            <t t-else="">Thêm chi phí sửa chữa / bảo trì Camera</t>
+                        </h3>
+                        <button type="button" class="lq-cc-close" t-on-click="closeModal">
+                            <i class="fa fa-times"/>
+                        </button>
+                    </header>
+                    <div class="lq-cc-modal-body">
+                        <div class="lq-cc-form-grid">
+                            <div class="lq-cc-field is-full">
+                                <label>Cửa hàng <span class="lq-req">*</span></label>
+                                <select t-att-value="state.form.service_id"
+                                        t-on-change="(ev) => this.onFormField('service_id', ev)">
+                                    <option value="">Chọn cửa hàng Camera...</option>
+                                    <t t-foreach="state.stores" t-as="st" t-key="st.service_id">
+                                        <option t-att-value="st.service_id"
+                                                t-esc="st.name + ' (' + st.region_label + ')'"/>
+                                    </t>
+                                </select>
+                            </div>
+                            <div class="lq-cc-field">
+                                <label>Ngày <span class="lq-req">*</span></label>
+                                <input type="date" t-att-value="state.form.date"
+                                       t-on-change="(ev) => this.onFormField('date', ev)"/>
+                            </div>
+                            <div class="lq-cc-field">
+                                <label>Loại chi phí <span class="lq-req">*</span></label>
+                                <select t-att-value="state.form.cost_type"
+                                        t-on-change="(ev) => this.onFormField('cost_type', ev)">
+                                    <option value="repair">Sửa chữa</option>
+                                    <option value="maintenance">Bảo trì</option>
+                                </select>
+                            </div>
+                            <div class="lq-cc-field is-full">
+                                <label>Nội dung <span class="lq-req">*</span></label>
+                                <input type="text" placeholder="VD: Thay nguồn, Thay 2 camera, Sửa LED..."
+                                       t-att-value="state.form.name"
+                                       t-on-input="(ev) => this.onFormField('name', ev)"/>
+                            </div>
+                            <div class="lq-cc-field is-full">
+                                <label>Thành tiền (VNĐ) <span class="lq-req">*</span></label>
+                                <input type="text" inputmode="numeric" placeholder="VD: 1.200.000"
+                                       t-att-value="state.form.amount"
+                                       t-on-input="onFormAmountInput"/>
+                            </div>
+                            <div class="lq-cc-field is-full">
+                                <label>Ghi chú</label>
+                                <textarea rows="2" placeholder="Ghi chú thêm..."
+                                          t-att-value="state.form.note"
+                                          t-on-input="(ev) => this.onFormField('note', ev)"/>
+                            </div>
+                        </div>
+                    </div>
+                    <footer class="lq-cc-modal-foot">
+                        <button type="button" class="lq-cc-btn is-primary"
+                                t-att-disabled="state.modalSaving"
+                                t-on-click="saveModal">
+                            <i class="fa fa-check"/>
+                            <t t-if="state.modalSaving"> Đang lưu...</t>
+                            <t t-else=""> Lưu chi phí</t>
+                        </button>
+                        <button type="button" class="lq-cc-btn is-light"
+                                t-att-disabled="state.modalSaving"
+                                t-on-click="closeModal">
+                            <i class="fa fa-times"/> Hủy bỏ
+                        </button>
+                    </footer>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

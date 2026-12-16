@@ -103,6 +103,24 @@ class PhanHeAccessMixin(models.AbstractModel):
                 forbidden |= rec
         return forbidden
 
+    def _phan_he_camera_setting_ok(self, setting_code, operation):
+        """Danh mục Cài đặt dùng chung Internet/Camera: user có quyền Camera tương ứng thì không chặn theo menu Internet."""
+        Access = self.env["phan.he.module.access"]
+        if not hasattr(Access, "camera_operation_allowed"):
+            return False
+        from .camera_menu_permission import CAMERA_SERVICE_READ_MENUS
+        codes = [setting_code] if operation != "read" else list(CAMERA_SERVICE_READ_MENUS) + [setting_code]
+        return Access.camera_operation_allowed(codes, operation)
+
+    def _phan_he_shared_service_code(self):
+        """Mã dịch vụ để xét Bảng 2 cho danh mục dùng chung: Internet, nếu user chỉ có Camera thì Camera."""
+        rights = self.env["phan.he.module.access"].get_user_module_rights() or {}
+        inet = rights.get("internet") or {}
+        cam = rights.get("camera") or {}
+        if not inet.get("view") and cam.get("view"):
+            return "camera"
+        return "internet"
+
     def _phan_he_camera_menu_code(self):
         return self.env.context.get("phan_he_camera_menu") or False
 
@@ -165,7 +183,7 @@ class PhanHeAccessMixin(models.AbstractModel):
         # create / check trên empty recordset
         if not self:
             if operation == "create":
-                if any(r.get("create") for r in rights.values()):
+                if any(isinstance(r, dict) and r.get("create") for r in rights.values()):
                     return None
 
                 def _raise_create():

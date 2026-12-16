@@ -548,6 +548,11 @@ export class PhanHeInternetListBoard extends Component {
         return Boolean(this.state.revealedPass[key]);
     }
 
+    cameraRegionLabel(rec) {
+        const raw = rec?.store_mien || "";
+        return (raw && REGION_LABELS[raw]) || raw || "—";
+    }
+
     get serviceLabel() {
         return this.isCamera ? "Camera" : "Internet";
     }
@@ -596,7 +601,10 @@ export class PhanHeInternetListBoard extends Component {
         const base = this.isCamera
             ? {
                 ...raw,
-                title: (raw.title || "").replace(/Internet/g, "Camera"),
+                title:
+                    this.listFilter === "active"
+                        ? "Danh sách camera"
+                        : (raw.title || "").replace(/Internet/g, "Camera"),
                 subtitle: (raw.subtitle || "")
                     .replace(/Internet/g, "Camera")
                     .replace(/đường truyền/g, "hệ thống Camera"),
@@ -1801,6 +1809,8 @@ export class PhanHeInternetListBoard extends Component {
                     "camera_modem_user",
                     "camera_modem_password",
                     "camera_brand",
+                    "camera_amount",
+                    "camera_purchase_year",
                     "camera_online"
                 );
             }

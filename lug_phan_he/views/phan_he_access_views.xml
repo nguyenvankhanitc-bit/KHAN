@@ -64,6 +64,7 @@
                     <field name="show_menu_linkq" invisible="1"/>
                     <field name="show_menu_server" invisible="1"/>
                     <field name="show_menu_internet" invisible="1"/>
+                    <field name="show_menu_camera" invisible="1"/>
                     <field name="show_menu_store" invisible="1"/>
                     <notebook>
                         <!-- BẢNG 1 -->

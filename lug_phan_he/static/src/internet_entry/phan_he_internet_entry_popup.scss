@@ -892,6 +892,9 @@
     &.is-full {
         grid-column: 1 / -1;
     }
+    &.is-span-2 {
+        grid-column: span 2;
+    }
 
     > label {
         margin: 0;
@@ -1050,6 +1053,9 @@
     padding: 12px 20px;
     background: #fff;
     border-top: 1px solid #e2e8f0;
+    &.is-right {
+        justify-content: flex-end !important;
+    }
 }
 
 .lq-cam-actions-right {

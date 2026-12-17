@@ -51,7 +51,25 @@ export class PhanHeCameraPermAdmin extends Component {
             ["create", "Thêm", "fa-plus"],
             ["write", "Sửa", "fa-pencil"],
             ["unlink", "Xóa", "fa-trash"],
+            ["pass_nvr", "Xem Pass NVR", "fa-key"],
         ];
+    }
+
+    /** Các quyền có ở một dòng: 4 quyền cơ bản + quyền riêng (vd. Xem Pass NVR ở Danh sách camera). */
+    opsFor(m) {
+        return ["read", "create", "write", "unlink", ...(m.extra_ops || [])];
+    }
+
+    menuHas(m, op) {
+        return this.opsFor(m).includes(op);
+    }
+
+    folderHas(f, op) {
+        return f.menus.some((m) => this.menuHas(m, op));
+    }
+
+    menuByKey(key) {
+        return (this.state.perm?.menus || []).find((m) => m.key === key) || { key };
     }
 
     get permFolders() {
@@ -70,17 +88,18 @@ export class PhanHeCameraPermAdmin extends Component {
     }
 
     folderChecked(f, op) {
-        return f.menus.every((m) => this.state.permEdit.perms[m.key][op]);
+        const menus = f.menus.filter((m) => this.menuHas(m, op));
+        return menus.length > 0 && menus.every((m) => this.state.permEdit.perms[m.key][op]);
     }
 
     onPermFolder(f, op, ev) {
-        for (const m of f.menus) {
+        for (const m of f.menus.filter((x) => this.menuHas(x, op))) {
             this.onPermToggle(m.key, op, ev);
         }
     }
 
     permAll(r, key) {
-        return Object.values(r.perms[key]).every(Boolean);
+        return this.opsFor(this.menuByKey(key)).every((op) => r.perms[key][op]);
     }
 
     get permOverlaps() {
@@ -113,10 +132,7 @@ export class PhanHeCameraPermAdmin extends Component {
         const perms = {};
         for (const m of this.state.perm.menus) {
             perms[m.key] = {
-                read: false,
-                create: false,
-                write: false,
-                unlink: false,
+                ...Object.fromEntries(this.opsFor(m).map((op) => [op, false])),
                 ...(rule?.perms[m.key] || {}),
             };
         }
@@ -137,25 +153,22 @@ export class PhanHeCameraPermAdmin extends Component {
     onPermReset() {
         const e = this.state.permEdit;
         for (const k in e.perms) {
-            Object.assign(e.perms[k], {
-                read: false,
-                create: false,
-                write: false,
-                unlink: false,
-            });
+            for (const op in e.perms[k]) {
+                e.perms[k][op] = false;
+            }
         }
     }
 
     onPermToggle(key, op, ev) {
         const v = ev.target.checked;
-        for (const o of op === "all" ? ["read", "create", "write", "unlink"] : [op]) {
+        for (const o of op === "all" ? this.opsFor(this.menuByKey(key)) : [op]) {
             this.state.permEdit.perms[key][o] = v;
         }
     }
 
     onPermColumn(op, ev) {
-        for (const k in this.state.permEdit.perms) {
-            this.state.permEdit.perms[k][op] = ev.target.checked;
+        for (const m of this.state.perm.menus.filter((x) => this.menuHas(x, op))) {
+            this.state.permEdit.perms[m.key][op] = ev.target.checked;
         }
     }
 

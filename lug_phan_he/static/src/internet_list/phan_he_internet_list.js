@@ -1805,6 +1805,7 @@ export class PhanHeInternetListBoard extends Component {
                     "camera_port",
                     "camera_username",
                     "camera_password",
+                    "camera_password_locked",
                     "camera_attendance_ip",
                     "camera_modem_user",
                     "camera_modem_password",

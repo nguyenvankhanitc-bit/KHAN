@@ -588,6 +588,70 @@
     }
 }
 
+// O nhap ten cua hang (combo tim kiem)
+.lq-cam-store-combo {
+    padding: 0 28px 0 0;
+
+    > input {
+        border: 0 !important;
+        box-shadow: none !important;
+        outline: none !important;
+        background: transparent !important;
+        width: 100%;
+        min-height: 36px;
+        padding: 0 10px !important;
+    }
+
+    .lq-cam-store-x {
+        position: absolute;
+        right: 28px;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 3;
+    }
+
+    .lq-cam-store-menu {
+        position: absolute;
+        left: -1px;
+        right: -1px;
+        top: calc(100% + 4px);
+        z-index: 50;
+        max-height: 280px;
+        overflow-y: auto;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 7px;
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+        padding: 4px 0;
+    }
+
+    .lq-cam-store-opt {
+        padding: 7px 12px;
+        cursor: pointer;
+        font-size: 13px;
+        color: #0f172a;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+
+        &:hover,
+        &.is-hi {
+            background: #eff6ff;
+        }
+
+        &.is-sel {
+            font-weight: 700;
+            color: #1d4ed8;
+        }
+    }
+
+    .lq-cam-store-empty {
+        padding: 8px 12px;
+        color: #94a3b8;
+        font-size: 13px;
+    }
+}
+
 .lq-cam-store-chip {
     position: relative;
     z-index: 2;

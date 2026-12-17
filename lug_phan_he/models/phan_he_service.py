@@ -107,6 +107,11 @@ class PhanHeService(models.Model):
     camera_port = fields.Integer(string="Cổng kết nối (Port)", default=37777, tracking=True)
     camera_username = fields.Char(string="Tài khoản Camera (Username)", tracking=True)
     camera_password = fields.Char(string="Mật khẩu Camera (Password)")
+    camera_password_locked = fields.Boolean(
+        string="Không được xem Password NVR",
+        compute="_compute_camera_password_locked",
+        help="Phân quyền Camera › Xem Password NVR: user không có quyền thì Password NVR bị ẩn.",
+    )
     camera_attendance_ip = fields.Char(string="IP Máy chấm công", tracking=True)
     camera_modem_user = fields.Char(string="Username Modem", tracking=True)
     camera_modem_password = fields.Char(string="Password Modem")
@@ -729,8 +734,41 @@ class PhanHeService(models.Model):
         records._bind_invoice_attachments()
         return records
 
+    # ---- Phân quyền xem Password NVR (Cài đặt › Phân quyền Camera › Xem Password NVR) ----
+    def _camera_pass_visible(self):
+        if self._phan_he_bypass_internet_menus():
+            return True
+        return self.env["phan.he.module.access"].camera_operation_allowed(["camera_pass_nvr"], "read")
+
+    @api.depends_context("uid")
+    def _compute_camera_password_locked(self):
+        locked = not self._camera_pass_visible()
+        for rec in self:
+            rec.camera_password_locked = locked
+
+    def _read_format(self, fnames, load="_classic_read"):
+        # read / search_read / web_read đều đi qua đây → che Password NVR cho user không có quyền
+        res = super()._read_format(fnames, load)
+        if res and "camera_password" in (fnames or ()) and not self._camera_pass_visible():
+            for row in res:
+                if "camera_password" in row:
+                    row["camera_password"] = False
+        return res
+
+    def export_data(self, fields_to_export):
+        res = super().export_data(fields_to_export)
+        if "camera_password" in (fields_to_export or []) and not self._camera_pass_visible():
+            idx = list(fields_to_export).index("camera_password")
+            for row in res.get("datas") or []:
+                if idx < len(row):
+                    row[idx] = False
+        return res
+
     def write(self, vals):
         vals = dict(vals)
+        # Không có quyền xem Password NVR: bỏ qua giá trị gửi lên (form chỉ có ô trống → không xóa mật khẩu cũ).
+        if "camera_password" in vals and not self._camera_pass_visible():
+            vals.pop("camera_password")
         if "bandwidth" in vals:
             vals["bandwidth"] = self._normalize_bandwidth(vals.get("bandwidth"))
         self._apply_server_kind_vals(vals)
@@ -2206,7 +2244,7 @@ class PhanHeService(models.Model):
             "note", "invoice_filename",
             "camera_location_code", "camera_count", "camera_retention_days",
             "camera_domain", "camera_ip", "camera_port",
-            "camera_username", "camera_password", "camera_attendance_ip",
+            "camera_username", "camera_password", "camera_password_locked", "camera_attendance_ip",
             "camera_modem_user", "camera_modem_password",
             "camera_brand", "camera_amount", "camera_purchase_year", "camera_online",
         ])

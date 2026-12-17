@@ -18,6 +18,12 @@ CAM_RULE_OPS = ("read", "create", "write", "unlink")
 CAM_RULE_FOLDERS = [(code, name) for code, name, is_folder, _p in CAMERA_MENU_TREE if is_folder]
 CAM_RULE_MENUS = [(code, name, parent) for code, name, is_folder, parent in CAMERA_MENU_TREE if not is_folder]
 CAM_RULE_MENU_KEYS = [code for code, _n, _p in CAM_RULE_MENUS]
+# "Xem Password NVR" hiện thành CỘT "Xem Pass NVR" ở dòng Danh sách camera (không phải dòng riêng);
+# lưu trong perms dưới khóa camera_pass_nvr.read như các menu khác.
+CAM_PASS_KEY = "camera_pass_nvr"
+CAM_PASS_ROW = "camera_active"
+CAM_PASS_OP = "pass_nvr"
+CAM_RULE_DISPLAY_MENUS = [m for m in CAM_RULE_MENUS if m[0] != CAM_PASS_KEY]
 
 
 def _is_camera_bypass(user):
@@ -74,7 +80,10 @@ class PhanHeCameraPermRule(models.Model):
         users = self.env["res.users"].sudo().search([("share", "=", False), ("id", "not in", [1, 2])])
         users = users.filtered(lambda u: not _is_camera_bypass(u)).sorted("name")
         return {
-            "menus": [{"key": k, "label": l, "folder": f} for k, l, f in CAM_RULE_MENUS],
+            "menus": [
+                {"key": k, "label": l, "folder": f, "extra_ops": [CAM_PASS_OP] if k == CAM_PASS_ROW else []}
+                for k, l, f in CAM_RULE_DISPLAY_MENUS
+            ],
             "folders": [{"id": i, "label": l} for i, l in CAM_RULE_FOLDERS],
             "groups": groups,
             "users": [{"id": u.id, "name": u.name} for u in users],
@@ -83,11 +92,17 @@ class PhanHeCameraPermRule(models.Model):
                     "id": r.id,
                     "group": r.group_label or "",
                     "users": [{"id": u.id, "name": u.name} for u in r.user_ids],
-                    "perms": {k: {**blank, **((r.perms or {}).get(k) or {})} for k in CAM_RULE_MENU_KEYS},
+                    "perms": self._perms_for_ui(r.perms or {}, blank),
                 }
                 for r in self.sudo().search([])
             ],
         }
+
+    @api.model
+    def _perms_for_ui(self, stored, blank):
+        res = {k: {**blank, **(stored.get(k) or {})} for k, _l, _f in CAM_RULE_DISPLAY_MENUS}
+        res[CAM_PASS_ROW][CAM_PASS_OP] = bool((stored.get(CAM_PASS_KEY) or {}).get("read"))
+        return res
 
     @api.model
     def save_rules(self, rules):
@@ -112,8 +127,12 @@ class PhanHeCameraPermRule(models.Model):
             src = r.get("perms") or {}
             perms = {
                 k: {op: bool((src.get(k) or {}).get(op)) for op in CAM_RULE_OPS}
-                for k in CAM_RULE_MENU_KEYS
+                for k in CAM_RULE_MENU_KEYS if k != CAM_PASS_KEY
             }
+            pass_ok = (src.get(CAM_PASS_ROW) or {}).get(CAM_PASS_OP)
+            if pass_ok is None:
+                pass_ok = (src.get(CAM_PASS_KEY) or {}).get("read")
+            perms[CAM_PASS_KEY] = {op: (op == "read" and bool(pass_ok)) for op in CAM_RULE_OPS}
             vals = {
                 "group_label": (r.get("group") or "").strip() or False,
                 "perms": perms,

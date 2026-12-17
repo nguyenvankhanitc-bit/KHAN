@@ -500,7 +500,10 @@
                                         <td class="text-center" t-esc="rec.camera_port || '—'"/>
                                         <td t-esc="rec.camera_username || '—'"/>
                                         <td>
-                                            <div t-if="rec.camera_password" class="d-inline-flex align-items-center gap-1">
+                                            <span t-if="rec.camera_password_locked" class="text-muted" title="Bạn chưa được cấp quyền Xem Password NVR">
+                                                <i class="fa fa-lock me-1"/>Không có quyền
+                                            </span>
+                                            <div t-elif="rec.camera_password" class="d-inline-flex align-items-center gap-1">
                                                 <span t-esc="isPassRevealed('cam_' + rec.id) ? rec.camera_password : '••••••••'"/>
                                                 <button type="button" class="btn btn-link btn-sm p-0 text-muted"
                                                         title="Hiện/Ẩn mật khẩu NVR"

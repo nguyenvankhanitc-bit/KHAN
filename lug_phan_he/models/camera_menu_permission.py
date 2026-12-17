@@ -10,6 +10,7 @@ CAMERA_MENU_TREE = [
     ("group_manage_camera", "QUẢN LÝ CAMERA", True, False),
     ("camera_active", "Danh sách camera", False, "group_manage_camera"),
     ("camera_entry", "Thêm mới", False, "group_manage_camera"),
+    ("camera_pass_nvr", "Xem Password NVR", False, "group_manage_camera"),
     ("group_cost_payment", "CHI PHÍ & THANH TOÁN", True, False),
     ("payment_schedule", "Danh sách chi phí", False, "group_cost_payment"),
     ("cost_estimate", "Chi phí sửa chữa", False, "group_cost_payment"),

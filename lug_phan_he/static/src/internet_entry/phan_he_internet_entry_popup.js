@@ -15,6 +15,9 @@ const OPS_STATUS = [
     { value: "liquidated", label: "Thanh lý" },
 ];
 
+// Dung lượng chọn sẵn cho dòng Switch PoE & Ổ cứng
+const ACCESSORY_CAPACITIES = ["1TB", "2TB", "3TB", "4TB", "6TB", "8TB"];
+
 const ACCESSORY_DEVICE_TYPES = [
     { value: "switch_poe", label: "Switch PoE" },
     { value: "hdd", label: "Ổ cứng" },
@@ -159,6 +162,9 @@ export class PhanHeInternetEntryPopup extends Component {
             loading: true,
             saving: false,
             stores: [],
+            storeOpen: false,
+            storeQ: "",
+            storeHi: 0,
             providers: [],
             serviceTypeId: false,
             form: emptyForm(),
@@ -210,6 +216,96 @@ export class PhanHeInternetEntryPopup extends Component {
     get cameraHeaderTitle() {
         const name = this.selectedStoreName;
         return name ? `Quản Lý Hệ Thống Camera - ${name}` : "Quản Lý Hệ Thống Camera";
+    }
+
+    // ---- Ô nhập tên cửa hàng (gõ để tìm) ----
+    _fold(text) {
+        return (text || "")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/đ/g, "d")
+            .replace(/Đ/g, "D")
+            .toLowerCase()
+            .trim();
+    }
+
+    get storeInputValue() {
+        return this.state.storeOpen ? this.state.storeQ : this.selectedStoreName;
+    }
+
+    get storeMatches() {
+        const q = this._fold(this.state.storeQ);
+        const list = q
+            ? this.state.stores.filter((s) => this._fold(s.name).includes(q) || this._fold(s.code).includes(q))
+            : this.state.stores;
+        return list.slice(0, 100);
+    }
+
+    storeOptClass(s, index) {
+        let cls = "lq-cam-store-opt";
+        if (index === this.state.storeHi) {
+            cls += " is-hi";
+        }
+        if (String(s.id) === String(this.state.form.store_id)) {
+            cls += " is-sel";
+        }
+        return cls;
+    }
+
+    onStoreFocus(ev) {
+        this.state.storeQ = "";
+        this.state.storeHi = 0;
+        this.state.storeOpen = true;
+        ev.target.value = "";
+    }
+
+    onStoreInput(ev) {
+        this.state.storeQ = ev.target.value;
+        this.state.storeHi = 0;
+        this.state.storeOpen = true;
+    }
+
+    onStoreKey(ev) {
+        const list = this.storeMatches;
+        if (ev.key === "ArrowDown") {
+            ev.preventDefault();
+            this.state.storeHi = Math.min(this.state.storeHi + 1, Math.max(list.length - 1, 0));
+        } else if (ev.key === "ArrowUp") {
+            ev.preventDefault();
+            this.state.storeHi = Math.max(this.state.storeHi - 1, 0);
+        } else if (ev.key === "Enter") {
+            ev.preventDefault();
+            if (list[this.state.storeHi]) {
+                this.pickStore(list[this.state.storeHi]);
+                ev.target.blur();
+            }
+        } else if (ev.key === "Escape") {
+            ev.preventDefault();
+            ev.stopPropagation();
+            this.state.storeOpen = false;
+            ev.target.blur();
+        }
+    }
+
+    onStoreBlur() {
+        if (!this.state.storeOpen) {
+            return;
+        }
+        // Gõ đúng tên một cửa hàng rồi rời ô: tự chọn cửa hàng đó
+        const q = this._fold(this.state.storeQ);
+        if (q) {
+            const exact = this.state.stores.find((s) => this._fold(s.name) === q);
+            if (exact) {
+                this.pickStore(exact);
+            }
+        }
+        this.state.storeOpen = false;
+    }
+
+    pickStore(store) {
+        this.state.storeOpen = false;
+        this.state.storeQ = "";
+        this.onStoreChange({ target: { value: String(store.id) } });
     }
 
     clearStore() {
@@ -265,6 +361,12 @@ export class PhanHeInternetEntryPopup extends Component {
                 _editing: true,
             },
         ];
+    }
+
+    /** Danh sách dung lượng; giá trị cũ không nằm trong danh sách (vd. "8 Port") vẫn được giữ để không mất dữ liệu. */
+    capacityOptions(acc) {
+        const cur = (acc?.capacity || "").trim();
+        return cur && !ACCESSORY_CAPACITIES.includes(cur) ? [cur, ...ACCESSORY_CAPACITIES] : ACCESSORY_CAPACITIES;
     }
 
     onAccessoryField(key, field, ev) {
@@ -412,6 +514,7 @@ export class PhanHeInternetEntryPopup extends Component {
                 "camera_port",
                 "camera_username",
                 "camera_password",
+                "camera_password_locked",
                 "camera_attendance_ip",
                 "camera_modem_user",
                 "camera_modem_password",
@@ -455,6 +558,7 @@ export class PhanHeInternetEntryPopup extends Component {
             camera_port: rec.camera_port != null ? String(rec.camera_port) : "",
             camera_username: rec.camera_username || "",
             camera_password: rec.camera_password || "",
+            camera_password_locked: Boolean(rec.camera_password_locked),
             camera_attendance_ip: rec.camera_attendance_ip || "",
             camera_modem_user: rec.camera_modem_user || "",
             camera_modem_password: rec.camera_modem_password || "",
@@ -668,7 +772,7 @@ export class PhanHeInternetEntryPopup extends Component {
                 camera_ip: (f.camera_ip || "").trim() || false,
                 camera_port: Number(f.camera_port || 0),
                 camera_username: (f.camera_username || "").trim() || false,
-                camera_password: (f.camera_password || "").trim() || false,
+                ...(f.camera_password_locked ? {} : { camera_password: (f.camera_password || "").trim() || false }),
                 camera_attendance_ip: (f.camera_attendance_ip || "").trim() || false,
                 camera_modem_user: (f.camera_modem_user || "").trim() || false,
                 camera_modem_password: (f.camera_modem_password || "").trim() || false,

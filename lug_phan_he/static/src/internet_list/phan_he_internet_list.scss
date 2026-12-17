@@ -540,6 +540,21 @@
             color: #ffffff !important;
         }
 
+        // Kẻ khung nội dung: đường dọc + ngang cho từng ô
+        tbody td {
+            border-right: 1px solid #d7dee8 !important;
+            border-bottom: 1px solid #d7dee8 !important;
+        }
+        tbody td:first-child {
+            border-left: 1px solid #d7dee8 !important;
+        }
+        thead th:first-child {
+            border-left: 1px solid #166534;
+        }
+        thead th:last-child {
+            border-right: 1px solid #166534 !important;
+        }
+
         thead .col-store {
             box-shadow: 6px 0 10px -6px rgba(15, 23, 42, 0.28), 0 1px 0 #166534;
         }

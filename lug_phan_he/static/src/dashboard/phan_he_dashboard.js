@@ -441,12 +441,6 @@ const CAMERA_NAV_SECTIONS = [
         icon: "fa-cog",
         children: [
             {
-                id: "settings_provider",
-                label: "Nhà cung cấp",
-                icon: "fa-building",
-                action: "lug_phan_he.action_phan_he_provider",
-            },
-            {
                 id: "settings_perm",
                 label: "Phân quyền Camera",
                 icon: "fa-shield",

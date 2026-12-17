@@ -179,7 +179,7 @@ class StoreNvbhCheck(models.Model):
         }) for t in tasks]
 
     @api.model
-    def _task_line_commands(self, shift, work_date=None, kind='nvbh'):
+    def _task_line_commands(self, shift, work_date=None, kind='nvbh', store=None):
         """Một dòng cho mỗi công việc áp dụng cho Loại ca của Mã ca và cho Thứ của ngày làm việc (theo thứ tự trong bảng công việc NVBH).
         kind = 'cht': lấy theo Danh sách công việc CHT (không phụ thuộc ca)."""
         if kind in TASK_SOURCES:
@@ -187,8 +187,9 @@ class StoreNvbhCheck(models.Model):
         groups = dict(TASK_GROUPS)
         if not shift or not shift.shift_type_id:
             return []
-        tasks = self.env['store.nvbh.task'].search([('shift_type_ids', 'in', shift.shift_type_id.id)], order='sequence, id')
-        tasks = tasks.filtered(lambda t: t.runs_on(work_date)).sorted(
+        tasks = self.env['store.nvbh.task'].search(
+            ['|', ('shift_type_ids', '=', False), ('shift_type_ids', 'in', shift.shift_type_id.id)], order='sequence, id')
+        tasks = tasks.filtered(lambda t: t.runs_on(work_date) and t.matches_store(store)).sorted(
             lambda t: (t.group_id.sequence if t.group_id else 9999, t.group_id.id or 0, t.task_group or '', t.sequence, t.id))
         return [Command.create({
             'task_id': t.id,
@@ -223,7 +224,7 @@ class StoreNvbhCheck(models.Model):
             if chk.kind not in TASK_SOURCES and (not chk.shift_id or not chk.shift_id.shift_type_id):
                 continue
             fk = TASK_SOURCES[chk.kind][1] if chk.kind in TASK_SOURCES else 'task_id'
-            wanted = self._task_line_commands(chk.shift_id, chk.work_date, chk.kind)
+            wanted = self._task_line_commands(chk.shift_id, chk.work_date, chk.kind, chk.store_id)
             wanted_ids = {cmd[2][fk] for cmd in wanted}
             have = {ln[fk].id: ln for ln in chk.line_ids if ln[fk]}
             drop = chk.line_ids.filtered(
@@ -240,7 +241,7 @@ class StoreNvbhCheck(models.Model):
     def _onchange_shift_id(self):
         # chọn Ca -> nạp công việc áp dụng cho Mã ca đó (chỉ khi phiếu mới)
         if not self._origin.id:
-            self.line_ids = [Command.clear()] + self._task_line_commands(self.shift_id, self.work_date)
+            self.line_ids = [Command.clear()] + self._task_line_commands(self.shift_id, self.work_date, store=self.store_id)
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -287,7 +288,7 @@ class StoreNvbhCheck(models.Model):
         staff = []
         for i, l in enumerate(lines, 1):
             c = checks.get(l.id)
-            total = c.cnt_total if c and c.kind == kind else len(self._task_line_commands(l.shift_id, work_date, kind))
+            total = c.cnt_total if c and c.kind == kind else len(self._task_line_commands(l.shift_id, work_date, kind, l.store_id))
             staff.append({
                 'id': l.id, 'stt': i, 'name': l.staff_name or '', 'shift': l.shift_id.code or '',
                 'done': c.cnt_done if c else 0, 'total': total, 'points': c.points if c else 0.0,
@@ -420,22 +421,21 @@ class StoreNvbhCheck(models.Model):
                 'staff_name': line.staff_name,
                 'schedule_line_id': line.id,
                 'kind': kind,
-                'line_ids': self._task_line_commands(line.shift_id, line.work_date, kind),
+                'line_ids': self._task_line_commands(line.shift_id, line.work_date, kind, line.store_id),
             })
         elif check.kind != kind and check.state == 'draft' and not check.submitted and not any(
                 l.is_done or l.note or l.eval_result for l in check.line_ids):
             # phiếu cũ của CHT / ASM tạo theo công việc NVBH, chưa làm gì: đổi sang công việc CHT / ASM
-            check.sudo().write({'kind': kind, 'line_ids': [Command.clear()] + self._task_line_commands(line.shift_id, line.work_date, kind)})
+            check.sudo().write({'kind': kind, 'line_ids': [Command.clear()] + self._task_line_commands(line.shift_id, line.work_date, kind, line.store_id)})
         return check._checklist_payload()
 
     def _checklist_payload(self):
         self.ensure_one()
-        if self.kind in TASK_SOURCES:  # nhóm công việc CHT / ASM theo thứ tự trong danh mục nhóm
-            order = {g.name: i for i, g in enumerate(self.env[TASK_SOURCES[self.kind][0] + '.group'].sudo().search([]))}
-        else:
-            order = {label: i for i, (_k, label) in enumerate(TASK_GROUPS)}
-        # theo nhóm công việc (I, II, III...) rồi theo thứ tự trong bảng công việc NVBH
-        lines = self.line_ids.sorted(lambda l: (order.get(l.sub_category, len(order)), l.sequence, l.id))
+        grp_model = (TASK_SOURCES[self.kind][0] + '.group') if self.kind in TASK_SOURCES else 'store.nvbh.task.group'
+        order = {g.name: i for i, g in enumerate(
+            self.env[grp_model].sudo().with_context(active_test=False).search([], order='sequence, id'))}
+        # theo thứ tự danh mục nhóm công việc (01., 02., ...) rồi theo thứ tự trong nhóm
+        lines = self.line_ids.sorted(lambda l: (order.get(l.sub_category, len(order)), l.sub_category or '', l.sequence, l.id))
         photos = {}  # ảnh của người thực hiện: {line_id: [...]}; ảnh của cấp đánh giá (description 'stepN'): {(line_id, N): [...]}
         if lines:
             for a in self.env['ir.attachment'].sudo().search(
@@ -891,8 +891,10 @@ class StoreNvbhCheck(models.Model):
                 pct = round(100.0 * c.points / mp, 1) if mp else 0.0
                 done_all = bool(c.cnt_total) and c.cnt_todo == 0
                 # Ghi chú / Tóm tắt công việc (lấy từ các dòng checklist công việc của phiếu)
-                order = {label: n for n, (_k, label) in enumerate(TASK_GROUPS)}
-                ordered = lines.sorted(lambda x: (order.get(x.sub_category, len(order)), x.sequence, x.id))
+                grp_model = (TASK_SOURCES[c.kind][0] + '.group') if c.kind in TASK_SOURCES else 'store.nvbh.task.group'
+                order = {g.name: n for n, g in enumerate(
+                    self.env[grp_model].sudo().with_context(active_test=False).search([], order='sequence, id'))}
+                ordered = lines.sorted(lambda x: (order.get(x.sub_category, len(order)), x.sub_category or '', x.sequence, x.id))
                 tags = {'avg': 'T.Bình', 'bad': 'không đạt'}
 
                 def tag(x):

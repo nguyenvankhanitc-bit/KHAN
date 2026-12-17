@@ -248,7 +248,7 @@
     </record>
 
     <record id="action_store_benchmark_gs" model="ir.actions.act_window">
-        <field name="name">Điểm chuẩn giám sát</field>
+        <field name="name">Danh sách công việc GS</field>
         <field name="res_model">store.audit.template.line</field>
         <field name="view_mode">list</field>
         <field name="domain">[('template_id.audit_type', '=', 'gs')]</field>
@@ -493,10 +493,12 @@
         <field name="name">store.nvbh.task.list</field>
         <field name="model">store.nvbh.task</field>
         <field name="arch" type="xml">
-            <list group_edit="0" group_delete="0" string="Danh sách công việc NVBH" class="o_store_shift o_store_task">
+            <list js_class="store_benchmark_list" group_edit="0" group_delete="0" string="Danh sách công việc NVBH" class="o_store_shift o_store_task">
                 <field name="name"/>
                 <groupby name="group_id">
                     <button name="action_edit_popup" type="object" icon="fa-pencil" title="Sửa tên / thứ tự nhóm"/>
+                    <button name="action_delete_group" type="object" icon="fa-trash" title="Xóa nhóm" class="text-danger"
+                            groups="base.group_system" confirm="Xóa nhóm công việc này? (chỉ xóa được nhóm chưa có công việc)"/>
                 </groupby>
                 <field name="group_id" options="{'no_create': True}"/>
                 <field name="wd_mon" width="38px"/>
@@ -506,8 +508,9 @@
                 <field name="wd_fri" width="38px"/>
                 <field name="wd_sat" width="38px"/>
                 <field name="wd_sun" width="38px"/>
+                <field name="month_days" string="Ngày trong tháng" width="62px"/>
                 <field name="shift_type_ids" widget="many2many_tags" options="{'no_create': True}"/>
-                <field name="store_type"/>
+                <field name="store_place_ids" string="Store Place" widget="many2many_tags" options="{'color_field': 'color', 'no_create': true}" width="170px"/>
                 <field name="time_slot"/>
                 <field name="executor"/>
                 <field name="controller"/>
@@ -524,16 +527,17 @@
         <field name="name">store.nvbh.task.form</field>
         <field name="model">store.nvbh.task</field>
         <field name="arch" type="xml">
-            <form string="Công việc NVBH">
+            <form string="Công việc NVBH" class="o_store_benchmark_form o_store_nvbh_task_form">
                 <sheet>
                     <group>
                         <group>
                             <field name="name"/>
                             <field name="group_id" options="{'no_create_edit': False}"/>
-                            <field name="shift_type_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            <field name="shift_type_ids" widget="many2many_tags" options="{'no_create': True}" placeholder="Để trống = áp dụng mọi ca"/>
                             <field name="shift_codes"/>
-                            <field name="store_type"/>
+                            <field name="store_place_ids" string="Store Place" widget="many2many_tags" options="{'color_field': 'color', 'no_create': true}" placeholder="Để trống = áp dụng mọi cửa hàng"/>
                             <field name="time_slot"/>
+                            <field name="month_days" string="Ngày trong tháng" placeholder="vd. 15/30, 25, 02-05 — để trống nếu theo thứ"/>
                         </group>
                         <group>
                             <field name="executor"/>
@@ -542,13 +546,18 @@
                             <field name="score"/>
                         </group>
                     </group>
-                    <group string="Thứ áp dụng (tích chọn các thứ công việc này được làm)">
-                        <div class="d-flex flex-wrap gap-4 ms-2">
-                            <span><field name="wd_mon"/> T2</span><span><field name="wd_tue"/> T3</span><span><field name="wd_wed"/> T4</span>
-                            <span><field name="wd_thu"/> T5</span><span><field name="wd_fri"/> T6</span><span><field name="wd_sat"/> T7</span>
-                            <span><field name="wd_sun"/> CN</span>
-                        </div>
-                    </group>
+                    <separator string="Thứ áp dụng (tích chọn các thứ công việc này được làm; bỏ qua khi đã nhập Ngày)"/>
+                    <!-- đặt ngoài <group> để các ô thứ + All nằm trên một hàng ngang -->
+                    <div class="d-flex flex-nowrap align-items-center gap-4 ms-2 o_store_cht_wd">
+                        <span class="d-inline-flex align-items-center gap-1"><field name="wd_mon" nolabel="1"/> T2</span>
+                        <span class="d-inline-flex align-items-center gap-1"><field name="wd_tue" nolabel="1"/> T3</span>
+                        <span class="d-inline-flex align-items-center gap-1"><field name="wd_wed" nolabel="1"/> T4</span>
+                        <span class="d-inline-flex align-items-center gap-1"><field name="wd_thu" nolabel="1"/> T5</span>
+                        <span class="d-inline-flex align-items-center gap-1"><field name="wd_fri" nolabel="1"/> T6</span>
+                        <span class="d-inline-flex align-items-center gap-1"><field name="wd_sat" nolabel="1"/> T7</span>
+                        <span class="d-inline-flex align-items-center gap-1"><field name="wd_sun" nolabel="1"/> CN</span>
+                        <span class="d-inline-flex align-items-center gap-1 ps-3 border-start fw-bold"><field name="wd_all" nolabel="1"/> All</span>
+                    </div>
                 </sheet>
             </form>
         </field>
@@ -580,8 +589,8 @@
             <form string="Nhóm công việc NVBH">
                 <sheet>
                     <group>
-                        <field name="name"/>
-                        <field name="sequence"/>
+                        <field name="name" placeholder="VD: Quản lý an toàn PCCC (tự thêm số 07., 08. ... nếu chưa có)"/>
+                        <field name="sequence" help="Để mặc định: hệ thống tự xếp theo số đầu tên nhóm (01, 02, 03...)."/>
                     </group>
                 </sheet>
                 <footer>

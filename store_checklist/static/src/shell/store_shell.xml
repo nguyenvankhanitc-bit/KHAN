@@ -87,10 +87,7 @@
                                 <option t-foreach="monthOptions" t-as="m" t-key="m.value" t-att-value="m.value" t-att-selected="m.value === state.mg.month" t-esc="'Tháng đánh giá: ' + m.label.replace('Tháng ', '')"/>
                             </select>
                         </t>
-                        <select t-on-change="(ev) => this.onMgFilter('storeId', ev)">
-                            <option value="" t-esc="state.needStore ? 'Chọn cửa hàng' : 'Tất cả cửa hàng'"/>
-                            <option t-foreach="state.job.stores" t-as="st" t-key="st.id" t-att-value="st.id" t-att-selected="jobSel(st.id, state.mg.storeId)" t-esc="'Cửa hàng: ' + st.display_name"/>
-                        </select>
+                        <StoreCombo options="state.job.stores" value="state.mg.storeId" onChange="(ev) =&gt; this.onMgFilter('storeId', ev)" emptyLabel="state.needStore ? undefined : 'Tất cả cửa hàng'" placeholder="'Chọn cửa hàng'"/>
                         <select t-on-change="onMgName">
                             <option value="">Tất cả nhân viên (<t t-esc="state.mg.names.length"/>)</option>
                             <option t-foreach="state.mg.names" t-as="n" t-key="n" t-att-value="n" t-att-selected="n === state.mg.name" t-esc="n"/>
@@ -218,10 +215,7 @@
                             <option value="">Tất cả tháng</option>
                             <option t-foreach="monthOptions" t-as="m" t-key="m.value" t-att-value="m.value" t-att-selected="m.value === state.done.month" t-esc="m.label"/>
                         </select>
-                        <select t-on-change="(ev) => this.onDoneFilter('storeId', ev)">
-                            <option value="" t-esc="state.needStore ? 'Chọn cửa hàng' : 'Tất cả cửa hàng'"/>
-                            <option t-foreach="state.job.stores" t-as="st" t-key="st.id" t-att-value="st.id" t-att-selected="jobSel(st.id, state.done.storeId)" t-esc="'Cửa hàng: ' + st.display_name"/>
-                        </select>
+                        <StoreCombo options="state.job.stores" value="state.done.storeId" onChange="(ev) =&gt; this.onDoneFilter('storeId', ev)" emptyLabel="state.needStore ? undefined : 'Tất cả cửa hàng'" placeholder="'Chọn cửa hàng'"/>
                         <select t-on-change="(ev) => this.onDoneFilter('mien', ev)">
                             <option value="">Tất cả miền</option>
                             <option value="Nam" t-att-selected="state.done.mien === 'Nam'">Nam</option>
@@ -618,10 +612,7 @@
                                     <option value="VP" t-att-selected="cl.mien === 'VP'">Văn phòng</option>
                                 </select></label>
                             <label><span>Cửa hàng</span>
-                                <select t-on-change="(ev) => this.onDayListFilter('storeId', ev)">
-                                    <option value="" t-att-selected="!cl.storeId">Tất cả cửa hàng</option>
-                                    <option t-foreach="dayListStores" t-as="st" t-key="st.id" t-att-value="st.id" t-att-selected="jobSel(st.id, cl.storeId)" t-esc="st.display_name"/>
-                                </select></label>
+                                <StoreCombo options="dayListStores" value="cl.storeId" onChange="(ev) =&gt; this.onDayListFilter('storeId', ev)" emptyLabel="'Tất cả cửa hàng'" placeholder="'Chọn cửa hàng'"/></label>
                             <label><span>Tìm nhân viên</span>
                                 <input type="search" placeholder="Tên, ID, mã phiếu..." t-att-value="cl.q" t-on-input="onDayListSearch"/></label>
                             <button type="button" class="dl_toggle_all" t-if="cl.data and cl.data.days.length &gt; 1" t-on-click="toggleDayListAll">
@@ -697,10 +688,7 @@
                                     <option t-foreach="pd ? pd.asm_opts : []" t-as="o" t-key="o.id" t-att-value="o.id" t-att-selected="jobSel(o.id, pf.asmId)" t-esc="o.name"/>
                                 </select></label>
                             <label><span>Cửa hàng</span>
-                                <select t-on-change="(ev) => this.onPerfFilter('storeId', ev)">
-                                    <option value="" t-att-selected="!pf.storeId">Tất cả cửa hàng</option>
-                                    <option t-foreach="pd ? pd.store_opts : []" t-as="o" t-key="o.id" t-att-value="o.id" t-att-selected="jobSel(o.id, pf.storeId)" t-esc="o.name"/>
-                                </select></label>
+                                <StoreCombo options="pd ? pd.store_opts : []" value="pf.storeId" onChange="(ev) =&gt; this.onPerfFilter('storeId', ev)" emptyLabel="'Tất cả cửa hàng'" placeholder="'Chọn cửa hàng'"/></label>
                             <label><span>Tìm nhân viên</span>
                                 <input type="search" placeholder="Tên, mã NV..." t-att-value="pf.q" t-on-input="onPerfSearch"/></label>
                             <button type="button" class="perf_toggle_all" t-if="pd and perfGroups.length &gt; 1" t-on-click="togglePerfAllStores">
@@ -1138,10 +1126,7 @@
                                     </select>
                                 </label>
                                 <label><span>Cửa hàng</span>
-                                    <select t-on-change="(ev) => this.onRevFilter('storeId', ev)">
-                                        <option value="" t-att-selected="!rv.storeId">Tất cả cửa hàng</option>
-                                        <option t-foreach="rd ? rd.store_opts : []" t-as="st" t-key="st.id" t-att-value="st.id" t-att-selected="('' + st.id) === ('' + rv.storeId)" t-esc="st.name"/>
-                                    </select>
+                                    <StoreCombo options="rd ? rd.store_opts : []" value="rv.storeId" onChange="(ev) =&gt; this.onRevFilter('storeId', ev)" emptyLabel="'Tất cả cửa hàng'" placeholder="'Chọn cửa hàng'"/>
                                 </label>
                                 <label><span>Tìm nhân viên</span>
                                     <input type="search" placeholder="Họ tên, ID..." t-att-value="rv.q" t-on-input="(ev) => { state.rev.q = ev.target.value; }"/>
@@ -1296,10 +1281,7 @@
                                     </select>
                                 </label>
                                 <label><span>Cửa hàng</span>
-                                    <select t-on-change="(ev) => this.onRevFilter('storeId', ev)">
-                                        <option value="" t-att-selected="!rv.storeId">Tất cả cửa hàng</option>
-                                        <option t-foreach="rm ? rm.store_opts : []" t-as="st" t-key="st.id" t-att-value="st.id" t-att-selected="('' + st.id) === ('' + rv.storeId)" t-esc="st.name"/>
-                                    </select>
+                                    <StoreCombo options="rm ? rm.store_opts : []" value="rv.storeId" onChange="(ev) =&gt; this.onRevFilter('storeId', ev)" emptyLabel="'Tất cả cửa hàng'" placeholder="'Chọn cửa hàng'"/>
                                 </label>
                                 <label><span>Tìm kiếm</span>
                                     <input type="search" placeholder="Cửa hàng, ASM, NV..." t-att-value="rv.q" t-on-input="(ev) => { state.rev.q = ev.target.value; }"/>
@@ -1462,9 +1444,7 @@
                                     </select>
                                 </label>
                                 <label><span>Cửa hàng</span>
-                                    <select t-on-change="onTrStore">
-                                        <option t-foreach="tr ? tr.store_opts : []" t-as="st" t-key="st.id" t-att-value="st.id" t-att-selected="('' + st.id) === ('' + rv.trStoreId)" t-esc="st.name"/>
-                                    </select>
+                                    <StoreCombo options="tr ? tr.store_opts : []" value="rv.trStoreId" onChange="(ev) =&gt; this.onTrStore(ev)" placeholder="'Chọn cửa hàng'"/>
                                 </label>
                                 <div class="rev_sum_pill" t-if="tr and tr.store">
                                     <span>Target Tháng:</span>
@@ -1663,10 +1643,7 @@
                                     </select>
                                 </label>
                                 <label><span>Cửa hàng</span>
-                                    <select t-on-change="(ev) => this.onRevFilter('storeId', ev)">
-                                        <option value="" t-att-selected="!rv.storeId">Tất cả cửa hàng</option>
-                                        <option t-foreach="tg ? tg.store_opts : []" t-as="st" t-key="st.id" t-att-value="st.id" t-att-selected="('' + st.id) === ('' + rv.storeId)" t-esc="st.name"/>
-                                    </select>
+                                    <StoreCombo options="tg ? tg.store_opts : []" value="rv.storeId" onChange="(ev) =&gt; this.onRevFilter('storeId', ev)" emptyLabel="'Tất cả cửa hàng'" placeholder="'Chọn cửa hàng'"/>
                                 </label>
                                 <label><span>Tìm kiếm</span>
                                     <input type="search" placeholder="Cửa hàng, nhân viên..." t-att-value="rv.q" t-on-input="(ev) => { state.rev.q = ev.target.value; }"/>
@@ -1777,10 +1754,7 @@
                                 <option value="" t-att-selected="!al.month">Tất cả tháng</option>
                                 <option t-foreach="audMonthOptions" t-as="m" t-key="m.value" t-att-value="m.value" t-att-selected="m.value === al.month" t-esc="m.label"/>
                             </select>
-                            <select t-on-change="(ev) => this.onAudListFilter('storeId', ev)">
-                                <option value="" t-att-selected="!al.storeId">Tất cả cửa hàng</option>
-                                <option t-foreach="al.stores" t-as="st" t-key="st.id" t-att-value="st.id" t-att-selected="('' + st.id) === al.storeId" t-esc="st.display_name"/>
-                            </select>
+                            <StoreCombo options="al.stores" value="al.storeId" onChange="(ev) =&gt; this.onAudListFilter('storeId', ev)" emptyLabel="'Tất cả cửa hàng'" placeholder="'Chọn cửa hàng'"/>
                             <select t-on-change="(ev) => this.onAudListFilter('mien', ev)">
                                 <option value="" t-att-selected="!al.mien">Tất cả miền</option>
                                 <option value="Nam" t-att-selected="al.mien === 'Nam'">Miền Nam</option>
@@ -1839,10 +1813,7 @@
                             <span class="ad_norm" t-if="am.total"><i class="fa fa-th-list"/> Chuẩn hóa <b t-esc="audGroups.length"/> nhóm • <b t-esc="am.total"/> tiêu chí</span>
                             <div class="ad_head_r">
                                 <label class="ad_store"><span>Cửa hàng:</span>
-                                    <select t-on-change="onAudStore">
-                                        <option t-foreach="ad.stores" t-as="st" t-key="st.id" t-att-value="st.id"
-                                                t-att-selected="('' + st.id) === ad.storeId" t-esc="st.display_name"/>
-                                    </select><i class="fa fa-angle-down"/></label>
+                                    <StoreCombo options="ad.stores" value="ad.storeId" onChange="(ev) =&gt; this.onAudStore(ev)" placeholder="'Chọn cửa hàng'" bare="true"/></label>
                                 <span class="ad_chip"><b t-esc="((ad.sheet and ad.sheet.user) or '?').trim().split(' ').pop().charAt(0)"/>ASM: <t t-esc="ad.sheet and ad.sheet.user"/></span>
                                 <label class="ad_chip ad_date"><i class="fa fa-calendar"/>
                                     <DateTimeInput t-key="'aud' + ad.date" type="'date'" format="'dd/MM/yyyy'" value="ymdToDt(ad.date)" onChange.bind="onAudDate" class="'o_store_date_input'"/></label>
@@ -2083,10 +2054,7 @@
                                 </select>
                             </label>
                             <label><span>Cửa hàng</span>
-                                <select t-att-value="ar.storeId" t-on-change="(ev) => this.onAsmRepFilter('storeId', ev)">
-                                    <option value="" t-att-selected="!ar.storeId">Tất cả cửa hàng quản lý</option>
-                                    <option t-foreach="ar.stores" t-as="st" t-key="st.id" t-att-value="st.id" t-att-selected="('' + st.id) === ('' + ar.storeId)" t-esc="st.display_name"/>
-                                </select>
+                                <StoreCombo options="ar.stores" value="ar.storeId" onChange="(ev) =&gt; this.onAsmRepFilter('storeId', ev)" emptyLabel="'Tất cả cửa hàng quản lý'" placeholder="'Chọn cửa hàng'"/>
                             </label>
                             <label class="ar_f_search"><span>Tìm kiếm</span>
                                 <div class="ar_search_box">
@@ -2155,10 +2123,7 @@
                                 </label>
                                 <label class="ar_cf_store">
                                     <span>Tên cửa hàng *</span>
-                                    <select t-on-change="onAsmRepStorePick">
-                                        <option value="">-- Chọn cửa hàng quản lý --</option>
-                                        <option t-foreach="ar.stores" t-as="st" t-key="st.id" t-att-value="st.id" t-att-selected="('' + st.id) === ('' + f.store_id)" t-esc="st.display_name"/>
-                                    </select>
+                                    <StoreCombo options="ar.stores" value="f.store_id" onChange="(ev) =&gt; this.onAsmRepStorePick(ev)" placeholder="'-- Chọn cửa hàng quản lý --'"/>
                                 </label>
                             </div>
 
@@ -2782,11 +2747,7 @@
                                     </div>
                                     <div class="cm_pills">
                                         <label class="cm_pill"><i class="fa fa-shopping-bag cm_red"/>
-                                            <select t-on-change="(ev) => this.onChtFilter('storeId', ev)">
-                                                <option value="">Tất cả CH</option>
-                                                <option t-foreach="state.job.stores" t-as="st" t-key="st.id" t-att-value="st.id"
-                                                        t-att-selected="('' + st.id) === state.chtm.storeId" t-esc="st.display_name"/>
-                                            </select><i class="fa fa-angle-down cm_caret"/></label>
+                                            <StoreCombo options="state.job.stores" value="state.chtm.storeId" onChange="(ev) =&gt; this.onChtFilter('storeId', ev)" emptyLabel="'Tất cả CH'" placeholder="'Chọn cửa hàng'" bare="true"/></label>
                                         <label class="cm_pill"><i class="fa fa-calendar cm_navy"/>
                                             <select t-on-change="(ev) => this.onChtFilter('month', ev)">
                                                 <option t-foreach="monthOptions" t-as="m" t-key="m.value" t-att-value="m.value"
@@ -3067,10 +3028,7 @@
                                                 t-att-selected="mo.value === state.chtm.mien" t-esc="mo.label"/>
                                     </select><i class="fa fa-angle-down"/></label>
                                 <label class="cw_sel cw_storesel"><i class="fa fa-shopping-bag"/>
-                                    <select t-on-change="(ev) => this.onSwFilter('store', ev)">
-                                        <option t-foreach="sw.stores" t-as="st" t-key="st.id" t-att-value="st.id"
-                                                t-att-selected="('' + st.id) === state.chtm.swStore" t-esc="st.label"/>
-                                    </select><i class="fa fa-angle-down"/></label>
+                                    <StoreCombo options="sw.stores" value="state.chtm.swStore" onChange="(ev) =&gt; this.onSwFilter('store', ev)" placeholder="'Chọn cửa hàng'" bare="true" labelKey="'label'"/></label>
                                 <span class="cw_sel sw_asm"><i class="fa fa-user-circle"/> ASM: <b t-esc="sw.asm_name"/></span>
                                 <label class="cw_sel"><i class="fa fa-calendar-o"/>
                                     <select t-on-change="(ev) => this.onSwFilter('month', ev)">
@@ -3351,11 +3309,7 @@
                         <label><span>Ngày check list:</span>
                             <DateTimeInput t-key="state.job.date + '|' + (state.job.dateKey or 0)" type="'date'" format="'dd/MM/yyyy'" value="ymdToDt(state.job.date)" onChange.bind="onJobDatePick" class="'o_store_date_input'"/></label>
                         <label t-if="state.job.kind !== 'asm'"><span>Cửa hàng:</span>
-                            <select t-on-change="onJobStore">
-                                <option value="">Chọn cửa hàng</option>
-                                <option t-foreach="state.job.stores" t-as="st" t-key="st.id" t-att-value="st.id"
-                                        t-att-selected="jobSel(st.id, state.job.storeId)" t-esc="st.display_name"/>
-                            </select></label>
+                            <StoreCombo options="state.job.stores" value="state.job.storeId" onChange.bind="onJobStore" placeholder="'Chọn cửa hàng'"/></label>
                         <button type="button" class="btn btn-success text-white o_store_job_export" t-if="state.job.check" t-on-click="onJobExport"><i class="fa fa-file-excel-o"/> Xuất Excel</button>
                         <span class="o_store_job_sum" t-if="state.job.storeId and state.job.kind !== 'asm'">
                             Có lịch làm: <b t-esc="state.job.staff.length"/>/<t t-esc="state.job.storeStaff"/> NV
@@ -3473,6 +3427,8 @@
                 </div>
                 <div class="o_store_dash_filters o_store_list_filters" t-if="showSettingsAdd">
                     <button type="button" class="btn btn-primary o_store_add_btn" t-on-click="onAddNew">Thêm mới</button>
+                    <button type="button" class="o_store_import_btn" t-if="state.activeNav === 'nvbh_task'" t-on-click="onAddTaskGroup"
+                            title="Thêm nhóm công việc mới — tự đánh số theo STT"><i class="fa fa-folder-open-o"/> Thêm nhóm</button>
                     <button type="button" class="o_store_import_btn" t-if="isBenchmarkNav" t-on-click="onImportBenchmark"><i class="fa fa-upload"/> Nhập Excel</button>
                     <button type="button" class="o_store_export_btn" t-if="isBenchmarkNav and canExport" t-on-click="onExportBenchmark"><i class="fa fa-file-excel-o"/> Xuất Excel</button>
                 </div>
@@ -3483,11 +3439,7 @@
                         <option t-foreach="monthOptions" t-as="m" t-key="m.value" t-att-value="m.value"
                                 t-att-selected="m.value === state.listFilters.month" t-esc="m.label"/>
                     </select>
-                    <select t-if="!reportNavs.includes(state.activeNav) or isSupLayout" t-on-change="(ev) => this.onListFilter('store', ev)">
-                        <option value="" t-esc="state.needStore and !staffScopedNav ? 'Chọn cửa hàng' : 'Tất cả cửa hàng'"/>
-                        <option t-foreach="listStoreOptions" t-as="st" t-key="st.id" t-att-value="st.id"
-                                t-att-selected="('' + st.id) === state.listFilters.store" t-esc="st.name"/>
-                    </select>
+                    <StoreCombo t-if="!reportNavs.includes(state.activeNav) or isSupLayout" options="listStoreOptions" value="state.listFilters.store" onChange="(ev) =&gt; this.onListFilter('store', ev)" emptyLabel="state.needStore and !staffScopedNav ? undefined : 'Tất cả cửa hàng'" placeholder="'Chọn cửa hàng'"/>
                     <select t-if="!isPersonal or isSupLayout" t-on-change="(ev) => this.onListFilter('mien', ev)">
                         <option value="" t-esc="(['report_manager'].includes(state.activeNav) or isSupLayout) ? 'Tất cả khu vực' : 'Tất cả miền'"/>
                         <option value="Nam">Miền Nam</option>
@@ -3532,10 +3484,7 @@
                         <option value="" t-att-selected="!state.today.mien">Tất cả miền</option>
                         <option t-foreach="state.today.miens" t-as="m" t-key="m.id" t-att-value="m.id" t-att-selected="m.id === state.today.mien" t-esc="'Miền ' + m.name"/>
                     </select>
-                    <select t-on-change="(ev) => this.onTodayFilter('store', ev)">
-                        <option value="" t-att-selected="!state.today.store">Tất cả cửa hàng</option>
-                        <option t-foreach="todayStoreOptions" t-as="st" t-key="st.id" t-att-value="st.id" t-att-selected="('' + st.id) === state.today.store" t-esc="st.name"/>
-                    </select>
+                    <StoreCombo options="todayStoreOptions" value="state.today.store" onChange="(ev) =&gt; this.onTodayFilter('store', ev)" emptyLabel="'Tất cả cửa hàng'" placeholder="'Chọn cửa hàng'"/>
                     <span class="flex-grow-1"/>
                     <button type="button" class="o_store_print_btn" t-if="state.isManager" t-on-click="onTodayNotify" title="Gửi lịch ca hôm nay cho ASM / RSM qua OdooBot"><i class="fa fa-paper-plane"/> Gửi ASM/RSM</button>
                     <button type="button" class="o_store_print_btn" t-on-click="onTodayPrint"><i class="fa fa-print"/> In</button>
@@ -4478,10 +4427,7 @@
                             <option value="Bắc">Miền Bắc</option>
                             <option value="other">Khác</option>
                         </select>
-                        <select t-on-change="(ev) => this.onFilter('store', ev)">
-                            <option value="" t-esc="state.needStore ? 'Chọn cửa hàng' : 'Tất cả cửa hàng'"/>
-                            <option t-foreach="state.dash.store_options" t-as="st" t-key="st.id" t-att-value="st.id" t-esc="st.name"/>
-                        </select>
+                        <StoreCombo options="state.dash.store_options" value="state.filters.store" onChange="(ev) =&gt; this.onFilter('store', ev)" emptyLabel="state.needStore ? undefined : 'Tất cả cửa hàng'" placeholder="'Chọn cửa hàng'"/>
                     </div>
                 </div>
 

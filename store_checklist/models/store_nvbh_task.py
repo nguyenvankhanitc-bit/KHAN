@@ -1,5 +1,7 @@
 import base64
+import calendar
 import io
+import re
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
@@ -31,6 +33,25 @@ TASK_WEEKDAYS = [('wd_mon', 'T2', 0), ('wd_tue', 'T3', 1), ('wd_wed', 'T4', 2), 
                  ('wd_fri', 'T6', 4), ('wd_sat', 'T7', 5), ('wd_sun', 'CN', 6)]
 
 
+def _month_days(spec, day):
+    """Ngày `day` có thuộc 'Ngày' trong tháng (vd. '15/30', '25', '02-05', '1,15') không.
+    Ngày lớn hơn số ngày của tháng (vd. 30, 31 ở tháng 2) thì tính vào ngày cuối tháng."""
+    last = calendar.monthrange(day.year, day.month)[1]
+    for tok in re.split(r'[,/;\s]+', spec or ''):
+        tok = tok.strip()
+        if not tok:
+            continue
+        m = re.match(r'^(\d{1,2})\s*-\s*(\d{1,2})$', tok)
+        try:
+            a, b = (int(m.group(1)), int(m.group(2))) if m else (int(tok), int(tok))
+        except ValueError:
+            continue
+        a, b = min(a, last), min(b, last)
+        if a <= day.day <= b:
+            return True
+    return False
+
+
 class StoreNvbhTaskGroup(models.Model):
     _name = 'store.nvbh.task.group'
     _inherit = 'store.perm.mixin'
@@ -55,7 +76,8 @@ class StoreNvbhTaskGroup(models.Model):
         """Chạy một lần: sắp lại thứ tự nhóm theo số đầu tên (01, 02, 03... tăng dần); nhóm không có số
         (I., II....) giữ thứ tự cũ và xếp sau. Sau đó người dùng vẫn tự đổi "Thứ tự" như bình thường."""
         import re
-        key = 'store_checklist.group_seq_by_number.%s' % self._name
+        # v2: sắp lại một lần nữa cho nhóm tạo bằng code cũ (Thứ tự mặc định 10 → nhảy lên đầu)
+        key = 'store_checklist.group_seq_by_number.v2.%s' % self._name
         params = self.env['ir.config_parameter'].sudo()
         if params.get_param(key):
             return
@@ -76,13 +98,100 @@ class StoreNvbhTaskGroup(models.Model):
                 g.sequence = seq
         params.set_param(key, '1')
 
+    def action_delete_group(self):
+        """Nút thùng rác trên dòng nhóm (chỉ Administrator): xóa nhóm chưa có công việc nào."""
+        if not self.env.user.has_group('base.group_system'):
+            raise UserError(_('Chỉ Administrator được xóa nhóm công việc.'))
+        Task = self.env['store.nvbh.task'].sudo().with_context(active_test=False)
+        for g in self:
+            n = Task.search_count([('group_id', '=', g.id)])
+            if n:
+                raise UserError(_('Nhóm "%s" còn %s công việc — hãy xóa hoặc chuyển các công việc sang nhóm khác trước.') % (g.name, n))
+        self.sudo().unlink()
+        return True
+
     def action_edit_popup(self):
         """Nút bút chì trên dòng nhóm của Danh sách công việc NVBH: sửa tên / thứ tự nhóm trong popup."""
         self.ensure_one()
         return {'type': 'ir.actions.act_window', 'name': 'Sửa nhóm công việc', 'res_model': self._name, 'res_id': self.id,
                 'views': [(self.env.ref('store_checklist.view_store_nvbh_task_group_form').id, 'form')], 'target': 'new'}
 
+    # ---- Tự đánh số nhóm theo STT (01., 02., ...) & xếp đúng thứ tự ----
+    @api.model
+    def _lead_number(self, name):
+        import re
+        m = re.match(r'\s*(\d+)\s*[.)\-:]?', name or '')
+        return int(m.group(1)) if m else None
+
+    @api.model
+    def _has_prefix(self, name):
+        """Tên đã có số thứ tự (01. / 1.) hoặc số La Mã (I. / IV.) ở đầu."""
+        import re
+        return bool(re.match(r'\s*(\d+|[IVXLC]+)\s*[.)\-:]\s*', name or ''))
+
+    @api.model
+    def _next_number(self):
+        # chỉ tính nhóm đang dùng (nhóm đã lưu trữ không giữ số)
+        groups = self.sudo().with_context(active_test=True).search([])
+        nums = [n for n in (self._lead_number(g.name) for g in groups) if n is not None]
+        return (max(nums) + 1) if nums else 1
+
+    @api.model
+    def _sequence_for_number(self, num, exclude_ids=()):
+        """Thứ tự = số × 10; trùng số với nhóm khác (vd. hai nhóm 06) thì xếp ngay sau nhóm đó."""
+        seq = num * 10
+        same = [g.sequence for g in self.sudo().with_context(active_test=False).search([('id', 'not in', list(exclude_ids))])
+                if self._lead_number(g.name) == num]
+        if same:
+            seq = max(seq, max(same) + 1)
+        return seq
+
+    @api.model
+    def _base_name(self, name):
+        """Tên bỏ số thứ tự đầu, không phân biệt hoa/thường — để phát hiện nhóm trùng."""
+        import re
+        name = re.sub(r'^\s*(\d+|[IVXLC]+)\s*[.)\-:]\s*', '', name or '')
+        return ' '.join(name.split()).casefold()
+
+    @api.model
+    def _check_duplicate_name(self, name, exclude_ids=()):
+        base = self._base_name(name)
+        if not base:
+            return
+        for g in self.sudo().search([('id', 'not in', list(exclude_ids))]):
+            if self._base_name(g.name) == base:
+                raise UserError(_('Nhóm công việc "%s" đã có rồi — không tạo trùng.') % g.name)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            name = ' '.join((vals.get('name') or '').split())
+            if name and not self.env.context.get('no_auto_number'):
+                self._check_duplicate_name(name)
+            if name and not self.env.context.get('no_auto_number') and not self._has_prefix(name):
+                name = '%02d. %s' % (self._next_number(), name)
+            if name:
+                vals['name'] = name
+            num = self._lead_number(name)
+            # form tạo nhóm luôn gửi Thứ tự mặc định 10 → coi như chưa nhập, tự xếp theo số đầu tên
+            if num is not None and vals.get('sequence') in (None, False, 0, 10):
+                vals.pop('sequence', None)
+            if 'sequence' not in vals:
+                if num is not None:
+                    vals['sequence'] = self._sequence_for_number(num)
+                else:
+                    last = self.sudo().with_context(active_test=False).search([], order='sequence desc', limit=1)
+                    vals['sequence'] = (last.sequence or 0) + 10
+        return super().create(vals_list)
+
     def write(self, vals):
+        if 'name' in vals and 'sequence' not in vals and len(self) == 1:
+            num = self._lead_number(vals.get('name'))
+            if num is not None and num != self._lead_number(self.name):
+                vals = dict(vals, sequence=self._sequence_for_number(num, exclude_ids=self.ids))
+        if vals.get('name'):
+            for g in self:
+                self._check_duplicate_name(vals['name'], exclude_ids=g.ids)
         res = super().write(vals)
         if 'name' in vals:
             Line = self.env['store.nvbh.check.line'].sudo()
@@ -91,6 +200,23 @@ class StoreNvbhTaskGroup(models.Model):
                 if lines:
                     lines.write({'sub_category': g.name})
         return res
+
+    def _archive_if_empty(self):
+        """Nhóm không còn công việc nào → lưu trữ (ẩn khỏi ô chọn Nhóm công việc; khôi phục được)."""
+        Task = self.env['store.nvbh.task'].sudo()
+        for g in self.sudo().exists().filtered('active'):
+            if not Task.search_count([('group_id', '=', g.id)]):
+                g.active = False
+
+    @api.model
+    def _archive_empty_groups_once(self):
+        """Chạy một lần: lưu trữ các nhóm đã hết công việc (nhóm cũ còn sót sau khi xóa công việc)."""
+        key = 'store_checklist.nvbh_group_archive_empty'
+        params = self.env['ir.config_parameter'].sudo()
+        if params.get_param(key):
+            return
+        self.sudo().search([])._archive_if_empty()
+        params.set_param(key, '1')
 
     @api.model
     def _find_or_create(self, text):
@@ -101,11 +227,13 @@ class StoreNvbhTaskGroup(models.Model):
         norm = lambda s: ' '.join((s or '').replace('–', '-').replace('—', '-').split()).casefold()  # noqa: E731
         nt = norm(t)
         G = self.sudo()
-        for g in G.search([]):
+        for g in G.with_context(active_test=False).search([], order='active desc, sequence, id'):
             if norm(g.name) == nt or (len(t) <= 3 and norm(g.name).startswith(nt + '.')):
+                if not g.active:
+                    g.active = True  # nhóm đã lưu trữ được dùng lại → hiện lại
                 return g
-        last = G.search([], order='sequence desc', limit=1)
-        return G.create({'name': t, 'sequence': (last.sequence or 0) + 10})
+        # nhập từ Excel: giữ nguyên tên trong file (không tự thêm số), thứ tự theo số đầu tên nếu có
+        return G.with_context(no_auto_number=True).create({'name': t})
 
 
 class StoreNvbhTask(models.Model):
@@ -125,14 +253,28 @@ class StoreNvbhTask(models.Model):
 
     sequence = fields.Integer(default=10)
     name = fields.Char(string='Tên công việc', required=True)
-    group_id = fields.Many2one('store.nvbh.task.group', string='Nhóm công việc', ondelete='restrict', index=True)
+    group_id = fields.Many2one('store.nvbh.task.group', string='Nhóm công việc', ondelete='restrict', index=True,
+                               group_expand='_read_group_group_id')
     task_group = fields.Selection(TASK_GROUPS, string='Nhóm công việc (mã cũ)')
+
+    @api.model
+    def _read_group_group_id(self, groups, domain):
+        # bảng nhóm theo Nhóm công việc: hiện cả nhóm chưa có công việc (vừa tạo);
+        # đang tìm/lọc thì chỉ hiện nhóm có kết quả
+        from odoo.fields import Domain
+        if not Domain(domain or []).is_true():
+            return groups
+        return groups.search([], order=groups._order)
     # Loại ca áp dụng: chọn nhiều loại ca (SÁNG, CHIỀU, FULL, GÃY SÁNG, GÃY CHIỀU); mã ca chi tiết tự tra trong Danh mục ca
     shift_type_ids = fields.Many2many('store.shift.type', 'store_nvbh_task_shift_type_rel', 'task_id', 'type_id', string='Loại ca áp dụng')
     shift_codes = fields.Char(string='Mã ca áp dụng', compute='_compute_shift_codes',
                               help='Tự tra từ Danh mục ca theo các Loại ca áp dụng đã chọn')
     shift_type = fields.Selection(TASK_SHIFTS, string='Loại ca (cũ)')  # chỉ còn để dữ liệu mẫu cũ không lỗi
-    store_type = fields.Selection(TASK_STORE_TYPES, string='Loại cửa hàng', required=True, default='ALL')
+    store_type = fields.Selection(TASK_STORE_TYPES, string='Loại cửa hàng (cũ)', required=True, default='ALL')
+    store_place_ids = fields.Many2many(
+        'store.audit.place', 'store_nvbh_task_place_rel', 'task_id', 'place_id', string='Store Place',
+        default=lambda self: self.env['store.audit.place'].sudo().search([]),
+        help='Loại hình cửa hàng áp dụng công việc (GO, TTTM, AEON, Nhà Phố). Để trống = áp dụng mọi cửa hàng.')
     time_slot = fields.Char(string='Khung giờ / Thời hạn')
     executor = fields.Char(string='Người thực hiện')
     controller = fields.Char(string='Người kiểm soát', default='CHT')
@@ -146,20 +288,76 @@ class StoreNvbhTask(models.Model):
     wd_fri = fields.Boolean(string='T6', default=True)
     wd_sat = fields.Boolean(string='T7', default=True)
     wd_sun = fields.Boolean(string='CN', default=True)
+    wd_all = fields.Boolean(string='All', compute='_compute_wd_all', inverse='_inverse_wd_all', store=False)
+    month_days = fields.Char(
+        string='Ngày trong tháng',
+        help='Để trống: lọc theo các thứ T2-CN đã tick. Nhập ngày cụ thể trong tháng thì đúng ngày đó công việc mới hiện lên cho nhân viên checklist (bỏ qua thứ): '
+             'vd. "15/30" (ngày 15 và 30, tháng thiếu ngày lấy ngày cuối tháng), "25", "02-05" (từ ngày 2 đến 5), "1,15".')
     weekdays_label = fields.Char(string='Thứ áp dụng', compute='_compute_weekdays_label')
 
     @api.depends('wd_mon', 'wd_tue', 'wd_wed', 'wd_thu', 'wd_fri', 'wd_sat', 'wd_sun')
+    def _compute_wd_all(self):
+        for rec in self:
+            rec.wd_all = all(rec[f] for f, _l, _i in TASK_WEEKDAYS)
+
+    def _inverse_wd_all(self):
+        pass
+
+    @api.onchange('wd_all')
+    def _onchange_wd_all(self):
+        val = bool(self.wd_all)
+        for fname, _l, _i in TASK_WEEKDAYS:
+            self[fname] = val
+
+    @api.depends('month_days', 'wd_mon', 'wd_tue', 'wd_wed', 'wd_thu', 'wd_fri', 'wd_sat', 'wd_sun')
     def _compute_weekdays_label(self):
         for rec in self:
+            if (rec.month_days or '').strip():
+                rec.weekdays_label = 'Ngày %s' % rec.month_days.strip()
+                continue
             days = [label for fname, label, _i in TASK_WEEKDAYS if rec[fname]]
             rec.weekdays_label = 'T2 - CN' if len(days) == 7 else ', '.join(days)
 
+    def matches_store(self, store):
+        """Công việc có áp dụng cho cửa hàng (theo Store Place) hay không.
+        Chưa gán Store Place, không có cửa hàng hoặc cửa hàng chưa khai báo Store Place -> áp dụng."""
+        self.ensure_one()
+        places = self.sudo().store_place_ids
+        if not places or not store:
+            return True
+        Place = self.env['store.audit.place']
+        keys = Place._store_place_keys(store)
+        if not keys:
+            return True
+        return bool(keys & ({Place._norm_place(p.code) for p in places} | {Place._norm_place(p.name) for p in places}))
+
+    @api.model
+    def _migrate_store_type_to_place_once(self):
+        """Một lần: Loại cửa hàng cũ -> Store Place (ALL = mọi loại hình, TTTM = TTTM)."""
+        ICP = self.env['ir.config_parameter'].sudo()
+        key = 'store_checklist.nvbh_task_store_place_migrated'
+        if ICP.get_param(key):
+            return
+        places = self.env['store.audit.place'].sudo()._sync_from_hr_store()
+        Place = self.env['store.audit.place']
+        for t in self.sudo().with_context(active_test=False).search([]):
+            if t.store_type == 'TTTM':
+                sel = places.filtered(lambda p: Place._norm_place(p.code) == 'tttm')
+            else:
+                sel = places
+            t.with_context(skip_place_sync=True).write({'store_place_ids': [(6, 0, sel.ids)]})
+        ICP.set_param(key, '1')
+
     def runs_on(self, work_date):
-        """Công việc có áp dụng cho ngày work_date (theo thứ trong tuần) hay không; không có ngày thì coi là có."""
+        """Công việc có áp dụng cho ngày work_date hay không:
+        - Nếu có khai báo 'Ngày' (month_days): chỉ hiện đúng ngày đó trong tháng (bỏ qua thứ).
+        - Nếu để trống 'Ngày': lọc theo thứ trong tuần (T2..CN)."""
         self.ensure_one()
         if not work_date:
             return True
         day = fields.Date.to_date(work_date)
+        if (self.month_days or '').strip():
+            return _month_days(self.month_days, day)
         for fname, _label, idx in TASK_WEEKDAYS:
             if idx == day.weekday():
                 return bool(self[fname])
@@ -172,12 +370,29 @@ class StoreNvbhTask(models.Model):
             codes = rec.shift_type_ids.mapped('code')
             rec.shift_codes = ', '.join(Shift.search([('shift_type', 'in', codes)]).mapped('code')) if codes else False
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        recs = super().create(vals_list)
+        if not self.env.context.get('skip_place_sync') and not self.env.context.get('install_mode'):
+            self.env['store.nvbh.check']._sync_open_checks_by_weekday()
+        return recs
+
+    def unlink(self):
+        groups = self.mapped('group_id')
+        res = super().unlink()
+        groups._archive_if_empty()
+        return res
+
     def write(self, vals):
+        old_groups = self.mapped('group_id') if 'group_id' in vals else self.env['store.nvbh.task.group']
         res = super().write(vals)
+        if old_groups:
+            (old_groups - self.mapped('group_id'))._archive_if_empty()
         if 'score' in vals:
             self._sync_check_line_scores()
-        if {'wd_mon', 'wd_tue', 'wd_wed', 'wd_thu', 'wd_fri', 'wd_sat', 'wd_sun', 'shift_type_ids'} & set(vals):
-            # đổi Thứ / Loại ca áp dụng: cập nhật lại các phiếu đang thực hiện
+        if {'wd_mon', 'wd_tue', 'wd_wed', 'wd_thu', 'wd_fri', 'wd_sat', 'wd_sun', 'month_days', 'shift_type_ids', 'store_place_ids'} & set(vals) \
+                and not self.env.context.get('skip_place_sync'):
+            # đổi Thứ / Ngày / Loại ca áp dụng: cập nhật lại các phiếu đang thực hiện
             self.env['store.nvbh.check']._sync_open_checks_by_weekday()
         return res
 
@@ -228,8 +443,8 @@ class StoreNvbhTask(models.Model):
             'views': [(False, 'form')], 'target': 'new', 'context': {'dialog_size': 'large'},
         }
 
-    _XLS_HEAD = ['STT', 'Nhóm công việc', 'Tên công việc', 'Loại ca áp dụng', 'Loại cửa hàng', 'Khung giờ / Thời hạn',
-                 'Người thực hiện', 'Người kiểm soát', 'Bộ phận phúc tra cuối', 'Điểm chuẩn', 'Thứ áp dụng']
+    _XLS_HEAD = ['STT', 'Nhóm công việc', 'Tên công việc', 'Loại ca áp dụng', 'Store Place', 'Khung giờ / Thời hạn',
+                 'Người thực hiện', 'Người kiểm soát', 'Bộ phận phúc tra cuối', 'Điểm chuẩn', 'Thứ áp dụng', 'Ngày']
 
     @api.model
     def export_xlsx(self):
@@ -245,12 +460,13 @@ class StoreNvbhTask(models.Model):
                                 'valign': 'vcenter', 'border': 1, 'text_wrap': True})
         cell = book.add_format({'border': 1, 'valign': 'top', 'text_wrap': True})
         num = book.add_format({'border': 1, 'valign': 'top', 'num_format': '0.##'})
-        for i, (h, w) in enumerate(zip(self._XLS_HEAD, [6, 30, 52, 28, 14, 26, 26, 18, 22, 12, 22])):
+        for i, (h, w) in enumerate(zip(self._XLS_HEAD, [6, 30, 52, 28, 26, 26, 26, 18, 22, 12, 22, 16])):
             sheet.write(0, i, h, head)
             sheet.set_column(i, i, w)
         for r, t in enumerate(tasks, 1):
-            vals = [t.sequence, t.group_id.name or groups.get(t.task_group, ''), t.name, ', '.join(t.shift_type_ids.mapped('name')), t.store_type or '',
-                    t.time_slot or '', t.executor or '', t.controller or '', t.final_check or '', t.score, t.weekdays_label]
+            wd = '' if (t.month_days or '').strip() else t.weekdays_label
+            vals = [t.sequence, t.group_id.name or groups.get(t.task_group, ''), t.name, ', '.join(t.shift_type_ids.mapped('name')), ', '.join(t.store_place_ids.mapped('name')),
+                    t.time_slot or '', t.executor or '', t.controller or '', t.final_check or '', t.score, wd, t.month_days or '']
             for c, v in enumerate(vals):
                 sheet.write(r, c, v, num if c in (0, 9) else cell)
         sheet.write(len(tasks) + 1, 8, 'Tổng', head)
@@ -320,7 +536,23 @@ class StoreNvbhTask(models.Model):
                     bad.append(part)
             return found, bad
 
-        store_types = {k for k, _l in TASK_STORE_TYPES}
+        Place = self.env['store.audit.place']
+        all_places = Place.sudo()._sync_from_hr_store()
+
+        def parse_places(txt):
+            # "GO, TTTM" / "ALL" (cột Loại cửa hàng cũ) -> bản ghi Store Place
+            found, bad = Place.browse(), []
+            for part in [p.strip() for p in re.split(r'[,;/\n]', txt or '') if p.strip()]:
+                k = Place._norm_place(part)
+                if k in ('all', 'tất cả'):
+                    found |= all_places
+                    continue
+                hit = all_places.filtered(lambda p: k in (Place._norm_place(p.code), Place._norm_place(p.name)))
+                if hit:
+                    found |= hit
+                else:
+                    bad.append(part)
+            return found, bad
 
         created = updated = removed = 0
         kept_ids = set()
@@ -347,12 +579,14 @@ class StoreNvbhTask(models.Model):
                 else:
                     vals['group_id'] = False
                     vals['task_group'] = False
-            if 'loại cửa hàng' in col and get(r, 'Loại cửa hàng'):
-                st = get(r, 'Loại cửa hàng').upper()
-                if st not in store_types:
-                    errors.append('Dòng %s: Loại cửa hàng "%s" không hợp lệ (ALL / TTTM)' % (n, get(r, 'Loại cửa hàng')))
+            sp_col = 'Store Place' if 'store place' in col else ('Loại cửa hàng' if 'loại cửa hàng' in col else None)
+            if sp_col:
+                places, bad = parse_places(get(r, sp_col))
+                if bad:
+                    errors.append('Dòng %s: Store Place "%s" không hợp lệ (%s; cách nhau dấu phẩy)'
+                                  % (n, ', '.join(bad), ', '.join(all_places.mapped('name'))))
                     continue
-                vals['store_type'] = st
+                vals['store_place_ids'] = [(6, 0, places.ids)]
             try:
                 if get(r, 'STT'):
                     vals['sequence'] = int(float(get(r, 'STT').replace(',', '.')))
@@ -365,6 +599,9 @@ class StoreNvbhTask(models.Model):
                                ('Người kiểm soát', 'controller'), ('Bộ phận phúc tra cuối', 'final_check')):
                 if xls.casefold() in col:
                     vals[fname] = get(r, xls)
+            md_col = 'Ngày' if 'ngày' in col else ('Ngày trong tháng' if 'ngày trong tháng' in col else None)
+            if md_col:
+                vals['month_days'] = get(r, md_col) or False
             if 'thứ áp dụng' in col and get(r, 'Thứ áp dụng'):
                 wtxt = get(r, 'Thứ áp dụng').upper().replace(' ', '')
                 if wtxt in ('T2-CN', 'T2–CN', 'CẢTUẦN', 'ALL'):

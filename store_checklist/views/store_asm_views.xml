@@ -40,7 +40,7 @@
         <field name="name">store.asm.task.form</field>
         <field name="model">store.asm.task</field>
         <field name="arch" type="xml">
-            <form string="Công việc ASM">
+            <form string="Công việc ASM" class="o_store_benchmark_form">
                 <sheet>
                     <group>
                         <group>
@@ -73,6 +73,7 @@
                         <span class="d-inline-flex align-items-center gap-1"><field name="wd_fri" nolabel="1"/> T6</span>
                         <span class="d-inline-flex align-items-center gap-1"><field name="wd_sat" nolabel="1"/> T7</span>
                         <span class="d-inline-flex align-items-center gap-1"><field name="wd_sun" nolabel="1"/> CN</span>
+                        <span class="d-inline-flex align-items-center gap-1 ps-3 border-start fw-bold"><field name="wd_all" nolabel="1"/> All</span>
                     </div>
                 </sheet>
             </form>

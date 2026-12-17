@@ -185,6 +185,15 @@ export class StoreBenchmarkController extends ListController {
         });
     }
 
+    async afterExecuteActionButton(clickParams) {
+        await super.afterExecuteActionButton(clickParams);
+        if (clickParams?.name === "action_delete_group") {
+            // nút Xóa nhóm trên dòng nhóm: tải lại bảng để bỏ nhóm vừa xóa
+            await this.model.load();
+            this.env.bus.trigger("STORE_SHELL:RELOAD_VIEW");
+        }
+    }
+
     // ---------- Kéo copy kiểu Excel ----------
     setupFillHandle() {
         const root = this.rootRef?.el;
@@ -360,7 +369,8 @@ export class StoreBenchmarkController extends ListController {
         pop.className = "o_store_place_pop";
         const hd = document.createElement("div");
         hd.className = "sp_hd";
-        hd.textContent = "Tích hàng loạt cho tất cả tiêu chí";
+        const noun = this.props.resModel === "store.nvbh.task" ? "công việc" : "tiêu chí";
+        hd.textContent = `Tích hàng loạt cho tất cả ${noun}`;
         pop.appendChild(hd);
 
         const boxes = [];
@@ -425,7 +435,7 @@ export class StoreBenchmarkController extends ListController {
                 const saved = this.snapshot();
                 await this.model.load();
                 this.restore(saved);
-                this.fillNotify.add(_t("Đã cập nhật Store Place cho %s tiêu chí.", lineIds.length), { type: "success" });
+                this.fillNotify.add(_t("Đã cập nhật Store Place cho %s %s.", lineIds.length, noun), { type: "success" });
             } catch (error) {
                 this.fillNotify.add(error?.data?.message || error?.message || _t("Không cập nhật được Store Place."), { type: "danger" });
             }
@@ -802,6 +812,10 @@ export class StoreViolPickDialog extends Component {
     }
 }
 
-registry.category("views").add("store_benchmark_list", { ...listView, Controller: StoreBenchmarkController });
+export class StoreBenchmarkRenderer extends ListRenderer {
+    static groupRowTemplate = "store_checklist.BenchmarkListRenderer.GroupRow";
+}
+
+registry.category("views").add("store_benchmark_list", { ...listView, Controller: StoreBenchmarkController, Renderer: StoreBenchmarkRenderer });
 registry.category("views").add("store_violation_readonly", { ...listView, Renderer: StoreViolationReadonlyRenderer });
 registry.category("views").add("store_violation_list", { ...listView, Controller: StoreViolationController, Renderer: StoreViolationRenderer });

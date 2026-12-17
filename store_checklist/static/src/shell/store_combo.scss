@@ -1,0 +1,130 @@
+/* Ô nhập tên cửa hàng có gợi ý (StoreCombo) — dùng cho mọi bộ lọc / chọn cửa hàng */
+.o_sc_combo {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-width: 200px;
+    vertical-align: middle;
+    .sc_ico {
+        position: absolute;
+        left: 10px;
+        color: #94a3b8;
+        font-size: 12px;
+        pointer-events: none;
+    }
+    .sc_input,
+    input.sc_input {
+        width: 100% !important;
+        box-sizing: border-box;
+        min-width: 0;
+        height: 36px;
+        padding: 4px 26px 4px 28px !important;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background: #fff;
+        color: #0f172a;
+        font: inherit;
+        font-weight: 400;
+        outline: none;
+        text-overflow: ellipsis;
+        &:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, .2);
+        }
+        &::placeholder {
+            color: #334155;
+        }
+        &:disabled {
+            background: #f1f5f9;
+            color: #94a3b8;
+            cursor: not-allowed;
+        }
+    }
+    &.is-open .sc_input::placeholder {
+        color: #94a3b8;
+    }
+    .sc_clear {
+        position: absolute;
+        right: 4px;
+        border: 0;
+        background: transparent;
+        color: #94a3b8;
+        font-size: 17px;
+        line-height: 1;
+        padding: 0 5px;
+        cursor: pointer;
+        &:hover {
+            color: #dc2626;
+        }
+    }
+    /* Không viền: nằm trong khung (pill / label) đã có viền sẵn */
+    &.is-bare {
+        min-width: 160px;
+        .sc_ico {
+            display: none;
+        }
+        .sc_input {
+            height: auto;
+            min-height: 28px;
+            padding: 2px 22px 2px 2px !important;
+            border: 0 !important;
+            background: transparent;
+            box-shadow: none;
+        }
+    }
+    .sc_list {
+        position: absolute;
+        top: calc(100% + 3px);
+        left: 0;
+        z-index: 3000;
+        display: block;
+        min-width: 100%;
+        width: max-content;
+        max-width: #{'min(420px, 92vw)'};
+        max-height: 320px;
+        overflow-y: auto;
+        background: #fff;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        box-shadow: 0 10px 24px rgba(15, 23, 42, .18);
+        text-align: left;
+        font-weight: 400;
+        text-transform: none;
+        letter-spacing: 0;
+    }
+    .sc_it {
+        display: block;
+        padding: 7px 12px;
+        cursor: pointer;
+        font-size: .9rem;
+        color: #0f172a;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        &.is-empty {
+            color: #475569;
+            font-style: italic;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        &:hover,
+        &.is-hi {
+            background: #eff6ff;
+        }
+        &.is-sel {
+            background: #2563eb;
+            color: #fff;
+            font-weight: 600;
+        }
+    }
+    .sc_none {
+        display: block;
+        padding: 10px 12px;
+        color: #94a3b8;
+        font-style: italic;
+    }
+}
+@media (max-width: 767px) {
+    .o_sc_combo:not(.is-bare) {
+        width: 100%;
+    }
+}

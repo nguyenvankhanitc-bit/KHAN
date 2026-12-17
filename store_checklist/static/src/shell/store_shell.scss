@@ -34,7 +34,7 @@
 .o_store_benchmark table.o_list_table thead th{position: sticky !important; top: 0; z-index: 3;}
 .o_store_benchmark table.o_list_table tr.o_group_header th, .o_store_benchmark table.o_list_table tr.o_group_header td{position: sticky; top: 37px; z-index: 2;}
 .o_store_benchmark table.o_list_table td[name="category"], .o_store_benchmark table.o_list_table td[name="sub_group_id"], .o_store_benchmark table.o_list_table td[name="name"]{white-space: normal;}
-.o_store_benchmark_form .o_field_widget .o_input, .o_store_benchmark_form .o_field_widget input, .o_store_benchmark_form .o_field_widget select, .o_store_benchmark_form .o_field_widget textarea{border-bottom: 1px solid #8c96a5 !important;}
+.o_store_benchmark_form .o_field_widget:not(.o_field_boolean):not(.o_field_many2many_tags) .o_input, .o_store_benchmark_form .o_field_widget:not(.o_field_boolean):not(.o_field_many2many_tags) input:not([type="checkbox"]), .o_store_benchmark_form .o_field_widget select, .o_store_benchmark_form .o_field_widget textarea, .o_store_benchmark_form .o_field_many2many_tags .o_field_tags{border-bottom: 1px solid #8c96a5 !important;}
 .o_store_audit_form{}
 .o_store_audit_form .o_store_audit_head > .o_inner_group:first-child .o_field_widget{max-width: 380px;}
 .o_store_audit_form .o_store_audit_head > .o_inner_group:last-child{width: fit-content; margin: 0 auto;}
@@ -2964,10 +2964,12 @@ body:has(.o_internet_master) .modal .modal-header{display: flex; align-items: ce
 .o_store_simp_foot{display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-top: 1px solid #e2e8f0;}
 @media (max-width: 640px){ .o_store_simp_foot{flex-wrap: wrap;} }
 
-/* Nút sửa tên phân nhóm trên dòng nhóm của bảng Điểm chuẩn */
-.o_store_benchmark .o_group_header .o_group_buttons{display: inline-flex; margin-left: 8px;}
-.o_store_benchmark .o_group_header .o_group_buttons .btn{padding: 0 6px; line-height: 1.4; color: #1f497d;}
-.o_store_benchmark .o_group_header .o_group_buttons .btn:hover{color: #0d6efd;}
+/* Nút sửa / xóa nhóm trên dòng nhóm (đặt ở cột thao tác bên phải, luôn hiển thị cả khi nhóm đang đóng) */
+.o_list_table tr.o_group_header th.o_store_group_actions_cell{padding: 0 !important; text-align: center !important; vertical-align: middle !important;}
+.o_group_header .o_store_group_buttons{display: flex !important; align-items: center; justify-content: space-around; margin: 0 !important; width: 100%;}
+.o_group_header .o_store_group_buttons .btn{padding: 2px 6px !important; line-height: 1.2; border: 0 !important; background: transparent !important; box-shadow: none !important;}
+.o_group_header .o_store_group_buttons .btn:not(.text-danger){color: #1f497d;}
+.o_group_header .o_store_group_buttons .btn:hover{opacity: .75;}
 
 /* Kéo copy kiểu Excel trong bảng Điểm chuẩn */
 .o_store_fill_handle{display: none; position: fixed; width: 9px; height: 9px; background: #217346; border: 1px solid #fff; cursor: crosshair; z-index: 1060;}
@@ -3137,6 +3139,11 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
   .o_store_cht .cht_cal{width:100%;}
   .o_store_cht .cht_main{overflow-x:auto;width:100%;}
 }
+
+/* Danh sách công việc NVBH: cố định hàng tiêu đề bảng khi cuộn dọc */
+.o_store_shift.o_store_task:not(.o_store_cht_task) .o_list_renderer{max-height: calc(100vh - 190px); overflow: auto !important;}
+.o_store_shift.o_store_task:not(.o_store_cht_task) .o_list_renderer table.o_list_table > thead{position: sticky !important; top: 0; z-index: 10 !important;}
+.o_store_shift.o_store_task:not(.o_store_cht_task) .o_list_renderer table.o_list_table thead th{position: sticky !important; top: 0; z-index: 10 !important; background: #dbeafe !important; box-shadow: inset 0 -1px 0 #c7d2e5, inset -1px 0 0 #c7d2e5;}
 
 /* Danh sách công việc CHT: bảng bung hết chiều ngang, độ rộng cột do Odoo tự chia (kéo giãn được, dài quá thì có thanh cuộn ngang),
    tiêu đề cố định khi cuộn dọc, cột chọn + Tên công việc cố định bên trái khi cuộn ngang */
@@ -4304,7 +4311,7 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
     }
 }
 
-.o_store_benchmark td[name="store_place_ids"] {
+.o_store_benchmark td[name="store_place_ids"], .o_store_task td[name="store_place_ids"] {
     cursor: pointer;
     position: relative;
     &:hover { background: #f8fafc !important; }
@@ -4375,7 +4382,7 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
     margin-bottom: 2px;
 }
 
-.o_store_benchmark th[data-name="store_place_ids"] .o_sp_head_btn {
+.o_store_benchmark th[data-name="store_place_ids"] .o_sp_head_btn, .o_store_task th[data-name="store_place_ids"] .o_sp_head_btn {
     margin-left: 6px;
     border: 1px solid rgba(255, 255, 255, .45);
     background: rgba(255, 255, 255, .16);
@@ -5871,3 +5878,6 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
 .o_store_daylist_page details.dl_day .dl_caret { transition: transform .15s; }
 .o_store_daylist_page details.dl_day[open] .dl_caret { transform: rotate(90deg); }
 .o_store_daylist_page details.dl_day[open] > .dl_day_hd { background: #e0e7ff; border-bottom: 1px solid #cbd5e1; }
+
+// Danh sách công việc NVBH: Store Place để trống = áp dụng mọi cửa hàng
+.o_store_task td[name="store_place_ids"]:not(:has(.o_tag))::after { content: "Tất cả cửa hàng ▾"; }

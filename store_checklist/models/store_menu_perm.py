@@ -46,7 +46,7 @@ MENUS = [
     ('benchmark', 'Điểm chuẩn đánh giá', 'evaluation'),
     ('level', 'Mức Đánh giá', 'evaluation'),
     ('gs_subgroup', 'Phân nhóm đánh giá', 'supervision'),
-    ('gs_benchmark', 'Điểm chuẩn đánh giá', 'supervision'),
+    ('gs_benchmark', 'Danh sách công việc GS', 'supervision'),
     ('gs_level', 'Mức độ đánh giá', 'supervision'),
     ('shift', 'Danh mục ca', 'nvbh_work'),
     ('nvbh_task', 'Danh sách công việc NVBH', 'nvbh_work'),

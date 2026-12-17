@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="store_checklist.StoreCombo">
+        <span t-att-class="wrapClass">
+            <i class="fa fa-search sc_ico"/>
+            <input type="text" class="sc_input" autocomplete="off" t-ref="input"
+                   t-att-value="inputValue"
+                   t-att-placeholder="placeholderText"
+                   t-att-title="labelOf(selected) or placeholderText"
+                   t-att-disabled="props.disabled"
+                   t-on-focus="onFocus" t-on-input="onInput"
+                   t-on-keydown="onKey" t-on-blur="onBlur"/>
+            <button type="button" class="sc_clear" t-if="selected and props.emptyLabel and !props.disabled"
+                    title="Bỏ chọn" t-on-mousedown.prevent="" t-on-click="clear">×</button>
+            <span class="sc_list" t-if="state.open">
+                <t t-foreach="items" t-as="it" t-key="it_index">
+                    <span t-att-class="itemClass(it, it_index)"
+                          t-on-mousedown.prevent="" t-on-click="() => this.pick(it)" t-esc="it.label"/>
+                </t>
+                <span class="sc_none" t-if="!items.length">Không tìm thấy cửa hàng phù hợp</span>
+            </span>
+        </span>
+    </t>
+</templates>

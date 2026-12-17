@@ -4,4 +4,7 @@
     <function model="store.nvbh.task.group" name="_resequence_by_number"/>
     <function model="store.cht.task.group" name="_resequence_by_number"/>
     <function model="store.asm.task.group" name="_resequence_by_number"/>
+    <!-- Lưu trữ nhóm công việc NVBH đã hết công việc (chạy một lần) -->
+    <function model="store.nvbh.task.group" name="_archive_empty_groups_once"/>
+    <function model="store.nvbh.task" name="_migrate_store_type_to_place_once"/>
 </odoo>

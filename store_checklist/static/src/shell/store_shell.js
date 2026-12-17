@@ -1,7 +1,7 @@
 /** @odoo-module **/
 
 import { registry } from "@web/core/registry";
-import { useService } from "@web/core/utils/hooks";
+import { useBus, useService } from "@web/core/utils/hooks";
 import { user } from "@web/core/user";
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { evaluateExpr } from "@web/core/py_js/py";
@@ -13,6 +13,7 @@ import { StoreMgrDetailDialog, StoreViolPickDialog } from "@store_checklist/viol
 import { PhanHeInternetShell } from "@lug_phan_he/internet_shell/phan_he_internet_shell";
 import { StoreCheckViewDialog, StoreStaffPickDialog, StorePerfExportDialog } from "@store_checklist/shell/store_check_view_dialog";
 import { StoreChtPage } from "@store_checklist/shell/store_cht_page";
+import { StoreCombo } from "@store_checklist/shell/store_combo";
 
 function normalizeViews(act, preferredType) {
     const views = Array.isArray(act.views) ? act.views.map((view) => [...view]) : [];
@@ -30,7 +31,7 @@ function normalizeViews(act, preferredType) {
 
 export class StoreChecklistShell extends Component {
     static template = "store_checklist.Shell";
-    static components = { PhanHeInternetShell, View, DateTimeInput, StoreChtPage };
+    static components = { PhanHeInternetShell, View, DateTimeInput, StoreChtPage, StoreCombo };
     static props = { ...standardActionServiceProps };
 
     setup() {
@@ -38,6 +39,8 @@ export class StoreChecklistShell extends Component {
         this.action = useService("action");
         this.notification = useService("notification");
         this.dialog = useService("dialog");
+        // bảng nhúng yêu cầu dựng lại (vd. sau khi Xóa nhóm công việc)
+        useBus(this.env.bus, "STORE_SHELL:RELOAD_VIEW", () => { this.state.viewKey += 1; });
         this.state = useState({
             badges: {},
             isManager: false,
@@ -333,7 +336,7 @@ export class StoreChecklistShell extends Component {
             ];
             const supervision = [
                 { id: "gs_subgroup", label: "Phân nhóm đánh giá", icon: "fa-sitemap", action: "store_checklist.action_store_sub_group_gs", sub: true },
-                { id: "gs_benchmark", label: "Điểm chuẩn đánh giá", icon: "fa-list-ol", action: "store_checklist.action_store_benchmark_gs", sub: true },
+                { id: "gs_benchmark", label: "Danh sách công việc GS", icon: "fa-list-ol", action: "store_checklist.action_store_benchmark_gs", sub: true },
                 { id: "gs_level", label: "Mức độ đánh giá", icon: "fa-star", action: "store_checklist.action_store_level_gs", sub: true },
             ];
             const nvbhWork = [
@@ -6292,6 +6295,20 @@ export class StoreChecklistShell extends Component {
             return this.openScheduleForm();
         }
         this.state.embeddedViewProps?.createRecord?.();
+    }
+
+    // Danh sách công việc NVBH: nút "Thêm nhóm" (tự đánh số 01., 02., ... theo STT)
+    onAddTaskGroup() {
+        return this.action.doAction(
+            {
+                type: "ir.actions.act_window",
+                name: "Thêm nhóm công việc",
+                res_model: "store.nvbh.task.group",
+                views: [[false, "form"]],
+                target: "new",
+            },
+            { onClose: () => { this.state.viewKey += 1; } }
+        );
     }
 
     // Điểm chuẩn đánh giá: xuất / nhập Excel (giám sát = gs_benchmark, NVBH + ASM = benchmark)

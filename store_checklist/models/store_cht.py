@@ -247,11 +247,26 @@ class StoreChtTask(models.Model):
     wd_fri = fields.Boolean(string='T6', default=True)
     wd_sat = fields.Boolean(string='T7', default=True)
     wd_sun = fields.Boolean(string='CN', default=True)
+    wd_all = fields.Boolean(string='All', compute='_compute_wd_all', inverse='_inverse_wd_all', store=False)
     month_days = fields.Char(string='Ngày trong tháng',
                              help='Để trống: theo các thứ đã tick. Nhập ngày cụ thể trong tháng thì bỏ qua thứ: '
                                   'vd. "15/30" (ngày 15 và 30, tháng thiếu ngày thì lấy ngày cuối tháng), "25", "02-05" (từ ngày 2 đến 5).')
     schedule_label = fields.Char(string='Ngày cụ thể', compute='_compute_schedule_label')
     active = fields.Boolean(default=True)
+
+    @api.depends('wd_mon', 'wd_tue', 'wd_wed', 'wd_thu', 'wd_fri', 'wd_sat', 'wd_sun')
+    def _compute_wd_all(self):
+        for rec in self:
+            rec.wd_all = all(rec[f] for f, _l, _i in CHT_WEEKDAYS)
+
+    def _inverse_wd_all(self):
+        pass
+
+    @api.onchange('wd_all')
+    def _onchange_wd_all(self):
+        val = bool(self.wd_all)
+        for fname, _l, _i in CHT_WEEKDAYS:
+            self[fname] = val
 
     @api.depends('month_days', 'wd_mon', 'wd_tue', 'wd_wed', 'wd_thu', 'wd_fri', 'wd_sat', 'wd_sun')
     def _compute_schedule_label(self):

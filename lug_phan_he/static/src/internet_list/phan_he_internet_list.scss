@@ -2262,3 +2262,19 @@
     max-height: 320px;
     overflow-y: auto;
 }
+
+/* Thẻ camera trên điện thoại — giống các cột bảng web */
+.lq-today-card.is-cam-card {
+    cursor: pointer;
+    .lq-today-card-grid > .is-full { grid-column: 1 / -1; }
+    .lq-today-card-grid b { word-break: break-word; }
+    .lq-cam-pass {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        i { color: #64748b; padding: 2px 4px; }
+    }
+    .lq-cam-locked { color: #94a3b8; font-weight: 600; }
+    .lq-cam-note { font-weight: 500; white-space: pre-line; }
+    .lq-today-invoice.is-on { cursor: pointer; }
+}

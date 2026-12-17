@@ -152,7 +152,7 @@
                                     </t>
                                 </t>
                             </tbody>
-                            <tfoot t-if="state.summaryRows.length">
+                            <tfoot t-if="state.summaryRows.length" class="lq-cc-sum-foot">
                                 <tr>
                                     <td/>
                                     <td><strong>TỔNG CỘNG</strong></td>
@@ -164,6 +164,46 @@
                                 </tr>
                             </tfoot>
                         </table>
+                    </div>
+                    <!-- Điện thoại: thẻ theo miền / cửa hàng -->
+                    <div class="lq-cc-mlist">
+                        <div t-if="!groupedSummaryRows.length" class="lq-cc-empty">Chưa có dữ liệu chi phí Camera.</div>
+                        <t t-foreach="groupedSummaryRows" t-as="grp" t-key="grp.key">
+                            <div class="lq-cc-mgroup">
+                                <button type="button" class="lq-cc-mgroup-head" t-on-click="() => this.toggleRegionGroup(grp.key)">
+                                    <i t-att-class="isRegionExpanded(grp.key) ? 'fa fa-chevron-down' : 'fa fa-chevron-right'"/>
+                                    <span class="lq-cc-mgroup-name">
+                                        <strong t-esc="grp.label"/>
+                                        <small><t t-esc="grp.rows.length"/> cửa hàng</small>
+                                    </span>
+                                    <b t-att-title="formatFull(grp.total)" t-esc="formatShort(grp.total)"/>
+                                </button>
+                                <div class="lq-cc-mnums">
+                                    <div><span>Số tiền</span><b t-esc="formatShort(grp.invest)"/></div>
+                                    <div><span>Sửa chữa</span><b t-esc="formatShort(grp.repair)"/></div>
+                                    <div><span>Bảo trì</span><b t-esc="formatShort(grp.maintenance)"/></div>
+                                </div>
+                                <t t-if="isRegionExpanded(grp.key)">
+                                    <t t-foreach="grp.rows" t-as="row" t-key="row.service_id">
+                                        <div class="lq-cc-mrow">
+                                            <div class="lq-cc-mrow-top">
+                                                <strong><t t-esc="row.groupStt"/>. <t t-esc="row.store_name"/></strong>
+                                                <b t-att-title="formatFull(row.total)" t-esc="formatShort(row.total)"/>
+                                            </div>
+                                            <div class="lq-cc-mnums is-sub">
+                                                <div><span>Số tiền</span><b t-esc="formatShort(row.invest)"/></div>
+                                                <div><span>Sửa chữa</span><b t-esc="formatShort(row.repair)"/></div>
+                                                <div><span>Bảo trì</span><b t-esc="formatShort(row.maintenance)"/></div>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </t>
+                            </div>
+                        </t>
+                        <div t-if="state.summaryRows.length" class="lq-cc-mtotal">
+                            <span>TỔNG CỘNG</span>
+                            <b t-esc="formatShort(state.totals.total)"/>
+                        </div>
                     </div>
                 </section>
             </t>
@@ -235,6 +275,41 @@
                                 </tr>
                             </tfoot>
                         </table>
+                    </div>
+                    <!-- Điện thoại: thẻ từng phiếu chi phí -->
+                    <div class="lq-cc-mlist">
+                        <div t-if="!state.costRows.length" class="lq-cc-empty">
+                            Chưa có phiếu chi phí sửa chữa nào. Nhấn <b>+ Thêm chi phí</b> để tạo mới.
+                        </div>
+                        <t t-foreach="state.costRows" t-as="row" t-key="row.id">
+                            <div class="lq-cc-mrow is-cost">
+                                <div class="lq-cc-mrow-top">
+                                    <strong><t t-esc="row.stt"/>. <t t-esc="row.store_name"/></strong>
+                                    <b t-att-title="formatFull(row.amount)" t-esc="formatShort(row.amount)"/>
+                                </div>
+                                <div class="lq-cc-mmeta">
+                                    <span t-att-class="'lq-cc-badge is-' + row.cost_type" t-esc="row.cost_type_label"/>
+                                    <span><i class="fa fa-calendar"/> <t t-esc="row.date_display"/></span>
+                                    <span t-if="row.region_label"><i class="fa fa-map-marker"/> <t t-esc="row.region_label"/></span>
+                                </div>
+                                <div class="lq-cc-mtext" t-if="row.name" t-esc="row.name"/>
+                                <div class="lq-cc-mtext is-note" t-if="row.note">Ghi chú: <t t-esc="row.note"/></div>
+                                <div class="lq-cc-mact" t-if="canWriteCost or canUnlinkCost">
+                                    <button type="button" class="lq-cc-icon-btn" t-if="canWriteCost"
+                                            t-on-click.stop="() => this.openEditModal(row)">
+                                        <i class="fa fa-pencil"/> Sửa
+                                    </button>
+                                    <button type="button" class="lq-cc-icon-btn is-del" t-if="canUnlinkCost"
+                                            t-on-click.stop="() => this.deleteCost(row)">
+                                        <i class="fa fa-trash-o"/> Xóa
+                                    </button>
+                                </div>
+                            </div>
+                        </t>
+                        <div t-if="state.costRows.length" class="lq-cc-mtotal">
+                            <span>TỔNG CHI PHÍ</span>
+                            <b t-esc="formatShort(repairTotalAmount)"/>
+                        </div>
                     </div>
                 </section>
             </t>

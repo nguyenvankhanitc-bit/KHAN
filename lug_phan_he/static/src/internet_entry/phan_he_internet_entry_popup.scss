@@ -1167,3 +1167,55 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* Điện thoại: popup Camera tràn hết màn hình, bỏ viền / lề thừa */
+@media (max-width: 767px) {
+    .lq-entry-modal.is-camera-master {
+        width: 100%;
+        max-width: none;
+        height: 100%;
+        max-height: none;
+        border-radius: 0;
+        border: 0;
+    }
+    .lq-cam-master-head {
+        padding: 12px 12px !important;
+        .lq-entry-head-text h2 {
+            font-size: 16px;
+        }
+    }
+    .lq-cam-head-right {
+        gap: 6px;
+    }
+    .lq-cam-status-badge {
+        padding: 5px 10px;
+        font-size: 12px;
+    }
+    .lq-cam-body {
+        padding: 8px 0 12px;
+        gap: 8px;
+        background: #f6f8fc;
+    }
+    .lq-cam-card {
+        border-left: 0;
+        border-right: 0;
+        border-radius: 0;
+        padding: 12px 12px 14px;
+        box-shadow: none;
+    }
+    .lq-entry-actions.lq-cam-actions {
+        flex-direction: row;
+        padding: 10px 12px 14px;
+    }
+    .lq-cam-actions-right {
+        display: flex;
+        width: 100%;
+        gap: 10px;
+        > button {
+            flex: 1 1 0;
+            min-width: 0;
+            white-space: nowrap;
+            justify-content: center;
+        }
+    }
+}

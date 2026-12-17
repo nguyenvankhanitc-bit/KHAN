@@ -320,6 +320,97 @@
 
 @media (max-width: 1100px) {
     .lq-cam-ov-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.lq-cam-ov-card {
+    min-width: 0;
+}
+
+/* Điện thoại: thu gọn lề, nhãn, chú thích để không bị tràn / che khuất */
+@media (max-width: 767px) {
+    .lq-cam-ov-wrap {
+        padding: 10px 8px 90px;
+    }
+    .lq-cam-ov-head {
+        padding: 16px 14px 14px;
+        h1 {
+            font-size: 17px;
+        }
+    }
+    .lq-cam-ov-filters {
+        width: 100%;
+        select {
+            flex: 1 1 100%;
+            min-width: 0;
+        }
+    }
+    .lq-cam-ov-grid {
+        gap: 12px;
+        padding: 12px 10px 16px;
+    }
+    .lq-cam-ov-card {
+        padding: 14px 12px 14px;
+        gap: 12px;
+    }
+    .lq-cam-ov-card-head h2 {
+        font-size: 13.5px;
+        align-items: flex-start;
+        line-height: 1.35;
+    }
+    .lq-cam-ov-chart-area {
+        min-height: 0;
+    }
+    .lq-cam-ov-bars {
+        gap: 14px;
+    }
+    .lq-cam-ov-bar-row,
+    .lq-cam-ov-axis {
+        gap: 8px;
+    }
+    .lq-cam-ov-bar-label,
+    .lq-cam-ov-axis-spacer {
+        width: 78px;
+    }
+    .lq-cam-ov-bar-label {
+        strong {
+            font-size: 12.5px;
+        }
+        small {
+            font-size: 10.5px;
+            word-break: break-word;
+        }
+    }
+    .lq-cam-ov-bar-track {
+        height: 38px;
+    }
+    .lq-cam-ov-bar-fill {
+        height: 34px;
+        padding: 0 8px;
+        min-width: 28px;
+        span {
+            font-size: 13px;
+        }
+        &.is-cost span {
+            display: none; /* số tiền đã hiện ở nhãn bên trái */
+        }
+    }
+    .lq-cam-ov-axis-ticks {
+        font-size: 10.5px;
+    }
+    .lq-cam-ov-legend-box {
+        align-self: stretch;
+        min-width: 0;
+    }
+    .lq-cam-ov-donut-card {
+        align-self: stretch;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 12px;
+    }
+    .lq-cam-ov-dl-item {
+        white-space: normal;
     }
 }

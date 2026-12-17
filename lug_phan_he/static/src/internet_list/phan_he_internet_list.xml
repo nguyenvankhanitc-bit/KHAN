@@ -64,7 +64,7 @@
                     </div>
                 </div>
 
-                <div t-if="!isForecastStyleList" class="lq-today-pills">
+                <div t-if="!isForecastStyleList and !isCameraInventoryTable" class="lq-today-pills">
                     <button type="button"
                             t-att-class="state.remainTab === 'all' ? 'is-on' : ''"
                             t-on-click="() => this.setRemainTab('all')">
@@ -139,7 +139,107 @@
                         <t t-else="">
                             <div class="lq-today-cards">
                                 <t t-foreach="cardRecords" t-as="rec" t-key="rec.id">
-                                    <button type="button" class="lq-today-card"
+                                    <div t-if="isCameraInventoryTable" class="lq-today-card is-cam-card"
+                                         role="button"
+                                         t-att-class="'is-' + (opsStatusCode(rec) === 'active' ? 'ok' : 'warning')"
+                                         t-on-click="() => this.openStore(rec)">
+                                        <div class="lq-today-card-top">
+                                            <div class="lq-today-card-title">
+                                                <strong><t t-esc="rec.stt"/>. <t t-esc="storeName(rec)"/></strong>
+                                                <small><t t-esc="cameraRegionLabel(rec)"/><t t-if="rec.camera_brand"> · <t t-esc="rec.camera_brand"/></t></small>
+                                            </div>
+                                            <span t-attf-class="lq-today-badge is-{{opsStatusCode(rec)}}"
+                                                  t-esc="opsStatusLabel(rec)"/>
+                                            <i class="fa fa-angle-right lq-today-chevron"/>
+                                        </div>
+                                        <div class="lq-today-card-grid">
+                                            <div class="is-full">
+                                                <span>Domain / DDNS</span>
+                                                <b t-esc="rec.camera_domain || '—'"/>
+                                            </div>
+                                            <div>
+                                                <span>IP Đầu ghi (NVR)</span>
+                                                <b t-esc="rec.camera_ip || '—'"/>
+                                            </div>
+                                            <div>
+                                                <span>Cổng (Port)</span>
+                                                <b t-esc="rec.camera_port || '—'"/>
+                                            </div>
+                                            <div>
+                                                <span>Username NVR</span>
+                                                <b t-esc="rec.camera_username || '—'"/>
+                                            </div>
+                                            <div>
+                                                <span>Password NVR</span>
+                                                <b t-if="rec.camera_password_locked" class="lq-cam-locked"><i class="fa fa-lock"/> Không có quyền</b>
+                                                <b t-elif="rec.camera_password" class="lq-cam-pass">
+                                                    <t t-esc="isPassRevealed('cam_' + rec.id) ? rec.camera_password : '••••••••'"/>
+                                                    <i t-att-class="isPassRevealed('cam_' + rec.id) ? 'fa fa-eye-slash' : 'fa fa-eye'"
+                                                       t-on-click.stop="() => this.toggleRowPass('cam_' + rec.id)"/>
+                                                </b>
+                                                <b t-else="">—</b>
+                                            </div>
+                                            <div>
+                                                <span>IP Máy chấm công</span>
+                                                <b t-esc="rec.camera_attendance_ip || '—'"/>
+                                            </div>
+                                            <div>
+                                                <span>Username Modem</span>
+                                                <b t-esc="rec.camera_modem_user || '—'"/>
+                                            </div>
+                                            <div>
+                                                <span>Password Modem</span>
+                                                <b t-if="rec.camera_modem_password" class="lq-cam-pass">
+                                                    <t t-esc="isPassRevealed('mdm_' + rec.id) ? rec.camera_modem_password : '••••••••'"/>
+                                                    <i t-att-class="isPassRevealed('mdm_' + rec.id) ? 'fa fa-eye-slash' : 'fa fa-eye'"
+                                                       t-on-click.stop="() => this.toggleRowPass('mdm_' + rec.id)"/>
+                                                </b>
+                                                <b t-else="">—</b>
+                                            </div>
+                                            <div>
+                                                <span>Số ngày lưu trữ</span>
+                                                <b><t t-if="rec.camera_retention_days"><t t-esc="rec.camera_retention_days"/> ngày</t><t t-else="">—</t></b>
+                                            </div>
+                                            <div>
+                                                <span>Số kênh</span>
+                                                <b t-esc="rec.camera_count || 0"/>
+                                            </div>
+                                            <div t-if="rec.note and rec.note.trim()" class="is-full">
+                                                <span>Ghi chú</span>
+                                                <b class="lq-cam-note" t-esc="rec.note"/>
+                                            </div>
+                                        </div>
+                                        <div class="lq-today-fee-row">
+                                            <div>
+                                                <span>Số tiền</span>
+                                                <b><t t-if="rec.camera_amount" t-esc="formatMoney(rec.camera_amount)"/><t t-else="">—</t></b>
+                                            </div>
+                                            <div>
+                                                <span>Năm mua</span>
+                                                <b>
+                                                    <t t-if="rec.date_start" t-esc="formatDate(rec.date_start)"/>
+                                                    <t t-elif="rec.camera_purchase_year" t-esc="rec.camera_purchase_year"/>
+                                                    <t t-else="">—</t>
+                                                </b>
+                                            </div>
+                                        </div>
+                                        <div class="lq-today-card-foot">
+                                            <span>
+                                                <i class="fa fa-building-o"/>
+                                                <t t-esc="providerName(rec)"/>
+                                            </span>
+                                            <span t-if="hasInvoice(rec)" class="lq-today-invoice is-on"
+                                                  t-on-click.stop="() => this.viewInvoice(rec)">
+                                                <i class="fa fa-file-text-o"/>
+                                                File hợp đồng
+                                            </span>
+                                            <span t-else="" class="lq-today-invoice">
+                                                <i class="fa fa-file-o"/>
+                                                Chưa có file HĐ
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <button t-else="" type="button" class="lq-today-card"
                                             t-att-class="'is-' + cardAccent(rec)"
                                             t-on-click="() => this.openLineDetail(rec)">
                                         <div class="lq-today-card-top">
@@ -198,7 +298,7 @@
                             </div>
                             <div class="lq-pager lq-today-pager">
                                 <span t-esc="pageInfo"/>
-                                <div class="lq-pages">
+                                <div class="lq-pages" t-if="!noPaging">
                                     <button type="button" t-att-disabled="state.page &lt;= 1" t-on-click="() => this.setPage(state.page - 1)">
                                         <i class="fa fa-chevron-left"/>
                                     </button>

@@ -687,7 +687,7 @@
                     </div>
                     <div class="lq-pager">
                         <span t-esc="pageInfo"/>
-                        <div class="lq-pages">
+                        <div class="lq-pages" t-if="!noPaging">
                             <button type="button" t-att-disabled="state.page &lt;= 1" t-on-click="() => this.setPage(state.page - 1)">
                                 <i class="fa fa-chevron-left"/>
                             </button>

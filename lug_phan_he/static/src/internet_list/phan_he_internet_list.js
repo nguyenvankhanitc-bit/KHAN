@@ -1229,7 +1229,15 @@ export class PhanHeInternetListBoard extends Component {
         return this.state.records;
     }
 
+    /** Danh sách camera: hiện tất cả cửa hàng (không chia trang), cuộn dọc trong bảng. */
+    get noPaging() {
+        return this.isCameraInventoryTable;
+    }
+
     get totalPages() {
+        if (this.noPaging) {
+            return 1;
+        }
         const size = this.state.pageSize || 10;
         const total = this.isPeriodPaymentList ? this.forecastRows.length : (this.state.totalCount || 0);
         return Math.max(1, Math.ceil(total / size));
@@ -1244,7 +1252,7 @@ export class PhanHeInternetListBoard extends Component {
         const rows = this.isPeriodPaymentList
             ? source.slice((page - 1) * size, page * size)
             : source;
-        const sttBase = (page - 1) * size;
+        const sttBase = this.noPaging ? 0 : (page - 1) * size;
         return rows.map((rec, idx) => ({
             ...rec,
             stt: sttBase + idx + 1,
@@ -1288,6 +1296,9 @@ export class PhanHeInternetListBoard extends Component {
         const total = this.isPeriodPaymentList ? this.forecastRows.length : (this.state.totalCount || 0);
         if (!total) {
             return "Hiển thị 0 trên 0 kết quả";
+        }
+        if (this.noPaging) {
+            return `Hiển thị tất cả ${total} cửa hàng`;
         }
         const size = this.state.pageSize || 10;
         const start = (this.state.page - 1) * size + 1;
@@ -1764,9 +1775,10 @@ export class PhanHeInternetListBoard extends Component {
             }
             const isPeriodPay = listFilter === "payment_forecast" || listFilter === "payment_due";
             const isLightList = listFilter === "suspend" || listFilter === "liquidated" || listFilter === "paused";
-            const pageSize = isPeriodPay ? 500 : (this.state.pageSize || 10);
-            const page = this.state.page || 1;
-            const offset = isPeriodPay ? 0 : (page - 1) * pageSize;
+            const allRows = isPeriodPay || this.noPaging;
+            const pageSize = isPeriodPay ? 500 : (this.noPaging ? 5000 : (this.state.pageSize || 10));
+            const page = allRows ? 1 : (this.state.page || 1);
+            const offset = allRows ? 0 : (page - 1) * pageSize;
             // Chỉ load NCC 1 lần / instance — tránh loop khi providers rỗng tạm thời.
             const needProviders = !this._providersLoaded;
             const orderBy = (

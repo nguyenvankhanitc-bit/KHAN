@@ -262,6 +262,7 @@ export class PhanHeInternetListBoard extends Component {
         this.orm = useService("orm");
         this.action = useService("action");
         this.notification = useService("notification");
+        this.camImportInput = useRef("camImportInput");
         this.ui = useService("ui");
         this.state = useState({
             loading: true,
@@ -295,6 +296,7 @@ export class PhanHeInternetListBoard extends Component {
             internetMenus: this.props.internetMenus || {},
             moduleRights: this.props.moduleRights || {},
             exporting: false,
+            importing: false,
             forecastYear: nextMonthParts(0).year,
             forecastMonth: nextMonthParts(0).month,
             forecastGroupOpen: {},
@@ -2057,6 +2059,117 @@ export class PhanHeInternetListBoard extends Component {
             });
         } finally {
             this.state.exporting = false;
+        }
+    }
+
+    get canImportCamera() {
+        return this.isCameraInventoryTable && (this.canCreateNav || this.canWriteNav);
+    }
+
+    _downloadXlsx(result, fallbackName) {
+        if (!result?.file_base64) {
+            throw new Error("Không nhận được file Excel.");
+        }
+        const bin = atob(result.file_base64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) {
+            bytes[i] = bin.charCodeAt(i);
+        }
+        const blob = new Blob([bytes], {
+            type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = result.filename || fallbackName;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    async exportCameraExcel(template = false) {
+        if (this.state.exporting) {
+            return;
+        }
+        this.state.exporting = true;
+        try {
+            const result = await this.orm.call(
+                "phan.he.service",
+                "export_camera_inventory_excel",
+                [this.listFilter, this.state.regionFilter || false, this.state.search || ""],
+                { template }
+            );
+            this._downloadXlsx(result, template ? "Mau_nhap_camera.xlsx" : "Danh_sach_camera.xlsx");
+            this.notification.add(template ? "Đã tải file mẫu." : "Đã xuất file Excel.", { type: "success" });
+        } catch (err) {
+            console.error(err);
+            this.notification.add(err?.data?.message || err?.message || "Không xuất được Excel.", {
+                type: "danger",
+            });
+        } finally {
+            this.state.exporting = false;
+        }
+    }
+
+    downloadCameraTemplate() {
+        return this.exportCameraExcel(true);
+    }
+
+    pickCameraImportFile() {
+        const el = this.camImportInput.el;
+        if (el && !this.state.importing) {
+            el.value = "";
+            el.click();
+        }
+    }
+
+    async onCameraImportFile(ev) {
+        const file = ev.target.files?.[0];
+        if (!file) {
+            return;
+        }
+        this.state.importing = true;
+        try {
+            const dataUrl = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(new Error("Không đọc được file."));
+                reader.readAsDataURL(file);
+            });
+            const b64 = String(dataUrl).split(",").pop();
+            const res = await this.orm.call(
+                "phan.he.service",
+                "import_camera_inventory_excel",
+                [b64, file.name]
+            );
+            const parts = [`Thêm mới ${res.created || 0}`, `cập nhật ${res.updated || 0}`];
+            if (res.skipped) {
+                parts.push(`bỏ qua ${res.skipped}`);
+            }
+            const errCount = res.error_count || 0;
+            this.notification.add(`Nhập Excel xong: ${parts.join(", ")} dòng.`, {
+                type: errCount ? "warning" : "success",
+            });
+            if (errCount) {
+                const shown = (res.errors || []).slice(0, 10).join("\n");
+                const more = errCount > 10 ? `\n... và ${errCount - 10} lỗi khác` : "";
+                this.notification.add(shown + more, {
+                    title: `${errCount} dòng lỗi (không được nhập)`,
+                    type: "danger",
+                    sticky: true,
+                    className: "lq-import-errors",
+                });
+            }
+            if ((res.created || 0) + (res.updated || 0)) {
+                await this.load();
+            }
+        } catch (err) {
+            console.error(err);
+            this.notification.add(err?.data?.message || err?.message || "Không nhập được Excel.", {
+                type: "danger",
+            });
+        } finally {
+            this.state.importing = false;
+            ev.target.value = "";
         }
     }
 

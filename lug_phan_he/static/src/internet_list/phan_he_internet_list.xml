@@ -405,7 +405,27 @@
                                     t-on-click="() => this.onAdd()">
                                 <i class="fa fa-plus"/> Thêm mới
                             </button>
-                            <button type="button" class="lq-ghost" t-att-disabled="state.exporting"
+                            <t t-if="isCameraInventoryTable">
+                                <t t-if="canImportCamera">
+                                    <button type="button" class="lq-ghost" title="Tải file Excel mẫu để nhập"
+                                            t-on-click="() => this.downloadCameraTemplate()">
+                                        <i class="fa fa-file-excel-o"/> File mẫu
+                                    </button>
+                                    <button type="button" class="lq-ghost" t-att-disabled="state.importing"
+                                            title="Nhập danh sách camera từ file Excel (.xlsx)"
+                                            t-on-click="() => this.pickCameraImportFile()">
+                                        <i t-att-class="state.importing ? 'fa fa-spinner fa-spin' : 'fa fa-upload'"/>
+                                        <t t-if="state.importing"> Đang nhập...</t><t t-else=""> Nhập Excel</t>
+                                    </button>
+                                    <input type="file" class="d-none" accept=".xlsx,.xlsm" t-ref="camImportInput"
+                                           t-on-change="onCameraImportFile"/>
+                                </t>
+                                <button type="button" class="lq-ghost" t-att-disabled="state.exporting"
+                                        t-on-click="() => this.exportCameraExcel()">
+                                    <i class="fa fa-download"/> <t t-if="state.exporting">Đang xuất...</t><t t-else="">Xuất Excel</t>
+                                </button>
+                            </t>
+                            <button t-else="" type="button" class="lq-ghost" t-att-disabled="state.exporting"
                                     t-on-click="() => this.exportListExcel()">
                                 <i class="fa fa-download"/> <t t-if="state.exporting">Đang xuất...</t><t t-else="">Xuất Excel</t>
                             </button>

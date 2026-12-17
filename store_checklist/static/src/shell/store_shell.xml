@@ -3085,9 +3085,9 @@
                                                     <th>Ngày checklist</th>
                                                     <th>Tổng việc ca</th>
                                                     <th>Đã làm</th>
-                                                    <th>Số lỗi</th>
                                                     <th>Tổng giờ</th>
                                                     <th>Điểm đạt</th>
+                                                    <th title="Như cột Điểm trừ của bảng Checklist NV: Không đạt trừ bằng điểm chuẩn; có ghi lỗi trừ phần điểm đã xác nhận">Điểm trừ</th>
                                                     <th>Điểm chuẩn ca</th>
                                                     <th>Điểm CHT đánh giá</th>
                                                     <th>Điểm ASM đánh giá</th>
@@ -3105,9 +3105,9 @@
                                                     </td>
                                                     <td t-esc="p.tasks or 0"/>
                                                     <td t-esc="p.done or 0"/>
-                                                    <td t-att-class="p.errors ? 'sw_err_cell' : ''" t-esc="p.errors or 0"/>
                                                     <td t-esc="p.hours ? jobStaffNum(p.hours) : '-'"/>
                                                     <td t-esc="p.points !== null and p.points !== undefined ? jobStaffNum(p.points) : '-'"/>
+                                                    <td t-att-class="p.minus ? 'sw_err_cell' : ''" t-esc="p.minus ? jobStaffNum(p.minus) : 0"/>
                                                     <td t-esc="p.std_points ? jobStaffNum(p.std_points) : 0"/>
                                                     <td t-esc="p.pts_cht !== null and p.pts_cht !== undefined ? jobStaffNum(p.pts_cht) : '-'"/>
                                                     <td class="sw_asm_pts" t-esc="p.pts_asm !== null and p.pts_asm !== undefined ? jobStaffNum(p.pts_asm) : '-'"/>
@@ -3124,9 +3124,9 @@
                                                     <td><b><t t-esc="pt.n_checked or 0"/></b>/<t t-esc="pt.n_checks or 0"/></td>
                                                     <td t-esc="pt.tasks or 0"/>
                                                     <td t-esc="pt.done or 0"/>
-                                                    <td t-esc="pt.errors or 0"/>
                                                     <td t-esc="pt.hours ? jobStaffNum(pt.hours) : '-'"/>
                                                     <td t-esc="pt.points !== null and pt.points !== undefined ? jobStaffNum(pt.points) : '-'"/>
+                                                    <td t-esc="pt.minus ? jobStaffNum(pt.minus) : 0"/>
                                                     <td t-esc="pt.std_points ? jobStaffNum(pt.std_points) : 0"/>
                                                     <td t-esc="pt.pts_cht !== null and pt.pts_cht !== undefined ? jobStaffNum(pt.pts_cht) : '-'"/>
                                                     <td class="sw_asm_pts" t-esc="pt.pts_asm !== null and pt.pts_asm !== undefined ? jobStaffNum(pt.pts_asm) : '-'"/>
@@ -3148,9 +3148,9 @@
                                             <div class="sw_mp_grid">
                                                 <div class="cell"><span>Ngày CL</span><b><t t-esc="p.n_checked or 0"/><small>/<t t-esc="p.n_checks or 0"/></small></b></div>
                                                 <div class="cell"><span>Đã làm</span><b><t t-esc="p.done or 0"/><small>/<t t-esc="p.tasks or 0"/></small></b></div>
-                                                <div t-attf-class="cell #{p.errors ? 'is-err' : ''}"><span>Số lỗi</span><b t-esc="p.errors or 0"/></div>
                                                 <div class="cell"><span>Tổng giờ</span><b t-esc="p.hours ? (jobStaffNum(p.hours) + 'h') : '-'"/></div>
                                                 <div class="cell"><span>Điểm đạt</span><b t-esc="p.points !== null and p.points !== undefined ? jobStaffNum(p.points) : '-'"/></div>
+                                                <div t-attf-class="cell #{p.minus ? 'is-err' : ''}"><span>Điểm trừ</span><b t-esc="p.minus ? jobStaffNum(p.minus) : 0"/></div>
                                                 <div class="cell"><span>Chuẩn ca</span><b t-esc="p.std_points ? jobStaffNum(p.std_points) : 0"/></div>
                                                 <div class="cell"><span>Điểm CHT</span><b t-esc="p.pts_cht !== null and p.pts_cht !== undefined ? jobStaffNum(p.pts_cht) : '-'"/></div>
                                                 <div class="cell is-asm"><span>Điểm ASM</span><b t-esc="p.pts_asm !== null and p.pts_asm !== undefined ? jobStaffNum(p.pts_asm) : '-'"/></div>
@@ -3169,9 +3169,9 @@
                                             <div class="sw_mp_grid">
                                                 <div class="cell"><span>Ngày CL</span><b><t t-esc="pt.n_checked or 0"/><small>/<t t-esc="pt.n_checks or 0"/></small></b></div>
                                                 <div class="cell"><span>Đã làm</span><b><t t-esc="pt.done or 0"/><small>/<t t-esc="pt.tasks or 0"/></small></b></div>
-                                                <div t-attf-class="cell #{pt.errors ? 'is-err' : ''}"><span>Số lỗi</span><b t-esc="pt.errors or 0"/></div>
                                                 <div class="cell"><span>Tổng giờ</span><b t-esc="pt.hours ? (jobStaffNum(pt.hours) + 'h') : '-'"/></div>
                                                 <div class="cell"><span>Điểm đạt</span><b t-esc="pt.points !== null and pt.points !== undefined ? jobStaffNum(pt.points) : '-'"/></div>
+                                                <div t-attf-class="cell #{pt.minus ? 'is-err' : ''}"><span>Điểm trừ</span><b t-esc="pt.minus ? jobStaffNum(pt.minus) : 0"/></div>
                                                 <div class="cell"><span>Chuẩn ca</span><b t-esc="pt.std_points ? jobStaffNum(pt.std_points) : 0"/></div>
                                                 <div class="cell"><span>Điểm CHT</span><b t-esc="pt.pts_cht !== null and pt.pts_cht !== undefined ? jobStaffNum(pt.pts_cht) : '-'"/></div>
                                                 <div class="cell is-asm"><span>Điểm ASM</span><b t-esc="pt.pts_asm !== null and pt.pts_asm !== undefined ? jobStaffNum(pt.pts_asm) : '-'"/></div>
@@ -3209,9 +3209,15 @@
                                                     <t t-set="gv" t-value="swGroupVal(g)"/>
                                                     <tr t-attf-class="#{g_index % 2 ? 'g-odd' : ''}">
                                                         <td class="l gname"><b t-esc="g.name"/><small t-if="g.desc" t-esc="g.desc + '...'"/></td>
-                                                        <td>
+                                                        <td t-if="g.empty">
+                                                            <b t-if="swGroupStoreBad(g)" class="sw_store_minus">−<t t-esc="jobStaffNum(g.store_std)"/>đ</b>
+                                                            <span t-else="" class="text-muted">—</span>
+                                                            <small class="sw_mcv" t-esc="swGroupStoreBad(g) ? 'Trừ toàn cửa hàng' : 'Chưa có phiếu trong tuần'"/>
+                                                        </td>
+                                                        <td t-else="">
                                                             <b t-attf-class="rt-#{gs.tone}"><t t-esc="jobStaffNum(gs.pts)"/>/<t t-esc="jobStaffNum(gs.max)"/>đ</b>
                                                             <small class="sw_mcv"><t t-esc="gs.done"/>/<t t-esc="gs.lines"/> CV (<t t-esc="jobStaffNum(gs.rate)"/>%)</small>
+                                                            <small t-if="swGroupStoreBad(g)" class="sw_mcv sw_store_minus">Trừ cửa hàng −<t t-esc="jobStaffNum(g.store_std)"/>đ</small>
                                                         </td>
                                                         <td>
                                                             <span t-if="gv === 'good'" class="sw_badge is-ok">Đạt</span>
@@ -3369,7 +3375,7 @@
                                     </tr>
                                     <tr t-if="!state.job.closed[line.group]" t-att-class="'is-' + jobLineStatus(line) + (line.staff_edited ? ' is-edited' : '')">
                                         <td class="c" t-esc="line.stt"/>
-                                        <td t-esc="line.name"/>
+                                        <td><t t-esc="line.name"/><span t-if="line.is_incident" class="o_inc_badge" title="Công việc phát sinh: chỉ tích Có làm khi có phát sinh và đã xử lý; không phát sinh thì để trống (0 điểm, không bị trừ)">Phát sinh</span></td>
                                         <td class="c" t-esc="line.time_slot"/>
                                         <td class="c" t-esc="line.score"/>
                                         <td class="c"><input type="checkbox" t-att-checked="line.is_done" t-att-disabled="jobInputsLocked" t-on-change="() => this.onJobToggle(line)"/></td>

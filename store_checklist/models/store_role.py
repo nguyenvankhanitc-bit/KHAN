@@ -497,7 +497,7 @@ class StoreNvbhCheckRole(models.Model):
         chain = self._approval_chain()
         # bước đang đến lượt: phiếu đã gửi -> cấp kế tiếp; phiếu còn "Đang thực hiện" -> cấp đầu tiên chỉ được đánh giá khi
         # người thực hiện đã làm xong mọi công việc (chưa làm xong thì cấp trên chưa được tích đánh giá; Quản trị viên vẫn được)
-        staff_done = bool(self.line_ids) and all(self.line_ids.mapped('is_done'))
+        staff_done = self._staff_finished()
         wait_staff = self.state == 'draft' and bool(chain) and not staff_done
         if self.state == 'pending_review' and self.step_done < len(chain):
             cur = self.step_done + 1
@@ -612,8 +612,9 @@ class StoreNvbhCheckRole(models.Model):
         return fields.Datetime.context_timestamp(self, dt).date() if dt else False
 
     def _staff_finished(self):
+        """NV đã làm xong: mọi việc định kỳ đã tích Có làm (việc phát sinh không tích = Không phát sinh, không bắt buộc)."""
         self.ensure_one()
-        return bool(self.line_ids) and all(self.line_ids.mapped('is_done'))
+        return bool(self.line_ids) and all(l.is_done or l.is_incident for l in self.line_ids)
 
     def _staff_deadline(self):
         """Hạn check list của nhân viên: hết ngày D + 4."""
@@ -968,10 +969,14 @@ class StoreNvbhCheckRole(models.Model):
                 pre + 'eval_result': result if result in valid else False,
                 pre + 'error_detail': detail or False,
             })
-        # dòng người thực hiện chưa tích "Có làm": cấp trên không đánh giá được, tự tính Không đạt (0đ)
+        # dòng người thực hiện chưa tích "Có làm": cấp trên không đánh giá được — việc định kỳ tự tính Không đạt
+        # (trừ bằng điểm chuẩn), việc phát sinh tự tính Không phát sinh (0 điểm)
         undone = check.line_ids.filtered(lambda l: not l.is_done)
         if undone:
-            undone.write({pre + 'reviewer_id': assigned, pre + 'eval_result': 'bad', pre + 'error_detail': False})
+            undone.filtered(lambda l: not l.is_incident).write(
+                {pre + 'reviewer_id': assigned, pre + 'eval_result': 'bad', pre + 'error_detail': False})
+            undone.filtered('is_incident').write(
+                {pre + 'reviewer_id': assigned, pre + 'eval_result': 'na', pre + 'error_detail': False})
         if step_no == 1 and check.line_ids and all(check.line_ids.mapped('eval_result')):
             check.line_ids.filtered('staff_edited').write({'staff_edited': False})
         if step.get('reedit') and step_no <= check.step_done:

@@ -19,11 +19,12 @@ EVAL_RESULTS = [
     ('good', 'Đạt'),
     ('avg', 'T.Bình'),
     ('bad', 'Không đạt'),
+    ('na', 'Không phát sinh'),  # việc phát sinh NV không tích Có làm: 0 điểm, không tính điểm chuẩn
 ]
 
 # Quy tắc điểm khi quản lý đánh giá: Đạt = điểm chuẩn; T.Bình = điểm chuẩn / 2; Không đạt = TRỪ bằng điểm chuẩn (−điểm chuẩn);
 # chưa đánh giá = 0. Tổng điểm phiếu / cấp đánh giá không âm dưới 0.
-EVAL_SCORE_RATE = {'good': 1.0, 'avg': 0.5, 'bad': 0.0}
+EVAL_SCORE_RATE = {'good': 1.0, 'avg': 0.5, 'bad': 0.0, 'na': 0.0}
 
 
 def count_errors(text):
@@ -45,6 +46,7 @@ LINE_STATES = [
     ('todo', 'Chưa làm'),
     ('doing', 'Đang làm'),
     ('done', 'Đã làm'),
+    ('na', 'Không phát sinh'),
 ]
 
 
@@ -100,7 +102,7 @@ class StoreNvbhCheck(models.Model):
     def _compute_counts(self):
         for rec in self:
             lines = rec.line_ids
-            rec.cnt_total = len(lines)
+            rec.cnt_total = len(lines.filtered(lambda l: l.status != 'na'))  # việc phát sinh không phát sinh: không tính
             rec.cnt_doing = len(lines.filtered(lambda l: l.status == 'doing'))
             rec.cnt_done = len(lines.filtered(lambda l: l.status == 'done'))
             rec.cnt_todo = len(lines.filtered(lambda l: l.status == 'todo'))
@@ -112,7 +114,7 @@ class StoreNvbhCheck(models.Model):
         if self.state == 'approved':
             return ''
         chain = self._approval_chain()
-        staff_done = bool(self.line_ids) and all(self.line_ids.mapped('is_done'))
+        staff_done = self._staff_finished()
         if self.state == 'draft':
             if not staff_done:
                 return 'NV'
@@ -175,6 +177,7 @@ class StoreNvbhCheck(models.Model):
             'time_slot': t.time_slot,
             'controller': t.controller,
             'max_score': t.score,
+            'is_incident': 'task_kind' in t._fields and t.task_kind == 'incident',
             'is_done': False,
         }) for t in tasks]
 
@@ -199,6 +202,7 @@ class StoreNvbhCheck(models.Model):
             'time_slot': t.time_slot,
             'controller': t.controller,
             'max_score': t.score,
+            'is_incident': t.task_kind == 'incident',
             'is_done': False,
         }) for t in tasks]
 
@@ -458,8 +462,8 @@ class StoreNvbhCheck(models.Model):
             'max_points': sum(self.line_ids.mapped('max_score')),
             'kpi': {'total': self.cnt_total, 'doing': self.cnt_doing, 'done': self.cnt_done, 'todo': self.cnt_todo},
             'lines': [{
-                'id': l.id, 'stt': i, 'name': l.name, 'group': l.sub_category or 'Khác', 'time_slot': l.time_slot or '', 'score': l.max_score,
-                'is_done': l.is_done, 'status': l.status, 'note': l.note or '', 'staff_edited': l.staff_edited,
+                'id': l.id, 'stt': i, 'name': l.name, 'group': l.sub_category or 'Khác', 'time_slot': l.time_slot or '', 'score': l.std_score if l.is_incident else l.max_score,
+                'is_incident': l.is_incident, 'is_done': l.is_done, 'status': l.status, 'note': l.note or '', 'staff_edited': l.staff_edited,
                 'photos': photos.get(l.id, []),
                 'reviewer_id': l.reviewer_id.id or 0, 'eval_result': l.eval_result or '', 'error_detail': l.error_detail or '',
                 'actual_score': l.actual_score, 'error_count': l.error_count,
@@ -1685,6 +1689,9 @@ class StoreNvbhCheckLine(models.Model):
     controller = fields.Char(string='Người kiểm soát')
     max_score = fields.Float(string='Điểm')
     is_done = fields.Boolean(string='Có làm', default=False)
+    # Công việc phát sinh: chỉ tính điểm chuẩn khi NV tích Có làm (có phát sinh); không tích = Không phát sinh, Điểm = 0
+    is_incident = fields.Boolean(string='Phát sinh', default=False)
+    std_score = fields.Float(string='Điểm chuẩn của việc', help='Điểm chuẩn gốc; việc phát sinh chưa phát sinh có Điểm = 0')
     note = fields.Char(string='Ghi chú')
     # Đánh giá của CHT / người kiểm soát (popup ở Danh sách checklist NV)
     reviewer_id = fields.Many2one('res.users', string='Người đánh giá (CHT)')
@@ -1747,10 +1754,34 @@ class StoreNvbhCheckLine(models.Model):
     # Đã làm = tích Có làm; Đang làm = chưa tích nhưng có ghi chú; còn lại Chưa làm
     status = fields.Selection(LINE_STATES, string='Trạng thái', compute='_compute_status', store=True)
 
-    @api.depends('is_done', 'note')
+    @api.depends('is_done', 'note', 'is_incident')
     def _compute_status(self):
         for rec in self:
-            rec.status = 'done' if rec.is_done else ('doing' if (rec.note or '').strip() else 'todo')
+            rec.status = 'done' if rec.is_done else ('doing' if (rec.note or '').strip() else ('na' if rec.is_incident else 'todo'))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            vals.setdefault('std_score', vals.get('max_score') or 0.0)
+            if vals.get('is_incident') and not vals.get('is_done'):
+                vals['max_score'] = 0.0
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if 'max_score' in vals and not self.env.context.get('_incident_sync'):
+            vals = dict(vals, std_score=vals['max_score'])
+        res = super().write(vals)
+        if {'max_score', 'is_done', 'is_incident'} & set(vals) and not self.env.context.get('_incident_sync'):
+            self._sync_incident_score()
+        return res
+
+    def _sync_incident_score(self):
+        """Việc phát sinh: Điểm = điểm chuẩn khi có tích Có làm, = 0 khi không phát sinh; việc định kỳ giữ điểm chuẩn."""
+        for l in self:
+            std = l.std_score if l.std_score or not l.max_score else l.max_score
+            want = std if (not l.is_incident or l.is_done) else 0.0
+            if l.max_score != want or l.std_score != std:
+                l.with_context(_incident_sync=True).write({'max_score': want, 'std_score': std})
 
     def init(self):
         # trạng thái cũ (chỉ Chưa làm / Đang làm = có làm) quy lại theo quy tắc mới: Đã làm / Đang làm / Chưa làm
@@ -1758,8 +1789,16 @@ class StoreNvbhCheckLine(models.Model):
         cr.execute("SELECT count(*) FROM information_schema.columns WHERE table_name = 'store_nvbh_check_line' "
                    "AND column_name IN ('is_done', 'note', 'status')")
         if cr.fetchone()[0] == 3:
+            cr.execute("SELECT count(*) FROM information_schema.columns WHERE table_name = 'store_nvbh_check_line' "
+                       "AND column_name = 'is_incident'")
+            inc = "WHEN is_incident THEN 'na' " if cr.fetchone()[0] else ''
             cr.execute("UPDATE store_nvbh_check_line SET status = CASE WHEN is_done THEN 'done' "
-                       "WHEN COALESCE(btrim(note), '') <> '' THEN 'doing' ELSE 'todo' END")
+                       "WHEN COALESCE(btrim(note), '') <> '' THEN 'doing' " + inc + "ELSE 'todo' END")
+            cr.execute("SELECT count(*) FROM information_schema.columns WHERE table_name = 'store_nvbh_check_line' "
+                       "AND column_name = 'std_score'")
+            if cr.fetchone()[0]:
+                cr.execute("UPDATE store_nvbh_check_line SET std_score = COALESCE(max_score, 0) "
+                           "WHERE std_score IS NULL AND NOT COALESCE(is_incident, false)")
         self._init_scores()
 
 

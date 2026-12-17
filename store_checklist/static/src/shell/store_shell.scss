@@ -5881,3 +5881,14 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
 
 // Danh sách công việc NVBH: Store Place để trống = áp dụng mọi cửa hàng
 .o_store_task td[name="store_place_ids"]:not(:has(.o_tag))::after { content: "Tất cả cửa hàng ▾"; }
+
+// Công việc phát sinh: nhãn cạnh tên + trạng thái / kết quả "Không phát sinh"
+.o_inc_badge {
+    display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; vertical-align: 1px;
+    background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; font-size: 10.5px; font-weight: 700; white-space: nowrap;
+}
+.st.st-na { background: #fef9c3 !important; color: #a16207 !important; border: 1px solid #fde68a; }
+.o_inc_na { margin-top: 2px; font-size: 11.5px; font-weight: 600; color: #a16207; }
+
+// Đánh giá tuần: việc phát sinh ASM chấm Không đạt -> trừ toàn cửa hàng
+.sw_store_minus { color: #dc2626 !important; font-weight: 700; }

@@ -21,6 +21,7 @@
                 <field name="month_days" width="62px"/>
                 <field name="frequency" width="66px"/>
                 <field name="time_slot" width="92px"/>
+                <field name="task_kind" string="Loại CV" width="90px" widget="badge" decoration-warning="task_kind == 'incident'" decoration-muted="task_kind == 'periodic'"/>
                 <field name="executor" width="62px"/>
                 <field name="controller" width="62px"/>
                 <field name="admin_user_ids" widget="many2many_tags" options="{'no_create': True}" width="140px"/>
@@ -47,6 +48,7 @@
                             <field name="name"/>
                             <field name="group_id" options="{'no_create_edit': False}"/>
                             <field name="time_slot"/>
+                            <field name="task_kind" widget="radio" options="{'horizontal': true}"/>
                             <field name="frequency"/>
                             <field name="month_days" placeholder="vd. 15/30, 25, 02-05 — để trống nếu theo thứ"/>
                             <field name="sequence"/>

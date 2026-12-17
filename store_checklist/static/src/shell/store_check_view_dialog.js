@@ -34,7 +34,8 @@ export class StoreCheckViewDialog extends Component {
         }
         for (const line of this.state.lines) {
             if (!line.is_done) {
-                line.ev[k].result = "bad";
+                // việc định kỳ: Không đạt (trừ điểm chuẩn); việc phát sinh: Không phát sinh (0 điểm)
+                line.ev[k].result = line.is_incident ? "na" : "bad";
                 line.ev[k].detail = "";
             }
         }
@@ -199,12 +200,12 @@ export class StoreCheckViewDialog extends Component {
     }
 
     groupInfo(group) {
-        const rows = this.state.lines.filter((l) => l.group === group);
+        const rows = this.state.lines.filter((l) => l.group === group && l.status !== "na");
         return { count: rows.length, done: rows.filter((l) => l.is_done).length };
     }
 
     statusLabel(status) {
-        return { todo: "Chưa làm", doing: "Đang làm", done: "Đã làm" }[status] || "";
+        return { todo: "Chưa làm", doing: "Đang làm", done: "Đã làm", na: "Không phát sinh" }[status] || "";
     }
 
     sel(a, b) {

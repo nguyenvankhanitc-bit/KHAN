@@ -235,6 +235,10 @@ class StoreChtTask(models.Model):
     related_user_ids = fields.Many2many('res.users', 'store_cht_task_related_user_rel', 'task_id', 'user_id', string='BP liên quan',
                                         help='Các user thuộc bộ phận liên quan đến công việc này')
     score = fields.Integer(string='Điểm chuẩn', default=2)
+    task_kind = fields.Selection([('periodic', 'Định kỳ'), ('incident', 'Phát sinh')], string='Loại công việc',
+                                 required=True, default='periodic',
+                                 help='Định kỳ: không tích Có làm bị trừ bằng điểm chuẩn. '
+                                      'Phát sinh: không tích Có làm = Không phát sinh, 0 điểm và không tính vào tổng điểm chuẩn.')
     time_slot = fields.Char(string='Khung giờ / Thời hạn')
     fine_1 = fields.Char(string='Phạt lần 1', help='Số tiền (vd. 50.000) hoặc % thu nhập (vd. 50% TN)')
     fine_2 = fields.Char(string='Phạt lần 2')

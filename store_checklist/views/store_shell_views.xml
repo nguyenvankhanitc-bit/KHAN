@@ -511,6 +511,7 @@
                 <field name="month_days" string="Ngày trong tháng" width="62px"/>
                 <field name="shift_type_ids" widget="many2many_tags" options="{'no_create': True}"/>
                 <field name="store_place_ids" string="Store Place" widget="many2many_tags" options="{'color_field': 'color', 'no_create': true}" width="170px"/>
+                <field name="task_kind" string="Loại CV" width="90px" widget="badge" decoration-warning="task_kind == 'incident'" decoration-muted="task_kind == 'periodic'"/>
                 <field name="time_slot"/>
                 <field name="executor"/>
                 <field name="controller"/>
@@ -536,6 +537,7 @@
                             <field name="shift_type_ids" widget="many2many_tags" options="{'no_create': True}" placeholder="Để trống = áp dụng mọi ca"/>
                             <field name="shift_codes"/>
                             <field name="store_place_ids" string="Store Place" widget="many2many_tags" options="{'color_field': 'color', 'no_create': true}" placeholder="Để trống = áp dụng mọi cửa hàng"/>
+                            <field name="task_kind" widget="radio" options="{'horizontal': true}"/>
                             <field name="time_slot"/>
                             <field name="month_days" string="Ngày trong tháng" placeholder="vd. 15/30, 25, 02-05 — để trống nếu theo thứ"/>
                         </group>

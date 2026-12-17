@@ -271,6 +271,10 @@ class StoreNvbhTask(models.Model):
                               help='Tự tra từ Danh mục ca theo các Loại ca áp dụng đã chọn')
     shift_type = fields.Selection(TASK_SHIFTS, string='Loại ca (cũ)')  # chỉ còn để dữ liệu mẫu cũ không lỗi
     store_type = fields.Selection(TASK_STORE_TYPES, string='Loại cửa hàng (cũ)', required=True, default='ALL')
+    task_kind = fields.Selection([('periodic', 'Định kỳ'), ('incident', 'Phát sinh')], string='Loại công việc',
+                                 required=True, default='periodic',
+                                 help='Định kỳ: không tích Có làm bị trừ bằng điểm chuẩn. '
+                                      'Phát sinh: không tích Có làm = Không phát sinh, 0 điểm và không tính vào tổng điểm chuẩn.')
     store_place_ids = fields.Many2many(
         'store.audit.place', 'store_nvbh_task_place_rel', 'task_id', 'place_id', string='Store Place',
         default=lambda self: self.env['store.audit.place'].sudo().search([]),
@@ -390,11 +394,22 @@ class StoreNvbhTask(models.Model):
             (old_groups - self.mapped('group_id'))._archive_if_empty()
         if 'score' in vals:
             self._sync_check_line_scores()
+        if 'task_kind' in vals:
+            self._sync_open_line_kind('task_id')
         if {'wd_mon', 'wd_tue', 'wd_wed', 'wd_thu', 'wd_fri', 'wd_sat', 'wd_sun', 'month_days', 'shift_type_ids', 'store_place_ids'} & set(vals) \
                 and not self.env.context.get('skip_place_sync'):
             # đổi Thứ / Ngày / Loại ca áp dụng: cập nhật lại các phiếu đang thực hiện
             self.env['store.nvbh.check']._sync_open_checks_by_weekday()
         return res
+
+    def _sync_open_line_kind(self, fk):
+        """Đổi Loại công việc: cập nhật các dòng của phiếu còn đang thực hiện (phiếu đã gửi / đã đánh giá giữ nguyên)."""
+        lines = self.env['store.nvbh.check.line'].sudo().search(
+            [(fk, 'in', self.ids), ('check_id.state', '=', 'draft'), ('check_id.submitted', '=', False)])
+        for t in self:
+            mine = lines.filtered(lambda l: l[fk] == t)
+            if mine:
+                mine.write({'is_incident': t.task_kind == 'incident'})
 
     def _sync_check_line_scores(self):
         """Điểm chuẩn đổi trong Cài đặt thì cập nhật lại điểm của các dòng checklist đã tạo (và Điểm đạt theo KQ đánh giá)."""
@@ -443,7 +458,7 @@ class StoreNvbhTask(models.Model):
             'views': [(False, 'form')], 'target': 'new', 'context': {'dialog_size': 'large'},
         }
 
-    _XLS_HEAD = ['STT', 'Nhóm công việc', 'Tên công việc', 'Loại ca áp dụng', 'Store Place', 'Khung giờ / Thời hạn',
+    _XLS_HEAD = ['STT', 'Nhóm công việc', 'Tên công việc', 'Loại ca áp dụng', 'Store Place', 'Loại công việc', 'Khung giờ / Thời hạn',
                  'Người thực hiện', 'Người kiểm soát', 'Bộ phận phúc tra cuối', 'Điểm chuẩn', 'Thứ áp dụng', 'Ngày']
 
     @api.model
@@ -460,17 +475,17 @@ class StoreNvbhTask(models.Model):
                                 'valign': 'vcenter', 'border': 1, 'text_wrap': True})
         cell = book.add_format({'border': 1, 'valign': 'top', 'text_wrap': True})
         num = book.add_format({'border': 1, 'valign': 'top', 'num_format': '0.##'})
-        for i, (h, w) in enumerate(zip(self._XLS_HEAD, [6, 30, 52, 28, 26, 26, 26, 18, 22, 12, 22, 16])):
+        for i, (h, w) in enumerate(zip(self._XLS_HEAD, [6, 30, 52, 28, 26, 14, 26, 26, 18, 22, 12, 22, 16])):
             sheet.write(0, i, h, head)
             sheet.set_column(i, i, w)
         for r, t in enumerate(tasks, 1):
             wd = '' if (t.month_days or '').strip() else t.weekdays_label
-            vals = [t.sequence, t.group_id.name or groups.get(t.task_group, ''), t.name, ', '.join(t.shift_type_ids.mapped('name')), ', '.join(t.store_place_ids.mapped('name')),
+            vals = [t.sequence, t.group_id.name or groups.get(t.task_group, ''), t.name, ', '.join(t.shift_type_ids.mapped('name')), ', '.join(t.store_place_ids.mapped('name')), dict(t._fields['task_kind'].selection).get(t.task_kind, ''),
                     t.time_slot or '', t.executor or '', t.controller or '', t.final_check or '', t.score, wd, t.month_days or '']
             for c, v in enumerate(vals):
-                sheet.write(r, c, v, num if c in (0, 9) else cell)
-        sheet.write(len(tasks) + 1, 8, 'Tổng', head)
-        sheet.write(len(tasks) + 1, 9, sum(tasks.mapped('score')), num)
+                sheet.write(r, c, v, num if c in (0, 10) else cell)
+        sheet.write(len(tasks) + 1, 9, 'Tổng', head)
+        sheet.write(len(tasks) + 1, 10, sum(tasks.mapped('score')), num)
         sheet.freeze_panes(1, 0)
         book.close()
         return {'name': 'Cong_viec_NVBH.xlsx', 'data': base64.b64encode(buf.getvalue()).decode()}
@@ -587,6 +602,15 @@ class StoreNvbhTask(models.Model):
                                   % (n, ', '.join(bad), ', '.join(all_places.mapped('name'))))
                     continue
                 vals['store_place_ids'] = [(6, 0, places.ids)]
+            if 'loại công việc' in col:
+                kind_txt = Place._norm_place(get(r, 'Loại công việc'))
+                if kind_txt in ('', 'định kỳ', 'dinh ky'):
+                    vals['task_kind'] = 'periodic'
+                elif kind_txt in ('phát sinh', 'phat sinh'):
+                    vals['task_kind'] = 'incident'
+                else:
+                    errors.append('Dòng %s: Loại công việc "%s" không hợp lệ (Định kỳ / Phát sinh)' % (n, get(r, 'Loại công việc')))
+                    continue
             try:
                 if get(r, 'STT'):
                     vals['sequence'] = int(float(get(r, 'STT').replace(',', '.')))

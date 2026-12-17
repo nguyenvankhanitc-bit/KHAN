@@ -77,7 +77,7 @@
                             <tr t-att-class="'is-' + line.status + (lineErrors(line) ? ' has-err' : '') + (line.staff_edited ? ' is-edited' : '')"
                                 t-att-title="line.staff_edited ? 'Người thực hiện đã chỉnh sửa dòng này sau khi gửi — cần đánh giá lại' : ''">
                                 <td class="c" t-esc="line.stt"/>
-                                <td t-esc="line.name"/>
+                                <td><t t-esc="line.name"/><span t-if="line.is_incident" class="o_inc_badge" title="Công việc phát sinh: không tích Có làm = Không phát sinh, 0 điểm">Phát sinh</span></td>
                                 <td class="c" t-esc="line.time_slot"/>
                                 <td class="c" t-esc="line.score"/>
                                 <td class="c"><input type="checkbox" disabled="disabled" t-att-checked="line.is_done"/></td>
@@ -97,9 +97,10 @@
                                     <td t-att-class="'c sx-cell' + cc" t-att-data-label="st.label + ' · KQ đánh giá'">
                                         <label t-foreach="results" t-as="r" t-key="r[0]" t-att-class="'ev ev-' + r[0]">
                                             <input type="checkbox" t-att-checked="line.ev[st_index].result === r[0]" t-att-disabled="!st.can_edit or lineLocked(line)"
-                                                   t-att-title="lineLocked(line) ? 'Người thực hiện chưa tích Có làm: không đánh giá được, tự tính Không đạt (0đ)' : ''" t-on-change="() => this.setResult(line, st_index, r[0])"/>
+                                                   t-att-title="lineLocked(line) ? (line.is_incident ? 'Việc phát sinh, người thực hiện không tích Có làm: Không phát sinh, 0 điểm' : 'Người thực hiện chưa tích Có làm: không đánh giá được, tự tính Không đạt (trừ bằng điểm chuẩn)') : ''" t-on-change="() => this.setResult(line, st_index, r[0])"/>
                                             <t t-esc="r[1]"/>
                                         </label>
+                                        <div t-if="line.ev[st_index].result === 'na'" class="o_inc_na">Không phát sinh · 0đ</div>
                                     </td>
                                     <td t-att-class="'sx-col' + cc" t-att-data-label="st.label + ' · Chi tiết lỗi'"><textarea class="note ev-detail" rows="1" t-att-disabled="!st.can_edit or lineLocked(line)" t-att-value="line.ev[st_index].detail" placeholder="Mỗi dòng là một lỗi..." t-on-input="(ev) => this.setDetail(line, st_index, ev)"/></td>
                                     <td t-att-class="'c sx-col o_store_job_photo jp_big' + cc">

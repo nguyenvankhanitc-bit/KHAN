@@ -4102,7 +4102,8 @@ export class StoreChecklistShell extends Component {
     }
 
     swHead(val) {
-        const rows = this.swRows.filter((r) => r.can_eval);
+        // dòng "Toàn cửa hàng" (việc phát sinh ASM phát hiện) phải tích riêng ở nhóm, không theo "Tích chọn tất cả"
+        const rows = this.swRows.filter((r) => r.can_eval && !r.is_store);
         const n = rows.filter((r) => this.state.chtm.results[r.key] === val).length;
         return !rows.length || !n ? "none" : n === rows.length ? "all" : "some";
     }
@@ -4112,7 +4113,7 @@ export class StoreChecklistShell extends Component {
             return;
         }
         const all = this.swHead(val) === "all";
-        this.swRows.filter((r) => r.can_eval).forEach((r) => { this.state.chtm.results[r.key] = all ? "" : val; });
+        this.swRows.filter((r) => r.can_eval && !r.is_store).forEach((r) => { this.state.chtm.results[r.key] = all ? "" : val; });
     }
 
     get swDirty() {
@@ -4137,6 +4138,8 @@ export class StoreChecklistShell extends Component {
                 max += r.max_eval || 0;
             }
         }
+        // việc phát sinh ASM chấm Không đạt: trừ toàn cửa hàng bằng điểm chuẩn
+        points -= this.swStoreMinus;
         points = Math.max(0, points);
         const pct = max ? Math.round((1000 * points) / max) / 10 : 0;
         return { points: Math.round(points * 100) / 100, max, pct, bar: Math.min(pct, 100) };
@@ -4172,6 +4175,15 @@ export class StoreChecklistShell extends Component {
         const tone = g.rank_tone || this.swRateTone(rate);
         const rankLabel = g.rank_label || (!max ? "—" : rate >= 80 ? "Đạt" : rate >= 50 ? "Trung bình" : "Không đạt");
         return { done, lines, pts, max, rate, tone, rankLabel };
+    }
+
+    get swStoreMinus() {
+        return this.swRows.filter((r) => r.is_store && this.state.chtm.results[r.key] === "bad")
+            .reduce((s, r) => s + (r.store_std || 0), 0);
+    }
+
+    swGroupStoreBad(g) {
+        return Boolean(g.store_key) && this.state.chtm.results[g.store_key] === "bad";
     }
 
     swGroupCanEdit(g) {
@@ -4554,7 +4566,7 @@ export class StoreChecklistShell extends Component {
 
     // KPI và trạng thái tính ngay trên màn hình theo ô tích / ghi chú đang nhập (chưa lưu)
     jobLineStatus(line) {
-        return line.is_done ? "done" : (line.note || "").trim() ? "doing" : "todo";
+        return line.is_done ? "done" : (line.note || "").trim() ? "doing" : line.is_incident ? "na" : "todo";
     }
 
     get jobKpi() {
@@ -4562,10 +4574,11 @@ export class StoreChecklistShell extends Component {
         const count = (st) => lines.filter((l) => this.jobLineStatus(l) === st).length;
         const num = (v) => Math.round((v || 0) * 100) / 100;
         return {
-            total: lines.length, doing: count("doing"), done: count("done"), todo: count("todo"),
+            total: lines.length - count("na"), doing: count("doing"), done: count("done"), todo: count("todo"),
             // điểm đạt = điểm quản lý đã đánh giá (Đạt = điểm chuẩn, T.Bình = điểm chuẩn / 2, Không đạt = −điểm chuẩn; tổng không âm)
             points: num(Math.max(0, lines.reduce((sum, l) => sum + (l.actual_score || 0), 0))),
-            maxPoints: num(lines.reduce((sum, l) => sum + (l.score || 0), 0)),
+            // việc phát sinh không tích Có làm (Không phát sinh) không tính điểm chuẩn
+            maxPoints: num(lines.reduce((sum, l) => sum + (l.is_incident && !l.is_done ? 0 : l.score || 0), 0)),
         };
     }
 
@@ -4843,7 +4856,7 @@ export class StoreChecklistShell extends Component {
     }
 
     jobGroupInfo(group) {
-        const rows = (this.state.job.check?.lines || []).filter((l) => l.group === group);
+        const rows = (this.state.job.check?.lines || []).filter((l) => l.group === group && this.jobLineStatus(l) !== "na");
         return { count: rows.length, done: rows.filter((l) => l.is_done).length };
     }
 
@@ -4856,7 +4869,7 @@ export class StoreChecklistShell extends Component {
     }
 
     jobStatusLabel(status) {
-        return { todo: "Chưa làm", doing: "Đang làm", done: "Đã làm" }[status] || "";
+        return { todo: "Chưa làm", doing: "Đang làm", done: "Đã làm", na: "Không phát sinh" }[status] || "";
     }
 
     async onJobTab(tab) {

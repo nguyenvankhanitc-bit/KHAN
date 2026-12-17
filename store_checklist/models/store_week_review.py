@@ -169,7 +169,7 @@ class StoreNvbhCheckWeek(models.Model):
             p = self._sw_person(line) if line else {'key': (c.staff_name or '').casefold(), 'name': c.staff_name or '', 'short': c.staff_name or '',
                                                      'pos': '', 'is_cht': c.kind == 'cht'}
             pp = people.setdefault(p['key'], dict(
-                p, n_checks=0, n_checked=0, tasks=0, done=0, errors=0, hours=0.0, points=0.0, std_points=0.0,
+                p, n_checks=0, n_checked=0, tasks=0, done=0, errors=0, minus=0.0, hours=0.0, points=0.0, std_points=0.0,
                 n_eval=0, cht_sum=0.0, cht_cnt=0, asm_sum=0.0, asm_cnt=0, dates=set(),
                 uncheck_dates=set(), uneval_dates=set(),
                 pending=0, wait_cht=0, approved=0, not_sent=0,
@@ -185,6 +185,9 @@ class StoreNvbhCheckWeek(models.Model):
                 pp['tasks'] += c.cnt_total
                 pp['done'] += c.cnt_done
                 pp['errors'] += c.error_total
+                # Điểm trừ: cùng cách tính cột Điểm trừ của bảng Checklist NV (chỉ ngày đã tới)
+                if c.work_date and c.work_date <= fields.Date.context_today(self):
+                    pp['minus'] += sum(self._kpi_line_scores(ln)[1] for ln in c.line_ids)
                 pp['hours'] += c.shift_id.hours or 0.0
                 p_cht = c._step_points('CHT')
                 if p_cht is not None:
@@ -232,6 +235,7 @@ class StoreNvbhCheckWeek(models.Model):
                 if c in evaluable:
                     row['n_eval'] += 1
                     row['max_eval'] += l.max_score or 0.0
+                    # điểm ASM chấm theo nhóm chỉ tính trên việc NV đã tích Có làm
                     row['max_done_eval'] += (l.max_score or 0.0) if l.is_done else 0.0
                     row['results'].add(l[pre + 'eval_result'] or '' if pre is not None else '')
         order = lambda k: (not people[k]['is_cht'], people[k]['name'].casefold())  # noqa: E731
@@ -239,6 +243,22 @@ class StoreNvbhCheckWeek(models.Model):
         visit = self._sw_visit(sc, create=False)
         is_asm = self._sw_is_asm(store)
         out = []
+        # nhóm công việc mới nhất trong Danh sách công việc NVBH / CHT (đang dùng, có công việc) mà tuần này chưa có phiếu: vẫn hiện
+        inc_std = {}  # nhóm -> tổng điểm chuẩn các việc PHÁT SINH của nhóm (mức trừ toàn cửa hàng khi ASM chấm Không đạt)
+        for gmodel, tmodel in (('store.nvbh.task.group', 'store.nvbh.task'), ('store.cht.task.group', 'store.cht.task')):
+            Task = self.env[tmodel].sudo()
+            for cg in self.env[gmodel].sudo().search([]):
+                gk = group_norm(cg.name)
+                inc = Task.search([('group_id', '=', cg.id), ('task_kind', '=', 'incident')])
+                if inc:
+                    inc_std[gk] = max(inc_std.get(gk, 0.0), float(sum(inc.mapped('score'))))
+                if gk in groups:
+                    continue
+                tasks = Task.search([('group_id', '=', cg.id)], order='sequence, id')
+                if tasks:
+                    groups[gk] = {'key': gk, 'name': cg.name, 'rows': {}, 'empty': True,
+                                  'tasks': [t.name + (' (Phát sinh)' if t.task_kind == 'incident' else '') for t in tasks]}
+        store_minus = 0.0
         for g in sorted(groups.values(), key=lambda g: grp_seq.get(g['key'], (2, 0, 0)) + (g['name'],)):
             rows = []
             g_pts = g_max = 0.0
@@ -253,10 +273,24 @@ class StoreNvbhCheckWeek(models.Model):
                 rows.append(dict(r, result=res_val, rate=round(100.0 * r['pts'] / r['max'], 1) if r['max'] else 0.0,
                                  pts=round(r['pts'], 2), name=people[pk]['short'], full=people[pk]['name'], pos=people[pk]['pos'],
                                  is_cht=people[pk]['is_cht'], can_eval=r['n_eval'] > 0 or is_asm))
+            # nhóm có việc phát sinh mà tuần này không ai tích Có làm: ASM phát hiện có phát sinh -> chấm cho TOÀN CỬA HÀNG
+            # (Không đạt = trừ cửa hàng bằng điểm chuẩn việc phát sinh); lưu ở dòng nhận xét nhóm của lần ghé (người = __store__)
+            store_key, store_std = '', 0.0
+            if inc_std.get(g['key']) and not any(r['done'] for r in rows):
+                store_key, store_std = '%s|__store__' % g['key'], inc_std[g['key']]
+                vrow = visit.row_ids.filtered(lambda r, k=store_key: r.row_key == k)[:1] if visit else None
+                s_res = (vrow.result or '') if vrow else ''
+                if s_res == 'bad':
+                    store_minus += store_std
+                rows.append({'key': store_key, 'person': '__store__', 'is_store': True, 'store_std': store_std,
+                             'lines': 0, 'done': 0, 'max': 0.0, 'pts': 0.0, 'errors': 0, 'max_eval': 0.0, 'max_done_eval': 0.0,
+                             'n_eval': 0, 'rate': 0.0, 'result': s_res, 'name': 'Cửa hàng', 'full': 'Toàn cửa hàng', 'pos': '',
+                             'is_cht': False, 'can_eval': is_asm or self.env.user.has_group('base.group_system')})
             g_rate = round(100.0 * g_pts / g_max, 1) if g_max else 0.0
             lvl = Rating.rating_for(g_rate) if g_max else Rating.browse()
             out.append({
-                'key': g['key'], 'name': g['name'], 'desc': ', '.join(g['tasks'][:3]), 'rows': rows,
+                'key': g['key'], 'name': g['name'], 'desc': ', '.join(g['tasks'][:3]), 'rows': rows, 'empty': g.get('empty', False),
+                'store_key': store_key, 'store_std': store_std,
                 'errors': g_err, 'rank_label': lvl.name if lvl else '', 'rank_tone': lvl.tone if lvl else '',
             })
         res['groups'] = out
@@ -273,6 +307,7 @@ class StoreNvbhCheckWeek(models.Model):
             p['note'] = '; '.join(parts)
             p['n_uneval'] = len(uneval) + len(uncheck)
             p['hours'] = round(p['hours'], 1)
+            p['minus'] = round(p['minus'], 2)
             p['std_points'] = round(p['std_points'], 1)
             p['points'] = round(p['points'], 1) if p['n_eval'] else None
             p['pts_cht'] = round(p['cht_sum'], 1) if p['cht_cnt'] else None
@@ -287,6 +322,9 @@ class StoreNvbhCheckWeek(models.Model):
             'tasks': sum(p['tasks'] for p in plist),
             'done': sum(p['done'] for p in plist),
             'errors': sum(p['errors'] for p in plist),
+            # Điểm trừ tổng tuần = điểm trừ các nhân sự + điểm trừ toàn cửa hàng (việc phát sinh ASM chấm Không đạt)
+            'minus': round(sum(p['minus'] for p in plist) + store_minus, 2),
+            'store_minus': round(store_minus, 2),
             'hours': round(sum(p['hours'] for p in plist), 1),
             'points': round(sum(pts_vals), 1) if pts_vals else None,
             'std_points': round(sum(p['std_points'] for p in plist), 1),
@@ -418,6 +456,11 @@ class StoreNvbhCheckWeek(models.Model):
             for l in c.line_ids:
                 if l[pre + 'eval_result']:
                     continue  # ASM đã chấm công việc này theo ngày: loại khỏi bảng tuần, không chấm lại / không ghi đè
+                # KQ nhóm chỉ áp cho việc NV đã tích Có làm (kể cả việc phát sinh có tích);
+                # NV không tích: định kỳ = Không đạt (trừ điểm), phát sinh = Không phát sinh (ASM không chấm, 0đ)
+                if not l.is_done:
+                    changes.append({'id': l.id, 'result': 'na' if l.is_incident else 'bad', 'detail': ''})
+                    continue
                 k = '%s|%s' % (group_norm(l.sub_category), pkey)
                 if k not in results:
                     missing.add('%s – %s' % (l.sub_category or 'Khác', c.staff_name or ''))
@@ -446,7 +489,13 @@ class StoreNvbhCheckWeek(models.Model):
                             continue
                         k = '%s|%s' % (group_norm(l.sub_category), pkey)
                         if k in results:
-                            l.sudo().write({'asm_eval_result': results[k], 'asm_reviewer_id': self.env.user.id})
+                            # KQ ASM chấm theo nhóm chỉ áp cho việc NV đã tích Có làm (kể cả việc phát sinh có tích).
+                            # NV không tích: định kỳ giữ trừ điểm (Không đạt); phát sinh = Không phát sinh (ASM không chấm)
+                            if l.is_done:
+                                res = results[k]
+                            else:
+                                res = 'na' if l.is_incident else 'bad'
+                            l.sudo().write({'asm_eval_result': res, 'asm_reviewer_id': self.env.user.id})
                             touched = True
                     if touched:
                         if c.state != 'approved' and c.line_ids and all(c._asm_line_result(l)[0] for l in c.line_ids):

@@ -14,6 +14,13 @@ def _base(name):
     return ' '.join(name.replace('–', '-').replace('—', '-').split()).casefold()
 
 
+def _upper(vals):
+    """Tên nhóm công việc luôn viết CHỮ IN HOA (giữ số thứ tự đầu)."""
+    if vals.get('name'):
+        vals['name'] = ' '.join(vals['name'].split()).upper()
+    return vals
+
+
 class StoreNvbhTaskGroupSync(models.Model):
     _inherit = 'store.nvbh.task.group'
 
@@ -45,12 +52,15 @@ class StoreNvbhTaskGroupSync(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        vals_list = [_upper(dict(v)) for v in vals_list]
         recs = super().create(vals_list)
         if not self.env.context.get(SYNC):
             recs._sync_to_cht()
         return recs
 
     def write(self, vals):
+        if vals.get('name'):
+            vals = _upper(dict(vals))
         res = super().write(vals)
         if not self.env.context.get(SYNC) and ({'name', 'sequence', 'active'} & set(vals)):
             Task = self.env['store.cht.task'].sudo().with_context(active_test=False)
@@ -111,6 +121,53 @@ class StoreNvbhTaskGroupSync(models.Model):
         params.set_param(key, '1')
 
 
+class StoreNvbhTaskGroupRenumber(models.Model):
+    _inherit = 'store.nvbh.task.group'
+
+    @api.model
+    def _renumber_groups_once(self):
+        """Chạy một lần: nhóm đang dùng (hai bên NVBH / CHT) viết CHỮ IN HOA và đánh số lại 01, 02, 03...
+        theo thứ tự hiện tại (số đầu tên cũ, rồi Thứ tự); tên hai bên giống hệt nhau."""
+        key = 'store_checklist.nvbh_cht_group_renumber.v2'
+        params = self.env['ir.config_parameter'].sudo()
+        if params.get_param(key):
+            return
+        self._sync_cht_groups_once()
+        Nv = self.sudo().with_context(active_test=False)
+        Cht = self.env['store.cht.task.group'].sudo().with_context(active_test=False)
+        NvT = self.env['store.nvbh.task'].sudo().with_context(active_test=False)
+        ChT = self.env['store.cht.task'].sudo().with_context(active_test=False)
+        nv_used = lambda g: bool(g) and (g.active or bool(NvT.search_count([('group_id', '=', g.id)])))  # noqa: E731
+        ch_used = lambda c: bool(c) and (c.active or bool(ChT.search_count([('group_id', '=', c.id)])))  # noqa: E731
+        # nhóm đang dùng (đang hiện hoặc còn công việc) mà bên kia chưa có -> ghép / tạo bên kia
+        Nv.search([('cht_group_id', '=', False)]).filtered(nv_used)._sync_to_cht()
+        linked = Nv.search([('cht_group_id', '!=', False)]).cht_group_id
+        Cht.search([('id', 'not in', linked.ids)]).filtered(ch_used)._sync_to_nvbh()
+        items = [(g, g.cht_group_id) for g in Nv.search([]) if nv_used(g) or ch_used(g.cht_group_id)]
+        linked = Nv.search([('cht_group_id', '!=', False)]).cht_group_id
+        items += [(Nv.browse(), c) for c in Cht.search([('id', 'not in', linked.ids)]) if ch_used(c)]
+        # nhóm còn công việc mà đang bị ẩn -> hiện lại cả hai bên
+        for g, c in items:
+            for rec in (g, c):
+                if rec and not rec.active:
+                    rec.with_context(**{SYNC: True}).active = True
+
+        def order(it):
+            rec = it[0] or it[1]
+            num = self._lead_number(rec.name)
+            return (num if num is not None else 999, rec.sequence, rec.id)
+
+        items.sort(key=order)
+        # tên tạm để không vướng kiểm tra trùng tên khi đổi chéo
+        for i, (g, c) in enumerate(items, 1):
+            base = re.sub(r'^\s*(\d+|[IVXLC]+)\s*[.)\-:]\s*', '', (g or c).name or '')
+            name = '%02d. %s' % (i, ' '.join(base.split()).upper())
+            for rec in (g, c):
+                if rec and (rec.name != name or rec.sequence != i * 10):
+                    rec.with_context(**{SYNC: True}, active_test=True).write({'name': name, 'sequence': i * 10})
+        params.set_param(key, '1')
+
+
 class StoreChtTaskGroupSync(models.Model):
     _inherit = 'store.cht.task.group'
 
@@ -158,12 +215,16 @@ class StoreChtTaskGroupSync(models.Model):
                 num = Nv._lead_number(name)
                 if num is not None and vals.get('sequence') in (None, False, 0, 10):
                     vals['sequence'] = num * 10
+        if self._is_cht():
+            vals_list = [_upper(dict(v)) for v in vals_list]
         recs = super().create(vals_list)
         if self._is_cht() and not self.env.context.get(SYNC):
             recs._sync_to_nvbh()
         return recs
 
     def write(self, vals):
+        if self._is_cht() and vals.get('name'):
+            vals = _upper(dict(vals))
         res = super().write(vals)
         if self._is_cht() and not self.env.context.get(SYNC) and ({'name', 'sequence', 'active'} & set(vals)):
             Task = self.env['store.nvbh.task'].sudo().with_context(active_test=False)

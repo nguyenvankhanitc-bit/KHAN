@@ -1062,7 +1062,7 @@ export class StoreChecklistShell extends Component {
     }
 
     kpiRankClass(rank) {
-        return { "XUẤT SẮC": "rk-xs", "TỐT": "rk-tot", "KHÁ": "rk-kha", "TRUNG BÌNH": "rk-tb", "YẾU": "rk-yeu" }[rank] || "";
+        return { "XUẤT SẮC": "rk-xs", "ĐẠT": "rk-dat", "KHÔNG ĐẠT": "rk-kd" }[rank] || "";
     }
 
     kpiRowCells(r) {
@@ -1091,7 +1091,7 @@ export class StoreChecklistShell extends Component {
         const c = (cfg && cfg.w_dt !== undefined ? cfg : null) || this.doneKpi?.cfg || {};
         this.state.done.kpiEdit = {
             w_dt: c.w_dt ?? 50, w_cl: c.w_cl ?? 50, day_std: c.day_std ?? 97,
-            r_xs: c.r_xs ?? 100, r_tot: c.r_tot ?? 90, r_kha: c.r_kha ?? 80, r_tb: c.r_tb ?? 60,
+            r_xs: c.r_xs ?? 100, r_dat: c.r_dat ?? 80,
             examples: (c.examples || [[30, 100], [30, 50], [0, 100], [80, 100], [100, 80], [100, 100]]).map((x) => ({ dt: x[0], cl: x[1] })),
         };
     }
@@ -1102,7 +1102,7 @@ export class StoreChecklistShell extends Component {
         if (c.ranks && c.ranks.length) {
             return c.ranks;
         }
-        return [[c.r_xs ?? 100, "XUẤT SẮC"], [c.r_tot ?? 90, "TỐT"], [c.r_kha ?? 80, "KHÁ"], [c.r_tb ?? 60, "TRUNG BÌNH"], [-1, "YẾU"]];
+        return [[c.r_xs ?? 100, "XUẤT SẮC"], [c.r_dat ?? 80, "ĐẠT"], [-1, "KHÔNG ĐẠT"]];
     }
 
     kpiRankOf(v, cfg) {
@@ -1114,7 +1114,7 @@ export class StoreChecklistShell extends Component {
     kpiRankLegend(cfg) {
         const ranks = this.kpiRanksOf(cfg);
         const vn = (n) => String(Math.round(n * 10) / 10).replace(".", ",");
-        const label = { "XUẤT SẮC": "Xuất sắc", "TỐT": "Tốt", "KHÁ": "Khá", "TRUNG BÌNH": "Trung bình", "YẾU": "Yếu" };
+        const label = { "XUẤT SẮC": "Xuất sắc", "ĐẠT": "Đạt", "KHÔNG ĐẠT": "Không đạt" };
         const parts = [];
         let upper = null;
         for (const [lim, name] of ranks) {
@@ -1139,7 +1139,7 @@ export class StoreChecklistShell extends Component {
         }
         const r1 = (v) => Math.floor(v * 10 + 0.5 + 1e-9) / 10;
         const vn = (n) => String(r1(n)).replace(".", ",");
-        const cfg = { r_xs: e.r_xs, r_tot: e.r_tot, r_kha: e.r_kha, r_tb: e.r_tb };
+        const cfg = { r_xs: e.r_xs, r_dat: e.r_dat };
         return e.examples.map((x, i) => {
             const dtPart = ((e.w_dt || 0) / 100) * Math.min(100, x.dt || 0);
             const clPart = ((e.w_cl || 0) / 100) * Math.min(100, x.cl || 0);
@@ -1156,14 +1156,18 @@ export class StoreChecklistShell extends Component {
         }
         const vn = (n) => String(Math.round(n * 10) / 10).replace(".", ",");
         const below = (n) => (Number.isInteger(Number(n)) ? Number(n) - 1 : Math.round((Number(n) - 0.1) * 10) / 10);
-        const lims = [["XUẤT SẮC", e.r_xs], ["TỐT", e.r_tot], ["KHÁ", e.r_kha], ["TRUNG BÌNH", e.r_tb], ["YẾU", 0]];
-        return lims.map(([name, lim], i) => {
+        const lims = [
+            ["XUẤT SẮC", "Xuất sắc", "r_xs", e.r_xs, "#22c55e"],
+            ["ĐẠT", "Đạt", "r_dat", e.r_dat, "#3b82f6"],
+            ["KHÔNG ĐẠT", "Không đạt", null, 0, "#ef4444"],
+        ];
+        return lims.map(([name, label, field, lim, color], i) => {
             const from = Number(lim) || 0;
             if (i === 0) {
-                return { name, from: vn(from), range: from >= 100 ? vn(from) : `${vn(from)} - 100` };
+                return { name, label, field, color, from, range: from >= 100 ? vn(from) : `${vn(from)} – 100` };
             }
-            const upper = below(lims[i - 1][1]);
-            return { name, from: vn(from), range: `${vn(from)} - ${vn(upper)}` };
+            const upper = below(lims[i - 1][3]);
+            return { name, label, field, color, from, range: `${vn(from)} – ${vn(upper)}` };
         });
     }
 
@@ -1195,7 +1199,7 @@ export class StoreChecklistShell extends Component {
         const e = this.state.done.kpiEdit;
         try {
             await this.orm.call("store.nvbh.check", "save_kpi_daily_cfg", [e.w_dt, e.w_cl, e.day_std,
-                { r_xs: e.r_xs, r_tot: e.r_tot, r_kha: e.r_kha, r_tb: e.r_tb }, e.examples.map((x) => [x.dt, x.cl])]);
+                { r_xs: e.r_xs, r_dat: e.r_dat }, e.examples.map((x) => [x.dt, x.cl])]);
             if (this.state.activeNav === "kpi_cfg") {
                 await this.loadKpiCfgPage();
             } else {
@@ -2034,7 +2038,7 @@ export class StoreChecklistShell extends Component {
     }
 
     perfRankTone(rank) {
-        return { "XUẤT SẮC": "green", "TỐT": "blue", "KHÁ": "orange", "TRUNG BÌNH": "orange", "YẾU": "red" }[rank] || "wait";
+        return { "XUẤT SẮC": "green", "ĐẠT": "blue", "KHÔNG ĐẠT": "red" }[rank] || "wait";
     }
 
     fmtKpi(v) {

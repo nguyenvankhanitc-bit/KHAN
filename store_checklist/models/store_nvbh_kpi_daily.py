@@ -15,13 +15,13 @@ from .store_nvbh_check import EVAL_SCORE_RATE, count_errors
 
 import json
 
-KPI_DAY_RANKS = [(100.0, 'XUẤT SẮC'), (90.0, 'TỐT'), (80.0, 'KHÁ'), (60.0, 'TRUNG BÌNH'), (-1.0, 'YẾU')]
+KPI_DAY_RANKS = [(100.0, 'XUẤT SẮC'), (80.0, 'ĐẠT'), (-1.0, 'KHÔNG ĐẠT')]
 CFG_KEYS = {'w_dt': ('store_checklist.kpi_w_dt', 50.0), 'w_cl': ('store_checklist.kpi_w_cl', 50.0),
             'day_std': ('store_checklist.kpi_day_std', 97.0),
-            # ngưỡng Xếp loại KPI (từ điểm): Xuất sắc / Tốt / Khá / Trung bình; còn lại là Yếu
-            'r_xs': ('store_checklist.kpi_r_xs', 100.0), 'r_tot': ('store_checklist.kpi_r_tot', 90.0),
-            'r_kha': ('store_checklist.kpi_r_kha', 80.0), 'r_tb': ('store_checklist.kpi_r_tb', 60.0)}
-RANK_KEYS = [('r_xs', 'XUẤT SẮC'), ('r_tot', 'TỐT'), ('r_kha', 'KHÁ'), ('r_tb', 'TRUNG BÌNH')]
+            # Thang điểm KPI và xếp loại (từ điểm): Xuất sắc / Đạt; còn lại là Không đạt
+            'r_xs': ('store_checklist.kpi_r_xs', 100.0), 'r_dat': ('store_checklist.kpi_r_dat', 80.0)}
+RANK_KEYS = [('r_xs', 'XUẤT SẮC'), ('r_dat', 'ĐẠT')]
+RANK_LAST = 'KHÔNG ĐẠT'
 EXAMPLES_KEY = 'store_checklist.kpi_examples'
 # Bảng mô phỏng KPI (Cấu hình): mỗi dòng = [% Doanh thu, % Checklist]
 DEFAULT_EXAMPLES = [[30, 100], [30, 50], [0, 100], [80, 100], [100, 80], [100, 100]]
@@ -32,7 +32,7 @@ def _vn(v):
 
 
 def rank_ranges(ranks):
-    """{tên xếp loại: khoảng điểm} theo bảng ngưỡng [(từ điểm, tên), ..., (-1, 'YẾU')]."""
+    """{tên xếp loại: khoảng điểm} theo bảng ngưỡng [(từ điểm, tên), ..., (-1, 'KHÔNG ĐẠT')]."""
     out, upper = {}, None
     for lim, name in ranks:
         if lim < 0:
@@ -77,7 +77,7 @@ class StoreNvbhCheckKpiDaily(models.Model):
                 out[k] = float(P.get_param(key) or dflt)
             except ValueError:
                 out[k] = dflt
-        out['ranks'] = [[out[k], nm] for k, nm in RANK_KEYS] + [[-1.0, 'YẾU']]
+        out['ranks'] = [[out[k], nm] for k, nm in RANK_KEYS] + [[-1.0, RANK_LAST]]
         out['rank_ranges'] = rank_ranges(out['ranks'])
         try:
             ex = json.loads(P.get_param(EXAMPLES_KEY) or 'null')
@@ -97,7 +97,7 @@ class StoreNvbhCheckKpiDaily(models.Model):
             vals[k] = float((ranks or {}).get(k, cur[k]) or 0)
         lims = [vals[k] for k, _nm in RANK_KEYS]
         if not (lims[0] <= 100 and lims[-1] >= 0 and all(a > b for a, b in zip(lims, lims[1:]))):
-            raise UserError(_('Ngưỡng xếp loại phải giảm dần trong khoảng 0 – 100: Xuất sắc > Tốt > Khá > Trung bình.'))
+            raise UserError(_('Thang điểm phải giảm dần trong khoảng 0 – 100: Xuất sắc > Đạt.'))
         if not (0 <= vals['w_dt'] <= 100 and 0 <= vals['w_cl'] <= 100) or abs(vals['w_dt'] + vals['w_cl'] - 100) > 0.001:
             raise UserError(_('Tỷ trọng Doanh thu + Checklist phải bằng 100%.'))
         if vals['day_std'] < 0:

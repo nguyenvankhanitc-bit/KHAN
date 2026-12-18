@@ -802,7 +802,7 @@ class StoreNvbhCheckKpi(models.Model):
 
         # Số liệu từng nhân viên = TỔNG LŨY KẾ của bảng Checklist NV (Đánh giá checklist NV > Checklist NV): cùng hàm tính
         kcfg = self.get_kpi_daily_cfg()
-        rank_tones = {'XUẤT SẮC': 'green', 'TỐT': 'blue', 'KHÁ': 'orange', 'TRUNG BÌNH': 'orange', 'YẾU': 'red'}
+        rank_tones = {'XUẤT SẮC': 'green', 'ĐẠT': 'blue', 'KHÔNG ĐẠT': 'red'}
         rank_ranges = kcfg['rank_ranges']
         rank_levels = [{'code': nm, 'name': nm, 'score_range': rank_ranges[nm], 'tone': rank_tones[nm], 'count': 0}
                        for _lim, nm in kcfg['ranks']]
@@ -827,7 +827,7 @@ class StoreNvbhCheckKpi(models.Model):
                 'tasks_total': k['real'], 'max_total': k['std'], 'tasks_pct': cl, 'avg_pct': cl, 'complete': cl,
                 'rate_label': ('%s%%' % ('%.1f' % cl).replace('.', ',')),
                 'rank_short': k['rank'], 'rank_code': k['rank'], 'rank_tone': rank_tones[k['rank']],
-                'passed': k['kpi'] >= kcfg['r_tot'],
+                'passed': k['kpi'] >= kcfg['r_dat'],
             }
             rows.append(row)
 
@@ -1033,7 +1033,7 @@ class StoreNvbhCheckKpi(models.Model):
                    'Điểm Thực\nĐạt', 'Tỷ lệ đạt\nChecklist (%)', 'Điểm KPI\n(0-100)', 'Xếp loại KPI']
         widths = [6, 12, 26, 10, 9, 15, 15, 10, 15, *([12] * ng), 12, 11, 11, 12, 11, 14]
         from .store_nvbh_kpi_daily import rank_formula
-        rank_f = lambda ref: '=' + rank_formula(ref, kcfg.get('ranks') or [[100, 'XUẤT SẮC'], [90, 'TỐT'], [80, 'KHÁ'], [60, 'TRUNG BÌNH'], [-1, 'YẾU']])
+        rank_f = lambda ref: '=' + rank_formula(ref, kcfg.get('ranks') or [[100, 'XUẤT SẮC'], [80, 'ĐẠT'], [-1, 'KHÔNG ĐẠT']])
         kpi_f = lambda pct, rate: '=ROUND(%s*MIN(100,%s*100)+%s*MIN(100,%s*100),1)' % (w_dt, pct, w_cl, rate)
         sales = data.get('store_sales') or {}
 
@@ -1160,11 +1160,11 @@ class StoreNvbhCheckKpi(models.Model):
             # % >= 100%: nền xanh lá nhạt
             ws.conditional_format('%s:%s' % (cell(first, C_PCT), cell(r_sum, C_PCT)),
                                   {'type': 'cell', 'criteria': '>=', 'value': 1, 'format': cf_ok})
-            # Xếp loại KPI: XUẤT SẮC / TỐT xanh, còn lại đỏ
+            # Xếp loại KPI: XUẤT SẮC / ĐẠT xanh, KHÔNG ĐẠT đỏ
             rk = '%s:%s' % (cell(first, C_RANK), cell(r_sum, C_RANK))
-            for v in ('XUẤT SẮC', 'TỐT'):
+            for v in ('XUẤT SẮC', 'ĐẠT'):
                 ws.conditional_format(rk, {'type': 'cell', 'criteria': '==', 'value': '"%s"' % v, 'format': cf_rk_ok})
-            for v in ('KHÁ', 'TRUNG BÌNH', 'YẾU'):
+            for v in ('KHÔNG ĐẠT',):
                 ws.conditional_format(rk, {'type': 'cell', 'criteria': '==', 'value': '"%s"' % v, 'format': cf_rk_bad})
             # dòng tóm tắt cửa hàng
             r = r_sum + 1

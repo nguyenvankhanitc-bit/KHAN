@@ -3569,7 +3569,7 @@
                     <div class="o_store_perm_head">
                         <div>
                             <h2><i class="fa fa-sliders"/> Cấu hình KPI nhân viên bán hàng</h2>
-                            <p class="text-muted">Phân chia % KPI (Doanh thu / Checklist) và thang điểm xếp loại. Áp dụng cho bảng Checklist NV, BC Hiệu suất NVBH và file Excel.</p>
+                            <p class="text-muted">Phân chia % KPI (Doanh thu / Checklist) và thang điểm KPI, xếp loại. Áp dụng cho bảng Checklist NV, BC Hiệu suất NVBH và file Excel.</p>
                         </div>
                     </div>
                     <div class="o_kpi_split">
@@ -4704,27 +4704,23 @@
     <t t-name="store_checklist.KpiSetupPanel">
         <div class="o_kpi_setup">
             <div class="ks_box">
-                <div class="ks_h"><i class="fa fa-trophy"/> Ngưỡng xếp loại KPI (từ điểm)</div>
-                <div class="ks_ranks">
-                    <label class="rk rk-xs">Xuất sắc từ <input type="number" min="0" max="100" step="0.1" t-att-value="state.done.kpiEdit.r_xs" t-on-input="(ev) => this.onKpiCfgInput('r_xs', ev)"/></label>
-                    <label class="rk rk-tot">Tốt từ <input type="number" min="0" max="100" step="0.1" t-att-value="state.done.kpiEdit.r_tot" t-on-input="(ev) => this.onKpiCfgInput('r_tot', ev)"/></label>
-                    <label class="rk rk-kha">Khá từ <input type="number" min="0" max="100" step="0.1" t-att-value="state.done.kpiEdit.r_kha" t-on-input="(ev) => this.onKpiCfgInput('r_kha', ev)"/></label>
-                    <label class="rk rk-tb">Trung bình từ <input type="number" min="0" max="100" step="0.1" t-att-value="state.done.kpiEdit.r_tb" t-on-input="(ev) => this.onKpiCfgInput('r_tb', ev)"/></label>
-                    <span class="rk rk-yeu">Yếu: dưới <t t-esc="fmtNum(state.done.kpiEdit.r_tb)"/></span>
-                </div>
-            </div>
-            <div class="ks_box">
-                <div class="ks_h"><i class="fa fa-table"/> Bảng mô phỏng KPI <span class="ks_sub">thang điểm xếp loại theo ngưỡng đang nhập</span></div>
+                <div class="ks_h"><i class="fa fa-trophy ks_trophy"/> Thang điểm KPI và xếp loại</div>
                 <table class="ks_table ks_rank_table">
-                    <thead><tr><th>Xếp loại</th><th>Từ điểm</th><th>Khoảng điểm</th></tr></thead>
+                    <thead><tr><th>Xếp loại KPI</th><th>Từ điểm</th><th>Khoảng điểm</th><th>Màu hiển thị</th></tr></thead>
                     <tbody>
                         <tr t-foreach="kpiRankRows" t-as="rr" t-key="rr.name">
-                            <td class="c"><span t-att-class="'rkb ' + kpiRankClass(rr.name)" t-esc="rr.name"/></td>
-                            <td class="c" t-esc="rr.from"/>
+                            <td class="c"><span t-att-class="'rkp ' + kpiRankClass(rr.name)" t-esc="rr.label"/></td>
+                            <td class="c">
+                                <input t-if="rr.field" type="number" min="0" max="100" step="1" t-att-value="rr.from"
+                                       t-on-input="(ev) => this.onKpiCfgInput(rr.field, ev)"/>
+                                <t t-else="" t-esc="rr.from"/>
+                            </td>
                             <td class="c" t-esc="rr.range"/>
+                            <td class="c"><i class="ks_dot" t-attf-style="background: #{rr.color}"/></td>
                         </tr>
                     </tbody>
                 </table>
+                <div class="ks_note">Sửa ô "Từ điểm" của Xuất sắc / Đạt; dưới mức Đạt là Không đạt. Bấm <b>Lưu</b> để áp dụng cho toàn bộ KPI nhân viên.</div>
             </div>
         </div>
     </t>

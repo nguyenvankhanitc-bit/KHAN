@@ -226,7 +226,16 @@ class StoreChtTask(models.Model):
     sequence = fields.Integer(string='STT', default=10)
     name = fields.Char(string='Tên công việc', required=True)
     task_group = fields.Selection(TASK_GROUPS, string='Nhóm (mã cũ)')  # chỉ còn để chuyển dữ liệu sang group_id
-    group_id = fields.Many2one('store.cht.task.group', string='Nhóm công việc', ondelete='restrict', index=True)
+    group_id = fields.Many2one('store.cht.task.group', string='Nhóm công việc', ondelete='restrict', index=True,
+                               group_expand='_read_group_group_id')
+    def _read_group_group_id(self, groups, domain):
+        # bảng nhóm theo Nhóm công việc: hiện cả nhóm chưa có công việc (giống Danh sách công việc NVBH);
+        # đang tìm/lọc thì chỉ hiện nhóm có kết quả
+        from odoo.fields import Domain
+        if not Domain(domain or []).is_true():
+            return groups
+        return groups.search([], order=groups._order)
+
     executor = fields.Char(string='Người thực hiện', default='CHT')
     controller = fields.Char(string='Người kiểm soát', default='ASM')
     final_check = fields.Char(string='Bộ phận phúc tra cuối (cũ)', help='Dữ liệu cũ dạng chữ (CAMERA, ADMIN, MKT...), thay bằng cột Admin')

@@ -6,6 +6,8 @@
     <function model="store.asm.task.group" name="_resequence_by_number"/>
     <!-- Lưu trữ nhóm công việc NVBH đã hết công việc (chạy một lần) -->
     <function model="store.nvbh.task.group" name="_archive_empty_groups_once"/>
+    <!-- Nhóm công việc dùng chung NVBH &amp; CHT: ghép / bổ sung nhóm hai bên (chạy một lần) -->
+    <function model="store.nvbh.task.group" name="_sync_cht_groups_once"/>
     <function model="store.nvbh.task" name="_migrate_store_type_to_place_once"/>
     <!-- mỗi lần nâng cấp: dòng checklist theo đúng Nhóm / Tên công việc hiện tại (để KPI tính đúng nhóm) -->
     <function model="store.nvbh.check.line" name="_resync_all_task_lines"/>

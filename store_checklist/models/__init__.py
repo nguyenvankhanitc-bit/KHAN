@@ -28,3 +28,4 @@ from . import store_auto_checkin
 from . import ctkm_asset_fix
 from . import store_nvbh_kpi_daily
 from . import store_nvbh_daylist
+from . import store_task_group_sync

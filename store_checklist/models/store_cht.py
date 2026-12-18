@@ -310,6 +310,15 @@ class StoreChtTask(models.Model):
                        'next': {'type': 'ir.actions.act_window_close'}},
         }
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        recs = super().create(vals_list)
+        # công việc mới: thêm vào các phiếu đang thực hiện (chưa gửi) đến hạn
+        kind = {'store.cht.task': 'cht', 'store.asm.task': 'asm'}.get(self._name)
+        if kind and not self.env.context.get('install_mode'):
+            self.env['store.nvbh.check']._sync_open_checks_by_weekday([('kind', '=', kind)])
+        return recs
+
     def write(self, vals):
         res = super().write(vals)
         if self._name == 'store.cht.task':
@@ -320,6 +329,14 @@ class StoreChtTask(models.Model):
                         {'max_score': t.score})
             if {'wd_mon', 'wd_tue', 'wd_wed', 'wd_thu', 'wd_fri', 'wd_sat', 'wd_sun', 'month_days', 'active'} & set(vals):
                 Check._sync_open_checks_by_weekday([('kind', '=', 'cht')])
+        if {'group_id', 'name', 'time_slot', 'controller'} & set(vals):
+            self.env['store.nvbh.check.line']._resync_from_tasks(self)
+        if 'task_kind' in vals:
+            fk = self.env['store.nvbh.check.line'].TASK_FKS.get(self._name)
+            lines = self.env['store.nvbh.check.line'].sudo().search(
+                [(fk, 'in', self.ids), ('check_id.state', '=', 'draft'), ('check_id.submitted', '=', False)])
+            for t in self:
+                lines.filtered(lambda l, t=t: l[fk] == t).write({'is_incident': t.task_kind == 'incident'})
         return res
 
     _FILL_FIELDS = ('admin_user_ids', 'related_user_ids')

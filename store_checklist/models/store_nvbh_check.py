@@ -1775,6 +1775,38 @@ class StoreNvbhCheckLine(models.Model):
             self._sync_incident_score()
         return res
 
+    # khóa công việc của dòng theo nguồn: NVBH / CHT / ASM
+    TASK_FKS = {'store.nvbh.task': 'task_id', 'store.cht.task': 'cht_task_id', 'store.asm.task': 'asm_task_id'}
+
+    @api.model
+    def _resync_from_tasks(self, tasks):
+        """Công việc đổi Nhóm / Tên / Khung giờ / Người kiểm soát trong Cài đặt -> cập nhật mọi dòng checklist của công việc đó
+        (nhóm của dòng quyết định nhóm KPI). Không đổi điểm, kết quả đánh giá."""
+        fk = self.TASK_FKS.get(tasks._name)
+        if not fk or not tasks:
+            return 0
+        labels = dict(TASK_GROUPS)
+        lines = self.sudo().search([(fk, 'in', tasks.ids)])
+        n = 0
+        for t in tasks:
+            want = {
+                'sub_category': t.group_id.name or (labels.get(t.task_group) if 'task_group' in t._fields else False) or 'Khác',
+                'name': t.name, 'time_slot': t.time_slot or False, 'controller': t.controller or False,
+            }
+            todo = lines.filtered(lambda l, t=t, w=want: l[fk] == t and any((l[k] or False) != v for k, v in w.items()))
+            if todo:
+                todo.write(want)
+                n += len(todo)
+        return n
+
+    @api.model
+    def _resync_all_task_lines(self):
+        """Chạy khi nâng cấp: đưa mọi dòng checklist về đúng Nhóm / Tên công việc hiện tại."""
+        n = 0
+        for model in self.TASK_FKS:
+            n += self._resync_from_tasks(self.env[model].sudo().with_context(active_test=False).search([]))
+        return n
+
     def _sync_incident_score(self):
         """Việc phát sinh: Điểm = điểm chuẩn khi có tích Có làm, = 0 khi không phát sinh; việc định kỳ giữ điểm chuẩn."""
         for l in self:

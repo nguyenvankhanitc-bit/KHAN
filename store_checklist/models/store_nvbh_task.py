@@ -396,6 +396,8 @@ class StoreNvbhTask(models.Model):
             self._sync_check_line_scores()
         if 'task_kind' in vals:
             self._sync_open_line_kind('task_id')
+        if {'group_id', 'name', 'time_slot', 'controller'} & set(vals):
+            self.env['store.nvbh.check.line']._resync_from_tasks(self)
         if {'wd_mon', 'wd_tue', 'wd_wed', 'wd_thu', 'wd_fri', 'wd_sat', 'wd_sun', 'month_days', 'shift_type_ids', 'store_place_ids'} & set(vals) \
                 and not self.env.context.get('skip_place_sync'):
             # đổi Thứ / Ngày / Loại ca áp dụng: cập nhật lại các phiếu đang thực hiện

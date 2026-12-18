@@ -1030,7 +1030,7 @@ class StoreNvbhCheckKpi(models.Model):
         w_dt, w_cl = ('%g' % (kcfg['w_dt'] / 100.0)), ('%g' % (kcfg['w_cl'] / 100.0))
         headers = ['STT', 'Cửa hàng', 'Họ và tên nhân viên', 'ID HRM', 'Chức vụ', 'Target NV\n(VNĐ)', 'Doanh thu thực tế\n(VNĐ)',
                    '% Đạt\nTarget', 'DT Còn Thiếu\n(VNĐ)', *data['group_names'], 'Điểm Chuẩn\nPhụ Trách', 'Điểm Trừ /\nĐiểm Lỗi',
-                   'Điểm Thực\nĐạt', 'Tỷ lệ đạt\nChecklist (%)', 'Điểm KPI\n(0-100)', 'Xếp loại KPI']
+                   'Điểm Thực\nĐạt', 'Tỷ lệ đạt\nChecklist (%)', 'Tổng KPI\nTháng', 'Xếp loại KPI']
         widths = [6, 12, 26, 10, 9, 15, 15, 10, 15, *([12] * ng), 12, 11, 11, 12, 11, 14]
         from .store_nvbh_kpi_daily import rank_formula
         rank_f = lambda ref: '=' + rank_formula(ref, kcfg.get('ranks') or [[100, 'XUẤT SẮC'], [80, 'ĐẠT'], [-1, 'KHÔNG ĐẠT']])
@@ -1195,7 +1195,7 @@ class StoreNvbhCheckKpi(models.Model):
             for lbl, txt in (
                     ('1. Điểm Thực Đạt (%s):' % cell(first, C_REAL), 'MAX(0, Tổng điểm các nhóm CHT xác nhận - Điểm Trừ / Lỗi) — mỗi mục chỉ trừ tối đa bằng điểm chuẩn của mục đó.'),
                     ('2. Tỷ lệ đạt Checklist %% (%s):' % cell(first, C_RATE), 'Điểm Thực Đạt / Điểm Chuẩn Phụ Trách (các ngày đã tới có phiếu checklist).'),
-                    ('3. Điểm KPI 0-100 (%s):' % cell(first, C_KPI), 'ROUND(w_DT * MIN(100, %% Đạt Target * 100) + w_CL * MIN(100, %% Đạt Checklist * 100), 1) — '
+                    ('3. Tổng KPI Tháng (%s):' % cell(first, C_KPI), 'ROUND(w_DT * MIN(100, %% Đạt Target * 100) + w_CL * MIN(100, %% Đạt Checklist * 100), 1) — '
                                                                     'w_DT = %s, w_CL = %s; %s.' % (w_dt, w_cl, data.get('rank_legend') or ''))):
                 r += 1
                 ws.merge_range(r, 0, r, 3, lbl, f_brief)

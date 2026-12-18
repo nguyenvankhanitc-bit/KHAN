@@ -1046,7 +1046,7 @@ export class StoreChecklistShell extends Component {
 
     get kpiHeaders() {
         return ["Ngày", "Mã ca", "Target Ngày NV", "Doanh thu thực tế", "% DT Ngày", "Doanh thu còn thiếu", "Tổng Việc Đã Làm", "Điểm Chuẩn Ca",
-            "Điểm CHT Xác Nhận", "Điểm Trừ / Điểm Lỗi", "Điểm Thực Đạt", "% Checklist /Ngày", "KPI Ngày", "Xếp Loại Ngày"];
+            "Điểm CHT Xác Nhận", "Điểm Trừ / Điểm Lỗi", "Điểm Thực Đạt", "% Checklist /Ngày", "KPI Ngày", "Tổng KPI Tháng", "Xếp Loại"];
     }
 
     kpiMoney(v) {
@@ -1068,12 +1068,12 @@ export class StoreChecklistShell extends Component {
     kpiRowCells(r) {
         return [r.date, r.shift, this.kpiMoney(r.target), this.kpiMoney(r.revenue), this.kpiPct(r.dt_pct), this.kpiMoney(r.missing),
             `${r.done}/${r.total}`, this.fmtNum(r.std), this.fmtNum(r.conf), this.fmtNum(r.minus), this.fmtNum(r.real),
-            this.kpiPct(r.cl_pct), this.kpiScore(r.kpi), r.rank];
+            this.kpiPct(r.cl_pct), this.kpiScore(r.kpi), this.kpiScore(r.kpi_month), r.rank_month || "-"];
     }
 
     kpiTotalCells(t) {
         return [`TỔNG (<= ${t.until || "-"})`, "", this.kpiMoney(t.target), this.kpiMoney(t.revenue), this.kpiPct(t.dt_pct), this.kpiMoney(t.missing),
-            "-", this.fmtNum(t.std), this.fmtNum(t.conf), this.fmtNum(t.minus), this.fmtNum(t.real), this.kpiPct(t.cl_pct), this.kpiScore(t.kpi), t.rank];
+            "-", this.fmtNum(t.std), this.fmtNum(t.conf), this.fmtNum(t.minus), this.fmtNum(t.real), this.kpiPct(t.cl_pct), "-", this.kpiScore(t.kpi), t.rank];
     }
 
     // Cài đặt > Cấu hình KPI: dùng chung bộ chỉnh sửa với nút Cấu hình của bảng Checklist NV

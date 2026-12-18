@@ -475,7 +475,7 @@
                                         <tr>
                                             <th>Ngày</th><th>Mã ca</th><th>Target Ngày NV</th><th>Doanh thu thực tế</th><th>% DT Ngày</th><th>Doanh thu còn thiếu</th>
                                             <th>Tổng Việc Đã Làm</th><th>Điểm Chuẩn Ca</th><th>Điểm CHT Xác Nhận</th><th>Điểm Trừ / Điểm Lỗi</th><th>Điểm Thực Đạt</th>
-                                            <th>% Checklist /Ngày</th><th>KPI Ngày</th><th>Xếp Loại Ngày</th>
+                                            <th>% Checklist /Ngày</th><th>KPI Ngày</th><th title="KPI tháng lũy kế từ đầu tháng tới ngày đó (cùng công thức dòng TỔNG)">Tổng KPI Tháng</th><th>Xếp Loại</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -494,7 +494,8 @@
                                             <td class="r b" t-esc="fmtNum(r.real)"/>
                                             <td class="r red" t-esc="kpiPct(r.cl_pct)"/>
                                             <td class="r kpi red" t-esc="kpiScore(r.kpi)"/>
-                                            <td t-att-class="'c rank ' + kpiRankClass(r.rank)" t-esc="r.rank"/>
+                                            <td class="r kpi kpi_m" t-esc="kpiScore(r.kpi_month)"/>
+                                            <td t-att-class="'c rank ' + kpiRankClass(r.rank_month)" t-esc="r.rank_month"/>
                                         </tr>
                                     </tbody>
                                     <tfoot>
@@ -510,6 +511,7 @@
                                             <td class="r" title="SUM(Điểm Trừ / Điểm Lỗi) các ngày hợp lệ" t-esc="fmtNum(doneKpi.total.minus)"/>
                                             <td class="r" title="MAX(0, Tổng Điểm CHT Xác Nhận − Tổng Điểm Trừ)" t-esc="fmtNum(doneKpi.total.real)"/>
                                             <td class="r" title="Điểm Thực Đạt Tháng ÷ Tổng Điểm Chuẩn Ca" t-esc="kpiPct(doneKpi.total.cl_pct)"/>
+                                            <td class="c">-</td>
                                             <td class="r kpi" title="ROUND(w_DT × MIN(100, % Đạt Target Tháng) + w_CL × MIN(100, % Checklist tháng), 1)" t-esc="kpiScore(doneKpi.total.kpi)"/>
                                             <td t-att-class="'c rank ' + kpiRankClass(doneKpi.total.rank)" t-esc="doneKpi.total.rank"/>
                                         </tr>
@@ -737,7 +739,7 @@
                                         <th class="h_ck">Điểm Trừ /<br/>Điểm Lỗi</th>
                                         <th class="h_ck">Điểm Thực<br/>Đạt</th>
                                         <th class="h_ck">Tỷ lệ đạt<br/>Checklist (%)</th>
-                                        <th class="h_sm">Điểm KPI<br/>(0-100)</th>
+                                        <th class="h_sm">Tổng KPI<br/>Tháng</th>
                                         <th class="h_sm">Xếp loại<br/>KPI</th>
                                     </tr></thead>
                                     <tbody>
@@ -834,7 +836,7 @@
                                 <div><span>2. Tỷ lệ đạt Checklist</span> = Điểm thực đạt ÷ Điểm chuẩn phụ trách<t t-if="pf"> = <b><t t-esc="fmtNum(pf.real)"/> ÷ <t t-esc="fmtNum(pf.std)"/> = <t t-esc="pf.cl_txt"/></b></t>.
                                     <i>Điểm chuẩn phụ trách: điểm tối đa nếu làm và được Đạt mọi việc trong các ngày đã qua có phiếu checklist.</i></div>
                                 <div><span>3. % Đạt Target</span> = Doanh thu thực tế ÷ Target NV<t t-if="pf"> = <b><t t-esc="kpiMoney(pf.revenue)"/> ÷ <t t-esc="kpiMoney(pf.target)"/> = <t t-esc="pf.dt_txt"/></b></t>.</div>
-                                <div><span>4. Điểm KPI</span> = <t t-esc="fmtNum(pf_w.w_dt)"/>% × % Đạt Target + <t t-esc="fmtNum(pf_w.w_cl)"/>% × Tỷ lệ đạt Checklist<t t-if="pf"> = <b><t t-esc="pf.dt_part"/> + <t t-esc="pf.cl_part"/> = <t t-esc="fmtKpi(pf.kpi)"/></b> điểm</t>.
+                                <div><span>4. Tổng KPI Tháng</span> = <t t-esc="fmtNum(pf_w.w_dt)"/>% × % Đạt Target + <t t-esc="fmtNum(pf_w.w_cl)"/>% × Tỷ lệ đạt Checklist<t t-if="pf"> = <b><t t-esc="pf.dt_part"/> + <t t-esc="pf.cl_part"/> = <t t-esc="fmtKpi(pf.kpi)"/></b> điểm</t>.
                                     <i>Mỗi phần tính tối đa 100% (vượt target vẫn chỉ tính 100%). Tỷ lệ và ngưỡng xếp loại đổi ở nút Cấu hình (Đánh giá checklist NV → Checklist NV).</i></div>
                                 <div><span>5. Xếp loại</span>: <t t-esc="kpiRankLegend(pd.kpi_cfg)"/><t t-if="pf"> → <b t-esc="pf.rank"/></t>.</div>
                                 <div class="upd">Target NV theo Phân Bổ Target · Doanh thu thực tế = tổng Doanh thu theo ngày (đã lưu) đến ngày hiện tại · Cập nhật: <t t-esc="pd.updated_at"/></div>

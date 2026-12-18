@@ -5966,3 +5966,6 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
 .o_store_total_page .o_kpi_table { td.kp_dt { color: #0369a1; } td.kp_cl { color: #15803d; } th.kp_h small, th small { font-weight: 400; opacity: .85; } }
 
 .o_store_perf_page .perf_table { td.kp_dt { color: #0369a1; } td.kp_cl { color: #15803d; } th small { font-weight: 400; opacity: .9; } }
+
+// KPI Doanh thu khi nhân viên chưa có Target tháng
+.kp_notg { display: inline-block; padding: 1px 6px; border-radius: 8px; background: #fff7ed; color: #ea580c; font-size: 11px; font-weight: 600; white-space: nowrap; }

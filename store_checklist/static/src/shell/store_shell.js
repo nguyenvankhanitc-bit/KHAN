@@ -7475,7 +7475,8 @@ export class StoreChecklistShell extends Component {
 
     // Biểu đồ cột SVG: items = by_mien, field = "total" | "todo"
     barData(field) {
-        const items = this.state.dash?.by_mien || [];
+        // chỉ vẽ 3 miền (bỏ nhóm "Khác" — cửa hàng chưa gán miền)
+        const items = (this.state.dash?.by_mien || []).filter((i) => i.key !== "other");
         const max = Math.max(4, ...items.map((i) => i[field]));
         const step = Math.ceil(max / 4);
         const top = step * 4;

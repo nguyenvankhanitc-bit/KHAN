@@ -86,6 +86,7 @@ class StoreNvbhTaskGroupSync(models.Model):
             for cg in partners.exists():
                 if not Task.search_count([('group_id', '=', cg.id)]):
                     cg.with_context(**{SYNC: True}).unlink()
+            self.env['store.nvbh.task.group']._renumber_all()  # xóa nhóm -> đánh số lại 01, 02... liên tục
         return res
 
     @api.model
@@ -133,6 +134,13 @@ class StoreNvbhTaskGroupRenumber(models.Model):
         if params.get_param(key):
             return
         self._sync_cht_groups_once()
+        self._renumber_all()
+        params.set_param(key, '1')
+
+    @api.model
+    def _renumber_all(self):
+        """Đánh số lại 01, 02, 03... liên tục cho mọi nhóm đang dùng (hai bên NVBH / CHT, tên giống hệt nhau, CHỮ IN HOA).
+        Gọi khi nâng cấp (một lần) và mỗi khi xóa nhóm công việc."""
         Nv = self.sudo().with_context(active_test=False)
         Cht = self.env['store.cht.task.group'].sudo().with_context(active_test=False)
         NvT = self.env['store.nvbh.task'].sudo().with_context(active_test=False)
@@ -165,7 +173,6 @@ class StoreNvbhTaskGroupRenumber(models.Model):
             for rec in (g, c):
                 if rec and (rec.name != name or rec.sequence != i * 10):
                     rec.with_context(**{SYNC: True}, active_test=True).write({'name': name, 'sequence': i * 10})
-        params.set_param(key, '1')
 
 
 class StoreChtTaskGroupSync(models.Model):
@@ -249,6 +256,8 @@ class StoreChtTaskGroupSync(models.Model):
             for g in partners.exists():
                 if not Task.search_count([('group_id', '=', g.id)]):
                     g.with_context(**{SYNC: True}).unlink()
+        if self._is_cht() and not self.env.context.get(SYNC):
+            self.env['store.nvbh.task.group']._renumber_all()  # xóa nhóm -> đánh số lại 01, 02... liên tục
         return res
 
     @api.model

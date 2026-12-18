@@ -94,6 +94,9 @@ def _vn(n, digits=1):
     return ('%.*f' % (digits, n)).replace('.', ',')
 
 
+OTHER_GROUP = 'KHÁC (NHÓM ĐÃ XÓA)'
+
+
 def _norm_grp(s):
     t = ' '.join((s or '').replace('–', '-').replace('—', '-').split()).casefold()
     # "06. Doanh thu" và "6. Doanh thu" là cùng một nhóm (bỏ số 0 đứng đầu của mã nhóm)
@@ -715,6 +718,33 @@ class StoreNvbhCheckKpi(models.Model):
             })
         return self._xlsx_book(sheets, 'Bao_cao_Checklist_NVBH_ASM')
 
+    @api.model
+    def _current_group_namer(self):
+        """Hàm (dòng checklist) -> tên nhóm công việc HIỆN TẠI: theo nhóm của công việc gắn với dòng (NVBH / CHT);
+        dòng không còn công việc (đã xóa / việc phát sinh) thì khớp tên nhóm cũ với nhóm hiện tại (bỏ số đầu, không phân biệt hoa thường).
+        Đổi tên / đánh số lại / gộp nhóm ở Cài đặt thì báo cáo tự theo, không cần sửa dữ liệu phiếu cũ."""
+        import re as _re
+
+        def base(n):
+            n = _re.sub(r'^\s*(\d+|[IVXLC]+)\s*[.)\-:]\s*', '', n or '')
+            return ' '.join(n.replace('–', '-').replace('—', '-').split()).casefold()
+        by_base = {}
+        for model in ('store.nvbh.task.group', 'store.cht.task.group'):
+            for g in self.env[model].sudo().search([], order='sequence, id'):
+                by_base.setdefault(base(g.name), g.name)
+        cache = {}
+
+        def namer(ln):
+            grp = (ln.task_id.group_id if ln.task_id else False) or (ln.cht_task_id.group_id if ln.cht_task_id else False)
+            if grp:
+                return grp.name
+            sub = (ln.sub_category or '').strip()
+            if sub not in cache:
+                # nhóm cũ đã bị xóa: gom vào một cột chung ở cuối bảng
+                cache[sub] = by_base.get(base(sub)) or (OTHER_GROUP if sub else sub)
+            return cache[sub]
+        return namer
+
     # ---- Báo cáo hiệu suất NVBH: tổng điểm thực tế ASM đã đánh giá theo từng nhóm công việc ----
     @api.model
     def get_nvbh_perf_report(self, month=None, mien=None, asm_id=None, store_id=None):
@@ -727,11 +757,13 @@ class StoreNvbhCheckKpi(models.Model):
 
         # Cột nhóm công việc = đúng các nhóm có trong checklist NVBH / CHT của tháng (không lấy nhóm cài đặt chưa dùng),
         # sắp theo thứ tự nhóm ở Cài đặt (Danh sách công việc NVBH, rồi CHT)
+        cur_grp = self._current_group_namer()
         seen = {}
         for ln in checks.line_ids:
-            k = _norm_grp(ln.sub_category)
+            nm = cur_grp(ln)
+            k = _norm_grp(nm)
             if k and k not in seen:
-                seen[k] = (ln.sub_category or '').strip()
+                seen[k] = nm
         order = {}
         for model in ('store.nvbh.task.group', 'store.cht.task.group'):
             for g in self.env[model].sudo().search([], order='sequence, id'):
@@ -793,7 +825,7 @@ class StoreNvbhCheckKpi(models.Model):
                 res, err = c._asm_line_result(l)
                 if not res:
                     continue
-                idx = g_norm_idx.get(_norm_grp(l.sub_category))
+                idx = g_norm_idx.get(_norm_grp(cur_grp(l)))
                 if idx is None:
                     continue
                 pts = eval_score(l.max_score, res, count_errors(err))
@@ -807,7 +839,7 @@ class StoreNvbhCheckKpi(models.Model):
         rank_levels = [{'code': nm, 'name': nm, 'score_range': rank_ranges[nm], 'tone': rank_tones[nm], 'count': 0}
                        for _lim, nm in kcfg['ranks']]
         lv_idx_map = {lv['code']: i for i, lv in enumerate(rank_levels)}
-        group_of = lambda ln: g_norm_idx.get(_norm_grp(ln.sub_category))
+        group_of = lambda ln: g_norm_idx.get(_norm_grp(cur_grp(ln)))
 
         rows = []
         for rec in staff_map.values():

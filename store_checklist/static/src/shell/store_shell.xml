@@ -442,7 +442,8 @@
                                 </span>
                                 <span class="chips" t-if="doneKpi">
                                     <span class="chip c-blue">Ngày tính KPI: <t t-esc="doneKpi.total.days"/>/<t t-esc="state.done.monthly.days_in_month"/></span>
-                                    <span class="chip c-sky">% Đạt Target tháng: <t t-esc="kpiPct(doneKpi.total.dt_pct)"/></span>
+                                    <span class="chip c-sky">% Đạt Target tháng: <t t-esc="kpiPct(doneKpi.total.dt_month_pct)"/></span>
+                                    <span class="chip c-sky">% DT đến hôm nay: <t t-esc="kpiPct(doneKpi.total.dt_pct)"/></span>
                                     <span class="chip c-green">% Checklist tháng: <t t-esc="kpiPct(doneKpi.total.cl_pct)"/></span>
                                     <span t-att-class="'chip kpi_chip ' + kpiRankClass(doneKpi.total.rank)">KPI tháng: <t t-esc="kpiScore(doneKpi.total.kpi)"/> · <t t-esc="doneKpi.total.rank"/></span>
                                 </span>
@@ -530,9 +531,9 @@
                                 <div><span>2. % Checklist</span> = Điểm thực đạt ÷ Tổng điểm chuẩn ca
                                     = <b t-esc="fmtNum(kf.real)"/> ÷ <b t-esc="fmtNum(kf.std)"/> = <b t-esc="kpiPct(kf.cl_pct)"/>.
                                     <i>Tổng điểm chuẩn ca: điểm tối đa nếu làm và được Đạt mọi việc trong các ngày đã qua.</i></div>
-                                <div><span>3. % Doanh thu</span> = Doanh thu thực tế ÷ Target tháng
+                                <div><span>3. % Doanh thu</span> = Doanh thu thực tế ÷ Target đến ngày hiện tại
                                     = <b t-esc="kpiMoney(kf.revenue)"/> ÷ <b t-esc="kpiMoney(kf.target)"/> = <b t-esc="kpiPct(kf.dt_pct)"/>.
-                                    <i>Cộng doanh thu mọi ngày trong tháng (kể cả ngày không có checklist).</i></div>
+                                    <i>Target đến ngày hiện tại = Target ngày × số ngày có checklist (cột Target Ngày NV dòng TỔNG). Doanh thu cộng mọi ngày trong tháng (kể cả ngày không có checklist).</i></div>
                                 <div><span>4. KPI tháng</span> = <t t-esc="fmtNum(kf.w_dt)"/>% × % Doanh thu + <t t-esc="fmtNum(kf.w_cl)"/>% × % Checklist
                                     = <b t-esc="kf.dt_part"/> + <b t-esc="kf.cl_part"/> = <b t-esc="kpiScore(kf.kpi)"/> điểm (làm tròn 1 chữ số).
                                     <i>Mỗi phần tính tối đa 100% (vượt target vẫn chỉ tính 100%). Tỷ lệ <t t-esc="fmtNum(kf.w_dt)"/>/<t t-esc="fmtNum(kf.w_cl)"/> đổi ở nút Cấu hình.</i></div>
@@ -849,8 +850,8 @@
                                     <i>Điểm trừ: việc Không đạt, việc không tích Có làm, việc có ghi lỗi — mỗi việc bị trừ tối đa bằng điểm chuẩn của việc đó. Bị trừ nhiều hơn điểm được xác nhận thì tính 0, không âm.</i></div>
                                 <div><span>2. Tỷ lệ đạt Checklist</span> = Điểm thực đạt ÷ Điểm chuẩn phụ trách<t t-if="pf"> = <b><t t-esc="fmtNum(pf.real)"/> ÷ <t t-esc="fmtNum(pf.std)"/> = <t t-esc="pf.cl_txt"/></b></t>.
                                     <i>Điểm chuẩn phụ trách: điểm tối đa nếu làm và được Đạt mọi việc trong các ngày đã qua có phiếu checklist.</i></div>
-                                <div><span>3. % Đạt Target</span> = Doanh thu thực tế ÷ Target NV<t t-if="pf"> = <b><t t-esc="kpiMoney(pf.revenue)"/> ÷ <t t-esc="kpiMoney(pf.target)"/> = <t t-esc="pf.dt_txt"/></b></t>.</div>
-                                <div><span>4. Tổng KPI Tháng</span> = <t t-esc="fmtNum(pf_w.w_dt)"/>% × % Đạt Target + <t t-esc="fmtNum(pf_w.w_cl)"/>% × Tỷ lệ đạt Checklist<t t-if="pf"> = <b><t t-esc="pf.dt_part"/> + <t t-esc="pf.cl_part"/> = <t t-esc="fmtKpi(pf.kpi)"/></b> điểm</t>.
+                                <div><span>3. % DT tính KPI</span> = Doanh thu thực tế ÷ Target đến ngày hiện tại (Target ngày × số ngày có checklist)<t t-if="pf"> = <b><t t-esc="kpiMoney(pf.revenue)"/> ÷ <t t-esc="kpiMoney(pf.target)"/> = <t t-esc="pf.dt_txt"/></b></t>.</div>
+                                <div><span>4. Tổng KPI Tháng</span> = <t t-esc="fmtNum(pf_w.w_dt)"/>% × % DT tính KPI + <t t-esc="fmtNum(pf_w.w_cl)"/>% × Tỷ lệ đạt Checklist<t t-if="pf"> = <b><t t-esc="pf.dt_part"/> + <t t-esc="pf.cl_part"/> = <t t-esc="fmtKpi(pf.kpi)"/></b> điểm</t>.
                                     <i>Mỗi phần tính tối đa 100% (vượt target vẫn chỉ tính 100%). Tỷ lệ và ngưỡng xếp loại đổi ở nút Cấu hình (Đánh giá checklist NV → Checklist NV).</i></div>
                                 <div><span>5. Xếp loại</span>: <t t-esc="kpiRankLegend(pd.kpi_cfg)"/><t t-if="pf"> → <b t-esc="pf.rank"/></t>.</div>
                                 <div><span>6. Dòng cửa hàng / Tổng cộng cửa hàng</span>: KPI Doanh thu, KPI Checklist, Tổng KPI Tháng = <b>trung bình</b> các nhân viên của cửa hàng; Xếp loại theo Tổng KPI trung bình.</div>

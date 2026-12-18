@@ -186,11 +186,13 @@ class StoreNvbhCheckKpiDaily(models.Model):
         # (khớp Doanh thu tháng / Theo dõi Target)
         t_rev = round(sum(round(v) for d, v in revenue.items() if d <= today))
         real = max(0.0, conf - minus)
-        m_dt = (t_rev / target_month) if target_month > 0 else 0.0
+        # % DT tính KPI = Doanh thu thực tế ÷ Target đến ngày hiện tại (Target ngày × số ngày có checklist)
+        m_dt = (t_rev / t_target) if t_target > 0 else 0.0
+        m_month = (t_rev / target_month) if target_month > 0 else 0.0
         m_cl = (real / std) if std > 0 else 0.0
         m_kpi = _round1(w_dt * min(100.0, m_dt * 100) + w_cl * min(100.0, m_cl * 100))
         return {
-            'target_month': target_month, 'target': t_target, 'revenue': t_rev, 'dt_pct': m_dt,
+            'target_month': target_month, 'target': t_target, 'revenue': t_rev, 'dt_pct': m_dt, 'dt_month_pct': m_month,
             'missing': max(0, target_month - t_rev), 'std': round(std, 2), 'conf': round(conf, 2), 'minus': round(minus, 2),
             'real': round(real, 2), 'cl_pct': m_cl, 'kpi': m_kpi, 'rank': kpi_rank(m_kpi, cfg['ranks']), 'days': len(days),
             'kpi_dt': round(w_dt * min(100.0, m_dt * 100), 2), 'kpi_cl': round(w_cl * min(100.0, m_cl * 100), 2),
@@ -274,12 +276,14 @@ class StoreNvbhCheckKpiDaily(models.Model):
         t_conf = sum(r['conf'] for r in valid)
         t_minus = sum(r['minus'] for r in valid)
         t_real = max(0.0, t_conf - t_minus)
-        m_dt = (t_rev / target_month) if target_month > 0 else 0.0
+        # % DT tính KPI = Doanh thu thực tế ÷ Target đến ngày hiện tại (Target ngày × số ngày có checklist)
+        m_dt = (t_rev / t_target) if t_target > 0 else 0.0
+        m_month = (t_rev / target_month) if target_month > 0 else 0.0
         m_cl = (t_real / t_std) if t_std > 0 else 0.0
         m_kpi = _round1(w_dt * min(100.0, m_dt * 100) + w_cl * min(100.0, m_cl * 100))
         last = max((r['date'] for r in valid), key=lambda d: d[6:] + d[3:5] + d[:2], default='')
         total = {
-            'target': t_target, 'revenue': t_rev, 'dt_pct': m_dt, 'missing': max(0, target_month - t_rev),
+            'target': t_target, 'revenue': t_rev, 'dt_pct': m_dt, 'dt_month_pct': m_month, 'missing': max(0, target_month - t_rev),
             'std': round(t_std, 2), 'conf': round(t_conf, 2), 'minus': round(t_minus, 2), 'real': round(t_real, 2),
             'cl_pct': m_cl, 'kpi_dt': round(w_dt * min(100.0, m_dt * 100), 2), 'kpi_cl': round(w_cl * min(100.0, m_cl * 100), 2),
             'kpi': m_kpi, 'rank': kpi_rank(m_kpi, cfg['ranks']), 'days': len(valid), 'until': last[:5],
@@ -419,7 +423,7 @@ class StoreNvbhCheckKpiDaily(models.Model):
             ws.write(tr, 1, '', f_tot['lbl'])
             ws.write_formula(tr, 2, '=SUMIF(%s,1,%s)' % (rng('Q'), rng('C')), f_tot['money'], t['target'])
             ws.write_formula(tr, 3, '=SUM(%s)' % rng('D'), f_tot['money'], t['revenue'])
-            ws.write_formula(tr, 4, '=IF($F$3>0,D%d/$F$3,0)' % y, f_tot['pct'], t['dt_pct'])
+            ws.write_formula(tr, 4, '=IF(C{0}>0,D{0}/C{0},0)'.format(y), f_tot['pct'], t['dt_pct'])
             ws.write_formula(tr, 5, '=MAX(0,$F$3-D%d)' % y, f_tot['money'], t['missing'])
             ws.write(tr, 6, '-', f_tot['txt'])
             ws.write_formula(tr, 7, '=SUMIF(%s,1,%s)' % (rng('Q'), rng('H')), f_tot['num'], t['std'])
@@ -450,6 +454,8 @@ class StoreNvbhCheckKpiDaily(models.Model):
                                           '(mỗi mục chỉ trừ trong phạm vi điểm chuẩn của mục đó).'),
         ('2. Tỷ lệ đạt Checklist tháng (L%d):', 'Công thức: K%(y)s / H%(y)s — Điểm thực đạt tháng chia Tổng điểm chuẩn của các đầu mục '
                                                 'NV thực sự phụ trách trong tháng.'),
+        ('2b. %% Doanh thu tháng (E%d):', 'Công thức: D%(y)s / C%(y)s — Doanh thu thực tế chia Target đến ngày hiện tại '
+                                     '(Target ngày × số ngày có checklist), không chia Target cả tháng.'),
         ('3. Tổng KPI Tháng (O%d):', 'Công thức: (w_DT × Điểm Doanh thu) + (w_CL × Tỷ lệ đạt Checklist tháng %%) = '
                                      'ROUND($B$3*MIN(100, E%(y)s*100) + $D$3*MIN(100, L%(y)s*100), 1).'),
     ]

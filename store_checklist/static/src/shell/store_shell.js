@@ -1032,7 +1032,7 @@ export class StoreChecklistShell extends Component {
         const fmt = (v) => (Math.round(v * 100) / 100).toString().replace(".", ",");
         return {
             conf: t.conf || 0, minus: t.minus || 0, real: t.real || 0, std: t.std || 0, cl_pct: t.cl_pct,
-            revenue: t.revenue || 0, target: k.target_month || 0, dt_pct: t.dt_pct, kpi: t.kpi, rank: t.rank || "-",
+            revenue: t.revenue || 0, target: t.target || 0, dt_pct: t.dt_pct, kpi: t.kpi, rank: t.rank || "-",
             w_dt: wDt, w_cl: wCl,
             rank_legend: this.kpiRankLegend(cfg),
             dt_part: fmt((wDt / 100) * cap(t.dt_pct)), cl_part: fmt((wCl / 100) * cap(t.cl_pct)),
@@ -2031,11 +2031,11 @@ export class StoreChecklistShell extends Component {
         }
         const cfg = this.state.perf.data?.kpi_cfg || { w_dt: 50, w_cl: 50 };
         const vn = (n) => String(Math.round(n * 100) / 100).replace(".", ",");
-        const dt = r.target_nv ? (100 * (r.revenue || 0)) / r.target_nv : 0;
+        const dt = r.target_kpi ? (100 * (r.revenue || 0)) / r.target_kpi : 0;
         const cl = r.std ? (100 * (r.real || 0)) / r.std : 0;
         return {
             name: r.name, conf: r.conf ?? (r.real || 0) + (r.minus || 0), minus: r.minus || 0, real: r.real || 0, std: r.std || 0,
-            revenue: r.revenue || 0, target: r.target_nv || 0,
+            revenue: r.revenue || 0, target: r.target_kpi || 0,
             cl_txt: `${vn(Math.round(cl * 10) / 10)}%`, dt_txt: `${vn(Math.round(dt * 10) / 10)}%`,
             dt_part: vn((cfg.w_dt / 100) * Math.min(100, dt)), cl_part: vn((cfg.w_cl / 100) * Math.min(100, cl)),
             kpi: r.kpi, rank: r.rank_code || "-",

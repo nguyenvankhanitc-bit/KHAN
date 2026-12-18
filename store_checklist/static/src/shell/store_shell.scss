@@ -5962,3 +5962,5 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
 .o_kpi_setup .ks_box:first-child:last-child { flex: 1 1 100%; }
 
 .o_store_total_page .o_kpi_table td.kpi_m { background: #eef2ff; color: #1e3a8a; font-weight: 700; }
+
+.o_store_total_page .o_kpi_table { td.kp_dt { color: #0369a1; } td.kp_cl { color: #15803d; } th.kp_h small, th small { font-weight: 400; opacity: .85; } }

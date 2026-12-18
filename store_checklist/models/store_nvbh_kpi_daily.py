@@ -250,6 +250,9 @@ class StoreNvbhCheckKpiDaily(models.Model):
             real = 0.0 if future else max(0.0, conf - minus)
             dt_pct = (rev / tg) if tg else None
             cl_pct = (real / std) if (valid and std) else None
+            # KPI Doanh thu ngày = w_DT × MIN(100, % DT); KPI Checklist ngày = w_CL × MIN(100, % Checklist); Tổng KPI ngày = cộng 2 phần
+            kpi_dt = round(w_dt * min(100.0, dt_pct * 100), 2) if dt_pct is not None else None
+            kpi_cl = round(w_cl * min(100.0, cl_pct * 100), 2) if cl_pct is not None else None
             kpi = _round1(w_dt * min(100.0, dt_pct * 100) + w_cl * min(100.0, cl_pct * 100)) \
                 if (dt_pct is not None and cl_pct is not None) else None
             rows.append({
@@ -259,25 +262,8 @@ class StoreNvbhCheckKpiDaily(models.Model):
                 'target': tg, 'revenue': rev, 'dt_pct': dt_pct, 'missing': max(0, tg - rev) if tg else None,
                 'done': done, 'total': total, 'std': round(std, 2), 'conf': round(conf, 2) if not future else 0.0,
                 'minus': round(minus, 2) if not future else 0.0, 'real': round(real, 2), 'cl_pct': cl_pct,
-                'kpi': kpi, 'rank': kpi_rank(kpi, cfg['ranks']),
+                'kpi_dt': kpi_dt, 'kpi_cl': kpi_cl, 'kpi': kpi, 'rank': kpi_rank(kpi, cfg['ranks']),
             })
-
-        # Tổng KPI Tháng (lũy kế): KPI tháng tính từ đầu tháng tới ngày đó (cùng công thức dòng TỔNG); Xếp loại theo cột này
-        c_rev = c_std = c_conf = c_minus = 0.0
-        for r in rows:
-            if r['kind'] != 'future':
-                c_rev += r['revenue']
-            if r['valid']:
-                c_std += r['std']
-                c_conf += r['conf']
-                c_minus += r['minus']
-                c_dt = (c_rev / target_month) if target_month > 0 else 0.0
-                c_cl = (max(0.0, c_conf - c_minus) / c_std) if c_std > 0 else 0.0
-                r['kpi_month'] = _round1(w_dt * min(100.0, c_dt * 100) + w_cl * min(100.0, c_cl * 100))
-                r['rank_month'] = kpi_rank(r['kpi_month'], cfg['ranks'])
-            else:
-                r['kpi_month'] = None
-                r['rank_month'] = '-'
 
         valid = [r for r in rows if r['valid']]
         t_target = sum(r['target'] for r in valid)
@@ -294,7 +280,8 @@ class StoreNvbhCheckKpiDaily(models.Model):
         total = {
             'target': t_target, 'revenue': t_rev, 'dt_pct': m_dt, 'missing': max(0, target_month - t_rev),
             'std': round(t_std, 2), 'conf': round(t_conf, 2), 'minus': round(t_minus, 2), 'real': round(t_real, 2),
-            'cl_pct': m_cl, 'kpi': m_kpi, 'rank': kpi_rank(m_kpi, cfg['ranks']), 'days': len(valid), 'until': last[:5],
+            'cl_pct': m_cl, 'kpi_dt': round(w_dt * min(100.0, m_dt * 100), 2), 'kpi_cl': round(w_cl * min(100.0, m_cl * 100), 2),
+            'kpi': m_kpi, 'rank': kpi_rank(m_kpi, cfg['ranks']), 'days': len(valid), 'until': last[:5],
         }
         return {'cfg': cfg, 'target_month': target_month, 'target_day': target_day, 'code': code,
                 'today': today.strftime('%d/%m/%Y'), 'rows': rows, 'total': total}
@@ -362,12 +349,12 @@ class StoreNvbhCheckKpiDaily(models.Model):
             ws.set_paper(9)
             ws.fit_to_pages(1, 0)
             ws.hide_gridlines(2)
-            for col, w in enumerate([12, 8, 13, 13, 9, 13, 10, 10, 10, 11, 10, 11, 9, 11, 12]):
+            for col, w in enumerate([12, 8, 13, 13, 9, 13, 10, 10, 10, 11, 10, 11, 10, 10, 10, 12]):
                 ws.set_column(col, col, w)
-            ws.set_column(15, 15, 6, None, {'hidden': True})  # cột phụ: 1 = ngày tính vào dòng TỔNG (<= hôm nay, có checklist)
+            ws.set_column(16, 16, 6, None, {'hidden': True})  # cột phụ: 1 = ngày tính vào dòng TỔNG (<= hôm nay, có checklist)
             store = data.get('store_name') or ''
             ws.set_row(0, 26)
-            ws.merge_range(0, 0, 0, 14, 'BẢNG TÍNH KPI THÁNG - %s%s | THÁNG %s' % (
+            ws.merge_range(0, 0, 0, 15, 'BẢNG TÍNH KPI THÁNG - %s%s | THÁNG %s' % (
                 name.upper(), (' (%s)' % store) if store else '', mlabel), f_title)
             cfg = k['cfg']
             ws.set_row(2, 34)
@@ -382,7 +369,7 @@ class StoreNvbhCheckKpiDaily(models.Model):
             ws.write(2, 8, 'Điểm chuẩn 1 ngày:', f_lbl)
             ws.write_number(2, 9, cfg['day_std'], f_num_c)
             heads = ['Ngày', 'Mã ca', 'Target Ngày NV', 'Doanh thu thực tế', '% DT Ngày', 'Doanh thu còn thiếu', 'Tổng Việc Đã Làm',
-                     'Điểm Chuẩn Ca', 'Điểm CHT Xác Nhận', 'Điểm Trừ / Điểm Lỗi', 'Điểm Thực Đạt', '% Checklist /Ngày', 'KPI Ngày', 'Tổng KPI Tháng', 'Xếp Loại']
+                     'Điểm Chuẩn Ca', 'Điểm CHT Xác Nhận', 'Điểm Trừ / Điểm Lỗi', 'Điểm Thực Đạt', '% Checklist /Ngày', 'KPI Doanh thu', 'KPI Checklist', 'Tổng KPI', 'Xếp Loại']
             ws.set_row(4, 32)
             for col, h in enumerate(heads):
                 ws.write(4, col, h, f_head)
@@ -412,17 +399,15 @@ class StoreNvbhCheckKpiDaily(models.Model):
                     ws.write_number(row, 10, 0, fmt(kd, 'num'))
                 else:
                     ws.write_formula(row, 10, '=MAX(0,I{0}-J{0})'.format(x), fmt(kd, 'num'), r['real'])
-                ws.write_number(row, 15, 1 if r['valid'] else 0)
-                ws.write_formula(row, 11, '=IF(OR(P{0}=0,H{0}=0),"-",K{0}/H{0})'.format(x), fmt(kd, 'pct_red'), r['cl_pct'] if r['cl_pct'] is not None else '-')
-                ws.write_formula(row, 12, '=IF(OR(C{0}=0,H{0}=0),"-",ROUND($B$3*MIN(100,E{0}*100)+$D$3*MIN(100,L{0}*100),1))'.format(x),
-                                 fmt(kd, 'kpi_red'), r['kpi'] if r['kpi'] is not None else '-')
-                # Tổng KPI Tháng lũy kế tới ngày này (chỉ ngày hợp lệ), Xếp loại theo cột này
-                cum = lambda col, _x=x: 'SUMIF(P$%d:P%d,1,%s$%d:%s%d)' % (r0 + 1, _x, col, r0 + 1, col, _x)
-                ws.write_formula(row, 13, '=IF(P{0}=0,"-",ROUND($B$3*MIN(100,IF($F$3>0,SUM(D${1}:D{0})/$F$3,0)*100)'
-                                          '+$D$3*MIN(100,IF({2}>0,MAX(0,{3}-{4})/{2},0)*100),1))'.format(x, r0 + 1, cum('H'), cum('I'), cum('J')),
-                                 fmt(kd, 'kpi_red'), r['kpi_month'] if r['kpi_month'] is not None else '-')
-                ws.write_formula(row, 14, '=IF(N{0}="-","-",%s)'.format(x) % rank_formula('N%d' % x, cfg['ranks']),
-                                 fmt(kd, 'rank'), r['rank_month'])
+                ws.write_number(row, 16, 1 if r['valid'] else 0)
+                ws.write_formula(row, 11, '=IF(OR(Q{0}=0,H{0}=0),"-",K{0}/H{0})'.format(x), fmt(kd, 'pct_red'), r['cl_pct'] if r['cl_pct'] is not None else '-')
+                dash = lambda v: v if v is not None else '-'
+                ws.write_formula(row, 12, '=IF(C{0}=0,"-",ROUND($B$3*MIN(100,E{0}*100),2))'.format(x), fmt(kd, 'num'), dash(r['kpi_dt']))
+                ws.write_formula(row, 13, '=IF(L{0}="-","-",ROUND($D$3*MIN(100,L{0}*100),2))'.format(x), fmt(kd, 'num'), dash(r['kpi_cl']))
+                ws.write_formula(row, 14, '=IF(OR(C{0}=0,H{0}=0,Q{0}=0),"-",ROUND($B$3*MIN(100,E{0}*100)+$D$3*MIN(100,L{0}*100),1))'.format(x),
+                                 fmt(kd, 'kpi_red'), dash(r['kpi']))
+                ws.write_formula(row, 15, '=IF(O{0}="-","-",%s)'.format(x) % rank_formula('O%d' % x, cfg['ranks']),
+                                 fmt(kd, 'rank'), r['rank'])
             a, b = r0 + 1, r0 + max(len(rows), 1)
             tr = r0 + len(rows)
             y = tr + 1
@@ -431,25 +416,26 @@ class StoreNvbhCheckKpiDaily(models.Model):
             ws.set_row(tr, 24)
             ws.write(tr, 0, 'TỔNG (<= %s)' % (t['until'] or k['today'][:5]), f_tot['lbl'])
             ws.write(tr, 1, '', f_tot['lbl'])
-            ws.write_formula(tr, 2, '=SUMIF(%s,1,%s)' % (rng('P'), rng('C')), f_tot['money'], t['target'])
+            ws.write_formula(tr, 2, '=SUMIF(%s,1,%s)' % (rng('Q'), rng('C')), f_tot['money'], t['target'])
             ws.write_formula(tr, 3, '=SUM(%s)' % rng('D'), f_tot['money'], t['revenue'])
             ws.write_formula(tr, 4, '=IF($F$3>0,D%d/$F$3,0)' % y, f_tot['pct'], t['dt_pct'])
             ws.write_formula(tr, 5, '=MAX(0,$F$3-D%d)' % y, f_tot['money'], t['missing'])
             ws.write(tr, 6, '-', f_tot['txt'])
-            ws.write_formula(tr, 7, '=SUMIF(%s,1,%s)' % (rng('P'), rng('H')), f_tot['num'], t['std'])
-            ws.write_formula(tr, 8, '=SUMIF(%s,1,%s)' % (rng('P'), rng('I')), f_tot['num'], t['conf'])
-            ws.write_formula(tr, 9, '=SUMIF(%s,1,%s)' % (rng('P'), rng('J')), f_tot['num'], t['minus'])
+            ws.write_formula(tr, 7, '=SUMIF(%s,1,%s)' % (rng('Q'), rng('H')), f_tot['num'], t['std'])
+            ws.write_formula(tr, 8, '=SUMIF(%s,1,%s)' % (rng('Q'), rng('I')), f_tot['num'], t['conf'])
+            ws.write_formula(tr, 9, '=SUMIF(%s,1,%s)' % (rng('Q'), rng('J')), f_tot['num'], t['minus'])
             ws.write_formula(tr, 10, '=MAX(0,I{0}-J{0})'.format(y), f_tot['num'], t['real'])
             ws.write_formula(tr, 11, '=IF(H{0}>0,K{0}/H{0},0)'.format(y), f_tot['pct'], t['cl_pct'])
-            ws.write(tr, 12, '-', f_tot['txt'])
-            ws.write_formula(tr, 13, '=ROUND($B$3*MIN(100,E{0}*100)+$D$3*MIN(100,L{0}*100),1)'.format(y), f_tot['kpi'], t['kpi'])
-            ws.write_formula(tr, 14, '=' + rank_formula('N%d' % y, cfg['ranks']),
+            ws.write_formula(tr, 12, '=ROUND($B$3*MIN(100,E{0}*100),2)'.format(y), f_tot['num'], t['kpi_dt'])
+            ws.write_formula(tr, 13, '=ROUND($D$3*MIN(100,L{0}*100),2)'.format(y), f_tot['num'], t['kpi_cl'])
+            ws.write_formula(tr, 14, '=ROUND($B$3*MIN(100,E{0}*100)+$D$3*MIN(100,L{0}*100),1)'.format(y), f_tot['kpi'], t['kpi'])
+            ws.write_formula(tr, 15, '=' + rank_formula('O%d' % y, cfg['ranks']),
                              f_tot['rank'], t['rank'])
             nr = tr + 2
-            ws.merge_range(nr, 0, nr, 14, 'CÔNG THỨC TỔNG CUỐI THÁNG:', f_note_h)
+            ws.merge_range(nr, 0, nr, 15, 'CÔNG THỨC TỔNG CUỐI THÁNG:', f_note_h)
             for j, (lbl, txt) in enumerate(self._KPI_FORMULA_NOTES):
                 ws.merge_range(nr + 1 + j, 0, nr + 1 + j, 2, lbl % y, f_note_k)
-                ws.merge_range(nr + 1 + j, 3, nr + 1 + j, 14, txt % {'y': y}, f_note_v)
+                ws.merge_range(nr + 1 + j, 3, nr + 1 + j, 15, txt % {'y': y}, f_note_v)
         if not used:
             raise UserError(_('Không có dữ liệu để xuất.'))
         book.close()
@@ -463,6 +449,6 @@ class StoreNvbhCheckKpiDaily(models.Model):
                                           '(mỗi mục chỉ trừ trong phạm vi điểm chuẩn của mục đó).'),
         ('2. Tỷ lệ đạt Checklist tháng (L%d):', 'Công thức: K%(y)s / H%(y)s — Điểm thực đạt tháng chia Tổng điểm chuẩn của các đầu mục '
                                                 'NV thực sự phụ trách trong tháng.'),
-        ('3. Tổng KPI Tháng (N%d):', 'Công thức: (w_DT × Điểm Doanh thu) + (w_CL × Tỷ lệ đạt Checklist tháng %%) = '
+        ('3. Tổng KPI Tháng (O%d):', 'Công thức: (w_DT × Điểm Doanh thu) + (w_CL × Tỷ lệ đạt Checklist tháng %%) = '
                                      'ROUND($B$3*MIN(100, E%(y)s*100) + $D$3*MIN(100, L%(y)s*100), 1).'),
     ]

@@ -175,7 +175,14 @@ class StoreAudit(models.Model):
         domain = []
         if mien:
             domain.append(('mien', 'not in', ['Nam', 'ĐTT', 'Bắc']) if mien == 'other' else ('mien', '=', mien))
-        if store_id:
+        if store_id == -1:
+            # user phụ trách nhiều cửa hàng chưa chọn cửa hàng: số liệu gộp mọi cửa hàng trong phạm vi được xem
+            scope = self._user_store_scope(store_codes=False)
+            if scope is None and self.needs_store_pick():
+                scope = [0]  # chưa được gán cửa hàng nào
+            if scope is not None:
+                domain.append(('id', 'in', scope))
+        elif store_id:
             domain.append(('id', '=', store_id))
         stores = self.env['hr.store'].search(domain)
 

@@ -4480,7 +4480,7 @@
                 </div>
             </div>
             <div class="o_store_shell_home o_store_dash" t-elif="state.dash and showOverviewNav">
-                <div class="o_store_pick_notice" t-if="needStorePick"><i class="fa fa-info-circle"/> Hãy chọn một cửa hàng ở bộ lọc để xem dữ liệu.</div>
+                <div class="o_store_pick_notice" t-if="needStorePick"><i class="fa fa-info-circle"/> <t t-if="state.dash.total">Đang hiện số liệu của tất cả cửa hàng bạn được phân quyền. Chọn một cửa hàng ở bộ lọc để xem riêng.</t><t t-else="">Bạn chưa được phân quyền cửa hàng nào — hãy liên hệ quản trị để được gán cửa hàng.</t></div>
                 <div class="o_store_dash_top">
                     <div class="o_store_dash_title">
                         <img class="o_store_logo" src="/web/binary/company_logo" alt="Logo công ty"/>

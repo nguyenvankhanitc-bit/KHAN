@@ -822,7 +822,7 @@ class StoreNvbhCheckKpi(models.Model):
                 **{gk: gv for gk, gv in zip(g_keys, k['groups'])},
                 'target_nv': k['target_month'], 'revenue': k['revenue'], 'missing': k['missing'],
                 'rev_pct': round(100.0 * k['dt_pct'], 1) if k['target_month'] else None,
-                'std': k['std'], 'conf': k['conf'], 'minus': k['minus'], 'real': k['real'], 'cl_pct': cl, 'kpi': k['kpi'], 'days': k['days'],
+                'std': k['std'], 'conf': k['conf'], 'minus': k['minus'], 'real': k['real'], 'kpi_dt': k['kpi_dt'], 'kpi_cl': k['kpi_cl'], 'cl_pct': cl, 'kpi': k['kpi'], 'days': k['days'],
                 # tên cũ (giao diện điện thoại / tổng hợp)
                 'tasks_total': k['real'], 'max_total': k['std'], 'tasks_pct': cl, 'avg_pct': cl, 'complete': cl,
                 'rate_label': ('%s%%' % ('%.1f' % cl).replace('.', ',')),
@@ -1022,19 +1022,22 @@ class StoreNvbhCheckKpi(models.Model):
         # ĐÁNH GIÁ CHECKLIST (nhóm + Điểm chuẩn phụ trách + Điểm trừ + Điểm thực đạt + Tỷ lệ) | TỔNG HỢP HIỆU SUẤT KPI
         C_POS, C_TG, C_REV, C_PCT, C_MISS = 4, 5, 6, 7, 8
         C_G0 = 9
-        C_STD, C_MINUS, C_REAL, C_RATE = C_G0 + ng, C_G0 + ng + 1, C_G0 + ng + 2, C_G0 + ng + 3
-        C_KPI, C_RANK = C_RATE + 1, C_RATE + 2
+        C_STD, C_CONF, C_MINUS, C_REAL, C_RATE = C_G0 + ng, C_G0 + ng + 1, C_G0 + ng + 2, C_G0 + ng + 3, C_G0 + ng + 4
+        C_KDT, C_KCL, C_KPI, C_RANK = C_RATE + 1, C_RATE + 2, C_RATE + 3, C_RATE + 4
         C_TOT = C_KPI
         ncol = C_RANK + 1
         kcfg = data.get('kpi_cfg') or {'w_dt': 50.0, 'w_cl': 50.0}
         w_dt, w_cl = ('%g' % (kcfg['w_dt'] / 100.0)), ('%g' % (kcfg['w_cl'] / 100.0))
         headers = ['STT', 'Cửa hàng', 'Họ và tên nhân viên', 'ID HRM', 'Chức vụ', 'Target NV\n(VNĐ)', 'Doanh thu thực tế\n(VNĐ)',
-                   '% Đạt\nTarget', 'DT Còn Thiếu\n(VNĐ)', *data['group_names'], 'Điểm Chuẩn\nPhụ Trách', 'Điểm Trừ /\nĐiểm Lỗi',
-                   'Điểm Thực\nĐạt', 'Tỷ lệ đạt\nChecklist (%)', 'Tổng KPI\nTháng', 'Xếp loại KPI']
-        widths = [6, 12, 26, 10, 9, 15, 15, 10, 15, *([12] * ng), 12, 11, 11, 12, 11, 14]
+                   '% Đạt\nTarget', 'DT Còn Thiếu\n(VNĐ)', *data['group_names'], 'Điểm Chuẩn\nPhụ Trách', 'Điểm CHT\nXác Nhận',
+                   'Điểm Trừ /\nĐiểm Lỗi', 'Điểm Thực\nĐạt', 'Tỷ lệ đạt\nChecklist (%)',
+                   'KPI Doanh thu\n(tối đa %g điểm)' % kcfg['w_dt'], 'KPI Checklist\n(tối đa %g điểm)' % kcfg['w_cl'], 'Tổng KPI Tháng\n(thang 100 điểm)', 'Xếp loại KPI']
+        widths = [6, 12, 26, 10, 9, 15, 15, 10, 15, *([12] * ng), 12, 11, 11, 11, 12, 12, 12, 11, 14]
         from .store_nvbh_kpi_daily import rank_formula
         rank_f = lambda ref: '=' + rank_formula(ref, kcfg.get('ranks') or [[100, 'XUẤT SẮC'], [80, 'ĐẠT'], [-1, 'KHÔNG ĐẠT']])
         kpi_f = lambda pct, rate: '=ROUND(%s*MIN(100,%s*100)+%s*MIN(100,%s*100),1)' % (w_dt, pct, w_cl, rate)
+        kdt_f = lambda pct: '=ROUND(%s*MIN(100,%s*100),2)' % (w_dt, pct)
+        kcl_f = lambda rate: '=ROUND(%s*MIN(100,%s*100),2)' % (w_cl, rate)
         sales = data.get('store_sales') or {}
 
         groups = {}
@@ -1071,6 +1074,7 @@ class StoreNvbhCheckKpi(models.Model):
         f_rate = F(align='right', num_format='0.0%')
         f_rank = F(align='center', bold=True)
         f_kpi = F(align='right', bold=True, num_format='0.0', font_color='#C00000')
+        f_part = F(align='right', num_format='0.##')
         f_sum_k = F(bold=True, bg_color='#D6DCE4', align='right', num_format='0.0', font_color='#FF0000')
         f_rkt = F(align='center', bold=True, font_size=11)
         GRAY = '#D6DCE4'
@@ -1113,10 +1117,10 @@ class StoreNvbhCheckKpi(models.Model):
             ws.merge_range(br, 0, br, C_POS, 'THÔNG TIN NHÂN SỰ', f_band_ns)
             ws.merge_range(br, C_TG, br, C_MISS, 'CHỈ TIÊU & DOANH THU THỰC TẾ', f_band_sl)
             ws.merge_range(br, C_G0, br, C_RATE, 'ĐÁNH GIÁ CHECKLIST CÔNG VIỆC', f_band_ck)
-            ws.merge_range(br, C_KPI, br, C_RANK, 'TỔNG HỢP HIỆU SUẤT KPI', f_band_sm)
+            ws.merge_range(br, C_KDT, br, C_RANK, 'TỔNG HỢP HIỆU SUẤT KPI', f_band_sm)
             ws.set_row(br, 26)
             for c, h in enumerate(headers):
-                fmt = f_head_ns if c < C_TG else f_head_sl if c <= C_MISS else f_head_ck if c < C_KPI else f_head_sm
+                fmt = f_head_ns if c < C_TG else f_head_sl if c <= C_MISS else f_head_ck if c < C_KDT else f_head_sm
                 ws.write(hr, c, h, fmt)
             ws.set_row(hr, 44)
             first = hr + 1
@@ -1137,10 +1141,12 @@ class StoreNvbhCheckKpi(models.Model):
                 for j, k in enumerate(g_keys):
                     ws.write_number(r, C_G0 + j, x.get(k) or 0.0, f_num)
                 ws.write_number(r, C_STD, x.get('std') or 0.0, f_num)
+                ws.write_number(r, C_CONF, x.get('conf') or 0.0, f_num)
                 ws.write_number(r, C_MINUS, x.get('minus') or 0.0, f_num)
-                ws.write_formula(r, C_REAL, ('=MAX(0,SUM(%s:%s)-%s)' % (cell(r, C_G0), cell(r, C_G0 + ng - 1), cell(r, C_MINUS))) if ng
-                                 else '=0', f_tot, x.get('real') or 0.0)
+                ws.write_formula(r, C_REAL, '=MAX(0,%s-%s)' % (cell(r, C_CONF), cell(r, C_MINUS)), f_tot, x.get('real') or 0.0)
                 ws.write_formula(r, C_RATE, '=IF(%s>0,%s/%s,0)' % (cell(r, C_STD), cell(r, C_REAL), cell(r, C_STD)), f_rate, (x.get('cl_pct') or 0.0) / 100.0)
+                ws.write_formula(r, C_KDT, kdt_f(cell(r, C_PCT)), f_part, x.get('kpi_dt') or 0.0)
+                ws.write_formula(r, C_KCL, kcl_f(cell(r, C_RATE)), f_part, x.get('kpi_cl') or 0.0)
                 ws.write_formula(r, C_KPI, kpi_f(cell(r, C_PCT), cell(r, C_RATE)), f_kpi, x.get('kpi') or 0.0)
                 ws.write_formula(r, C_RANK, rank_f(cell(r, C_KPI)), f_rank, x.get('rank_short') or '')
                 ws.set_row(r, 26)
@@ -1154,7 +1160,10 @@ class StoreNvbhCheckKpi(models.Model):
             for c in range(C_G0, C_REAL + 1):
                 ws.write_formula(r_sum, c, '=SUM(%s:%s)' % (cell(first, c), cell(last, c)), f_sum_n)
             ws.write_formula(r_sum, C_RATE, '=IF(%s>0,%s/%s,0)' % (cell(r_sum, C_STD), cell(r_sum, C_REAL), cell(r_sum, C_STD)), f_sum_r)
-            ws.write_formula(r_sum, C_KPI, kpi_f(cell(r_sum, C_PCT), cell(r_sum, C_RATE)), f_sum_k)
+            # KPI cửa hàng = trung bình KPI các nhân viên
+            for c, f in ((C_KDT, f_sum_n), (C_KCL, f_sum_n)):
+                ws.write_formula(r_sum, c, '=ROUND(AVERAGE(%s:%s),2)' % (cell(first, c), cell(last, c)), f)
+            ws.write_formula(r_sum, C_KPI, '=ROUND(AVERAGE(%s:%s),1)' % (cell(first, C_KPI), cell(last, C_KPI)), f_sum_k)
             ws.write_formula(r_sum, C_RANK, rank_f(cell(r_sum, C_KPI)), f_sum_t)
             ws.set_row(r_sum, 34)
             # % >= 100%: nền xanh lá nhạt
@@ -1193,7 +1202,7 @@ class StoreNvbhCheckKpi(models.Model):
             r += 1
             ws.merge_range(r, 0, r, ncol - 1, 'CÔNG THỨC TÍNH HIỆU SUẤT KPI NHÂN VIÊN (số liệu liên kết bảng Checklist NV):', f_brief)
             for lbl, txt in (
-                    ('1. Điểm Thực Đạt (%s):' % cell(first, C_REAL), 'MAX(0, Tổng điểm các nhóm CHT xác nhận - Điểm Trừ / Lỗi) — mỗi mục chỉ trừ tối đa bằng điểm chuẩn của mục đó.'),
+                    ('1. Điểm Thực Đạt (%s):' % cell(first, C_REAL), 'MAX(0, Điểm CHT Xác Nhận - Điểm Trừ / Lỗi) — mỗi mục chỉ trừ tối đa bằng điểm chuẩn của mục đó.'),
                     ('2. Tỷ lệ đạt Checklist %% (%s):' % cell(first, C_RATE), 'Điểm Thực Đạt / Điểm Chuẩn Phụ Trách (các ngày đã tới có phiếu checklist).'),
                     ('3. Tổng KPI Tháng (%s):' % cell(first, C_KPI), 'ROUND(w_DT * MIN(100, %% Đạt Target * 100) + w_CL * MIN(100, %% Đạt Checklist * 100), 1) — '
                                                                     'w_DT = %s, w_CL = %s; %s.' % (w_dt, w_cl, data.get('rank_legend') or ''))):

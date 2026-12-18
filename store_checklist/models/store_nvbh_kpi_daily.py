@@ -193,6 +193,7 @@ class StoreNvbhCheckKpiDaily(models.Model):
             'target_month': target_month, 'target': t_target, 'revenue': t_rev, 'dt_pct': m_dt,
             'missing': max(0, target_month - t_rev), 'std': round(std, 2), 'conf': round(conf, 2), 'minus': round(minus, 2),
             'real': round(real, 2), 'cl_pct': m_cl, 'kpi': m_kpi, 'rank': kpi_rank(m_kpi, cfg['ranks']), 'days': len(days),
+            'kpi_dt': round(w_dt * min(100.0, m_dt * 100), 2), 'kpi_cl': round(w_cl * min(100.0, m_cl * 100), 2),
             'groups': [round(g, 2) for g in groups],
         }
 
@@ -369,7 +370,7 @@ class StoreNvbhCheckKpiDaily(models.Model):
             ws.write(2, 8, 'Điểm chuẩn 1 ngày:', f_lbl)
             ws.write_number(2, 9, cfg['day_std'], f_num_c)
             heads = ['Ngày', 'Mã ca', 'Target Ngày NV', 'Doanh thu thực tế', '% DT Ngày', 'Doanh thu còn thiếu', 'Tổng Việc Đã Làm',
-                     'Điểm Chuẩn Ca', 'Điểm CHT Xác Nhận', 'Điểm Trừ / Điểm Lỗi', 'Điểm Thực Đạt', '% Checklist /Ngày', 'KPI Doanh thu', 'KPI Checklist', 'Tổng KPI', 'Xếp Loại']
+                     'Điểm Chuẩn Ca', 'Điểm CHT Xác Nhận', 'Điểm Trừ / Điểm Lỗi', 'Điểm Thực Đạt', '% Checklist /Ngày', 'KPI Doanh thu\n(tối đa %g điểm)' % cfg['w_dt'], 'KPI Checklist\n(tối đa %g điểm)' % cfg['w_cl'], 'Tổng KPI\n(thang 100 điểm)', 'Xếp Loại']
             ws.set_row(4, 32)
             for col, h in enumerate(heads):
                 ws.write(4, col, h, f_head)

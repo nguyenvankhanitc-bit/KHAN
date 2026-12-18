@@ -1046,7 +1046,7 @@ export class StoreChecklistShell extends Component {
 
     get kpiHeaders() {
         return ["Ngày", "Mã ca", "Target Ngày NV", "Doanh thu thực tế", "% DT Ngày", "Doanh thu còn thiếu", "Tổng Việc Đã Làm", "Điểm Chuẩn Ca",
-            "Điểm CHT Xác Nhận", "Điểm Trừ / Điểm Lỗi", "Điểm Thực Đạt", "% Checklist /Ngày", "KPI Doanh thu", "KPI Checklist", "Tổng KPI", "Xếp Loại"];
+            "Điểm CHT Xác Nhận", "Điểm Trừ / Điểm Lỗi", "Điểm Thực Đạt", "% Checklist /Ngày", "KPI Doanh thu (tối đa " + this.fmtNum(this.doneKpi?.cfg?.w_dt ?? 50) + " điểm)", "KPI Checklist (tối đa " + this.fmtNum(this.doneKpi?.cfg?.w_cl ?? 50) + " điểm)", "Tổng KPI (thang 100 điểm)", "Xếp Loại"];
     }
 
     kpiMoney(v) {
@@ -1982,7 +1982,7 @@ export class StoreChecklistShell extends Component {
     // nhóm nhân viên theo cửa hàng: dòng cửa hàng = trung bình các NV đang hiện, xếp theo TB Tổng KPI
     get perfGroups() {
         const gCount = (this.state.perf.data?.group_names || []).length;
-        const keys = [...Array.from({ length: gCount }, (_, i) => `g${i + 1}`), "tasks_total", "complete", "std", "minus", "real"];
+        const keys = [...Array.from({ length: gCount }, (_, i) => `g${i + 1}`), "tasks_total", "complete", "std", "conf", "minus", "real"];
         const cfg = this.state.perf.data?.kpi_cfg || { w_dt: 50, w_cl: 50 };
         const map = new Map();
         for (const r of this.perfRows) {
@@ -2011,7 +2011,12 @@ export class StoreChecklistShell extends Component {
             const dtRatio = g.sumTargetNv ? g.sumRevenue / g.sumTargetNv : 0;
             const clRatio = g.sum.std ? g.sum.real / g.sum.std : 0;
             g.clPct = g.sum.std ? Math.round(1000 * clRatio) / 10 : 0;
-            g.kpi = Math.floor(10 * ((cfg.w_dt / 100) * Math.min(100, dtRatio * 100) + (cfg.w_cl / 100) * Math.min(100, clRatio * 100)) + 0.5 + 1e-9) / 10;
+            // KPI cửa hàng = TRUNG BÌNH KPI các nhân viên (KPI Doanh thu, KPI Checklist, Tổng KPI Tháng), xếp loại theo Tổng KPI trung bình
+            const n = g.staff.length || 1;
+            const avg = (k) => g.staff.reduce((s, x) => s + (x[k] || 0), 0) / n;
+            g.kpiDt = Math.round(100 * avg("kpi_dt")) / 100;
+            g.kpiCl = Math.round(100 * avg("kpi_cl")) / 100;
+            g.kpi = Math.floor(10 * avg("kpi") + 0.5 + 1e-9) / 10;
             g.rank = this.perfKpiRank(g.kpi);
             return g;
         });

@@ -475,7 +475,7 @@
                                         <tr>
                                             <th>Ngày</th><th>Mã ca</th><th>Target Ngày NV</th><th>Doanh thu thực tế</th><th>% DT Ngày</th><th>Doanh thu còn thiếu</th>
                                             <th>Tổng Việc Đã Làm</th><th>Điểm Chuẩn Ca</th><th>Điểm CHT Xác Nhận</th><th>Điểm Trừ / Điểm Lỗi</th><th>Điểm Thực Đạt</th>
-                                            <th>% Checklist /Ngày</th><th class="kp_h" t-att-title="'KPI Doanh thu = ' + fmtNum(doneKpi.cfg.w_dt) + '% × MIN(100, % DT)'">KPI Doanh thu<br/><small t-esc="'(' + fmtNum(doneKpi.cfg.w_dt) + '%)'"/></th><th class="kp_h" t-att-title="'KPI Checklist = ' + fmtNum(doneKpi.cfg.w_cl) + '% × MIN(100, % Checklist)'">KPI Checklist<br/><small t-esc="'(' + fmtNum(doneKpi.cfg.w_cl) + '%)'"/></th><th title="Tổng KPI = KPI Doanh thu + KPI Checklist (dòng TỔNG = Tổng KPI Tháng)">Tổng KPI<br/><small>(DT + Checklist)</small></th><th>Xếp Loại</th>
+                                            <th>% Checklist /Ngày</th><th class="kp_h" t-att-title="'KPI Doanh thu = ' + fmtNum(doneKpi.cfg.w_dt) + '% × MIN(100, % DT)'">KPI Doanh thu<br/><small t-esc="'(tối đa ' + fmtNum(doneKpi.cfg.w_dt) + ' điểm)'"/></th><th class="kp_h" t-att-title="'KPI Checklist = ' + fmtNum(doneKpi.cfg.w_cl) + '% × MIN(100, % Checklist)'">KPI Checklist<br/><small t-esc="'(tối đa ' + fmtNum(doneKpi.cfg.w_cl) + ' điểm)'"/></th><th title="Tổng KPI = KPI Doanh thu + KPI Checklist (dòng TỔNG = Tổng KPI Tháng)">Tổng KPI<br/><small>(thang 100 điểm)</small></th><th>Xếp Loại</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -723,8 +723,8 @@
                                     <tr class="perf_band">
                                         <th colspan="5" class="h_ns">THÔNG TIN NHÂN SỰ</th>
                                         <th colspan="4" class="h_sl">CHỈ TIÊU &amp; DOANH THU THỰC TẾ</th>
-                                        <th t-att-colspan="(pd.group_names || []).length + 4" class="h_ck">ĐÁNH GIÁ CHECKLIST CÔNG VIỆC</th>
-                                        <th colspan="2" class="h_sm">TỔNG HỢP HIỆU SUẤT KPI</th>
+                                        <th t-att-colspan="(pd.group_names || []).length + 5" class="h_ck">ĐÁNH GIÁ CHECKLIST CÔNG VIỆC</th>
+                                        <th colspan="4" class="h_sm">TỔNG HỢP HIỆU SUẤT KPI</th>
                                     </tr>
                                     <tr>
                                         <th class="h_ns perf_stt">STT</th>
@@ -738,10 +738,13 @@
                                         <th class="h_sl perf_money">DT Còn Thiếu<br/>(VNĐ)</th>
                                         <th class="h_ck kp_grp" t-foreach="pd.group_names or []" t-as="gn" t-key="gn_index"><span t-esc="gn"/></th>
                                         <th class="h_ck" title="Tổng điểm chuẩn các đầu mục NV phụ trách (các ngày đã tới có phiếu checklist)">Điểm Chuẩn<br/>Phụ Trách</th>
+                                        <th class="h_ck" title="Điểm các việc được CHT / ASM chấm Đạt / T.Bình">Điểm CHT<br/>Xác Nhận</th>
                                         <th class="h_ck">Điểm Trừ /<br/>Điểm Lỗi</th>
-                                        <th class="h_ck">Điểm Thực<br/>Đạt</th>
-                                        <th class="h_ck">Tỷ lệ đạt<br/>Checklist (%)</th>
-                                        <th class="h_sm">Tổng KPI<br/>Tháng</th>
+                                        <th class="h_ck" title="Điểm CHT Xác Nhận − Điểm Trừ (không âm)">Điểm Thực<br/>Đạt</th>
+                                        <th class="h_ck" title="Điểm Thực Đạt ÷ Điểm Chuẩn Phụ Trách">Tỷ lệ đạt<br/>Checklist (%)</th>
+                                        <th class="h_sm" t-att-title="'KPI Doanh thu = ' + fmtNum(pd.kpi_cfg ? pd.kpi_cfg.w_dt : 50) + '% × MIN(100, % Đạt Target)'">KPI Doanh thu<br/><small t-esc="'(tối đa ' + fmtNum(pd.kpi_cfg ? pd.kpi_cfg.w_dt : 50) + ' điểm)'"/></th>
+                                        <th class="h_sm" t-att-title="'KPI Checklist = ' + fmtNum(pd.kpi_cfg ? pd.kpi_cfg.w_cl : 50) + '% × MIN(100, Tỷ lệ đạt Checklist)'">KPI Checklist<br/><small t-esc="'(tối đa ' + fmtNum(pd.kpi_cfg ? pd.kpi_cfg.w_cl : 50) + ' điểm)'"/></th>
+                                        <th class="h_sm" title="Tổng KPI Tháng = KPI Doanh thu + KPI Checklist">Tổng KPI Tháng<br/><small>(thang 100 điểm)</small></th>
                                         <th class="h_sm">Xếp loại<br/>KPI</th>
                                     </tr></thead>
                                     <tbody>
@@ -758,9 +761,12 @@
                                             <td class="r b" t-esc="fmtRevDisplay(g.sumMissing)"/>
                                             <td class="r" t-foreach="pd.group_names or []" t-as="gn" t-key="gn_index" t-esc="fmtPerfNum(g.sum['g' + (gn_index + 1)])"/>
                                             <td class="r" t-esc="fmtPerfNum(g.sum.std)"/>
+                                            <td class="r" t-esc="fmtPerfNum(g.sum.conf)"/>
                                             <td class="r" t-esc="fmtPerfNum(g.sum.minus)"/>
                                             <td class="r b" t-esc="fmtPerfNum(g.sum.real)"/>
                                             <td class="r b" t-esc="fmtPerfPct(g.clPct)"/>
+                                            <td class="r kp_dt" t-esc="kpiPart(g.kpiDt)"/>
+                                            <td class="r kp_cl" t-esc="kpiPart(g.kpiCl)"/>
                                             <td class="r b red" t-esc="fmtKpi(g.kpi)"/>
                                             <td t-attf-class="c b perf_rk tone-#{perfRankTone(g.rank)}" t-esc="g.rank"/>
                                         </tr>
@@ -777,9 +783,12 @@
                                             <td class="r" t-esc="fmtRevDisplay(r.missing)"/>
                                             <td class="r" t-foreach="pd.group_names or []" t-as="gn" t-key="gn_index" t-esc="fmtPerfNum(r['g' + (gn_index + 1)])"/>
                                             <td class="r" t-esc="fmtPerfNum(r.std)"/>
+                                            <td class="r" t-esc="fmtPerfNum(r.conf)"/>
                                             <td class="r" t-esc="fmtPerfNum(r.minus)"/>
                                             <td class="r b" t-esc="fmtPerfNum(r.real)"/>
                                             <td class="r" t-esc="fmtPerfPct(r.cl_pct)"/>
+                                            <td class="r kp_dt" t-esc="kpiPart(r.kpi_dt)"/>
+                                            <td class="r kp_cl" t-esc="kpiPart(r.kpi_cl)"/>
                                             <td class="r b red" t-esc="fmtKpi(r.kpi)"/>
                                             <td t-attf-class="c b perf_rk tone-#{perfRankTone(r.rank_short)}" t-esc="r.rank_short"/>
                                         </tr>
@@ -791,20 +800,23 @@
                                             <td class="r red" t-esc="fmtRevDisplay(g.sumMissing)"/>
                                             <td class="r red" t-foreach="pd.group_names or []" t-as="gn" t-key="gn_index" t-esc="fmtPerfNum(g.sum['g' + (gn_index + 1)])"/>
                                             <td class="r red" t-esc="fmtPerfNum(g.sum.std)"/>
+                                            <td class="r red" t-esc="fmtPerfNum(g.sum.conf)"/>
                                             <td class="r red" t-esc="fmtPerfNum(g.sum.minus)"/>
                                             <td class="r red" t-esc="fmtPerfNum(g.sum.real)"/>
                                             <td class="r red" t-esc="fmtPerfPct(g.clPct)"/>
-                                            <td class="r red" t-esc="fmtKpi(g.kpi)"/>
+                                            <td class="r red" title="Trung bình KPI Doanh thu các nhân viên" t-esc="kpiPart(g.kpiDt)"/>
+                                            <td class="r red" title="Trung bình KPI Checklist các nhân viên" t-esc="kpiPart(g.kpiCl)"/>
+                                            <td class="r red" title="Trung bình Tổng KPI Tháng các nhân viên" t-esc="fmtKpi(g.kpi)"/>
                                             <td t-attf-class="c b perf_rk tone-#{perfRankTone(g.rank)}" t-esc="g.rank"/>
                                         </tr>
                                         <tr class="perf_brief">
-                                            <td t-att-colspan="(pd.group_names || []).length + 15" class="l">
+                                            <td t-att-colspan="(pd.group_names || []).length + 18" class="l">
                                                 Tóm tắt CH <t t-esc="g.store"/>: Target <t t-esc="fmtRevDisplay(g.sales.target)"/> đ | Thực đạt <t t-esc="fmtRevDisplay(g.sales.revenue)"/> đ | Hoàn thành <t t-esc="fmtPerfPct(g.sales.pct)"/>
                                                 <span class="perf_brief_asm">· ASM: <t t-esc="g.asm"/></span>
                                             </td>
                                         </tr>
                                         <tr t-if="pd.store_comments and (pd.store_comments[g.store_id] || []).length" class="perf_cmt_row">
-                                            <td t-att-colspan="(pd.group_names || []).length + 15" class="l">
+                                            <td t-att-colspan="(pd.group_names || []).length + 18" class="l">
                                                 <div class="perf_cmt_grid">
                                                     <div class="perf_cmt_wk_row" t-foreach="pd.store_comments[g.store_id]" t-as="wk" t-key="wk.week_num">
                                                         <div class="perf_cmt_wk_lbl">
@@ -841,6 +853,7 @@
                                 <div><span>4. Tổng KPI Tháng</span> = <t t-esc="fmtNum(pf_w.w_dt)"/>% × % Đạt Target + <t t-esc="fmtNum(pf_w.w_cl)"/>% × Tỷ lệ đạt Checklist<t t-if="pf"> = <b><t t-esc="pf.dt_part"/> + <t t-esc="pf.cl_part"/> = <t t-esc="fmtKpi(pf.kpi)"/></b> điểm</t>.
                                     <i>Mỗi phần tính tối đa 100% (vượt target vẫn chỉ tính 100%). Tỷ lệ và ngưỡng xếp loại đổi ở nút Cấu hình (Đánh giá checklist NV → Checklist NV).</i></div>
                                 <div><span>5. Xếp loại</span>: <t t-esc="kpiRankLegend(pd.kpi_cfg)"/><t t-if="pf"> → <b t-esc="pf.rank"/></t>.</div>
+                                <div><span>6. Dòng cửa hàng / Tổng cộng cửa hàng</span>: KPI Doanh thu, KPI Checklist, Tổng KPI Tháng = <b>trung bình</b> các nhân viên của cửa hàng; Xếp loại theo Tổng KPI trung bình.</div>
                                 <div class="upd">Target NV theo Phân Bổ Target · Doanh thu thực tế = tổng Doanh thu theo ngày (đã lưu) đến ngày hiện tại · Cập nhật: <t t-esc="pd.updated_at"/></div>
                             </div>
                         </div>

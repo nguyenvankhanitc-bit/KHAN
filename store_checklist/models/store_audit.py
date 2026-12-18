@@ -201,8 +201,14 @@ class StoreAudit(models.Model):
         for back in range(5, -1, -1):
             idx = year * 12 + mon - 1 - back
             y, m = divmod(idx, 12)
-            pct = round(100 * len(audited(y, m + 1)) / len(stores)) if stores else 0
-            trend.append({'label': 'T%d/%d' % (m + 1, y), 'done': pct, 'todo': 100 - pct if stores else 0})
+            ids = audited(y, m + 1)
+            pct = round(100 * len(ids) / len(stores)) if stores else 0
+            # số cửa hàng đã Audit trong tháng theo từng miền (biểu đồ cột nhóm "Xu hướng thực hiện Audit theo miền")
+            per_mien = {key: 0 for key, _l in labels}
+            for st in stores.filtered(lambda s: s.id in ids):
+                per_mien[bucket(st)] += 1
+            trend.append({'label': 'T%d/%d' % (m + 1, y), 'done': pct, 'todo': 100 - pct if stores else 0,
+                          'by_mien': per_mien})
         todo = stores.filtered(lambda st: st.id not in done)
         done_stores = stores.filtered(lambda st: st.id in done)
         ny, nm = (year + 1, 1) if mon == 12 else (year, mon + 1)

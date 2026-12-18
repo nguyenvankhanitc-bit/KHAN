@@ -21,7 +21,7 @@
                 <h3>Bạn chưa được phân quyền</h3>
                 <p>Tài khoản của bạn chưa được gán nhóm phân quyền Checklist Audit. Vui lòng liên hệ Quản lý để được cấp quyền.</p>
             </div>
-            <div class="o_store_list_wrap" t-att-class="(showOwnAdd or showSettingsAdd ? 'has-own-add ' : '') + (state.isManager ? '' : 'is-plain-user')" t-if="state.contentMode === 'list' and (state.embeddedViewProps or reportNavs.includes(state.activeNav) or (state.activeNav === 'access' and state.perm) or (state.activeNav === 'photo_retention' and state.photoCfg) or state.activeNav === 'nvbh_jobs' or state.activeNav === 'nvbh_revenue' or state.activeNav === 'report_nvbh_asm' or state.activeNav === 'report_nvbh_perf' or state.activeNav === 'nvbh_checklist' or state.activeNav === 'report_flow_nvbh' or state.activeNav === 'nvbh_cht' or state.activeNav === 'nvbh_asmcv' or state.activeNav === 'nvbh_asm_report' or state.activeNav === 'nvbh_audit' or state.activeNav === 'nvbh_schedule' or state.activeNav === 'nvbh_done' or isMgTabs)">
+            <div class="o_store_list_wrap" t-att-class="(showOwnAdd or showSettingsAdd ? 'has-own-add ' : '') + (state.isManager ? '' : 'is-plain-user')" t-if="state.contentMode === 'list' and (state.embeddedViewProps or reportNavs.includes(state.activeNav) or (state.activeNav === 'access' and state.perm) or (state.activeNav === 'photo_retention' and state.photoCfg) or (state.activeNav === 'kpi_cfg' and state.done.kpiEdit) or state.activeNav === 'nvbh_jobs' or state.activeNav === 'nvbh_revenue' or state.activeNav === 'report_nvbh_asm' or state.activeNav === 'report_nvbh_perf' or state.activeNav === 'nvbh_checklist' or state.activeNav === 'report_flow_nvbh' or state.activeNav === 'nvbh_cht' or state.activeNav === 'nvbh_asmcv' or state.activeNav === 'nvbh_asm_report' or state.activeNav === 'nvbh_audit' or state.activeNav === 'nvbh_schedule' or state.activeNav === 'nvbh_done' or isMgTabs)">
                 <div class="o_store_pick_notice" t-if="needStorePick and !(isAuditListNav and state.auditStoreIds === false)"><i class="fa fa-info-circle"/> <t t-if="isAuditListNav and state.auditStoreIds and state.auditStoreIds.length">Đang hiện phiếu của tất cả cửa hàng bạn được phân quyền. Chọn một cửa hàng ở bộ lọc để xem riêng.</t><t t-elif="isAuditListNav">Bạn chưa được phân quyền cửa hàng nào — đang hiện các phiếu do bạn đánh giá.</t><t t-else="">Hãy chọn một cửa hàng ở bộ lọc để xem dữ liệu.</t></div>
                 <div class="o_store_back" t-if="state.canBack">
                     <button type="button" t-on-click="goBack"><i class="fa fa-arrow-left"/> Quay lại</button>
@@ -467,6 +467,7 @@
                                     <button type="button" t-else="" class="btn_edit" t-on-click="openKpiCfg"><i class="fa fa-cog"/> Cấu hình</button>
                                 </div>
                             </div>
+                            <t t-if="state.done.kpiEdit" t-call="store_checklist.KpiSetupPanel"/>
                             <div class="o_kpi_warn" t-if="!doneKpi.target_month"><i class="fa fa-exclamation-triangle"/> Nhân viên chưa được phân bổ Target tháng (Doanh thu &gt; Target): Target Ngày NV = 0, % DT và KPI ngày hiển thị "-"; phần Checklist vẫn tính bình thường.</div>
                             <div class="o_store_total_scroll mt_desktop">
                                 <table class="o_store_total_table o_kpi_table">
@@ -516,10 +517,23 @@
                                 </table>
                             </div>
                             <div class="o_kpi_formula">
-                                <b>CÔNG THỨC TỔNG CUỐI THÁNG:</b>
-                                <div><span>1. Điểm thực đạt tháng:</span> MAX(0, Tổng Điểm CHT Xác Nhận − Tổng Điểm Trừ / Điểm Lỗi) — mỗi mục chỉ trừ trong phạm vi điểm chuẩn của mục đó.</div>
-                                <div><span>2. Tỷ lệ đạt Checklist tháng:</span> Điểm thực đạt tháng ÷ Tổng Điểm Chuẩn Ca của các đầu mục NV thực sự phụ trách trong tháng.</div>
-                                <div><span>3. Điểm KPI tháng:</span> ROUND(w_DT × MIN(100, % Đạt Target Tháng) + w_CL × MIN(100, % Checklist tháng), 1) · Xếp loại: ≥ 90 Xuất sắc · 75–89,9 Tốt · 60–74,9 Khá · 50–59,9 Trung bình · &lt; 50 Yếu.</div>
+                                <b>CÁCH TÍNH ĐIỂM CUỐI THÁNG (ví dụ bằng số của nhân viên đang xem):</b>
+                                <t t-set="kf" t-value="kpiFormulaParts"/>
+                                <div><span>1. Điểm thực đạt</span> = Điểm CHT xác nhận − Điểm trừ
+                                    = <b t-esc="fmtNum(kf.conf)"/> − <b t-esc="fmtNum(kf.minus)"/> = <b t-esc="fmtNum(kf.real)"/> điểm.
+                                    <i>Điểm CHT xác nhận: điểm các việc được chấm Đạt / T.Bình. Điểm trừ: việc Không đạt, việc không tích Có làm, việc có ghi lỗi
+                                    — mỗi việc bị trừ tối đa bằng điểm chuẩn của chính việc đó. Bị trừ nhiều hơn điểm được xác nhận thì tính 0, không âm.</i></div>
+                                <div><span>2. % Checklist</span> = Điểm thực đạt ÷ Tổng điểm chuẩn ca
+                                    = <b t-esc="fmtNum(kf.real)"/> ÷ <b t-esc="fmtNum(kf.std)"/> = <b t-esc="kpiPct(kf.cl_pct)"/>.
+                                    <i>Tổng điểm chuẩn ca: điểm tối đa nếu làm và được Đạt mọi việc trong các ngày đã qua.</i></div>
+                                <div><span>3. % Doanh thu</span> = Doanh thu thực tế ÷ Target tháng
+                                    = <b t-esc="kpiMoney(kf.revenue)"/> ÷ <b t-esc="kpiMoney(kf.target)"/> = <b t-esc="kpiPct(kf.dt_pct)"/>.
+                                    <i>Cộng doanh thu mọi ngày trong tháng (kể cả ngày không có checklist).</i></div>
+                                <div><span>4. KPI tháng</span> = <t t-esc="fmtNum(kf.w_dt)"/>% × % Doanh thu + <t t-esc="fmtNum(kf.w_cl)"/>% × % Checklist
+                                    = <b t-esc="kf.dt_part"/> + <b t-esc="kf.cl_part"/> = <b t-esc="kpiScore(kf.kpi)"/> điểm (làm tròn 1 chữ số).
+                                    <i>Mỗi phần tính tối đa 100% (vượt target vẫn chỉ tính 100%). Tỷ lệ <t t-esc="fmtNum(kf.w_dt)"/>/<t t-esc="fmtNum(kf.w_cl)"/> đổi ở nút Cấu hình.</i></div>
+                                <div><span>5. Xếp loại</span>: <t t-esc="kf.rank_legend"/>
+                                    → <b t-esc="kf.rank"/>.</div>
                             </div>
                             </t>
                             <div class="o_store_total_mcards">
@@ -812,10 +826,17 @@
                                 </table>
                             </div>
                             <div class="o_kpi_formula perf_formula">
-                                <b>CÔNG THỨC TÍNH HIỆU SUẤT KPI NHÂN VIÊN</b> <span class="perf_formula_src">(số liệu liên kết từ bảng Checklist NV — bấm tên nhân viên để xem chi tiết từng ngày)</span>
-                                <div><span>1. Điểm Thực Đạt:</span> MAX(0, Tổng điểm các nhóm CHT xác nhận − Điểm Trừ / Lỗi) — mỗi mục chỉ trừ tối đa bằng điểm chuẩn của mục đó.</div>
-                                <div><span>2. Tỷ lệ đạt Checklist %:</span> Điểm Thực Đạt ÷ Điểm Chuẩn Phụ Trách (chỉ tính các ngày đã tới có phiếu checklist).</div>
-                                <div><span>3. Điểm KPI 0-100:</span> ROUND(w_DT × MIN(100, % Đạt Target) + w_CL × MIN(100, % Đạt Checklist), 1) — w_DT <t t-esc="fmtNum(pd.kpi_cfg ? pd.kpi_cfg.w_dt : 50)"/>%, w_CL <t t-esc="fmtNum(pd.kpi_cfg ? pd.kpi_cfg.w_cl : 50)"/>% · <t t-esc="pd.rank_legend"/>.</div>
+                                <t t-set="pf" t-value="perfFormulaParts"/>
+                                <t t-set="pf_w" t-value="pd.kpi_cfg || {w_dt: 50, w_cl: 50}"/>
+                                <b>CÁCH TÍNH HIỆU SUẤT KPI NHÂN VIÊN</b> <span class="perf_formula_src">(số liệu lấy từ bảng Checklist NV — bấm tên nhân viên để xem chi tiết từng ngày<t t-if="pf">; ví dụ bằng số của <t t-esc="pf.name"/></t>)</span>
+                                <div><span>1. Điểm thực đạt</span> = Điểm CHT xác nhận − Điểm trừ<t t-if="pf"> = <b><t t-esc="fmtNum(pf.conf)"/> − <t t-esc="fmtNum(pf.minus)"/> = <t t-esc="fmtNum(pf.real)"/></b> điểm</t>.
+                                    <i>Điểm trừ: việc Không đạt, việc không tích Có làm, việc có ghi lỗi — mỗi việc bị trừ tối đa bằng điểm chuẩn của việc đó. Bị trừ nhiều hơn điểm được xác nhận thì tính 0, không âm.</i></div>
+                                <div><span>2. Tỷ lệ đạt Checklist</span> = Điểm thực đạt ÷ Điểm chuẩn phụ trách<t t-if="pf"> = <b><t t-esc="fmtNum(pf.real)"/> ÷ <t t-esc="fmtNum(pf.std)"/> = <t t-esc="pf.cl_txt"/></b></t>.
+                                    <i>Điểm chuẩn phụ trách: điểm tối đa nếu làm và được Đạt mọi việc trong các ngày đã qua có phiếu checklist.</i></div>
+                                <div><span>3. % Đạt Target</span> = Doanh thu thực tế ÷ Target NV<t t-if="pf"> = <b><t t-esc="kpiMoney(pf.revenue)"/> ÷ <t t-esc="kpiMoney(pf.target)"/> = <t t-esc="pf.dt_txt"/></b></t>.</div>
+                                <div><span>4. Điểm KPI</span> = <t t-esc="fmtNum(pf_w.w_dt)"/>% × % Đạt Target + <t t-esc="fmtNum(pf_w.w_cl)"/>% × Tỷ lệ đạt Checklist<t t-if="pf"> = <b><t t-esc="pf.dt_part"/> + <t t-esc="pf.cl_part"/> = <t t-esc="fmtKpi(pf.kpi)"/></b> điểm</t>.
+                                    <i>Mỗi phần tính tối đa 100% (vượt target vẫn chỉ tính 100%). Tỷ lệ và ngưỡng xếp loại đổi ở nút Cấu hình (Đánh giá checklist NV → Checklist NV).</i></div>
+                                <div><span>5. Xếp loại</span>: <t t-esc="kpiRankLegend(pd.kpi_cfg)"/><t t-if="pf"> → <b t-esc="pf.rank"/></t>.</div>
                                 <div class="upd">Target NV theo Phân Bổ Target · Doanh thu thực tế = tổng Doanh thu theo ngày (đã lưu) đến ngày hiện tại · Cập nhật: <t t-esc="pd.updated_at"/></div>
                             </div>
                         </div>
@@ -3544,6 +3565,19 @@
                         </table>
                     </div>
                 </div>
+                <div class="o_store_perm o_store_kpi_cfg_page" t-elif="state.activeNav === 'kpi_cfg' and state.done.kpiEdit">
+                    <div class="o_store_perm_head">
+                        <div>
+                            <h2><i class="fa fa-sliders"/> Cấu hình KPI nhân viên bán hàng</h2>
+                            <p class="text-muted">Thang điểm xếp loại KPI và bảng mô phỏng. Thang điểm áp dụng cho bảng Checklist NV, BC Hiệu suất NVBH và file Excel. Tỷ lệ Doanh thu / Checklist đổi ở nút Cấu hình của bảng Checklist NV.</p>
+                        </div>
+                    </div>
+                    <t t-call="store_checklist.KpiSetupPanel"/>
+                    <div class="o_kpi_cfg_actions" t-if="state.kpiCanEdit">
+                        <button type="button" class="btn btn-primary btn-sm" t-on-click="saveKpiCfg"><i class="fa fa-check"/> Lưu cấu hình</button>
+                        <button type="button" class="btn btn-secondary btn-sm" t-on-click="loadKpiCfgPage"><i class="fa fa-undo"/> Hoàn tác</button>
+                    </div>
+                </div>
                 <div class="o_store_perm o_store_photo_ret" t-elif="state.activeNav === 'photo_retention' and state.photoCfg">
                     <t t-set="pc" t-value="state.photoCfg"/>
                     <div class="o_store_perm_head">
@@ -4554,25 +4588,22 @@
 
                 <div class="o_store_dash_row one">
                     <div class="o_store_dash_panel">
-                        <h3><i class="fa fa-line-chart"/> 6. Xu hướng thực hiện Audit</h3>
-                        <t t-set="ln" t-value="lineData()"/>
-                        <div class="o_store_dash_legend"><span><i style="background:#2f80ed"/> Tỷ lệ Audit</span>
-                            <span><i style="background:#93c5fd"/> Tỷ lệ chưa Audit</span></div>
-                        <svg t-attf-viewBox="0 0 #{ln.W} #{ln.H}" class="o_store_dash_svg">
-                            <g t-foreach="ln.ticks" t-as="t" t-key="t_index">
-                                <line x1="40" t-att-x2="ln.W - 16" t-att-y1="t.y" t-att-y2="t.y" stroke="#e5e7eb"/>
-                                <text x="34" t-att-y="t.y + 4" text-anchor="end" class="tick" t-esc="t.label"/>
+                        <t t-set="tb" t-value="trendBarData"/>
+                        <div class="o_store_trend_head">
+                            <h3><i class="fa fa-line-chart"/> 6. Xu hướng thực hiện Audit theo miền</h3>
+                            <div class="o_store_dash_legend"><span t-foreach="tb.series" t-as="s" t-key="s.key"><i t-attf-style="background: #{s.color}"/> <t t-esc="s.label"/></span></div>
+                        </div>
+                        <svg t-attf-viewBox="0 0 #{tb.W} #{tb.H}" class="o_store_dash_svg o_store_trend_svg">
+                            <g t-foreach="tb.ticks" t-as="t" t-key="t_index">
+                                <line t-att-x1="tb.L" t-att-x2="tb.W - tb.R" t-att-y1="t.y" t-att-y2="t.y" t-att-stroke="t_index ? '#eef2f7' : '#cbd5e1'"/>
+                                <text t-att-x="tb.L - 10" t-att-y="t.y + 4" text-anchor="end" class="tick" t-esc="t.label"/>
                             </g>
-                            <path t-att-d="ln.todoPath" fill="none" stroke="#93c5fd" stroke-width="2"/>
-                            <path t-att-d="ln.donePath" fill="none" stroke="#2f80ed" stroke-width="2"/>
-                            <g t-foreach="ln.done" t-as="p" t-key="p_index">
-                                <circle t-att-cx="p.x" t-att-cy="p.y" r="3.5" fill="#2f80ed"/>
-                                <text t-att-x="p.x" t-att-y="p.y - 8" text-anchor="middle" class="tick"><t t-esc="p.v"/>%</text>
-                                <text t-att-x="p.x" t-att-y="ln.H - 8" text-anchor="middle" class="tick" t-esc="p.label"/>
-                            </g>
-                            <g t-foreach="ln.todo" t-as="p" t-key="p_index">
-                                <circle t-att-cx="p.x" t-att-cy="p.y" r="3.5" fill="#93c5fd"/>
-                                <text t-att-x="p.x" t-att-y="p.y + 14" text-anchor="middle" class="tick"><t t-esc="p.v"/>%</text>
+                            <g t-foreach="tb.groups" t-as="g" t-key="g.label">
+                                <g t-foreach="g.bars" t-as="b" t-key="b.key">
+                                    <rect t-att-x="b.x" t-att-y="b.y" t-att-width="b.w" t-att-height="b.h" t-att-fill="b.color" rx="4"/>
+                                    <text t-att-x="b.x + b.w / 2" t-att-y="b.y - 7" text-anchor="middle" class="tval" t-att-fill="b.text" t-esc="b.v"/>
+                                </g>
+                                <text t-att-x="g.cx" t-att-y="tb.H - 8" text-anchor="middle" class="tick" t-esc="g.label"/>
                             </g>
                         </svg>
                     </div>
@@ -4658,5 +4689,32 @@
                 <tr t-if="!ciRows(ciKey).length"><td colspan="6" class="text-center text-muted" t-esc="ciKey === 'excludes' ? 'Chưa loại trừ nhóm quyền / user nào.' : 'Chưa chỉ định nhóm quyền / user nào.'"/></tr>
             </tbody>
         </table>
+    </t>
+    <t t-name="store_checklist.KpiSetupPanel">
+        <div class="o_kpi_setup">
+            <div class="ks_box">
+                <div class="ks_h"><i class="fa fa-trophy"/> Ngưỡng xếp loại KPI (từ điểm)</div>
+                <div class="ks_ranks">
+                    <label class="rk rk-xs">Xuất sắc từ <input type="number" min="0" max="100" step="0.1" t-att-value="state.done.kpiEdit.r_xs" t-on-input="(ev) => this.onKpiCfgInput('r_xs', ev)"/></label>
+                    <label class="rk rk-tot">Tốt từ <input type="number" min="0" max="100" step="0.1" t-att-value="state.done.kpiEdit.r_tot" t-on-input="(ev) => this.onKpiCfgInput('r_tot', ev)"/></label>
+                    <label class="rk rk-kha">Khá từ <input type="number" min="0" max="100" step="0.1" t-att-value="state.done.kpiEdit.r_kha" t-on-input="(ev) => this.onKpiCfgInput('r_kha', ev)"/></label>
+                    <label class="rk rk-tb">Trung bình từ <input type="number" min="0" max="100" step="0.1" t-att-value="state.done.kpiEdit.r_tb" t-on-input="(ev) => this.onKpiCfgInput('r_tb', ev)"/></label>
+                    <span class="rk rk-yeu">Yếu: dưới <t t-esc="fmtNum(state.done.kpiEdit.r_tb)"/></span>
+                </div>
+            </div>
+            <div class="ks_box">
+                <div class="ks_h"><i class="fa fa-table"/> Bảng mô phỏng KPI <span class="ks_sub">thang điểm xếp loại theo ngưỡng đang nhập</span></div>
+                <table class="ks_table ks_rank_table">
+                    <thead><tr><th>Xếp loại</th><th>Từ điểm</th><th>Khoảng điểm</th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="kpiRankRows" t-as="rr" t-key="rr.name">
+                            <td class="c"><span t-att-class="'rkb ' + kpiRankClass(rr.name)" t-esc="rr.name"/></td>
+                            <td class="c" t-esc="rr.from"/>
+                            <td class="c" t-esc="rr.range"/>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </t>
 </templates>

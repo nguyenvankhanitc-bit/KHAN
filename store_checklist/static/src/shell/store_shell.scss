@@ -5796,10 +5796,12 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
 .o_store_total_page .rk-tb { color: #c2410c !important; }
 .o_store_total_page .rk-yeu { color: #b91c1c !important; }
 .o_store_total_page .chip.kpi_chip { background: #fff; border: 1px solid currentColor; font-weight: 800; }
-.o_store_total_page .o_kpi_formula { margin: 10px 2px 0; padding: 10px 14px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; font-size: .85rem; color: #475569;
+.o_store_total_page .o_kpi_formula { margin: 10px 2px 0; padding: 10px 14px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; font-size: .85rem; color: #475569; white-space: normal; overflow-wrap: anywhere;
     > b { display: block; margin-bottom: 4px; color: #1e3a8a; }
-    > div { padding: 2px 0; }
+    > div { padding: 4px 0; }
     > div span { font-weight: 700; color: #0f172a; }
+    > div b { color: #0f172a; }
+    > div i { display: block; margin-left: 14px; font-style: normal; font-size: .78rem; color: #64748b; }
 }
 @media (max-width: 767.98px) {
     .o_store_total_page .o_kpi_cfg .cell { flex: 1 1 45%; }
@@ -5819,6 +5821,8 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
     .perf_formula_src { font-style: italic; color: #64748b; }
     > div { padding: 2px 0; }
     > div span { font-weight: 700; color: #0f172a; }
+    > div b { color: #0f172a; }
+    > div i { display: block; margin-left: 14px; font-style: normal; font-size: .78rem; color: #64748b; white-space: normal; }
     .upd { margin-top: 4px; font-size: .8rem; color: #64748b; }
 }
 
@@ -5892,3 +5896,43 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
 
 // Đánh giá tuần: việc phát sinh ASM chấm Không đạt -> trừ toàn cửa hàng
 .sw_store_minus { color: #dc2626 !important; font-weight: 700; }
+
+// Cấu hình KPI: ngưỡng xếp loại + bảng mô phỏng
+.o_kpi_setup { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; margin: 8px 0 10px;
+    .ks_box:first-child { flex: 1 1 340px; }
+    .ks_box { flex: 2 1 520px; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; }
+    .ks_h { font-weight: 700; color: #1e3a8a; margin-bottom: 8px; .ks_sub { font-weight: 400; color: #64748b; font-size: .8rem; margin-left: 6px; } }
+    .ks_ranks { display: flex; flex-wrap: wrap; gap: 8px;
+        .rk { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 6px; font-weight: 600; font-size: .85rem; margin: 0; }
+        input { display: inline-block; width: 64px; padding: 2px 6px; border: 1px solid #94a3b8; border-radius: 4px; text-align: center; background: #fff; }
+    }
+    .rk-xs { background: #dcfce7; color: #166534; } .rk-tot { background: #dbeafe; color: #1e40af; }
+    .rk-kha { background: #fef3c7; color: #92400e; } .rk-tb { background: #ffedd5; color: #9a3412; } .rk-yeu { background: #fee2e2; color: #991b1b; }
+    .ks_table { width: 100%; border-collapse: collapse; font-size: .85rem;
+        th { background: #1e3a8a; color: #fff; padding: 6px; text-align: center; font-weight: 600; }
+        td { border-bottom: 1px solid #e2e8f0; padding: 4px 6px; white-space: nowrap; }
+        td.c { text-align: center; }
+        input { display: inline-block; width: 70px; padding: 2px 6px; border: 1px solid #94a3b8; border-radius: 4px; text-align: right; margin-right: 2px; }
+        .rkb { display: inline-block; padding: 2px 8px; border-radius: 10px; font-weight: 700; font-size: .78rem; }
+    }
+    .ks_del { border: 0; background: transparent; color: #dc2626; cursor: pointer; }
+    .ks_add { margin-top: 6px; border: 1px dashed #2563eb; background: #eff6ff; color: #1d4ed8; border-radius: 6px; padding: 3px 10px; font-size: .82rem; }
+    .ks_note { margin-top: 6px; font-size: .78rem; color: #64748b; }
+}
+
+.o_store_kpi_cfg_page { .o_kpi_cfg_weights { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; margin-bottom: 4px;
+    label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; margin: 0; color: #0f172a; }
+    input { width: 80px; padding: 3px 6px; border: 1px solid #94a3b8; border-radius: 4px; text-align: center; }
+    .kc_act { margin-left: auto; display: inline-flex; gap: 6px; } }
+    .o_kpi_setup { margin-top: 10px; }
+    .o_kpi_cfg_actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+}
+
+// Tổng quan: biểu đồ cột nhóm "Xu hướng thực hiện Audit theo miền"
+.o_store_dash .o_store_trend_head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 6px;
+    h3 { margin: 0; color: #1e1b4b; } h3 .fa { color: #7c3aed; }
+    .o_store_dash_legend { font-size: .82rem; color: #334155; }
+}
+.o_store_dash .o_store_trend_svg { max-height: 300px; }
+.o_store_dash .o_store_trend_svg .tick { font-size: 13px; fill: #334155; }
+.o_store_dash .o_store_trend_svg .tval { font-size: 14px; font-weight: 500; }

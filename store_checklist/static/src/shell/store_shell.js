@@ -101,6 +101,7 @@ export class StoreChecklistShell extends Component {
             permEdit: null,
             permTab: "rules",
             photoCfg: null, // Cài đặt > Lưu trữ hình ảnh
+            kpiCanEdit: false, // Cài đặt > Cấu hình KPI
             photoBusy: false,
             photoDirty: false, // Phân quyền: "rules" = Quản trị phân quyền, "staff" = Phân quyền xem nhân sự
             staffPerm: null,
@@ -358,6 +359,8 @@ export class StoreChecklistShell extends Component {
                     ...(this.state.isManager ? [{ id: "access", label: "Phân quyền", icon: "fa-shield", action: "store_checklist.action_store_groups" }] : []),
                     // Lưu trữ hình ảnh (xóa cuốn chiếu ảnh cột Hình ảnh): chỉ Quản trị viên
                     ...(this.isAdminUser ? [{ id: "photo_retention", label: "Lưu trữ ảnh & PDF", icon: "fa-picture-o" }] : []),
+                    // Cấu hình KPI NVBH: tỷ lệ Doanh thu / Checklist, ngưỡng xếp loại, bảng mô phỏng
+                    ...(this.state.isManager ? [{ id: "kpi_cfg", label: "Cấu hình KPI", icon: "fa-sliders" }] : []),
                     ...(evalVis.length ? [{ id: "evaluation", label: "Công việc đánh giá", icon: "fa-folder-open-o", folder: true }] : []),
                     ...(this.state.openGroups.evaluation ? evalVis : []),
                     ...(supVis.length ? [{ id: "supervision", label: "Công việc giám sát", icon: "fa-folder-open-o", folder: true }] : []),
@@ -1018,6 +1021,24 @@ export class StoreChecklistShell extends Component {
         return this.state.done.monthly?.kpi || null;
     }
 
+    // phần chú thích "Cách tính điểm cuối tháng": các con số của dòng TỔNG để ghi phép tính cụ thể
+    get kpiFormulaParts() {
+        const k = this.doneKpi || {};
+        const t = k.total || {};
+        const cfg = k.cfg || {};
+        const wDt = cfg.w_dt ?? 50;
+        const wCl = cfg.w_cl ?? 50;
+        const cap = (v) => Math.min(100, (v || 0) * 100);
+        const fmt = (v) => (Math.round(v * 100) / 100).toString().replace(".", ",");
+        return {
+            conf: t.conf || 0, minus: t.minus || 0, real: t.real || 0, std: t.std || 0, cl_pct: t.cl_pct,
+            revenue: t.revenue || 0, target: k.target_month || 0, dt_pct: t.dt_pct, kpi: t.kpi, rank: t.rank || "-",
+            w_dt: wDt, w_cl: wCl,
+            rank_legend: this.kpiRankLegend(cfg),
+            dt_part: fmt((wDt / 100) * cap(t.dt_pct)), cl_part: fmt((wCl / 100) * cap(t.cl_pct)),
+        };
+    }
+
     get doneKpiRows() {
         const rows = this.doneKpi?.rows || [];
         return this.state.done.onlyWork ? rows.filter((r) => r.kind !== "off") : rows;
@@ -1055,9 +1076,107 @@ export class StoreChecklistShell extends Component {
             "-", this.fmtNum(t.std), this.fmtNum(t.conf), this.fmtNum(t.minus), this.fmtNum(t.real), this.kpiPct(t.cl_pct), this.kpiScore(t.kpi), t.rank];
     }
 
-    openKpiCfg() {
-        const c = this.doneKpi?.cfg || {};
-        this.state.done.kpiEdit = { w_dt: c.w_dt ?? 50, w_cl: c.w_cl ?? 50, day_std: c.day_std ?? 97 };
+    // Cài đặt > Cấu hình KPI: dùng chung bộ chỉnh sửa với nút Cấu hình của bảng Checklist NV
+    async loadKpiCfgPage() {
+        try {
+            const c = await this.orm.call("store.nvbh.check", "get_kpi_daily_cfg", []);
+            this.state.kpiCanEdit = !!c.can_edit;
+            this.openKpiCfg(c);
+        } catch (error) {
+            this.notifyError(error);
+        }
+    }
+
+    openKpiCfg(cfg) {
+        const c = (cfg && cfg.w_dt !== undefined ? cfg : null) || this.doneKpi?.cfg || {};
+        this.state.done.kpiEdit = {
+            w_dt: c.w_dt ?? 50, w_cl: c.w_cl ?? 50, day_std: c.day_std ?? 97,
+            r_xs: c.r_xs ?? 100, r_tot: c.r_tot ?? 90, r_kha: c.r_kha ?? 80, r_tb: c.r_tb ?? 60,
+            examples: (c.examples || [[30, 100], [30, 50], [0, 100], [80, 100], [100, 80], [100, 100]]).map((x) => ({ dt: x[0], cl: x[1] })),
+        };
+    }
+
+    // ---- Xếp loại KPI theo ngưỡng cấu hình (Cấu hình KPI) ----
+    kpiRanksOf(cfg) {
+        const c = cfg || {};
+        if (c.ranks && c.ranks.length) {
+            return c.ranks;
+        }
+        return [[c.r_xs ?? 100, "XUẤT SẮC"], [c.r_tot ?? 90, "TỐT"], [c.r_kha ?? 80, "KHÁ"], [c.r_tb ?? 60, "TRUNG BÌNH"], [-1, "YẾU"]];
+    }
+
+    kpiRankOf(v, cfg) {
+        const ranks = this.kpiRanksOf(cfg);
+        const hit = ranks.find((r) => v >= r[0]);
+        return hit ? hit[1] : ranks[ranks.length - 1][1];
+    }
+
+    kpiRankLegend(cfg) {
+        const ranks = this.kpiRanksOf(cfg);
+        const vn = (n) => String(Math.round(n * 10) / 10).replace(".", ",");
+        const label = { "XUẤT SẮC": "Xuất sắc", "TỐT": "Tốt", "KHÁ": "Khá", "TRUNG BÌNH": "Trung bình", "YẾU": "Yếu" };
+        const parts = [];
+        let upper = null;
+        for (const [lim, name] of ranks) {
+            const nm = label[name] || name;
+            if (lim < 0) {
+                parts.push(`dưới ${vn(upper ?? 0)} ${nm}`);
+            } else if (upper === null) {
+                parts.push(lim >= 100 ? `${vn(lim)} ${nm}` : `từ ${vn(lim)} ${nm}`);
+            } else {
+                parts.push(`${vn(lim)} – ${vn(upper - 0.1)} ${nm}`);
+            }
+            upper = lim;
+        }
+        return parts.join(" · ");
+    }
+
+    // Bảng mô phỏng KPI trong Cấu hình: tự tính lại theo tỷ trọng + ngưỡng đang nhập
+    get kpiSimRows() {
+        const e = this.state.done.kpiEdit;
+        if (!e) {
+            return [];
+        }
+        const r1 = (v) => Math.floor(v * 10 + 0.5 + 1e-9) / 10;
+        const vn = (n) => String(r1(n)).replace(".", ",");
+        const cfg = { r_xs: e.r_xs, r_tot: e.r_tot, r_kha: e.r_kha, r_tb: e.r_tb };
+        return e.examples.map((x, i) => {
+            const dtPart = ((e.w_dt || 0) / 100) * Math.min(100, x.dt || 0);
+            const clPart = ((e.w_cl || 0) / 100) * Math.min(100, x.cl || 0);
+            const kpi = r1(dtPart + clPart);
+            return { i, dt: x.dt, cl: x.cl, calc: `${vn(dtPart)} + ${vn(clPart)}`, kpi: vn(kpi), rank: this.kpiRankOf(kpi, cfg) };
+        });
+    }
+
+    // Bảng mô phỏng KPI: 5 mức xếp loại theo ngưỡng đang nhập (Từ điểm / Khoảng điểm)
+    get kpiRankRows() {
+        const e = this.state.done.kpiEdit;
+        if (!e) {
+            return [];
+        }
+        const vn = (n) => String(Math.round(n * 10) / 10).replace(".", ",");
+        const below = (n) => (Number.isInteger(Number(n)) ? Number(n) - 1 : Math.round((Number(n) - 0.1) * 10) / 10);
+        const lims = [["XUẤT SẮC", e.r_xs], ["TỐT", e.r_tot], ["KHÁ", e.r_kha], ["TRUNG BÌNH", e.r_tb], ["YẾU", 0]];
+        return lims.map(([name, lim], i) => {
+            const from = Number(lim) || 0;
+            if (i === 0) {
+                return { name, from: vn(from), range: from >= 100 ? vn(from) : `${vn(from)} - 100` };
+            }
+            const upper = below(lims[i - 1][1]);
+            return { name, from: vn(from), range: `${vn(from)} - ${vn(upper)}` };
+        });
+    }
+
+    onKpiExInput(i, field, ev) {
+        this.state.done.kpiEdit.examples[i][field] = Number(ev.target.value || 0);
+    }
+
+    addKpiEx() {
+        this.state.done.kpiEdit.examples.push({ dt: 100, cl: 100 });
+    }
+
+    removeKpiEx(i) {
+        this.state.done.kpiEdit.examples.splice(i, 1);
     }
 
     onKpiCfgInput(field, ev) {
@@ -1075,9 +1194,14 @@ export class StoreChecklistShell extends Component {
     async saveKpiCfg() {
         const e = this.state.done.kpiEdit;
         try {
-            await this.orm.call("store.nvbh.check", "save_kpi_daily_cfg", [e.w_dt, e.w_cl, e.day_std]);
-            this.state.done.kpiEdit = null;
-            await this.loadDoneMonthly();
+            await this.orm.call("store.nvbh.check", "save_kpi_daily_cfg", [e.w_dt, e.w_cl, e.day_std,
+                { r_xs: e.r_xs, r_tot: e.r_tot, r_kha: e.r_kha, r_tb: e.r_tb }, e.examples.map((x) => [x.dt, x.cl])]);
+            if (this.state.activeNav === "kpi_cfg") {
+                await this.loadKpiCfgPage();
+            } else {
+                this.state.done.kpiEdit = null;
+                await this.loadDoneMonthly();
+            }
             this.notification.add("Đã lưu cấu hình KPI", { type: "success" });
         } catch (error) {
             this.notifyError(error);
@@ -1886,8 +2010,27 @@ export class StoreChecklistShell extends Component {
         return groups.sort((a, b) => (b.kpi || 0) - (a.kpi || 0) || a.store.localeCompare(b.store));
     }
 
+    // chú thích "Cách tính hiệu suất KPI" (BC Hiệu suất NVBH): phép tính cụ thể bằng số của nhân viên đầu tiên đang hiện
+    get perfFormulaParts() {
+        const r = this.perfRows[0];
+        if (!r) {
+            return null;
+        }
+        const cfg = this.state.perf.data?.kpi_cfg || { w_dt: 50, w_cl: 50 };
+        const vn = (n) => String(Math.round(n * 100) / 100).replace(".", ",");
+        const dt = r.target_nv ? (100 * (r.revenue || 0)) / r.target_nv : 0;
+        const cl = r.std ? (100 * (r.real || 0)) / r.std : 0;
+        return {
+            name: r.name, conf: r.conf ?? (r.real || 0) + (r.minus || 0), minus: r.minus || 0, real: r.real || 0, std: r.std || 0,
+            revenue: r.revenue || 0, target: r.target_nv || 0,
+            cl_txt: `${vn(Math.round(cl * 10) / 10)}%`, dt_txt: `${vn(Math.round(dt * 10) / 10)}%`,
+            dt_part: vn((cfg.w_dt / 100) * Math.min(100, dt)), cl_part: vn((cfg.w_cl / 100) * Math.min(100, cl)),
+            kpi: r.kpi, rank: r.rank_code || "-",
+        };
+    }
+
     perfKpiRank(v) {
-        return v >= 90 ? "XUẤT SẮC" : v >= 75 ? "TỐT" : v >= 60 ? "KHÁ" : v >= 50 ? "TRUNG BÌNH" : "YẾU";
+        return this.kpiRankOf(v, this.state.perf.data?.kpi_cfg);
     }
 
     perfRankTone(rank) {
@@ -7371,6 +7514,44 @@ export class StoreChecklistShell extends Component {
         };
     }
 
+    // Biểu đồ cột nhóm "Xu hướng thực hiện Audit theo miền": mỗi tháng một nhóm cột (số cửa hàng đã Audit của từng miền)
+    get trendBarData() {
+        const trend = this.state.dash?.trend || [];
+        const all = [
+            { key: "Nam", label: "Miền Nam", color: "#5b9cf8", text: "#2563eb" },
+            { key: "ĐTT", label: "Miền ĐTT", color: "#5fd39a", text: "#1e293b" },
+            { key: "Bắc", label: "Miền Bắc", color: "#a98ae6", text: "#1e293b" },
+            { key: "other", label: "Khác", color: "#cbd5e1", text: "#1e293b" },
+        ];
+        const series = all.filter((s) => s.key !== "other" || trend.some((t) => (t.by_mien || {}).other));
+        const W = 1200, H = 260, L = 44, R = 12, T = 22, B = 30;
+        const max = Math.max(4, ...trend.flatMap((t) => series.map((s) => (t.by_mien || {})[s.key] || 0)));
+        const raw = (max * 1.15) / 4;
+        const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+        const step = [1, 2, 2.5, 3, 5, 10].map((m) => m * mag).find((v) => v >= raw);
+        const top = step * 4;
+        const ph = H - T - B;
+        const slot = (W - L - R) / Math.max(trend.length, 1);
+        const bw = Math.min(46, (slot * 0.78) / series.length);
+        const gap = 6;
+        const gw = series.length * bw + (series.length - 1) * gap;
+        const groups = trend.map((t, i) => {
+            const x0 = L + slot * i + (slot - gw) / 2;
+            return {
+                label: t.label, cx: L + slot * i + slot / 2,
+                bars: series.map((s, j) => {
+                    const v = (t.by_mien || {})[s.key] || 0;
+                    const h = (ph * v) / top;
+                    return { key: s.key, x: x0 + j * (bw + gap), y: T + ph - h, w: bw, h, v, color: s.color, text: s.text };
+                }),
+            };
+        });
+        return {
+            W, H, L, R, series, groups, base: T + ph,
+            ticks: [0, 1, 2, 3, 4].map((i) => ({ y: T + ph * (1 - i / 4), label: Math.round(i * step * 10) / 10 })),
+        };
+    }
+
     // Lịch sử các màn đã mở để nút "Quay lại" trả về đúng nội dung trước đó
     track(entry) {
         if (this._goingBack) {
@@ -7446,6 +7627,9 @@ export class StoreChecklistShell extends Component {
     }
 
     async onNavChild(child) {
+        if (this.state.activeNav === "kpi_cfg" && child?.id !== "kpi_cfg" && !child?.folder) {
+            this.state.done.kpiEdit = null; // rời Cấu hình KPI: bảng Checklist NV không mở sẵn chế độ sửa
+        }
         this.loadBadges();
         if (child?.folder) {
             this.state.openGroups[child.id] = !this.state.openGroups[child.id];
@@ -7471,6 +7655,13 @@ export class StoreChecklistShell extends Component {
             this.state.contentMode = "list";
             this.state.embeddedViewProps = null;
             return this.loadReport();
+        }
+        if (child?.id === "kpi_cfg") {
+            this.track({ child });
+            this.state.activeNav = "kpi_cfg";
+            this.state.contentMode = "list";
+            this.state.embeddedViewProps = null;
+            return this.loadKpiCfgPage();
         }
         if (child?.id === "photo_retention") {
             this.track({ child });

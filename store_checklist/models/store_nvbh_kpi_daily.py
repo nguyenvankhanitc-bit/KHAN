@@ -13,9 +13,44 @@ from odoo.exceptions import AccessError, UserError
 
 from .store_nvbh_check import EVAL_SCORE_RATE, count_errors
 
-KPI_DAY_RANKS = [(90.0, 'XUẤT SẮC'), (75.0, 'TỐT'), (60.0, 'KHÁ'), (50.0, 'TRUNG BÌNH'), (-1.0, 'YẾU')]
+import json
+
+KPI_DAY_RANKS = [(100.0, 'XUẤT SẮC'), (90.0, 'TỐT'), (80.0, 'KHÁ'), (60.0, 'TRUNG BÌNH'), (-1.0, 'YẾU')]
 CFG_KEYS = {'w_dt': ('store_checklist.kpi_w_dt', 50.0), 'w_cl': ('store_checklist.kpi_w_cl', 50.0),
-            'day_std': ('store_checklist.kpi_day_std', 97.0)}
+            'day_std': ('store_checklist.kpi_day_std', 97.0),
+            # ngưỡng Xếp loại KPI (từ điểm): Xuất sắc / Tốt / Khá / Trung bình; còn lại là Yếu
+            'r_xs': ('store_checklist.kpi_r_xs', 100.0), 'r_tot': ('store_checklist.kpi_r_tot', 90.0),
+            'r_kha': ('store_checklist.kpi_r_kha', 80.0), 'r_tb': ('store_checklist.kpi_r_tb', 60.0)}
+RANK_KEYS = [('r_xs', 'XUẤT SẮC'), ('r_tot', 'TỐT'), ('r_kha', 'KHÁ'), ('r_tb', 'TRUNG BÌNH')]
+EXAMPLES_KEY = 'store_checklist.kpi_examples'
+# Bảng mô phỏng KPI (Cấu hình): mỗi dòng = [% Doanh thu, % Checklist]
+DEFAULT_EXAMPLES = [[30, 100], [30, 50], [0, 100], [80, 100], [100, 80], [100, 100]]
+
+
+def _vn(v):
+    return ('%g' % v).replace('.', ',')
+
+
+def rank_ranges(ranks):
+    """{tên xếp loại: khoảng điểm} theo bảng ngưỡng [(từ điểm, tên), ..., (-1, 'YẾU')]."""
+    out, upper = {}, None
+    for lim, name in ranks:
+        if lim < 0:
+            out[name] = '< %s' % _vn(upper if upper is not None else 0)
+        elif upper is None:
+            out[name] = _vn(lim) if lim >= 100 else '≥ %s' % _vn(lim)
+        else:
+            out[name] = '%s – %s' % (_vn(lim), _vn(round(upper - 0.1, 1)))
+        upper = lim
+    return out
+
+
+def rank_formula(ref, ranks):
+    """Công thức Excel xếp loại (IF lồng nhau) theo bảng ngưỡng."""
+    expr = '"%s"' % ranks[-1][1]
+    for lim, name in reversed(ranks[:-1]):
+        expr = 'IF(%s>=%g,"%s",%s)' % (ref, lim, name, expr)
+    return expr
 
 
 def _round1(v):
@@ -23,10 +58,10 @@ def _round1(v):
     return math.floor(v * 10 + 0.5 + 1e-9) / 10.0
 
 
-def kpi_rank(score):
+def kpi_rank(score, ranks=None):
     if score is None:
         return '-'
-    return next(name for lim, name in KPI_DAY_RANKS if score >= lim)
+    return next(name for lim, name in (ranks or KPI_DAY_RANKS) if score >= lim)
 
 
 class StoreNvbhCheckKpiDaily(models.Model):
@@ -42,14 +77,27 @@ class StoreNvbhCheckKpiDaily(models.Model):
                 out[k] = float(P.get_param(key) or dflt)
             except ValueError:
                 out[k] = dflt
+        out['ranks'] = [[out[k], nm] for k, nm in RANK_KEYS] + [[-1.0, 'YẾU']]
+        out['rank_ranges'] = rank_ranges(out['ranks'])
+        try:
+            ex = json.loads(P.get_param(EXAMPLES_KEY) or 'null')
+            out['examples'] = [[float(a), float(b)] for a, b in ex] if isinstance(ex, list) else DEFAULT_EXAMPLES
+        except (ValueError, TypeError):
+            out['examples'] = DEFAULT_EXAMPLES
         out['can_edit'] = self.env.is_admin() or self.env.user.has_group('store_checklist.group_store_manager')
         return out
 
     @api.model
-    def save_kpi_daily_cfg(self, w_dt, w_cl, day_std):
+    def save_kpi_daily_cfg(self, w_dt, w_cl, day_std, ranks=None, examples=None):
         if not (self.env.is_admin() or self.env.user.has_group('store_checklist.group_store_manager')):
             raise AccessError(_('Chỉ Quản lý mới được sửa cấu hình KPI.'))
+        cur = self.get_kpi_daily_cfg()
         vals = {'w_dt': float(w_dt or 0), 'w_cl': float(w_cl or 0), 'day_std': float(day_std or 0)}
+        for k, _nm in RANK_KEYS:
+            vals[k] = float((ranks or {}).get(k, cur[k]) or 0)
+        lims = [vals[k] for k, _nm in RANK_KEYS]
+        if not (lims[0] <= 100 and lims[-1] >= 0 and all(a > b for a, b in zip(lims, lims[1:]))):
+            raise UserError(_('Ngưỡng xếp loại phải giảm dần trong khoảng 0 – 100: Xuất sắc > Tốt > Khá > Trung bình.'))
         if not (0 <= vals['w_dt'] <= 100 and 0 <= vals['w_cl'] <= 100) or abs(vals['w_dt'] + vals['w_cl'] - 100) > 0.001:
             raise UserError(_('Tỷ trọng Doanh thu + Checklist phải bằng 100%.'))
         if vals['day_std'] < 0:
@@ -57,6 +105,14 @@ class StoreNvbhCheckKpiDaily(models.Model):
         P = self.env['ir.config_parameter'].sudo()
         for k, (key, _d) in CFG_KEYS.items():
             P.set_param(key, ('%g' % vals[k]))
+        if examples is not None:
+            rows = []
+            for ex in list(examples)[:30]:
+                try:
+                    rows.append([max(0.0, min(1000.0, float(ex[0] or 0))), max(0.0, min(1000.0, float(ex[1] or 0)))])
+                except (TypeError, ValueError, IndexError):
+                    continue
+            P.set_param(EXAMPLES_KEY, json.dumps(rows))
         return self.get_kpi_daily_cfg()
 
     # ------------------------------------------------------------------ dữ liệu
@@ -136,7 +192,7 @@ class StoreNvbhCheckKpiDaily(models.Model):
         return {
             'target_month': target_month, 'target': t_target, 'revenue': t_rev, 'dt_pct': m_dt,
             'missing': max(0, target_month - t_rev), 'std': round(std, 2), 'conf': round(conf, 2), 'minus': round(minus, 2),
-            'real': round(real, 2), 'cl_pct': m_cl, 'kpi': m_kpi, 'rank': kpi_rank(m_kpi), 'days': len(days),
+            'real': round(real, 2), 'cl_pct': m_cl, 'kpi': m_kpi, 'rank': kpi_rank(m_kpi, cfg['ranks']), 'days': len(days),
             'groups': [round(g, 2) for g in groups],
         }
 
@@ -203,7 +259,7 @@ class StoreNvbhCheckKpiDaily(models.Model):
                 'target': tg, 'revenue': rev, 'dt_pct': dt_pct, 'missing': max(0, tg - rev) if tg else None,
                 'done': done, 'total': total, 'std': round(std, 2), 'conf': round(conf, 2) if not future else 0.0,
                 'minus': round(minus, 2) if not future else 0.0, 'real': round(real, 2), 'cl_pct': cl_pct,
-                'kpi': kpi, 'rank': kpi_rank(kpi),
+                'kpi': kpi, 'rank': kpi_rank(kpi, cfg['ranks']),
             })
 
         valid = [r for r in rows if r['valid']]
@@ -221,7 +277,7 @@ class StoreNvbhCheckKpiDaily(models.Model):
         total = {
             'target': t_target, 'revenue': t_rev, 'dt_pct': m_dt, 'missing': max(0, target_month - t_rev),
             'std': round(t_std, 2), 'conf': round(t_conf, 2), 'minus': round(t_minus, 2), 'real': round(t_real, 2),
-            'cl_pct': m_cl, 'kpi': m_kpi, 'rank': kpi_rank(m_kpi), 'days': len(valid), 'until': last[:5],
+            'cl_pct': m_cl, 'kpi': m_kpi, 'rank': kpi_rank(m_kpi, cfg['ranks']), 'days': len(valid), 'until': last[:5],
         }
         return {'cfg': cfg, 'target_month': target_month, 'target_day': target_day, 'code': code,
                 'today': today.strftime('%d/%m/%Y'), 'rows': rows, 'total': total}
@@ -343,7 +399,7 @@ class StoreNvbhCheckKpiDaily(models.Model):
                 ws.write_formula(row, 11, '=IF(OR(O{0}=0,H{0}=0),"-",K{0}/H{0})'.format(x), fmt(kd, 'pct_red'), r['cl_pct'] if r['cl_pct'] is not None else '-')
                 ws.write_formula(row, 12, '=IF(OR(C{0}=0,H{0}=0),"-",ROUND($B$3*MIN(100,E{0}*100)+$D$3*MIN(100,L{0}*100),1))'.format(x),
                                  fmt(kd, 'kpi_red'), r['kpi'] if r['kpi'] is not None else '-')
-                ws.write_formula(row, 13, '=IF(M{0}="-","-",IF(M{0}>=90,"XUẤT SẮC",IF(M{0}>=75,"TỐT",IF(M{0}>=60,"KHÁ",IF(M{0}>=50,"TRUNG BÌNH","YẾU")))))'.format(x),
+                ws.write_formula(row, 13, '=IF(M{0}="-","-",%s)'.format(x) % rank_formula('M%d' % x, cfg['ranks']),
                                  fmt(kd, 'rank'), r['rank'])
             a, b = r0 + 1, r0 + max(len(rows), 1)
             tr = r0 + len(rows)
@@ -364,7 +420,7 @@ class StoreNvbhCheckKpiDaily(models.Model):
             ws.write_formula(tr, 10, '=MAX(0,I{0}-J{0})'.format(y), f_tot['num'], t['real'])
             ws.write_formula(tr, 11, '=IF(H{0}>0,K{0}/H{0},0)'.format(y), f_tot['pct'], t['cl_pct'])
             ws.write_formula(tr, 12, '=ROUND($B$3*MIN(100,E{0}*100)+$D$3*MIN(100,L{0}*100),1)'.format(y), f_tot['kpi'], t['kpi'])
-            ws.write_formula(tr, 13, '=IF(M{0}>=90,"XUẤT SẮC",IF(M{0}>=75,"TỐT",IF(M{0}>=60,"KHÁ",IF(M{0}>=50,"TRUNG BÌNH","YẾU"))))'.format(y),
+            ws.write_formula(tr, 13, '=' + rank_formula('M%d' % y, cfg['ranks']),
                              f_tot['rank'], t['rank'])
             nr = tr + 2
             ws.merge_range(nr, 0, nr, 13, 'CÔNG THỨC TỔNG CUỐI THÁNG:', f_note_h)

@@ -801,11 +801,11 @@ class StoreNvbhCheckKpi(models.Model):
                 rec['g_max'][idx] += l.max_score or 0.0
 
         # Số liệu từng nhân viên = TỔNG LŨY KẾ của bảng Checklist NV (Đánh giá checklist NV > Checklist NV): cùng hàm tính
-        from .store_nvbh_kpi_daily import KPI_DAY_RANKS
+        kcfg = self.get_kpi_daily_cfg()
         rank_tones = {'XUẤT SẮC': 'green', 'TỐT': 'blue', 'KHÁ': 'orange', 'TRUNG BÌNH': 'orange', 'YẾU': 'red'}
-        rank_ranges = {'XUẤT SẮC': '≥ 90', 'TỐT': '75 – 89,9', 'KHÁ': '60 – 74,9', 'TRUNG BÌNH': '50 – 59,9', 'YẾU': '< 50'}
+        rank_ranges = kcfg['rank_ranges']
         rank_levels = [{'code': nm, 'name': nm, 'score_range': rank_ranges[nm], 'tone': rank_tones[nm], 'count': 0}
-                       for _lim, nm in KPI_DAY_RANKS]
+                       for _lim, nm in kcfg['ranks']]
         lv_idx_map = {lv['code']: i for i, lv in enumerate(rank_levels)}
         group_of = lambda ln: g_norm_idx.get(_norm_grp(ln.sub_category))
 
@@ -822,12 +822,12 @@ class StoreNvbhCheckKpi(models.Model):
                 **{gk: gv for gk, gv in zip(g_keys, k['groups'])},
                 'target_nv': k['target_month'], 'revenue': k['revenue'], 'missing': k['missing'],
                 'rev_pct': round(100.0 * k['dt_pct'], 1) if k['target_month'] else None,
-                'std': k['std'], 'minus': k['minus'], 'real': k['real'], 'cl_pct': cl, 'kpi': k['kpi'], 'days': k['days'],
+                'std': k['std'], 'conf': k['conf'], 'minus': k['minus'], 'real': k['real'], 'cl_pct': cl, 'kpi': k['kpi'], 'days': k['days'],
                 # tên cũ (giao diện điện thoại / tổng hợp)
                 'tasks_total': k['real'], 'max_total': k['std'], 'tasks_pct': cl, 'avg_pct': cl, 'complete': cl,
                 'rate_label': ('%s%%' % ('%.1f' % cl).replace('.', ',')),
                 'rank_short': k['rank'], 'rank_code': k['rank'], 'rank_tone': rank_tones[k['rank']],
-                'passed': k['kpi'] >= 75,
+                'passed': k['kpi'] >= kcfg['r_tot'],
             }
             rows.append(row)
 
@@ -1032,7 +1032,8 @@ class StoreNvbhCheckKpi(models.Model):
                    '% Đạt\nTarget', 'DT Còn Thiếu\n(VNĐ)', *data['group_names'], 'Điểm Chuẩn\nPhụ Trách', 'Điểm Trừ /\nĐiểm Lỗi',
                    'Điểm Thực\nĐạt', 'Tỷ lệ đạt\nChecklist (%)', 'Điểm KPI\n(0-100)', 'Xếp loại KPI']
         widths = [6, 12, 26, 10, 9, 15, 15, 10, 15, *([12] * ng), 12, 11, 11, 12, 11, 14]
-        rank_f = lambda ref: '=IF({0}>=90,"XUẤT SẮC",IF({0}>=75,"TỐT",IF({0}>=60,"KHÁ",IF({0}>=50,"TRUNG BÌNH","YẾU"))))'.format(ref)
+        from .store_nvbh_kpi_daily import rank_formula
+        rank_f = lambda ref: '=' + rank_formula(ref, kcfg.get('ranks') or [[100, 'XUẤT SẮC'], [90, 'TỐT'], [80, 'KHÁ'], [60, 'TRUNG BÌNH'], [-1, 'YẾU']])
         kpi_f = lambda pct, rate: '=ROUND(%s*MIN(100,%s*100)+%s*MIN(100,%s*100),1)' % (w_dt, pct, w_cl, rate)
         sales = data.get('store_sales') or {}
 
@@ -1195,7 +1196,7 @@ class StoreNvbhCheckKpi(models.Model):
                     ('1. Điểm Thực Đạt (%s):' % cell(first, C_REAL), 'MAX(0, Tổng điểm các nhóm CHT xác nhận - Điểm Trừ / Lỗi) — mỗi mục chỉ trừ tối đa bằng điểm chuẩn của mục đó.'),
                     ('2. Tỷ lệ đạt Checklist %% (%s):' % cell(first, C_RATE), 'Điểm Thực Đạt / Điểm Chuẩn Phụ Trách (các ngày đã tới có phiếu checklist).'),
                     ('3. Điểm KPI 0-100 (%s):' % cell(first, C_KPI), 'ROUND(w_DT * MIN(100, %% Đạt Target * 100) + w_CL * MIN(100, %% Đạt Checklist * 100), 1) — '
-                                                                    'w_DT = %s, w_CL = %s; ≥ 90 XUẤT SẮC · 75–89,9 TỐT · 60–74,9 KHÁ · 50–59,9 TRUNG BÌNH · < 50 YẾU.' % (w_dt, w_cl))):
+                                                                    'w_DT = %s, w_CL = %s; %s.' % (w_dt, w_cl, data.get('rank_legend') or ''))):
                 r += 1
                 ws.merge_range(r, 0, r, 3, lbl, f_brief)
                 ws.merge_range(r, 4, r, ncol - 1, txt, f_wk_val)

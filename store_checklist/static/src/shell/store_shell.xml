@@ -3569,8 +3569,19 @@
                     <div class="o_store_perm_head">
                         <div>
                             <h2><i class="fa fa-sliders"/> Cấu hình KPI nhân viên bán hàng</h2>
-                            <p class="text-muted">Thang điểm xếp loại KPI và bảng mô phỏng. Thang điểm áp dụng cho bảng Checklist NV, BC Hiệu suất NVBH và file Excel. Tỷ lệ Doanh thu / Checklist đổi ở nút Cấu hình của bảng Checklist NV.</p>
+                            <p class="text-muted">Phân chia % KPI (Doanh thu / Checklist) và thang điểm xếp loại. Áp dụng cho bảng Checklist NV, BC Hiệu suất NVBH và file Excel.</p>
                         </div>
+                    </div>
+                    <div class="o_kpi_split">
+                        <div class="ks_h"><i class="fa fa-pie-chart"/> Phân chia % KPI</div>
+                        <div class="ks_split_row">
+                            <label class="sp sp-dt">Doanh thu <input type="number" min="0" max="100" step="1" t-att-value="state.done.kpiEdit.w_dt" t-on-input="(ev) => this.onKpiCfgInput('w_dt', ev)" t-att-disabled="!state.kpiCanEdit"/> %</label>
+                            <span class="sp_op">+</span>
+                            <label class="sp sp-cl">Checklist <input type="number" min="0" max="100" step="1" t-att-value="state.done.kpiEdit.w_cl" t-on-input="(ev) => this.onKpiCfgInput('w_cl', ev)" t-att-disabled="!state.kpiCanEdit"/> %</label>
+                            <span class="sp_op">=</span>
+                            <b class="sp_total">100%</b>
+                        </div>
+                        <div class="ks_note">KPI tháng = <t t-esc="fmtNum(state.done.kpiEdit.w_dt)"/>% × % Đạt Target + <t t-esc="fmtNum(state.done.kpiEdit.w_cl)"/>% × % Checklist (mỗi phần tính tối đa 100%). Nhập một ô, ô còn lại tự tính cho đủ 100%.</div>
                     </div>
                     <t t-call="store_checklist.KpiSetupPanel"/>
                     <div class="o_kpi_cfg_actions" t-if="state.kpiCanEdit">

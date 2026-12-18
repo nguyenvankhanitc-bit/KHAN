@@ -5936,3 +5936,13 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
 .o_store_dash .o_store_trend_svg { max-height: 300px; }
 .o_store_dash .o_store_trend_svg .tick { font-size: 13px; fill: #334155; }
 .o_store_dash .o_store_trend_svg .tval { font-size: 14px; font-weight: 500; }
+
+.o_store_kpi_cfg_page .o_kpi_split { background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; margin-top: 10px;
+    .ks_h { font-weight: 700; color: #1e3a8a; margin-bottom: 8px; }
+    .ks_split_row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .sp { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 6px; font-weight: 600; font-size: .85rem; margin: 0; }
+    .sp input { display: inline-block; width: 64px; padding: 2px 6px; border: 1px solid #94a3b8; border-radius: 4px; text-align: center; background: #fff; }
+    .sp-dt { background: #e0f2fe; color: #075985; } .sp-cl { background: #dcfce7; color: #166534; }
+    .sp_op { font-weight: 700; color: #475569; } .sp_total { color: #0f172a; }
+    .ks_note { margin-top: 6px; font-size: .78rem; color: #64748b; }
+}

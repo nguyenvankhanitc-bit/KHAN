@@ -95,6 +95,7 @@ def _vn(n, digits=1):
 
 
 OTHER_GROUP = 'KHÁC (NHÓM ĐÃ XÓA)'
+DAILY_BASE = 'công việc hằng ngày'  # phiếu cũ thuộc nhóm đã xóa -> tính vào nhóm này
 
 
 def _norm_grp(s):
@@ -740,8 +741,8 @@ class StoreNvbhCheckKpi(models.Model):
                 return grp.name
             sub = (ln.sub_category or '').strip()
             if sub not in cache:
-                # nhóm cũ đã bị xóa: gom vào một cột chung ở cuối bảng
-                cache[sub] = by_base.get(base(sub)) or (OTHER_GROUP if sub else sub)
+                # nhóm cũ đã bị xóa: tính vào nhóm CÔNG VIỆC HẰNG NGÀY (không có thì gom vào một cột chung ở cuối bảng)
+                cache[sub] = by_base.get(base(sub)) or ((by_base.get(DAILY_BASE) or OTHER_GROUP) if sub else sub)
             return cache[sub]
         return namer
 

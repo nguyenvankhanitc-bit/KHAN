@@ -129,7 +129,7 @@ class StoreNvbhTaskGroupRenumber(models.Model):
     def _renumber_groups_once(self):
         """Chạy một lần: nhóm đang dùng (hai bên NVBH / CHT) viết CHỮ IN HOA và đánh số lại 01, 02, 03...
         theo thứ tự hiện tại (số đầu tên cũ, rồi Thứ tự); tên hai bên giống hệt nhau."""
-        key = 'store_checklist.nvbh_cht_group_renumber.v2'
+        key = 'store_checklist.nvbh_cht_group_renumber.v3'  # v3: lấp số còn trống sau các lần xóa nhóm trước v393
         params = self.env['ir.config_parameter'].sudo()
         if params.get_param(key):
             return

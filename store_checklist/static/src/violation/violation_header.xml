@@ -113,6 +113,17 @@
         </Dialog>
     </t>
 
+    <t t-name="store_checklist.ViolStoresListView" t-inherit="web.ListView" t-inherit-mode="primary">
+        <xpath expr="//Layout" position="before">
+            <div class="o_store_viol_tabs">
+                <button type="button" t-att-class="'vt_tab is-doing' + (tabState.tab === 'doing' ? ' is-active' : '')" t-on-click="() => this.setTab('doing')">
+                    <i class="fa fa-hourglass-half"/> Đang xử lý <span class="vt_count" t-esc="tabState.counts.doing"/></button>
+                <button type="button" t-att-class="'vt_tab is-done' + (tabState.tab === 'done' ? ' is-active' : '')" t-on-click="() => this.setTab('done')">
+                    <i class="fa fa-check-circle"/> Đã kiểm soát xong <span class="vt_count" t-esc="tabState.counts.done"/></button>
+            </div>
+        </xpath>
+    </t>
+
     <t t-name="store_checklist.ViolationListView" t-inherit="web.ListView" t-inherit-mode="primary">
         <xpath expr="//Layout" position="before">
             <StoreViolationHeader auditId="props.context.default_audit_id" bus="model.bus"/>

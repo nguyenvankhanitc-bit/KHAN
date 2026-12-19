@@ -232,7 +232,7 @@ export class StoreChecklistShell extends Component {
     async loadBadges() {
         try {
             const scope = await this.orm.call("store.audit", "get_violation_scope", []);
-            this.state.badges.violation_stores = await this.orm.searchCount("store.audit", [["state", "!=", "draft"], ["error_count", ">", 0], ...scope]);
+            this.state.badges.violation_stores = await this.orm.searchCount("store.audit", [["state", "!=", "draft"], ["error_count", ">", 0], ["violation_controlled", "=", false], ...scope]);
         } catch {
             this.state.badges.violation_stores = 0;
         }

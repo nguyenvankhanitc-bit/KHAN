@@ -92,7 +92,7 @@ export class StoreViolationHeader extends Component {
         const out = el("table");
         const head = el("tr");
         const heads = [...table.querySelectorAll("thead th")].filter((th) => th.dataset.name);
-        const grp = (name) => (["responsible_ids", "action_plan", "attachment_ids", "resp_note", "date_done", "deadline", "time_left", "state"].includes(name) ? "g1" : ["reviewer_ids", "control_done", "review_note"].includes(name) ? "g2" : "");
+        const grp = (name) => (["responsible_ids", "action_plan", "attachment_ids", "resp_note", "date_done", "deadline", "time_left", "state"].includes(name) ? "g1" : ["reviewer_ids", "control_done", "refund", "review_note"].includes(name) ? "g2" : "");
         heads.forEach((th) => head.appendChild(el("th", grp(th.dataset.name), th.innerText.trim())));
         out.appendChild(head);
         table.querySelectorAll("tbody tr").forEach((tr) => {
@@ -875,3 +875,40 @@ export class StoreBenchmarkRenderer extends ListRenderer {
 registry.category("views").add("store_benchmark_list", { ...listView, Controller: StoreBenchmarkController, Renderer: StoreBenchmarkRenderer });
 registry.category("views").add("store_violation_readonly", { ...listView, Renderer: StoreViolationReadonlyRenderer });
 registry.category("views").add("store_violation_list", { ...listView, Controller: StoreViolationController, Renderer: StoreViolationRenderer });
+
+// Cửa hàng sai phạm: 2 tab "Đang xử lý" / "Đã kiểm soát xong" (mọi lỗi đã được tích Kết quả kiểm soát)
+export class StoreViolStoresController extends ListController {
+    static template = "store_checklist.ViolStoresListView";
+    setup() {
+        super.setup();
+        this.tabState = useState({ tab: "doing", counts: { doing: 0, done: 0 } });
+        this.tabOrm = useService("orm");
+        const load = this.model.load.bind(this.model);
+        this.model.load = (params = {}) => {
+            const base = params.domain || this.props.domain || [];
+            this.refreshTabCounts(base);
+            return load({ ...params, domain: [...base, ...this.tabDomain(this.tabState.tab)] });
+        };
+    }
+    tabDomain(tab) {
+        return [["violation_controlled", "=", tab === "done"]];
+    }
+    async refreshTabCounts(base) {
+        try {
+            const [doing, done] = await Promise.all(["doing", "done"].map((t) =>
+                this.tabOrm.searchCount(this.props.resModel, [...base, ...this.tabDomain(t)])));
+            Object.assign(this.tabState.counts, { doing, done });
+        } catch {
+            // không đọc được số lượng thì bỏ qua, danh sách vẫn hiện
+        }
+    }
+    async setTab(tab) {
+        if (this.tabState.tab === tab) {
+            return;
+        }
+        this.tabState.tab = tab;
+        await this.model.load({ domain: this.props.domain });
+    }
+}
+registry.category("views").add("store_viol_stores", { ...listView, Controller: StoreViolStoresController });
+

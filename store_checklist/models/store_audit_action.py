@@ -58,6 +58,8 @@ class StoreAuditAction(models.Model):
     line_requirement = fields.Text(related='line_id.requirement', string='Quy định cơ bản')
     line_attachment_ids = fields.Many2many(related='line_id.attachment_ids', string='Hình ảnh', readonly=True)
     score_deduct = fields.Float(string='Điểm trừ', compute='_compute_score_deduct', store=True)
+    refund = fields.Boolean(string='Hoàn điểm', tracking=True, copy=False,
+                            help='Tích: điểm trừ của tiêu chí được hoàn lại cho cửa hàng (cộng vào điểm, tỷ lệ đạt, xếp loại của phiếu giám sát; biên bản PDF giữ nguyên).')
 
     done_notified = fields.Boolean(string='Đã báo hoàn thành', copy=False)
     resp_locked = fields.Boolean(string='Đã khóa việc khắc phục', copy=False, help='Bật khi lưu Hoàn thành: người phụ trách không sửa lại được nữa')
@@ -79,7 +81,7 @@ class StoreAuditAction(models.Model):
     def write(self, vals):
         if not self.env.su:  # code hệ thống (sudo/cron) không bị chặn
             resp = {'action_plan', 'attachment_ids', 'resp_note', 'date_done', 'state'} & set(vals)
-            ctrl = {'control_done', 'review_note'} & set(vals)
+            ctrl = {'control_done', 'review_note', 'refund'} & set(vals)
             for rec in self:
                 if 'issue' in vals and vals['issue'] != rec.issue:
                     raise AccessError(_('Chi tiết lỗi là nội dung của người đánh giá, không được chỉnh sửa.'))
@@ -90,6 +92,11 @@ class StoreAuditAction(models.Model):
                 if ctrl and not rec.can_edit_ctrl:
                     raise AccessError(_('Chỉ người kiểm soát của tiêu chí này mới được cập nhật kết quả kiểm soát.'))
         by_user = not self.env.su and bool({'action_plan', 'attachment_ids', 'resp_note', 'date_done', 'state'} & set(vals))
+        if 'state' in vals:  # ghi lại ngày chuyển Hoàn thành để Timeleft dừng lại; mở lại thì xóa
+            if vals['state'] == 'done':
+                vals = dict(vals, done_at=fields.Date.context_today(self))
+            else:
+                vals = dict(vals, done_at=False)
         res = super().write(vals)
         newly_done = self.browse()
         if 'state' in vals:
@@ -177,24 +184,45 @@ class StoreAuditAction(models.Model):
     time_left_tone = fields.Selection([('ok', 'Còn hạn'), ('warn', 'Sắp hết hạn'), ('late', 'Quá hạn'), ('done', 'Đã xong')],
                                       compute='_compute_time_left')
 
-    @api.depends('deadline', 'state', 'date_done')
+    done_at = fields.Date(string='Ngày chuyển Hoàn thành', readonly=True, copy=False)
+
+    @api.model
+    def _backfill_done_at_once(self):
+        """Việc đã Hoàn thành trước khi có done_at: lấy ngày chuyển trạng thái từ lịch sử theo dõi (không có thì ngày sửa cuối)."""
+        ICP = self.env['ir.config_parameter'].sudo()
+        if ICP.get_param('store_checklist.done_at_backfill_v1'):
+            return
+        Track = self.env['mail.tracking.value'].sudo()
+        for act in self.sudo().search([('state', '=', 'done'), ('done_at', '=', False)]):
+            tv = Track.search([('mail_message_id.model', '=', self._name), ('mail_message_id.res_id', '=', act.id),
+                               ('field_id.name', '=', 'state'), ('new_value_char', '=', 'Hoàn thành')], order='id desc', limit=1)
+            when = tv.mail_message_id.date or act.write_date
+            act.with_context(tracking_disable=True).write({'done_at': fields.Datetime.context_timestamp(act, when).date()})
+        ICP.set_param('store_checklist.done_at_backfill_v1', '1')
+
+    @api.depends('deadline', 'state', 'date_done', 'done_at')
     @api.depends_context('uid')
     def _compute_time_left(self):
-        """Số ngày còn lại tới Deadline; đã hoàn thành thì so ngày hoàn thành với Deadline."""
+        """Đếm ngược tới Deadline (= ngày giám sát lưu phiếu + số ngày Deadline của tiêu chí):
+        Timeleft = Deadline - hôm nay. > 0: "Còn N ngày"; = 0: "Hết hạn hôm nay"; < 0: "Trễ N ngày".
+        Đã hoàn thành thì so Ngày hoàn thành với Deadline."""
         today = fields.Date.context_today(self)
         for rec in self:
             if not rec.deadline:
                 rec.time_left, rec.time_left_tone = '', False
-            elif rec.state == 'done' and not rec.date_done:
-                rec.time_left, rec.time_left_tone = _('Đã xong'), 'done'
-            elif rec.state == 'done':
-                late = (rec.date_done - rec.deadline).days
-                rec.time_left = _('Xong trễ %s ngày') % late if late > 0 else _('Xong đúng hạn')
-                rec.time_left_tone = 'late' if late > 0 else 'done'
             else:
-                left = (rec.deadline - today).days
-                if left < 0:
-                    rec.time_left, rec.time_left_tone = _('Quá hạn %s ngày') % -left, 'late'
+                # Hoàn thành: Timeleft dừng lại tại ngày hoàn thành (Ngày hoàn thành, không có thì ngày chuyển trạng thái)
+                end = today
+                if rec.state == 'done':
+                    end = rec.date_done or rec.done_at or (
+                        rec.write_date and fields.Datetime.context_timestamp(rec, rec.write_date).date()) or today
+                left = (rec.deadline - end).days
+                if rec.state == 'done':
+                    rec.time_left_tone = 'late' if left < 0 else 'done'
+                    rec.time_left = (_('Trễ %s ngày') % -left if left < 0 else
+                                     _('Hết hạn hôm nay') if left == 0 else _('Còn %s ngày') % left)
+                elif left < 0:
+                    rec.time_left, rec.time_left_tone = _('Trễ %s ngày') % -left, 'late'
                 elif left == 0:
                     rec.time_left, rec.time_left_tone = _('Hết hạn hôm nay'), 'warn'
                 else:
@@ -233,7 +261,8 @@ class StoreAuditAction(models.Model):
             # điểm đạt / chuẩn của cả phiếu; điểm trừ chỉ của các tiêu chí đang xử lý trong bảng
             'max': audit.max_score,
             'got': audit.total_score,
-            'deduct': sum(acts.line_id.mapped('actual_score')) - sum(acts.line_id.mapped('max_score')),
+            'deduct': sum(acts.line_id.mapped('actual_score')) - sum(acts.line_id.mapped('max_score'))
+                      + sum(max(0.0, a.line_id.max_score - a.line_id.actual_score) for a in acts.filtered('refund')),
             'total': total,
             'done': done,
             'status': 'Hoàn thành' if total and done == total else 'Đang xử lý',

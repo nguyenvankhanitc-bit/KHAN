@@ -21,7 +21,7 @@
         <field name="paperformat_id" ref="paperformat_store_audit"/>
         <!-- cache PDF; tên chứa mốc sửa cuối của phiếu và các dòng nên sửa điểm là tự dựng lại -->
         <field name="attachment_use" eval="True"/>
-        <field name="attachment">'Bien-ban-v19-%s-%s-%s-%s.pdf' % (object.id, len(object.line_ids), max(object.line_ids.mapped('write_date') + [object.write_date]), max(object.env['store.audit.level'].sudo().search([]).mapped('write_date') or [0]))</field>
+        <field name="attachment">'Bien-ban-v20-%s-%s-%s-%s.pdf' % (object.id, len(object.line_ids), max(object.line_ids.mapped('write_date') + [object.write_date]), max(object.env['store.audit.level'].sudo().search([]).mapped('write_date') or [0]))</field>
     </record>
 
     <template id="report_store_audit">
@@ -88,7 +88,7 @@
                                         &#160;<t t-esc="r['level']"/></span></td>
                                 <td t-if="r_index == 0" t-att-rowspan="r_size" style="text-align:center; vertical-align:middle; border-bottom:1px solid #93b4e8; border-left:1px solid #93b4e8; border-right:1px solid #93b4e8;">
                                     <t t-set="rk_css" t-value="{'green': 'background:#d8f5e1; color:#15803d;', 'blue': 'background:#dbeafe; color:#1d4ed8;', 'orange': 'background:#ffedd5; color:#c2410c;', 'red': 'background:#fddada; color:#dc2626;', 'darkred': 'background:#fee2e2; color:#991b1b;'}"/>
-                                    <span t-att-style="'display:inline-block; padding:8px 26px; border-radius:20px; font-weight:bold; font-size:18px; white-space:nowrap; text-transform:uppercase; ' + (rk_css.get(o.tone_t) or rk_css['orange'])" t-esc="o.lvl_t or ('ĐẠT' if o.conclusion == 'pass' else 'KHÔNG ĐẠT')"/>
+                                    <span t-att-style="'display:inline-block; padding:8px 26px; border-radius:20px; font-weight:bold; font-size:18px; white-space:nowrap; text-transform:uppercase; ' + (rk_css.get(o._report_overview()[-1]['tone']) or rk_css['orange'])" t-esc="o._report_overview()[-1]['level'] or ('ĐẠT' if o._report_overview()[-1]['passed'] else 'KHÔNG ĐẠT')"/>
                                     <div style="font-size:13px; color:#334155; margin-top:6px;">Tỷ lệ đạt <b t-esc="o._report_overview()[-1]['pct'] + '%'"/></div></td>
                             </tr>
                         </t>

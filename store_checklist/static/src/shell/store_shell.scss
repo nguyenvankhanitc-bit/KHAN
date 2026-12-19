@@ -674,6 +674,7 @@
 .o_store_violation_list td[name="reviewer_ids"]{grid-column: span 2;}
 .o_store_violation_list td[name="reviewer_ids"]::before{content: "Kiểm Soát";}
 .o_store_violation_list td[name="control_done"]::before{content: "Kết quả kiểm soát";}
+.o_store_violation_list td[name="refund"]::before{content: "Hoàn điểm";}
 .o_store_violation_list td[name="attachment_ids"]{grid-column: 1 / -1;}
 .o_store_violation_list td[name="attachment_ids"]::before{content: "File đính kèm";}
 .o_store_violation_list td[name="resp_note"]{grid-column: 1 / -1;}
@@ -706,12 +707,12 @@
 @media (min-width: 768px){body:has(.o_store_violation_list) .modal-backdrop{display: none !important;}
 .modal:has(.o_store_violation_list){left: var(--store-sidebar-w, 0px) !important; width: auto !important;}
 .modal-dialog:has(.o_store_violation_list){margin-left: 0 !important;}}
-.o_store_violation_list table.o_list_table tbody tr.o_data_row td[name="reviewer_ids"], .o_store_violation_list table.o_list_table tbody tr.o_data_row td[name="control_done"], .o_store_violation_list table.o_list_table tbody tr.o_data_row td[name="review_note"]{background: #fff1e0 !important;}
-.o_store_violation_list table.o_list_table tbody tr.o_data_row td[name="control_done"]{text-align: center !important;}
-.o_store_violation_list table.o_list_table tbody tr.o_data_row td[name="control_done"] .o-checkbox, .o_store_violation_list table.o_list_table tbody tr.o_data_row td[name="control_done"] .form-check{display: flex; justify-content: center; align-items: center; margin: 0; padding: 0; min-height: 0;}
-.o_store_violation_list table.o_list_table tbody tr.o_data_row td[name="control_done"] input[type="checkbox"]{border: 2px solid #475569 !important; width: 1.15em; height: 1.15em; margin: 0 !important; float: none; opacity: 1 !important;}
+.o_store_violation_list table.o_list_table tbody tr.o_data_row td[name="reviewer_ids"], .o_store_violation_list table.o_list_table tbody tr.o_data_row td:is([name="control_done"], [name="refund"]), .o_store_violation_list table.o_list_table tbody tr.o_data_row td[name="review_note"]{background: #fff1e0 !important;}
+.o_store_violation_list table.o_list_table tbody tr.o_data_row td:is([name="control_done"], [name="refund"]){text-align: center !important;}
+.o_store_violation_list table.o_list_table tbody tr.o_data_row td:is([name="control_done"], [name="refund"]) .o-checkbox, .o_store_violation_list table.o_list_table tbody tr.o_data_row td:is([name="control_done"], [name="refund"]) .form-check{display: flex; justify-content: center; align-items: center; margin: 0; padding: 0; min-height: 0;}
+.o_store_violation_list table.o_list_table tbody tr.o_data_row td:is([name="control_done"], [name="refund"]) input[type="checkbox"]{border: 2px solid #475569 !important; width: 1.15em; height: 1.15em; margin: 0 !important; float: none; opacity: 1 !important;}
 .o_store_violation_list table.o_list_table thead th[data-name="responsible_ids"], .o_store_violation_list table.o_list_table thead th[data-name="action_plan"], .o_store_violation_list table.o_list_table thead th[data-name="attachment_ids"], .o_store_violation_list table.o_list_table thead th[data-name="resp_note"], .o_store_violation_list table.o_list_table thead th[data-name="date_done"], .o_store_violation_list table.o_list_table thead th[data-name="deadline"], .o_store_violation_list table.o_list_table thead th[data-name="time_left"], .o_store_violation_list table.o_list_table thead th[data-name="state"]{background: #15803d !important; color: #fff !important;}
-.o_store_violation_list table.o_list_table thead th[data-name="reviewer_ids"], .o_store_violation_list table.o_list_table thead th[data-name="control_done"], .o_store_violation_list table.o_list_table thead th[data-name="review_note"]{background: #c2410c !important; color: #fff !important;}
+.o_store_violation_list table.o_list_table thead th[data-name="reviewer_ids"], .o_store_violation_list table.o_list_table thead th[data-name="control_done"], .o_store_violation_list table.o_list_table thead th[data-name="refund"], .o_store_violation_list table.o_list_table thead th[data-name="review_note"]{background: #c2410c !important; color: #fff !important;}
 .o_store_viol_hdr{position: relative;}
 .o_store_viol_hdr .vh_actions{position: absolute; right: 395px; bottom: -32px; z-index: 5; display: flex; gap: 8px;}
 .o_store_viol_hdr .vh_actions .vh_btn{height: 30px; padding: 0 12px; border-radius: 6px; font-size: .8rem; font-weight: 700; border: 1px solid; background: #fff; white-space: nowrap;}
@@ -5987,3 +5988,10 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
 
 // KPI Doanh thu khi nhân viên chưa có Target tháng
 .kp_notg { display: inline-block; padding: 1px 6px; border-radius: 8px; background: #fff7ed; color: #ea580c; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.o_store_viol_tabs{display: flex; gap: 8px; margin: 4px 0 8px; flex-wrap: wrap;}
+.o_store_viol_tabs .vt_tab{display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; color: #334155; font-weight: 700; font-size: 13px;}
+.o_store_viol_tabs .vt_tab .vt_count{min-width: 22px; padding: 1px 7px; border-radius: 10px; background: #e2e8f0; font-size: 12px; text-align: center;}
+.o_store_viol_tabs .vt_tab.is-doing.is-active{background: #fee2e2; border-color: #fca5a5; color: #b91c1c;}
+.o_store_viol_tabs .vt_tab.is-doing.is-active .vt_count{background: #dc2626; color: #fff;}
+.o_store_viol_tabs .vt_tab.is-done.is-active{background: #dcfce7; border-color: #86efac; color: #15803d;}
+.o_store_viol_tabs .vt_tab.is-done.is-active .vt_count{background: #16a34a; color: #fff;}

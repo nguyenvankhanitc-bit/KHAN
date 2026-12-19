@@ -13,4 +13,6 @@
     <function model="store.nvbh.task" name="_migrate_store_type_to_place_once"/>
     <!-- mỗi lần nâng cấp: dòng checklist theo đúng Nhóm / Tên công việc hiện tại (để KPI tính đúng nhóm) -->
     <function model="store.nvbh.check.line" name="_resync_all_task_lines"/>
+    <!-- Biên bản sai phạm: ghi ngày chuyển Hoàn thành cho việc đã xong trước đây (Timeleft dừng lại, chạy một lần) -->
+    <function model="store.audit.action" name="_backfill_done_at_once"/>
 </odoo>

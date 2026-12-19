@@ -68,6 +68,9 @@ class StoreAudit(models.Model):
     total_score = fields.Float(string='Tổng điểm đạt', compute='_compute_scores', store=True)
     max_score = fields.Float(string='Tổng điểm chuẩn', compute='_compute_scores', store=True)
     deduct_score = fields.Float(string='Điểm trừ', compute='_compute_deduct_score')
+    # Biên bản xử lý sai phạm: tiêu chí được tích "Hoàn điểm" thì điểm trừ cộng lại vào điểm / tỷ lệ / xếp loại của phiếu
+    # (biên bản PDF vẫn giữ điểm gốc đã chấm)
+    refund_score = fields.Float(string='Điểm hoàn', compute='_compute_scores', store=True)
     # Tỷ lệ 0..1 để widget percentage hiển thị đúng
     pass_rate = fields.Float(string='Tỷ lệ đạt', compute='_compute_scores', store=True)
     conclusion = fields.Selection(
@@ -76,6 +79,9 @@ class StoreAudit(models.Model):
     summary = fields.Text(string='Đánh giá tổng thể')
     error_count = fields.Integer(string='Tổng số lỗi', compute='_compute_error_total', store=True)
     violation_done = fields.Boolean(string='Đã xử lý xong sai phạm', compute='_compute_violation_done')
+    # Cửa hàng sai phạm: mọi tiêu chí có lỗi đã được người kiểm soát tích "Kết quả kiểm soát" -> tab "Đã kiểm soát xong"
+    violation_controlled = fields.Boolean(string='Đã kiểm soát xong sai phạm', compute='_compute_violation_controlled',
+                                          store=True, compute_sudo=True)
     # Checklist GS chấm đủ tiêu chí -> báo 1 lần vào nhóm Lark (store_lark.py); gửi lỗi thì tự bỏ cờ để lần lưu sau gửi lại
     lark_sent = fields.Boolean(string='Đã báo nhóm Lark', copy=False)
 
@@ -344,20 +350,35 @@ class StoreAudit(models.Model):
         }
 
     @api.depends('line_ids.actual_score', 'line_ids.max_score', 'line_ids.category', 'pass_threshold',
-                 'line_a_ids.actual_score', 'line_b_ids.actual_score', 'line_c_ids.actual_score', 'line_x_ids.actual_score')
+                 'line_a_ids.actual_score', 'line_b_ids.actual_score', 'line_c_ids.actual_score', 'line_x_ids.actual_score',
+                 'action_ids.refund', 'action_ids.score_deduct')
     def _compute_scores(self):
         for rec in self:
+            refunds = rec._refund_by_category()
+            rec.refund_score = sum(refunds.values())
             # dòng sửa ở form nằm trong line_a/b/c/x_ids nên đọc từ đó để tổng cập nhật ngay khi nhập
             for cat in BASE_CATEGORY_CODES + ('x',):
                 lines = rec[f'line_{cat}_ids']
-                rec[f'score_{cat}'] = sum(lines.mapped('actual_score'))
+                rec[f'score_{cat}'] = sum(lines.mapped('actual_score')) + refunds.get(cat, 0.0)
                 rec[f'max_{cat}'] = sum(lines.mapped('max_score'))
             rec.total_score = rec.score_a + rec.score_b + rec.score_c + rec.score_x
             rec.max_score = rec.max_a + rec.max_b + rec.max_c + rec.max_x
             rec.pass_rate = rec.total_score / rec.max_score if rec.max_score else 0.0
             rec.conclusion = 'pass' if rec.max_score and rec.pass_rate * 100 >= rec.pass_threshold else 'fail'
 
-    @api.depends('line_ids.actual_score', 'line_ids.max_score', 'line_ids.is_scored',
+    def _refund_by_category(self):
+        """Điểm hoàn theo mục a/b/c/x: điểm trừ (chuẩn - đạt) của các tiêu chí được tích "Hoàn điểm"."""
+        self.ensure_one()
+        out = {}
+        for act in self.action_ids.filtered('refund'):
+            line = act.line_id
+            gap = (line.max_score or 0.0) - (line.actual_score or 0.0)
+            if gap > 0:
+                cat = line.category if line.category in BASE_CATEGORY_CODES else 'x'
+                out[cat] = out.get(cat, 0.0) + gap
+        return out
+
+    @api.depends('line_ids.actual_score', 'line_ids.max_score', 'line_ids.is_scored', 'action_ids.refund', 'action_ids.score_deduct',
                  'line_a_ids.actual_score', 'line_b_ids.actual_score', 'line_c_ids.actual_score', 'line_x_ids.actual_score',
                  'line_a_ids.is_scored', 'line_b_ids.is_scored', 'line_c_ids.is_scored', 'line_x_ids.is_scored')
     def _compute_deduct_score(self):
@@ -365,7 +386,7 @@ class StoreAudit(models.Model):
             lines = rec.line_a_ids | rec.line_b_ids | rec.line_c_ids | rec.line_x_ids
             scored = lines.filtered('is_scored')
             diff = sum((l.actual_score or 0.0) - (l.max_score or 0.0) for l in scored if (l.actual_score or 0.0) < (l.max_score or 0.0))
-            rec.deduct_score = round(diff, 2) or 0.0
+            rec.deduct_score = round(diff + rec.refund_score, 2) or 0.0
 
     @api.depends('line_a_ids.result', 'line_b_ids.result', 'line_c_ids.result', 'line_x_ids.result',
                  'line_a_ids.actual_score', 'line_b_ids.actual_score', 'line_c_ids.actual_score', 'line_x_ids.actual_score')
@@ -428,6 +449,12 @@ class StoreAudit(models.Model):
         can = self.env.user.has_group('store_checklist.group_store_manager')
         for rec in self:
             rec.can_edit_done = can
+
+    @api.depends('action_ids.control_done', 'action_ids.line_id.error_count')
+    def _compute_violation_controlled(self):
+        for rec in self:
+            acts = rec.action_ids.filtered(lambda a: a.line_id.error_count > 0)
+            rec.violation_controlled = bool(acts) and all(acts.mapped('control_done'))
 
     @api.depends('audit_type')
     @api.depends('action_ids.state', 'action_ids.line_id.error_count')
@@ -510,12 +537,14 @@ class StoreAudit(models.Model):
     def _report_overview(self):
         """Bảng "Tổng quan đánh giá" của biên bản: điểm từng mục kèm mức đánh giá."""
         self.ensure_one()
+        # điểm gốc đã chấm (không cộng "Hoàn điểm" của biên bản xử lý sai phạm)
+        raw = lambda ls: sum(ls.mapped('actual_score'))
         rows = [
-            ('store', 'Cơ sở vật chất', 'Không gian bên ngoài, bên trong và sắp xếp sản phẩm', self.score_a, self.max_a,
+            ('store', 'Cơ sở vật chất', 'Không gian bên ngoài, bên trong và sắp xếp sản phẩm', raw(self.line_a_ids), self.max_a,
              sum(self.line_a_ids.mapped('error_count'))),
-            ('people', 'Tác phong và kỹ năng', 'Tác phong, diện mạo và kỹ năng giao tiếp của nhân viên', self.score_b, self.max_b,
+            ('people', 'Tác phong và kỹ năng', 'Tác phong, diện mạo và kỹ năng giao tiếp của nhân viên', raw(self.line_b_ids), self.max_b,
              sum(self.line_b_ids.mapped('error_count'))),
-            ('trend', 'Chuyên môn nghiệp vụ', 'Tìm hiểu nhu cầu, tư vấn sản phẩm và khuyến mãi', self.score_c, self.max_c,
+            ('trend', 'Chuyên môn nghiệp vụ', 'Tìm hiểu nhu cầu, tư vấn sản phẩm và khuyến mãi', raw(self.line_c_ids), self.max_c,
              sum(self.line_c_ids.mapped('error_count'))),
         ]
         names = dict(category_list(self.env))
@@ -524,14 +553,14 @@ class StoreAudit(models.Model):
             ls = self.line_ids.filtered(lambda l, c=code: l.category == c)
             rows.append(('list', names.get(code, code.upper()), 'Nhóm tiêu chí bổ sung',
                          sum(ls.mapped('actual_score')), sum(ls.mapped('max_score')), sum(ls.mapped('error_count'))))
-        rows.append(('box', 'Tổng điểm', 'Tổng điểm đánh giá của tất cả các mục', self.total_score, self.max_score, self.error_count))
+        rows.append(('box', 'Tổng điểm', 'Tổng điểm đánh giá của tất cả các mục', raw(self.line_ids), self.max_score, self.error_count))
         out = []
         for icon, name, note, score, top, errs in rows:
             pct = 100 * score / top if top else 0
             lv = self.env['store.audit.level'].level_for(pct, self.audit_type, errs)
             level = (lv.name or '', lv.tone or 'orange')
             # dòng Tổng lấy đúng "Kết luận" của phiếu (cột Kết luận ở danh sách), các mục còn lại so với cùng ngưỡng đạt
-            passed = self.conclusion == 'pass' if icon == 'box' else bool(top) and pct >= self.pass_threshold
+            passed = bool(top) and pct >= self.pass_threshold
             out.append({'icon': icon, 'name': name, 'note': note, 'score': score, 'max': top,
                         'pct': ('%.2f' % pct).rstrip('0').rstrip('.').replace('.', ','),
                         'level': level[0], 'tone': level[1], 'passed': passed})
@@ -1166,7 +1195,8 @@ class StoreAudit(models.Model):
                 act.responsible_ids = [Command.set(ids)]
             # Deadline = ngày kiểm tra + số ngày "Deadline" của tiêu chí (chỉ điền khi còn trống, không ghi đè ngày đã sửa tay)
             nday = days.get((act.line_id.name or '').strip().casefold()) or 0
-            start = act.date_found or (self.audit_date and fields.Date.to_date(self.audit_date))
+            # mốc tính: ngày giám sát lưu phiếu (Ngày giờ audit, theo giờ địa phương)
+            start = self.audit_date and fields.Datetime.context_timestamp(self, self.audit_date).date() or act.date_found
             if not act.deadline and nday > 0 and start:
                 act.deadline = start + timedelta(days=nday)
 

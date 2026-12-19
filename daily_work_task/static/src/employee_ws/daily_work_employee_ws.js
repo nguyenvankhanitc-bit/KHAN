@@ -142,7 +142,7 @@ export class DailyWorkEmployeeWs extends Component {
             monthMessage: false,
             workGroups: [],
             // Ô chọn Tên công việc hạng mục (cha / con, có ô tích)
-            wgPicker: { open: false, query: "", cat: "" },
+            wgPicker: { open: false, query: "", cat: "", expanded: {} },
             totalDurationMinutes: 0,
             totalDurationHours: 0,
             completionPercentAvg: 0,
@@ -333,9 +333,26 @@ export class DailyWorkEmployeeWs extends Component {
         this.state.showMyList = !this.state.showMyList;
     }
 
+    /** Khung Thêm / Sửa công việc (máy tính): phủ kín vùng nội dung bên phải thanh menu, dưới thanh tiêu đề. */
+    _placeForm() {
+        requestAnimationFrame(() => {
+            const root = this.el || document.querySelector(".o_daily_work_employee_ws");
+            if (!root || this.state.isPhone) {
+                return;
+            }
+            const side = document.querySelector(".o_dwd_sidebar");
+            const nav = document.querySelector(".o_main_navbar");
+            const left = side && side.offsetParent ? Math.round(side.getBoundingClientRect().right) : 0;
+            const top = nav ? Math.round(nav.getBoundingClientRect().bottom) : 0;
+            root.style.setProperty("--ews-form-left", `${left + 8}px`);
+            root.style.setProperty("--ews-form-top", `${top + 8}px`);
+        });
+    }
+
     openMobileForm() {
         this.state.activeTab = "tasks";
         this.state.showTaskForm = true;
+        this._placeForm();
         this.state.detailTask = false;
         if (!this.state.editingTaskId) {
             this._setForm(this.emptyForm());
@@ -1178,7 +1195,7 @@ export class DailyWorkEmployeeWs extends Component {
 
     _setForm(form) {
         this.state.form = form;
-        this.state.wgPicker = { open: false, query: "", cat: "" };
+        this.state.wgPicker = { open: false, query: "", cat: "", expanded: {} };
         this._syncFormDateText(form);
     }
 
@@ -1744,6 +1761,7 @@ export class DailyWorkEmployeeWs extends Component {
         }
         this.state.showMyList = true;
         this.state.showTaskForm = true;
+        this._placeForm();
         this.state.detailTask = false;
         this.state.editingTaskId = task.id;
         this._setForm({
@@ -1783,6 +1801,7 @@ export class DailyWorkEmployeeWs extends Component {
         this._setForm(this.emptyForm());
         this.state.showMyList = true;
         this.state.showTaskForm = true;
+        this._placeForm();
         requestAnimationFrame(() => {
             const input = this.el?.querySelector?.(".o_ews_task_form input[type='text']");
             if (input) {
@@ -2036,6 +2055,19 @@ export class DailyWorkEmployeeWs extends Component {
 
     toggleWgPicker() {
         this.state.wgPicker.open = !this.state.wgPicker.open;
+        if (this.state.wgPicker.open) {
+            this.state.wgPicker.expanded = {}; // mở ô chọn: các hạng mục mặc định thu lại
+        }
+    }
+
+    /** Hạng mục đang mở (xem các công việc con); đang tìm thì mở hết để thấy kết quả. */
+    isWgOpen(cat) {
+        return Boolean((this.state.wgPicker.query || "").trim()) || Boolean(this.state.wgPicker.expanded[cat.key]);
+    }
+
+    toggleWgExpand(cat) {
+        const ex = this.state.wgPicker.expanded;
+        ex[cat.key] = !ex[cat.key];
     }
 
     closeWgPicker() {
@@ -2175,6 +2207,34 @@ export class DailyWorkEmployeeWs extends Component {
             });
         } finally {
             this.state.saving = false;
+        }
+    }
+
+    async onExportTasksExcel() {
+        const ids = this.filteredTasks.map((t) => t.id);
+        if (!ids.length) {
+            this.notification.add(_t("Không có công việc để xuất."), { type: "warning" });
+            return;
+        }
+        try {
+            const res = await this.orm.call("daily.task", "export_my_tasks_xlsx", [
+                ids,
+                "DANH SÁCH CÔNG VIỆC - " + (this.listMonthLabel || ""),
+            ]);
+            const bytes = Uint8Array.from(atob(res.data), (c) => c.charCodeAt(0));
+            const blob = new Blob([bytes], {
+                type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = res.filename || "Danh_sach_cong_viec.xlsx";
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (e) {
+            this.notification.add(e?.data?.message || _t("Không thể xuất Excel."), { type: "danger" });
         }
     }
 

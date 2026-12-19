@@ -1277,6 +1277,80 @@ class DailyTask(models.Model):
             "target": "current",
         }
 
+    @api.model
+    def export_my_tasks_xlsx(self, ids, title=""):
+        """Xuất danh sách công việc đang hiển thị (đúng thứ tự ids) ra file Excel.
+        Trả về {filename, data} với data là base64. Chỉ xuất việc người dùng được xem."""
+        import base64
+        import io
+
+        import xlsxwriter
+
+        records = self.browse([int(i) for i in (ids or [])]).exists()
+        order = {rid: idx for idx, rid in enumerate(int(i) for i in ids or [])}
+        records = records.sorted(key=lambda r: order.get(r.id, 0))
+        output = io.BytesIO()
+        wb = xlsxwriter.Workbook(output, {"in_memory": True})
+        ws = wb.add_worksheet("Danh sách công việc")
+        head = wb.add_format({
+            "bold": True, "border": 1, "bg_color": "#DCFCE7", "align": "center",
+            "valign": "vcenter", "text_wrap": True,
+        })
+        cell = wb.add_format({"border": 1, "valign": "top", "text_wrap": True})
+        center = wb.add_format({"border": 1, "align": "center", "valign": "top"})
+        num = wb.add_format({"border": 1, "align": "center", "valign": "top", "num_format": "0.##"})
+        title_fmt = wb.add_format({"bold": True, "font_size": 15, "align": "center", "valign": "vcenter"})
+        total_fmt = wb.add_format({"bold": True, "border": 1, "align": "center", "bg_color": "#F1F5F9", "num_format": "0.##"})
+        headers = [
+            "STT", "Hạng mục", "Tên công việc", "Ngày bắt đầu", "Deadline", "Ngày hoàn thành",
+            "Mức ưu tiên", "Thời gian (phút)",
+            "Tổng TG (giờ)", "% hoàn thành CV", "Trạng thái công việc", "Ghi chú",
+        ]
+        ws.merge_range(0, 0, 0, len(headers) - 1, title or "DANH SÁCH CÔNG VIỆC", title_fmt)
+        ws.set_row(0, 26)
+        for col, text in enumerate(headers):
+            ws.write(2, col, text, head)
+        ws.set_row(2, 32)
+        row = 3
+        total_hours = 0.0
+        total_minutes = 0
+        for idx, rec in enumerate(records, 1):
+            d = rec._to_manager_dict()
+            detail = (d.get("work_group_task_name") or "").strip()
+            if d.get("team_work_no_detail") or detail.lower() == (d.get("name") or "").strip().lower():
+                detail = ""
+            category = d.get("work_group_label") or d.get("category_name") or ""
+            ws.write(row, 0, idx, center)
+            ws.write(row, 1, category + ("\n" + detail if detail else ""), cell)
+            ws.write(row, 2, d.get("name") or "", cell)
+            ws.write(row, 3, d.get("assign_date_display") or "", center)
+            ws.write(row, 4, d.get("deadline_display") or "", center)
+            ws.write(row, 5, d.get("date_done_display") or "", center)
+            ws.write(row, 6, d.get("priority_label") or "", center)
+            ws.write_number(row, 7, int(d.get("duration_minutes") or 0), num)
+            ws.write_number(row, 8, float(d.get("duration_hours") or 0.0), num)
+            ws.write_number(row, 9, int(d.get("completion_percent") or 0), num)
+            ws.write(row, 10, d.get("state_label") or "", center)
+            ws.write(row, 11, d.get("note") or "", cell)
+            total_hours += float(d.get("duration_hours") or 0.0)
+            total_minutes += int(d.get("duration_minutes") or 0)
+            row += 1
+        ws.merge_range(row, 0, row, 6, "Tổng", total_fmt)
+        ws.write_number(row, 7, total_minutes, total_fmt)
+        ws.write_number(row, 8, round(total_hours, 2), total_fmt)
+        ws.write(row, 9, "", total_fmt)
+        ws.write(row, 10, "", total_fmt)
+        ws.write(row, 11, "", total_fmt)
+        widths = [6, 24, 40, 14, 14, 16, 14, 14, 12, 14, 20, 30]
+        for col, w in enumerate(widths):
+            ws.set_column(col, col, w)
+        ws.freeze_panes(3, 0)
+        wb.close()
+        return {
+            "filename": "Danh_sach_cong_viec.xlsx",
+            "data": base64.b64encode(output.getvalue()).decode(),
+        }
+
     def _to_manager_dict(self):
         self.ensure_one()
         minutes = int(self.duration_minutes or 0)

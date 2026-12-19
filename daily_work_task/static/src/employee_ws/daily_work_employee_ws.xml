@@ -176,6 +176,10 @@
                                         • <i class="fa fa-calendar"/> <span t-esc="listMonthLabel"/>
                                     </p>
                                 </div>
+                                <button type="button" class="o_ews_qm_export" t-on-click="onExportTasksExcel"
+                                        title="Xuất danh sách công việc đang hiển thị ra Excel">
+                                    <i class="fa fa-file-excel-o"/> Xuất Excel
+                                </button>
                                 <button type="button" class="o_ews_qm_create" t-on-click="openCreateForm">
                                     <i class="fa fa-plus"/> Tạo công việc
                                 </button>
@@ -334,18 +338,21 @@
                                                            t-att-value="state.wgPicker.query" t-on-input="onWgQuery"/>
                                                     <div class="o_ews_wgpick_list">
                                                         <t t-foreach="wgTree" t-as="cat" t-key="cat.key">
-                                                            <label class="o_ews_wgpick_cat">
+                                                            <div class="o_ews_wgpick_cat" t-att-class="isWgOpen(cat) ? 'is-open' : ''">
                                                                 <input type="checkbox" t-att-checked="isWgCat(cat)" t-on-change="() => this.toggleWgCat(cat)"/>
-                                                                <b><t t-if="cat.code" t-esc="cat.code + '. '"/><t t-esc="cat.name.toUpperCase()"/></b>
-                                                                <em t-esc="'(' + cat.items.length + ' CV)'"/>
-                                                            </label>
-                                                            <t t-foreach="cat.items" t-as="g" t-key="g.id">
+                                                                <span class="o_ews_wgpick_cat_toggle" title="Bấm để mở / thu lại danh sách công việc" t-on-click="() => this.toggleWgExpand(cat)">
+                                                                    <i t-attf-class="fa #{isWgOpen(cat) ? 'fa-caret-down' : 'fa-caret-right'}"/>
+                                                                    <b><t t-if="cat.code" t-esc="cat.code + '. '"/><t t-esc="cat.name.toUpperCase()"/></b>
+                                                                    <em t-esc="'(' + cat.items.length + ' CV)'"/>
+                                                                </span>
+                                                            </div>
+                                                            <t t-if="isWgOpen(cat)"><t t-foreach="cat.items" t-as="g" t-key="g.id">
                                                                 <label class="o_ews_wgpick_item">
                                                                     <input type="checkbox" t-att-checked="isWgItem(g)" t-on-change="() => this.toggleWgItem(g)"/>
                                                                     <span class="o_ews_wgpick_stt" t-esc="g.stt"/>
                                                                     <span t-esc="g.name"/>
                                                                 </label>
-                                                            </t>
+                                                            </t></t>
                                                         </t>
                                                         <div t-if="!wgTree.length" class="o_ews_wgpick_empty">Không có hạng mục phù hợp</div>
                                                     </div>

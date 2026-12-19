@@ -76,26 +76,29 @@
         <field name="model">store.audit.action</field>
         <field name="arch" type="xml">
             <list js_class="store_violation_list" editable="bottom" create="0" delete="0" group_edit="0" group_delete="0" string="Xử lý sai phạm" class="o_store_violation_list">
-                <field name="line_sequence" string="STT" width="60px" readonly="1"/>
-                <field name="line_id" string="Tiêu chí sai phạm" width="200px" readonly="1"/>
+                <field name="line_sequence" string="STT" width="45px" readonly="1"/>
+                <field name="line_id" string="Tiêu chí sai phạm" width="150px" readonly="1"/>
                 <field name="can_edit_resp" column_invisible="1"/>
                 <field name="can_edit_ctrl" column_invisible="1"/>
                 <field name="resp_locked" column_invisible="1"/>
                 <field name="is_admin" column_invisible="1"/>
-                <field name="issue" string="Chi tiết lỗi giám sát ghi nhận" width="260px" readonly="1"/>
-                <field name="line_max_score" width="85px" readonly="1" digits="[16, 0]" options="{'hide_trailing_zeros': true}"/>
-                <field name="line_actual_score" width="85px" readonly="1" digits="[16, 0]" options="{'hide_trailing_zeros': true}"/>
-                <field name="score_deduct" width="85px" readonly="1" digits="[16, 0]" options="{'hide_trailing_zeros': true}"/>
-                <field name="responsible_ids" widget="many2many_tags" options="{'no_create': true}" width="150px" readonly="1"/>
-                <field name="action_plan" string="Nội dung khắc phục" width="260px" readonly="not can_edit_resp or (resp_locked and not is_admin)"/>
-                <field name="attachment_ids" string="File đính kèm" widget="many2many_binary" width="170px" readonly="not can_edit_resp or (resp_locked and not is_admin)"/>
-                <field name="resp_note" string="Ghi chú" width="180px" readonly="not can_edit_resp or (resp_locked and not is_admin)"/>
-                <field name="date_done" width="125px" options="{'numeric': true}" readonly="not can_edit_resp or (resp_locked and not is_admin)"/>
-                <field name="state" string="Trạng thái xử lý" width="115px" readonly="not can_edit_resp or (resp_locked and not is_admin)"
+                <field name="issue" string="Chi tiết lỗi giám sát ghi nhận" width="180px" readonly="1"/>
+                <field name="line_max_score" width="62px" readonly="1" digits="[16, 0]" options="{'hide_trailing_zeros': true}"/>
+                <field name="line_actual_score" width="62px" readonly="1" digits="[16, 0]" options="{'hide_trailing_zeros': true}"/>
+                <field name="score_deduct" width="62px" readonly="1" digits="[16, 0]" options="{'hide_trailing_zeros': true}"/>
+                <field name="responsible_ids" widget="many2many_tags" options="{'no_create': true}" width="120px" readonly="1"/>
+                <field name="action_plan" string="Nội dung khắc phục" width="180px" readonly="not can_edit_resp or (resp_locked and not is_admin)"/>
+                <field name="attachment_ids" string="File đính kèm" widget="many2many_binary" width="120px" readonly="not can_edit_resp or (resp_locked and not is_admin)"/>
+                <field name="resp_note" string="Ghi chú" width="120px" readonly="not can_edit_resp or (resp_locked and not is_admin)"/>
+                <field name="date_done" width="95px" options="{'numeric': true}" readonly="not can_edit_resp or (resp_locked and not is_admin)"/>
+                <field name="deadline" string="Deadline" width="95px" options="{'numeric': true}" readonly="not is_admin and not can_edit_ctrl"/>
+                <field name="time_left_tone" column_invisible="1"/>
+                <field name="time_left" string="Timeleft" width="105px" widget="badge" decoration-success="time_left_tone == 'done'" decoration-info="time_left_tone == 'ok'" decoration-warning="time_left_tone == 'warn'" decoration-danger="time_left_tone == 'late'"/>
+                <field name="state" string="Trạng thái xử lý" width="100px" readonly="not can_edit_resp or (resp_locked and not is_admin)"
                        decoration-warning="state == 'doing'" decoration-success="state == 'done'" decoration-muted="state == 'todo'"/>
-                <field name="reviewer_ids" widget="many2many_tags" options="{'no_create': true}" width="130px" readonly="1"/>
-                <field name="control_done" width="140px" readonly="not can_edit_ctrl"/>
-                <field name="review_note" string="Ghi chú kiểm soát" width="200px" readonly="not can_edit_ctrl"/>
+                <field name="reviewer_ids" widget="many2many_tags" options="{'no_create': true}" width="110px" readonly="1"/>
+                <field name="control_done" width="95px" readonly="not can_edit_ctrl"/>
+                <field name="review_note" string="Ghi chú kiểm soát" width="130px" readonly="not can_edit_ctrl"/>
                 <button name="action_view_audit_report" type="object" icon="fa-eye" title="Xem phiếu đánh giá giám sát"/>
             </list>
         </field>

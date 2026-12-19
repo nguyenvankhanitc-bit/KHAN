@@ -1816,7 +1816,7 @@
                                 <thead><tr>
                                     <th>Mã phiếu</th><th>Ngày audit</th><th>Cửa hàng</th><th>ASM đánh giá</th>
                                     <th class="r">Điểm đánh giá</th><th class="r">Điểm chuẩn</th><th class="r">Tỷ lệ đạt</th><th class="r">Tổng số lỗi</th>
-                                    <th>Kết luận</th><th>Trạng thái</th><th>Nhận xét</th><th class="c">Thao tác</th>
+                                    <th>Xếp loại</th><th>Trạng thái</th><th>Nhận xét</th><th class="c">Thao tác</th>
                                 </tr></thead>
                                 <tbody>
                                     <t t-foreach="audListGroups" t-as="g" t-key="g.key">

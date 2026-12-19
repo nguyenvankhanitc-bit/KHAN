@@ -1,6 +1,6 @@
 /** @odoo-module **/
 
-import { Component, onMounted, onPatched, onWillStart, onWillUnmount, useState } from "@odoo/owl";
+import { Component, onMounted, onPatched, onWillStart, onWillUnmount, useEffect, useState } from "@odoo/owl";
 import { Dialog } from "@web/core/dialog/dialog";
 import { registry } from "@web/core/registry";
 import { useBus, useService } from "@web/core/utils/hooks";
@@ -92,7 +92,7 @@ export class StoreViolationHeader extends Component {
         const out = el("table");
         const head = el("tr");
         const heads = [...table.querySelectorAll("thead th")].filter((th) => th.dataset.name);
-        const grp = (name) => (["responsible_ids", "action_plan", "attachment_ids", "resp_note", "date_done", "state"].includes(name) ? "g1" : ["reviewer_ids", "control_done", "review_note"].includes(name) ? "g2" : "");
+        const grp = (name) => (["responsible_ids", "action_plan", "attachment_ids", "resp_note", "date_done", "deadline", "time_left", "state"].includes(name) ? "g1" : ["reviewer_ids", "control_done", "review_note"].includes(name) ? "g2" : "");
         heads.forEach((th) => head.appendChild(el("th", grp(th.dataset.name), th.innerText.trim())));
         out.appendChild(head);
         table.querySelectorAll("tbody tr").forEach((tr) => {
@@ -106,7 +106,7 @@ export class StoreViolationHeader extends Component {
                 tr.querySelectorAll("td[name]").forEach((td) => {
                     const box = td.querySelector("input[type=checkbox]");
                     const name = td.getAttribute("name");
-                    const cell = el("td", (box || ["line_sequence", "line_max_score", "line_actual_score", "score_deduct", "date_done", "state"].includes(name) ? "n " : "") + grp(name),
+                    const cell = el("td", (box || ["line_sequence", "line_max_score", "line_actual_score", "score_deduct", "date_done", "deadline", "time_left", "state"].includes(name) ? "n " : "") + grp(name),
                         box ? (box.checked ? "✔" : "") : td.innerText.trim());
                     row.appendChild(cell);
                 });
@@ -141,7 +141,7 @@ export class StoreViolationHeader extends Component {
 
 // Điểm chuẩn đánh giá: sửa trong popup xong thì giữ nguyên các nhóm đang mở và vị trí cuộn của bảng
 // Cột của bảng Điểm chuẩn được kéo copy như Excel (nắm ô vuông nhỏ góc dưới phải ô rồi kéo lên / xuống)
-const FILL_FIELDS = ["sub_group_id", "store_place_ids", "responsible_ids", "controller_ids", "lug_group_ids", "max_score"];
+const FILL_FIELDS = ["sub_group_id", "store_place_ids", "responsible_ids", "controller_ids", "lug_group_ids", "max_score", "deadline_days"];
 
 function allListRecords(list) {
     if (!list) {
@@ -667,6 +667,62 @@ export class StoreBenchmarkController extends ListController {
 
 // Dòng chỉ sửa được khi user là người phụ trách hoặc người kiểm soát; còn lại bấm vào không vào chế độ sửa (không hiện Lưu / Hủy)
 export class StoreViolationRenderer extends ListRenderer {
+    setup() {
+        super.setup();
+        // Chọn Trạng thái xử lý thì lưu ngay (trước đây chỉ lưu khi rời dòng / bấm Lưu, đóng popup là mất)
+        useEffect((el) => {
+            if (!el) {
+                return;
+            }
+            const onChange = (ev) => {
+                if (!ev.target.closest?.('td[name="state"]')) {
+                    return;
+                }
+                setTimeout(async () => {
+                    const rec = this.props.list.editedRecord;
+                    if (rec && rec.dirty) {
+                        await rec.save();
+                    }
+                }, 0);
+            };
+            el.addEventListener("change", onChange);
+            const onResize = () => this.freezeColumns();
+            window.addEventListener("resize", onResize);
+            return () => {
+                el.removeEventListener("change", onChange);
+                window.removeEventListener("resize", onResize);
+            };
+        }, () => [this.rootRef.el]);
+        // Cố định cột STT, Tiêu chí sai phạm, Chi tiết lỗi khi cuộn ngang (chạy lại sau mỗi lần vẽ bảng)
+        useEffect(() => this.freezeColumns());
+    }
+    freezeColumns() {
+        const table = this.rootRef.el?.querySelector("table.o_list_table");
+        if (!table) {
+            return;
+        }
+        const names = ["line_sequence", "line_id", "issue"];
+        const lefts = [];
+        let left = 0;
+        for (const th of table.querySelectorAll("thead tr:first-child > th")) {
+            if (!(th.classList.contains("o_list_record_selector") || names.includes(th.dataset.name))) {
+                break;
+            }
+            lefts.push(left);
+            left += th.getBoundingClientRect().width;
+        }
+        if (!lefts.length) {
+            return;
+        }
+        for (const tr of table.querySelectorAll("tr")) {
+            const cells = tr.classList.contains("o_group_header") ? [...tr.children].slice(0, 1) : [...tr.children].slice(0, lefts.length);
+            cells.forEach((c, i) => {
+                c.classList.add("o_sv_freeze");
+                c.classList.toggle("o_sv_freeze_last", !tr.classList.contains("o_group_header") && i === lefts.length - 1);
+                c.style.left = lefts[i] + "px";
+            });
+        }
+    }
     getCellClass(column, record) {
         const cls = super.getCellClass(column, record);
         // cột Trạng thái xử lý: Hoàn thành = xanh nhạt, chưa xử lý / đang làm = hồng nhạt

@@ -117,7 +117,7 @@
                         </div>
                         </div>
                         <div class="o_store_ov_final">
-                            <div><i class="fa fa-trophy"/> <strong>Kết luận chung</strong></div>
+                            <div><i class="fa fa-trophy"/> <strong>Xếp loại</strong></div>
                             <field name="lvl_t" widget="badge"
                                    decoration-success="tone_t == 'green'" decoration-info="tone_t == 'blue'"
                                    decoration-warning="tone_t == 'orange'" decoration-danger="tone_t in ('red', 'darkred')"/>
@@ -305,7 +305,7 @@
                 <field name="pass_rate" widget="percentage"/>
                 <field name="error_count" string="Tổng số lỗi"/>
                 <field name="tone_t" column_invisible="True"/>
-                <field name="lvl_t" string="Kết luận" widget="badge"
+                <field name="lvl_t" string="Xếp loại" widget="badge"
                        decoration-success="tone_t == 'green'" decoration-info="tone_t == 'blue'"
                        decoration-warning="tone_t == 'orange'" decoration-danger="tone_t in ('red', 'darkred')"/>
                 <field name="state" widget="badge"/>

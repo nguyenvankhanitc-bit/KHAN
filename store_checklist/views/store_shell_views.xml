@@ -179,6 +179,7 @@
                 <field name="controller_ids" widget="many2many_tags" width="150px"/>
                 <field name="lug_group_ids" widget="many2many_tags" width="140px"/>
                 <field name="max_score" sum="Tổng" options="{'hide_trailing_zeros': true}"/>
+                <field name="deadline_days" string="Deadline" width="80px" column_invisible="not context.get('hide_category_col')"/>
                 <groupby name="sub_group_id">
                     <button name="action_edit_popup" type="object" icon="fa-pencil" title="Sửa tên phân nhóm"/>
                 </groupby>
@@ -206,6 +207,7 @@
                         <group>
                             <field name="sequence" string="STT"/>
                             <field name="max_score" options="{'hide_trailing_zeros': true}"/>
+                            <field name="deadline_days" invisible="audit_type != 'gs'"/>
                             <field name="store_place_ids" string="Store Place" widget="many2many_tags" options="{'color_field': 'color', 'no_create': true}" placeholder="Chọn loại hình cửa hàng áp dụng..." invisible="audit_type != 'gs'"/>
                             <field name="responsible_ids" widget="many2many_tags" options="{'no_create': true}"/>
                             <field name="controller_ids" widget="many2many_tags" options="{'no_create': true}"/>

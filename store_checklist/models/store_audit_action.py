@@ -173,6 +173,33 @@ class StoreAuditAction(models.Model):
         for rec in self:
             rec.score_deduct = rec.line_id.actual_score - rec.line_id.max_score
     deadline = fields.Date(string='Hạn hoàn thành (SLA)', tracking=True)
+    time_left = fields.Char(string='Timeleft', compute='_compute_time_left')
+    time_left_tone = fields.Selection([('ok', 'Còn hạn'), ('warn', 'Sắp hết hạn'), ('late', 'Quá hạn'), ('done', 'Đã xong')],
+                                      compute='_compute_time_left')
+
+    @api.depends('deadline', 'state', 'date_done')
+    @api.depends_context('uid')
+    def _compute_time_left(self):
+        """Số ngày còn lại tới Deadline; đã hoàn thành thì so ngày hoàn thành với Deadline."""
+        today = fields.Date.context_today(self)
+        for rec in self:
+            if not rec.deadline:
+                rec.time_left, rec.time_left_tone = '', False
+            elif rec.state == 'done' and not rec.date_done:
+                rec.time_left, rec.time_left_tone = _('Đã xong'), 'done'
+            elif rec.state == 'done':
+                late = (rec.date_done - rec.deadline).days
+                rec.time_left = _('Xong trễ %s ngày') % late if late > 0 else _('Xong đúng hạn')
+                rec.time_left_tone = 'late' if late > 0 else 'done'
+            else:
+                left = (rec.deadline - today).days
+                if left < 0:
+                    rec.time_left, rec.time_left_tone = _('Quá hạn %s ngày') % -left, 'late'
+                elif left == 0:
+                    rec.time_left, rec.time_left_tone = _('Hết hạn hôm nay'), 'warn'
+                else:
+                    rec.time_left = _('Còn %s ngày') % left
+                    rec.time_left_tone = 'warn' if left <= 2 else 'ok'
     state = fields.Selection([
         ('todo', 'Chưa làm'),
         ('doing', 'Đang làm'),

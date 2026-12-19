@@ -331,6 +331,8 @@ class StoreAuditTemplateLine(models.Model):
     name = fields.Char(string='Tiêu chí đánh giá', required=True)
     requirement = fields.Text(string='Yêu cầu / Tiêu chuẩn')
     max_score = fields.Float(string='Điểm chuẩn', default=2.0)
+    deadline_days = fields.Integer(string='Deadline (ngày)',
+                                   help='Số ngày được phép khắc phục kể từ ngày kiểm tra; Deadline của biên bản xử lý sai phạm = ngày kiểm tra + số ngày này.')
     responsible_ids = fields.Many2many(
         'hr.employee', 'store_audit_template_line_responsible_rel', 'line_id', 'employee_id',
         string='Người phụ trách')

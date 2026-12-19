@@ -467,7 +467,7 @@ class StoreAudit(models.Model):
                 rec[f'lvl_{key}'] = lv.name or ''
                 rec[f'tone_{key}'] = lv.tone or 'orange'
             when = rec.audit_date or fields.Datetime.now()
-            rec.conclusion_text = 'Cửa hàng đạt mức %s trong tháng %d/%d' % (rec.lvl_t, when.month, when.year)
+            rec.conclusion_text = 'Cửa hàng xếp loại %s trong tháng %d/%d' % (rec.lvl_t, when.month, when.year)
 
     def action_view_report(self):
         """Mở biên bản PDF ở tab mới (trình xem của trình duyệt)."""
@@ -672,7 +672,7 @@ class StoreAudit(models.Model):
             ('Ngày giờ audit', when.strftime('%d/%m/%Y %H:%M')),
             ('Điểm đánh giá', '%g / %g' % (self.total_score, self.max_score)),
             ('Tỷ lệ đạt', '%.2f%%' % (100 * self.pass_rate)),
-            ('Kết luận', self.lvl_t or dict(self._fields['conclusion'].selection).get(self.conclusion) or ''),
+            ('Xếp loại', self.lvl_t or dict(self._fields['conclusion'].selection).get(self.conclusion) or ''),
             ('Tổng số lỗi', str(self.error_count)),
         ]
 
@@ -1060,7 +1060,7 @@ class StoreAudit(models.Model):
         ctr = book.add_format({'border': 1, 'align': 'center'})
         big = book.add_format({'bold': True, 'font_size': 16, 'font_color': '#12285F'})
         cols = ['STT', 'Mã phiếu', 'Cửa hàng', 'Miền', 'Ngày giờ audit', 'Người đánh giá', 'Điểm đánh giá',
-                'Điểm chuẩn', 'Điểm trừ', 'Tỷ lệ đạt (%)', 'Kết luận', 'Trạng thái']
+                'Điểm chuẩn', 'Điểm trừ', 'Tỷ lệ đạt (%)', 'Xếp loại', 'Trạng thái']
         widths = [6, 28, 16, 12, 20, 22, 14, 12, 12, 14, 14, 16]
         sheet.merge_range(0, 0, 0, len(cols) - 1, title, big)
         sheet.set_row(2, 30)
@@ -1151,9 +1151,10 @@ class StoreAudit(models.Model):
         """Một chiều: "Người phụ trách" + nhân viên thuộc "Group (LUG Permission)" của tiêu chí mẫu cùng tên
         -> cột "Người phụ trách" của biên bản xử lý sai phạm (cập nhật mỗi lần mở)."""
         self.ensure_one()
-        owners, ctrls = {}, {}
+        owners, ctrls, days = {}, {}, {}
         for t in self.template_id.line_ids:
             ctrls[(t.name or '').strip().casefold()] = t.controller_ids.ids
+            days[(t.name or '').strip().casefold()] = t.deadline_days
             emps = t.responsible_ids | t.lug_group_ids.user_ids.employee_ids
             owners[(t.name or '').strip().casefold()] = emps.ids
         for act in self.action_ids:
@@ -1163,6 +1164,11 @@ class StoreAudit(models.Model):
                 act.reviewer_ids = [Command.set(cids)]
             if set(act.responsible_ids.ids) != set(ids):
                 act.responsible_ids = [Command.set(ids)]
+            # Deadline = ngày kiểm tra + số ngày "Deadline" của tiêu chí (chỉ điền khi còn trống, không ghi đè ngày đã sửa tay)
+            nday = days.get((act.line_id.name or '').strip().casefold()) or 0
+            start = act.date_found or (self.audit_date and fields.Date.to_date(self.audit_date))
+            if not act.deadline and nday > 0 and start:
+                act.deadline = start + timedelta(days=nday)
 
     @api.model
     def get_violation_scope(self):

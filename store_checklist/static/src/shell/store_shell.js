@@ -317,8 +317,8 @@ export class StoreChecklistShell extends Component {
                 iconTone: "violation",
                 children: [
                     // Cửa hàng đã có biên bản do giám sát kiểm tra (phiếu GS không còn ở trạng thái nháp)
-                    { id: "violation_stores", label: "Cửa hàng sai phạm", icon: "fa-ban", badgeKey: "violation_stores", tone: "danger", action: "store_checklist.action_store_violation_stores" },
-                    { id: "violation_all", label: "Danh sách xử lý sai phạm", icon: "fa-wrench", action: "store_checklist.action_store_violation_all" },
+                    { id: "violation_stores", label: "Cửa hàng sai phạm", icon: "fa-ban", sub: true, badgeKey: "violation_stores", tone: "danger", action: "store_checklist.action_store_violation_stores" },
+                    { id: "violation_all", label: "Danh sách xử lý sai phạm", icon: "fa-wrench", sub: true, action: "store_checklist.action_store_violation_all" },
                 ],
             },
         ];

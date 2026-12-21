@@ -140,6 +140,7 @@
                        decoration-warning="state == 'doing'" decoration-success="state == 'done'" decoration-muted="state == 'todo'"/>
                 <field name="reviewer_ids" widget="many2many_tags" width="130px"/>
                 <field name="control_done" string="Trạng thái kiểm soát" width="130px"/>
+                <field name="refund" string="Hoàn điểm" width="90px"/>
                 <field name="review_note" string="Ghi chú kiểm soát" width="180px"/>
                 <button name="action_view_audit_report" type="object" icon="fa-eye" title="Xem phiếu đánh giá giám sát"/>
             </list>

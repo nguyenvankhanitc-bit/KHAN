@@ -1167,6 +1167,10 @@ class StoreAudit(models.Model):
         self.ensure_one()
         lines = self.line_ids.filtered(
             lambda l: l.error_count > 0 and l not in self.action_ids.line_id)
+        if lines:
+            # Khoá phiếu: nhiều user mở "Cửa hàng sai phạm"/popup cùng lúc (mỗi lần đều tạo bù dòng thiếu) từng sinh dòng
+            # trùng. Request đến sau sẽ chờ rồi bị lỗi serialize -> Odoo chạy lại, lúc đó đã thấy dòng nên không tạo nữa.
+            self.env.cr.execute("UPDATE store_audit SET write_date = write_date WHERE id = %s", [self.id])
         self.env['store.audit.action'].create([{
             'audit_id': self.id,
             'line_id': line.id,

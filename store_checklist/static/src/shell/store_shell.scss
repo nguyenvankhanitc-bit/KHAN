@@ -748,9 +748,10 @@
 .o_store_viol_hdr .vh_cards .vh_card .vh_bar{height: 4px; margin-top: 2px;}}
 .o_store_viol_all table.o_list_table thead th{text-align: center !important; font-weight: 800 !important; background: #1e3a6e !important; color: #fff !important; white-space: normal !important;}
 .o_store_viol_all table.o_list_table thead th[data-name="score_deduct"], .o_store_viol_all table.o_list_table thead th[data-name="responsible_ids"], .o_store_viol_all table.o_list_table thead th[data-name="action_plan"], .o_store_viol_all table.o_list_table thead th[data-name="attachment_ids"], .o_store_viol_all table.o_list_table thead th[data-name="resp_note"], .o_store_viol_all table.o_list_table thead th[data-name="date_done"], .o_store_viol_all table.o_list_table thead th[data-name="state"]{background: #15803d !important;}
-.o_store_viol_all table.o_list_table thead th[data-name="reviewer_ids"], .o_store_viol_all table.o_list_table thead th[data-name="control_done"], .o_store_viol_all table.o_list_table thead th[data-name="review_note"]{background: #c2410c !important;}
+.o_store_viol_all table.o_list_table thead th[data-name="reviewer_ids"], .o_store_viol_all table.o_list_table thead th[data-name="control_done"], .o_store_viol_all table.o_list_table thead th[data-name="refund"], .o_store_viol_all table.o_list_table thead th[data-name="review_note"]{background: #c2410c !important;}
 .o_store_viol_all table.o_list_table tbody td{vertical-align: middle;}
-.o_store_viol_all table.o_list_table tbody td[name="reviewer_ids"], .o_store_viol_all table.o_list_table tbody td[name="control_done"], .o_store_viol_all table.o_list_table tbody td[name="review_note"]{background: #fff1e0;}
+.o_store_viol_all table.o_list_table tbody td[name="reviewer_ids"], .o_store_viol_all table.o_list_table tbody td[name="control_done"], .o_store_viol_all table.o_list_table tbody td[name="refund"], .o_store_viol_all table.o_list_table tbody td[name="review_note"]{background: #fff1e0;}
+.o_store_viol_all table.o_list_table tbody td:is([name="control_done"], [name="refund"]){text-align: center !important;}
 .o_store_viol_all .o_attachment_uploaded{display: none !important;}
 .o_store_viol_all td[name="line_attachment_ids"] .o_attachment{width: auto !important;}
 .o_store_viol_all td[name="line_attachment_ids"] .o_attachment .caption, .o_store_viol_all td[name="line_attachment_ids"] .o_attachment .o_attachment_uploaded, .o_store_viol_all td[name="line_attachment_ids"] .o_attachment .o_attachment_delete{display: none !important;}
@@ -789,7 +790,9 @@
 .o_store_viol_all table.o_list_table tbody tr.o_data_row td[name="reviewer_ids"]::before{content: "Kiểm Soát";}
 .o_store_viol_all table.o_list_table tbody tr.o_data_row td[name="control_done"]{background: #fff1e0 !important; text-align: center !important;}
 .o_store_viol_all table.o_list_table tbody tr.o_data_row td[name="control_done"]::before{content: "Kết quả kiểm soát";}
-.o_store_viol_all table.o_list_table tbody tr.o_data_row td[name="line_max_score"]:not(.x1):not(.x2):not(.x3), .o_store_viol_all table.o_list_table tbody tr.o_data_row td[name="line_actual_score"]:not(.x1):not(.x2):not(.x3), .o_store_viol_all table.o_list_table tbody tr.o_data_row td[name="score_deduct"]:not(.x1):not(.x2):not(.x3), .o_store_viol_all table.o_list_table tbody tr.o_data_row td[name="state"]:not(.x1):not(.x2):not(.x3), .o_store_viol_all table.o_list_table tbody tr.o_data_row td[name="control_done"]:not(.x1):not(.x2):not(.x3){grid-column: span 1 !important;}
+.o_store_viol_all table.o_list_table tbody tr.o_data_row td[name="refund"]{background: #fff1e0 !important; text-align: center !important;}
+.o_store_viol_all table.o_list_table tbody tr.o_data_row td[name="refund"]::before{content: "Hoàn điểm";}
+.o_store_viol_all table.o_list_table tbody tr.o_data_row td[name="line_max_score"]:not(.x1):not(.x2):not(.x3), .o_store_viol_all table.o_list_table tbody tr.o_data_row td[name="line_actual_score"]:not(.x1):not(.x2):not(.x3), .o_store_viol_all table.o_list_table tbody tr.o_data_row td[name="score_deduct"]:not(.x1):not(.x2):not(.x3), .o_store_viol_all table.o_list_table tbody tr.o_data_row td[name="state"]:not(.x1):not(.x2):not(.x3), .o_store_viol_all table.o_list_table tbody tr.o_data_row td[name="control_done"]:not(.x1):not(.x2):not(.x3), .o_store_viol_all table.o_list_table tbody tr.o_data_row td[name="refund"]:not(.x1):not(.x2):not(.x3){grid-column: span 1 !important;}
 .o_store_viol_all table.o_list_table tbody tr.o_data_row td.o_list_record_selector{display: none !important;}}
 .o_store_mgrrep{background: transparent; box-shadow: none; padding: 0;}
 .o_store_mgr_kpis{display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 14px;}

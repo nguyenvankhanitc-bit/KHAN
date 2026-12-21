@@ -745,7 +745,15 @@ export class StoreViolationReadonlyRenderer extends ListRenderer {
     setup() {
         super.setup();
         // Danh sách chưa xử lý / đã xử lý: cố định cột STT, Tiêu chuẩn yêu cầu, Quy định cơ bản khi cuộn ngang
-        useEffect(() => freezeListColumns(this.rootRef.el, ["line_sequence", "line_id", "line_requirement"]));
+        this.orm = useService("orm");
+        useEffect(() => {
+            freezeListColumns(this.rootRef.el, ["line_sequence", "line_id", "line_requirement"]);
+            // Danh sách chưa xử lý: nhãn NEW cạnh cửa hàng có phiếu mới lưu trong 3 ngày (Danh sách đã xử lý thì không)
+            const done = (this.props.list.domain || []).some((d) => Array.isArray(d) && d[0] === "control_done");
+            if (!done) {
+                markNewStoreGroups(this, "store.audit.action", "audit_id.create_date");
+            }
+        });
     }
     async onCellClicked() {}
     getCellClass(column, record) {
@@ -930,7 +938,6 @@ export class StoreViolStoresController extends ListController {
         await this.model.load({ domain: this.props.domain });
     }
 }
-registry.category("views").add("store_viol_stores", { ...listView, Controller: StoreViolStoresController });
 
 
 // Danh sách phiếu đánh giá gom theo cửa hàng: nhóm cửa hàng có phiếu mới lưu trong 3 ngày gần nhất hiện nhãn "NEW"
@@ -938,48 +945,50 @@ export class StoreAuditNewRenderer extends ListRenderer {
     setup() {
         super.setup();
         this.orm = useService("orm");
-        this.newStores = new Set();
-        this.newKey = null;
         useEffect(() => {
-            this.markNewStores();
+            markNewStoreGroups(this, "store.audit", "create_date");
         });
-    }
-
-    async markNewStores() {
-        const list = this.props.list;
-        if (!list.isGrouped || (list.groupBy[0] || "").split(":")[0] !== "store_id") {
-            return;
-        }
-        const key = JSON.stringify(list.domain);
-        if (this.newKey !== key) {
-            this.newKey = key;
-            const since = luxon.DateTime.utc().minus({ days: 3 }).toFormat("yyyy-MM-dd HH:mm:ss");
-            try {
-                const rows = await this.orm.searchRead("store.audit", [...list.domain, ["create_date", ">=", since]], ["store_id"]);
-                this.newStores = new Set(rows.map((r) => r.store_id && r.store_id[0]).filter(Boolean));
-            } catch {
-                this.newStores = new Set();
-            }
-        }
-        const root = this.rootRef.el;
-        if (!root) {
-            return;
-        }
-        for (const tr of root.querySelectorAll("tr.o_group_header")) {
-            const group = list.groups.find((g) => g.id === tr.dataset.groupId);
-            const isNew = Boolean(group && this.newStores.has(group.serverValue));
-            const cell = tr.querySelector(".o_group_name > div");
-            let badge = cell && cell.querySelector(".o_store_new_badge");
-            if (isNew && cell && !badge) {
-                badge = document.createElement("span");
-                badge.className = "o_store_new_badge";
-                badge.textContent = "NEW";
-                badge.title = "Có phiếu đánh giá mới trong 3 ngày gần nhất";
-                cell.appendChild(badge);
-            } else if (!isNew && badge) {
-                badge.remove();
-            }
-        }
     }
 }
 registry.category("views").add("store_audit_new_list", { ...listView, Renderer: StoreAuditNewRenderer });
+// Cửa hàng vi phạm: đăng ký sau khi khai báo StoreAuditNewRenderer (tránh dùng class trước khi định nghĩa)
+registry.category("views").add("store_viol_stores", { ...listView, Controller: StoreViolStoresController, Renderer: StoreAuditNewRenderer });
+
+// Nhãn "NEW" cạnh tên nhóm cửa hàng có phiếu đánh giá lưu trong 3 ngày gần nhất (danh sách gom nhóm theo cửa hàng).
+// model / dateField: bảng đang hiển thị và trường ngày lưu phiếu (vd. store.audit.action -> audit_id.create_date)
+async function markNewStoreGroups(comp, model, dateField) {
+    const list = comp.props.list;
+    if (!list.isGrouped || (list.groupBy[0] || "").split(":")[0] !== "store_id") {
+        return;
+    }
+    const key = JSON.stringify(list.domain);
+    if (comp._newKey !== key) {
+        comp._newKey = key;
+        const since = luxon.DateTime.utc().minus({ days: 3 }).toFormat("yyyy-MM-dd HH:mm:ss");
+        try {
+            const rows = await comp.orm.searchRead(model, [...list.domain, [dateField, ">=", since]], ["store_id"]);
+            comp._newStores = new Set(rows.map((r) => r.store_id && r.store_id[0]).filter(Boolean));
+        } catch {
+            comp._newStores = new Set();
+        }
+    }
+    const root = comp.rootRef.el;
+    if (!root) {
+        return;
+    }
+    for (const tr of root.querySelectorAll("tr.o_group_header")) {
+        const group = list.groups.find((g) => g.id === tr.dataset.groupId);
+        const isNew = Boolean(group && comp._newStores && comp._newStores.has(group.serverValue));
+        const cell = tr.querySelector(".o_group_name > div");
+        let badge = cell && cell.querySelector(".o_store_new_badge");
+        if (isNew && cell && !badge) {
+            badge = document.createElement("span");
+            badge.className = "o_store_new_badge";
+            badge.textContent = "NEW";
+            badge.title = "Có phiếu đánh giá mới trong 3 ngày gần nhất";
+            cell.appendChild(badge);
+        } else if (!isNew && badge) {
+            badge.remove();
+        }
+    }
+}

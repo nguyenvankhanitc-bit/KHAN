@@ -68,7 +68,7 @@ class StoreAudit(models.Model):
     total_score = fields.Float(string='Tổng điểm đạt', compute='_compute_scores', store=True)
     max_score = fields.Float(string='Tổng điểm chuẩn', compute='_compute_scores', store=True)
     deduct_score = fields.Float(string='Điểm trừ', compute='_compute_deduct_score')
-    # Biên bản xử lý sai phạm: tiêu chí được tích "Hoàn điểm" thì điểm trừ cộng lại vào điểm / tỷ lệ / xếp loại của phiếu
+    # Biên bản xử lý vi phạm: tiêu chí được tích "Hoàn điểm" thì điểm trừ cộng lại vào điểm / tỷ lệ / xếp loại của phiếu
     # (biên bản PDF vẫn giữ điểm gốc đã chấm)
     refund_score = fields.Float(string='Điểm hoàn', compute='_compute_scores', store=True)
     # Tỷ lệ 0..1 để widget percentage hiển thị đúng
@@ -78,9 +78,9 @@ class StoreAudit(models.Model):
         compute='_compute_scores', store=True)
     summary = fields.Text(string='Đánh giá tổng thể')
     error_count = fields.Integer(string='Tổng số lỗi', compute='_compute_error_total', store=True)
-    violation_done = fields.Boolean(string='Đã xử lý xong sai phạm', compute='_compute_violation_done')
-    # Cửa hàng sai phạm: mọi tiêu chí có lỗi đã được người kiểm soát tích "Kết quả kiểm soát" -> tab "Đã kiểm soát xong"
-    violation_controlled = fields.Boolean(string='Đã kiểm soát xong sai phạm', compute='_compute_violation_controlled',
+    violation_done = fields.Boolean(string='Đã xử lý xong vi phạm', compute='_compute_violation_done')
+    # Cửa hàng vi phạm: mọi tiêu chí có lỗi đã được người kiểm soát tích "Kết quả kiểm soát" -> tab "Đã kiểm soát xong"
+    violation_controlled = fields.Boolean(string='Đã kiểm soát xong vi phạm', compute='_compute_violation_controlled',
                                           store=True, compute_sudo=True)
     # Checklist GS chấm đủ tiêu chí -> báo 1 lần vào nhóm Lark (store_lark.py); gửi lỗi thì tự bỏ cờ để lần lưu sau gửi lại
     lark_sent = fields.Boolean(string='Đã báo nhóm Lark', copy=False)
@@ -537,7 +537,7 @@ class StoreAudit(models.Model):
     def _report_overview(self):
         """Bảng "Tổng quan đánh giá" của biên bản: điểm từng mục kèm mức đánh giá."""
         self.ensure_one()
-        # điểm gốc đã chấm (không cộng "Hoàn điểm" của biên bản xử lý sai phạm)
+        # điểm gốc đã chấm (không cộng "Hoàn điểm" của biên bản xử lý vi phạm)
         raw = lambda ls: sum(ls.mapped('actual_score'))
         rows = [
             ('store', 'Cơ sở vật chất', 'Không gian bên ngoài, bên trong và sắp xếp sản phẩm', raw(self.line_a_ids), self.max_a,
@@ -619,7 +619,7 @@ class StoreAudit(models.Model):
         return tpl.audit_type if tpl.audit_type in ('nvbh', 'asm', 'gs') else 'review'
 
     def _check_access(self, operation):
-        """Mục "Cửa hàng sai phạm": user được cấp quyền Xem mục này đọc được các phiếu đã chốt có lỗi,
+        """Mục "Cửa hàng vi phạm": user được cấp quyền Xem mục này đọc được các phiếu đã chốt có lỗi,
         không cần thêm quyền Xem của Checklist GS / NVBH / ASM."""
         res = super()._check_access(operation)
         if operation != 'read' or not res:
@@ -940,10 +940,10 @@ class StoreAudit(models.Model):
 
     @api.model
     def get_flow_stats(self, domain):
-        """Sơ đồ quy trình vận hành: số liệu 3 phân hệ (chấm điểm GS, xử lý sai phạm kiểu Kanban, báo cáo KPI)."""
+        """Sơ đồ quy trình vận hành: số liệu 3 phân hệ (chấm điểm GS, xử lý vi phạm kiểu Kanban, báo cáo KPI)."""
         tmpl = self.env['store.audit.template'].sudo().search([('audit_type', '=', 'gs')], order='id desc')
         tmpl = tmpl.filtered('line_ids')[:1]
-        # phiếu mới chốt chưa ai mở danh sách xử lý sai phạm thì chưa có dòng khắc phục -> tạo bù trước khi đếm
+        # phiếu mới chốt chưa ai mở danh sách chưa xử lý thì chưa có dòng khắc phục -> tạo bù trước khi đếm
         self.env['store.audit.action'].sudo()._sync_violation_actions()
         audits = self.sudo().search(list(domain) + [('audit_type', '=', 'gs')]).filtered(lambda a: a.state != 'draft')
         acts = self.env['store.audit.action'].sudo().search(
@@ -1168,7 +1168,7 @@ class StoreAudit(models.Model):
         lines = self.line_ids.filtered(
             lambda l: l.error_count > 0 and l not in self.action_ids.line_id)
         if lines:
-            # Khoá phiếu: nhiều user mở "Cửa hàng sai phạm"/popup cùng lúc (mỗi lần đều tạo bù dòng thiếu) từng sinh dòng
+            # Khoá phiếu: nhiều user mở "Cửa hàng vi phạm"/popup cùng lúc (mỗi lần đều tạo bù dòng thiếu) từng sinh dòng
             # trùng. Request đến sau sẽ chờ rồi bị lỗi serialize -> Odoo chạy lại, lúc đó đã thấy dòng nên không tạo nữa.
             self.env.cr.execute("UPDATE store_audit SET write_date = write_date WHERE id = %s", [self.id])
         self.env['store.audit.action'].create([{
@@ -1182,7 +1182,7 @@ class StoreAudit(models.Model):
 
     def _sync_action_owners(self):
         """Một chiều: "Người phụ trách" + nhân viên thuộc "Group (LUG Permission)" của tiêu chí mẫu cùng tên
-        -> cột "Người phụ trách" của biên bản xử lý sai phạm (cập nhật mỗi lần mở)."""
+        -> cột "Người phụ trách" của biên bản xử lý vi phạm (cập nhật mỗi lần mở)."""
         self.ensure_one()
         owners, ctrls, days = {}, {}, {}
         for t in self.template_id.line_ids:
@@ -1206,7 +1206,7 @@ class StoreAudit(models.Model):
 
     @api.model
     def get_violation_scope(self):
-        """"Cửa hàng sai phạm": Quản lý / Admin thấy tất cả; user khác chỉ thấy phiếu do mình đánh giá hoặc phiếu có lỗi thuộc hạng mục
+        """"Cửa hàng vi phạm": Quản lý / Admin thấy tất cả; user khác chỉ thấy phiếu do mình đánh giá hoặc phiếu có lỗi thuộc hạng mục
         mình là Người phụ trách / Người kiểm soát."""
         user = self.env.user
         if self.env.su or user.has_group('base.group_system') or user.has_group('store_checklist.group_store_manager'):
@@ -1214,11 +1214,11 @@ class StoreAudit(models.Model):
         self.env['store.audit.action'].sudo()._sync_violation_actions()  # phiếu mới chốt chưa có dòng khắc phục thì tạo bù để lọc đúng
         domain = ['|', ('auditor_id', '=', user.id), ('action_ids', 'any', [
             ('line_id.error_count', '>', 0), '|', ('responsible_ids.user_id', '=', user.id), ('reviewer_ids', '=', user.id)])]
-        own = self._user_store_scope()  # cửa hàng của chính user (Mã bộ phận trên hồ sơ / phân quyền cửa hàng): thấy sai phạm của cửa hàng mình
+        own = self._user_store_scope()  # cửa hàng của chính user (Mã bộ phận trên hồ sơ / phân quyền cửa hàng): thấy vi phạm của cửa hàng mình
         return ['|', ('store_id', 'in', own)] + domain if own else domain
 
     def action_open_violation_popup(self):
-        """Popup "Xử lý sai phạm" của phiếu: bảng lỗi cần khắc phục như file Excel (tự tạo nếu chưa có)."""
+        """Popup "Xử lý vi phạm" của phiếu: bảng lỗi cần khắc phục như file Excel (tự tạo nếu chưa có)."""
         self.ensure_one()
         self.sudo().action_create_actions()
         self.sudo()._sync_action_owners()  # xem biên bản là đủ để thấy việc khắc phục, không bắt buộc quyền tạo
@@ -1226,13 +1226,17 @@ class StoreAudit(models.Model):
         date = fields.Datetime.context_timestamp(self, self.audit_date).strftime('%d/%m/%Y') if self.audit_date else ''
         user = self.env.user
         domain = [('audit_id', '=', self.id), ('line_id.error_count', '>', 0)]
+        # Dòng đã tích "Kết quả kiểm soát" chuyển sang "Danh sách đã xử lý" -> không hiện trong biên bản nữa.
+        # Phiếu đã kiểm soát xong toàn bộ (tab "Đã kiểm soát xong") hoặc mở từ Danh sách đã xử lý thì hiện đủ.
+        if not self.sudo().violation_controlled and not self.env.context.get('violation_show_controlled'):
+            domain.append(('control_done', '=', False))
         own_stores = self._user_store_scope() or []  # nhân sự cửa hàng thấy toàn bộ lỗi của cửa hàng mình (chỉ xem, không sửa)
         if not (self.env.su or user.has_group('base.group_system') or user.has_group('store_checklist.group_store_manager')
                 or self.sudo().auditor_id == user or self.sudo().store_id.id in own_stores):  # chỉ hiện hạng mục mình phụ trách / kiểm soát
             domain += ['|', ('responsible_ids.user_id', '=', user.id), ('reviewer_ids', '=', user.id)]
         return {
             'type': 'ir.actions.act_window',
-            'name': 'Xử lý sai phạm - %s - %s' % (self.store_id.display_name or '', date),
+            'name': 'Xử lý vi phạm - %s - %s' % (self.store_id.display_name or '', date),
             'res_model': 'store.audit.action',
             'views': [(view.id, 'list')],
             'domain': domain,
@@ -1394,7 +1398,7 @@ class StoreAuditLine(models.Model):
         auditor = audit.auditor_id.name or self.env.user.name
         note = '; '.join(ln.strip() for ln in (self.note or '').splitlines() if ln.strip())
         for user, role in roles.items():
-            bot_send(self.env, user, card('PHÁT HIỆN SAI PHẠM CẦN XỬ LÝ', [
+            bot_send(self.env, user, card('PHÁT HIỆN VI PHẠM CẦN XỬ LÝ', [
                 ('Người đánh giá', auditor),
                 ('Cửa hàng', audit.store_id.display_name),
                 ('Tiêu chí', self.name),

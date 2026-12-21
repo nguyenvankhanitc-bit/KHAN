@@ -70,14 +70,14 @@
         </field>
     </record>
 
-    <!-- Popup "Xử lý sai phạm" (mở từ Xử lý sai phạm › Cửa hàng có biên bản): bảng như file Excel theo dõi khắc phục -->
+    <!-- Popup "Xử lý vi phạm" (mở từ Xử lý vi phạm › Cửa hàng có biên bản): bảng như file Excel theo dõi khắc phục -->
     <record id="view_store_audit_action_violation_list" model="ir.ui.view">
         <field name="name">store.audit.action.violation.list</field>
         <field name="model">store.audit.action</field>
         <field name="arch" type="xml">
-            <list js_class="store_violation_list" editable="bottom" create="0" delete="0" group_edit="0" group_delete="0" string="Xử lý sai phạm" class="o_store_violation_list">
+            <list js_class="store_violation_list" editable="bottom" create="0" delete="0" group_edit="0" group_delete="0" string="Xử lý vi phạm" class="o_store_violation_list">
                 <field name="line_sequence" string="STT" width="45px" readonly="1"/>
-                <field name="line_id" string="Tiêu chí sai phạm" width="150px" readonly="1"/>
+                <field name="line_id" string="Tiêu chí vi phạm" width="150px" readonly="1"/>
                 <field name="can_edit_resp" column_invisible="1"/>
                 <field name="can_edit_ctrl" column_invisible="1"/>
                 <field name="resp_locked" column_invisible="1"/>
@@ -101,10 +101,10 @@
                 <field name="refund" width="80px" readonly="not can_edit_ctrl"/>
                 <field name="review_note" string="Ghi chú kiểm soát" width="130px" readonly="not can_edit_ctrl"/>
                 <button name="action_view_audit_report" type="object" icon="fa-eye" title="Xem phiếu đánh giá giám sát"/>
-                <!-- Chỉ quản trị hệ thống: sửa / xóa dòng sai phạm -->
-                <button name="action_admin_edit" type="object" icon="fa-pencil" title="Sửa dòng sai phạm" invisible="not is_admin"/>
-                <button name="action_admin_delete" type="object" icon="fa-trash" title="Xóa dòng sai phạm" invisible="not is_admin"
-                        confirm="Xóa dòng sai phạm này? Thao tác không hoàn tác được."/>
+                <!-- Chỉ quản trị hệ thống: sửa / xóa dòng vi phạm -->
+                <button name="action_admin_edit" type="object" icon="fa-pencil" title="Sửa dòng vi phạm" invisible="not is_admin"/>
+                <button name="action_admin_delete" type="object" icon="fa-trash" title="Xóa dòng vi phạm" invisible="not is_admin"
+                        confirm="Xóa dòng vi phạm này? Thao tác không hoàn tác được."/>
             </list>
         </field>
     </record>

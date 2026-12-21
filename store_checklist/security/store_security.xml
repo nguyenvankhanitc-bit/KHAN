@@ -47,7 +47,7 @@
         <field name="name">Chi tiết phiếu audit: Giám sát chỉ sửa phiếu của mình</field>
         <field name="model_id" ref="model_store_audit_line"/>
         <field name="groups" eval="[(4, ref('group_store_user'))]"/>
-        <!-- Đọc không bị chặn: xem hình ảnh lỗi trong Danh sách xử lý sai phạm cần quyền đọc dòng chi tiết -->
+        <!-- Đọc không bị chặn: xem hình ảnh lỗi trong Danh sách chưa xử lý cần quyền đọc dòng chi tiết -->
         <field name="perm_read" eval="False"/>
         <field name="domain_force">[('audit_id.auditor_id', '=', user.id)] if 'giám sát' in (user.employee_id.job_title or '').strip().lower() else [(1, '=', 1)]</field>
     </record>

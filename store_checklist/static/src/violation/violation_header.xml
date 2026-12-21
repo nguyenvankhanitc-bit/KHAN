@@ -5,7 +5,7 @@
             <div class="vh_title">
                 <img class="vh_logo" t-att-src="'/web/image/res.company/' + state.d.company_id + '/logo_web'" alt="Logo công ty"/>
                 <div>
-                    <h2>BIÊN BẢN XỬ LÝ SAI PHẠM</h2>
+                    <h2>BIÊN BẢN XỬ LÝ VI PHẠM</h2>
                     <p>Cửa hàng: <b t-esc="state.d.store"/> &#160;|&#160; Ngày kiểm tra: <t t-esc="state.d.date"/></p>
                 </div>
             </div>

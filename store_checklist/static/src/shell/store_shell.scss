@@ -655,7 +655,7 @@
 .o_store_violation_list table.o_list_table tbody tr.o_data_row td.o_list_record_selector{display: none;}
 .o_store_violation_list table.o_list_table tbody tr.o_data_row td[name]::before{display: block; font-size: .7rem; font-weight: 700; color: #dc2626;}
 .o_store_violation_list td[name="line_id"]{grid-column: 1 / -1; font-weight: 700; font-size: 1rem; color: #12285f;}
-.o_store_violation_list td[name="line_id"]::before{content: "Tiêu chí sai phạm";}
+.o_store_violation_list td[name="line_id"]::before{content: "Tiêu chí vi phạm";}
 .o_store_violation_list td[name="issue"]{grid-column: 1 / -1;}
 .o_store_violation_list td[name="issue"]::before{content: "Chi tiết lỗi giám sát ghi nhận";}
 .o_store_violation_list td[name="line_max_score"]::before{content: "Điểm chuẩn";}
@@ -5754,7 +5754,7 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
     .jp_thumb { display: block; width: 100%; img { width: 100%; height: auto; max-height: 220px; object-fit: contain; background: #f8fafc; } }
 }
 
-/* Cột "Phiếu đánh giá giám sát" (nút con mắt) ở popup / danh sách xử lý sai phạm: tiêu đề nằm ở đầu cột */
+/* Cột "Phiếu đánh giá giám sát" (nút con mắt) ở popup / danh sách chưa xử lý: tiêu đề nằm ở đầu cột */
 .o_store_violation_list table.o_list_table thead th.o_list_button::after, .o_store_viol_all table.o_list_table thead th.o_list_button::after{content: "Phiếu đánh giá giám sát"; display: block; text-align: center; font-weight: 700;}
 .o_store_violation_list table.o_list_table thead th.o_list_button, .o_store_viol_all table.o_list_table thead th.o_list_button{background: #1e3a6e !important; color: #fff !important; min-width: 120px;}
 .o_store_violation_list table.o_list_table tbody td.o_list_button, .o_store_viol_all table.o_list_table tbody td.o_list_button{text-align: center;}
@@ -5998,3 +5998,6 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
 .o_store_viol_tabs .vt_tab.is-doing.is-active .vt_count{background: #dc2626; color: #fff;}
 .o_store_viol_tabs .vt_tab.is-done.is-active{background: #dcfce7; border-color: #86efac; color: #15803d;}
 .o_store_viol_tabs .vt_tab.is-done.is-active .vt_count{background: #16a34a; color: #fff;}
+/* Menu Xử lý vi phạm: icon mỏ lết (Danh sách chưa xử lý) màu vàng, dấu tích (Danh sách đã xử lý) màu xanh lá */
+button.o_phan_he_nav_sub[title="Danh sách chưa xử lý"] > i.fa-wrench{color: #eab308 !important;}
+button.o_phan_he_nav_sub[title="Danh sách đã xử lý"] > i.fa-check-square-o{color: #16a34a !important;}

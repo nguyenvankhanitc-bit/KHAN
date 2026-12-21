@@ -138,7 +138,7 @@ class StoreAsmWorkReport(models.Model):
     error_detail = fields.Text('Chi tiết lỗi')
     violation_photo_ids = fields.Many2many(
         'ir.attachment', 'store_asm_work_report_photo_rel', 'report_id', 'attachment_id',
-        string='Hình ảnh sai phạm',
+        string='Hình ảnh vi phạm',
     )
     attachment_ids = fields.Many2many(
         'ir.attachment', 'store_asm_work_report_att_rel', 'report_id', 'attachment_id',
@@ -397,7 +397,7 @@ class StoreAsmWorkReport(models.Model):
             'photos': [
                 {
                     'id': a.id,
-                    'name': a.name or 'anh_sai_pham.jpg',
+                    'name': a.name or 'anh_vi_pham.jpg',
                     'url': f'/web/image/{a.id}',
                     'thumb_url': f'/web/image/{a.id}/120x120',
                 }
@@ -428,7 +428,7 @@ class StoreAsmWorkReport(models.Model):
                     'photos': [
                         {
                             'id': a.id,
-                            'name': a.name or 'anh_sai_pham.jpg',
+                            'name': a.name or 'anh_vi_pham.jpg',
                             'url': f'/web/image/{a.id}',
                             'thumb_url': f'/web/image/{a.id}/120x120',
                         }
@@ -984,7 +984,7 @@ class StoreAsmWorkReport(models.Model):
         if not data:
             raise UserError('Không có dữ liệu hình ảnh.')
         att = self.env['ir.attachment'].sudo().create({
-            'name': (name or 'anh_sai_pham.jpg').strip()[:180],
+            'name': (name or 'anh_vi_pham.jpg').strip()[:180],
             'datas': data,
             'res_model': self._name,
             'res_id': rec.id,
@@ -1020,7 +1020,7 @@ class StoreAsmWorkReport(models.Model):
         if not line:
             raise UserError('Không tìm thấy dòng công việc để đính kèm ảnh.')
         att = self.env['ir.attachment'].sudo().create({
-            'name': (name or 'anh_sai_pham.jpg').strip()[:180],
+            'name': (name or 'anh_vi_pham.jpg').strip()[:180],
             'datas': data,
             'res_model': line._name,
             'res_id': line.id,
@@ -1071,7 +1071,7 @@ class StoreAsmWorkReport(models.Model):
 
     @api.model
     def _xlsx_photo_bytes(self, photos):
-        """Nội dung (bytes) các ảnh sai phạm của một dòng báo cáo để chèn vào ô Excel; không có ảnh -> ''."""
+        """Nội dung (bytes) các ảnh vi phạm của một dòng báo cáo để chèn vào ô Excel; không có ảnh -> ''."""
         ids = [int(p['id']) for p in (photos or []) if p.get('id')]
         if not ids:
             return ''
@@ -1085,7 +1085,7 @@ class StoreAsmWorkReport(models.Model):
             'STT', 'Ngày', 'Tên cửa hàng', 'Check In / Check out', 'Vị trí',
             'Nhóm công việc', 'Nội dung công việc', 'Deadline', 'Mức độ ưu tiên',
             'Mục tiêu / kế hoạch', 'Kết quả đạt được', 'Ghi chú',
-            'Hình ảnh sai phạm', 'Đính kèm', '% hoàn thành', 'Trạng thái',
+            'Hình ảnh vi phạm', 'Đính kèm', '% hoàn thành', 'Trạng thái',
         ]
         out_rows = []
         stt = 0
@@ -1306,7 +1306,7 @@ class StoreAsmWorkReportLine(models.Model):
     rating = fields.Selection(RATING_SELECTION, string='Đánh giá', default='pass')
     photo_ids = fields.Many2many(
         'ir.attachment', 'store_asm_work_report_line_photo_rel', 'line_id', 'attachment_id',
-        string='Hình ảnh sai phạm',
+        string='Hình ảnh vi phạm',
     )
     # Liên kết 1 chiều: dòng báo cáo ASM → công việc được giao (Quản lý công việc / Giao việc)
     daily_task_id = fields.Many2one(

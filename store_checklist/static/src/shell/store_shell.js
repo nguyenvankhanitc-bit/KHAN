@@ -117,7 +117,7 @@ export class StoreChecklistShell extends Component {
             asmRep: { month: "", storeId: "", q: "", pickOpen: false, pickSel: {}, stores: [], groups: [], rows: [], busy: false, saving: false, form: null, grpOpen: false, open: {}, assignedTasks: [], pendingTasks: [] }, // Báo cáo CV ASM
         });
         this.history = [{ home: true }];
-        // Popup "Xử lý sai phạm" nằm bên phải thanh menu và co giãn theo bề rộng thanh menu (biến CSS --store-sidebar-w)
+        // Popup "Xử lý vi phạm" nằm bên phải thanh menu và co giãn theo bề rộng thanh menu (biến CSS --store-sidebar-w)
         const syncSidebarWidth = () => {
             const side = document.querySelector(".o_internet_sidebar");
             const w = side && window.innerWidth > 767 ? Math.round(side.getBoundingClientRect().right) : 0;
@@ -228,13 +228,22 @@ export class StoreChecklistShell extends Component {
         });
     }
 
-    // Số phiếu có lỗi đã ghi nhận (hiện trên mục "Cửa hàng sai phạm"); lỗi quyền đọc thì bỏ qua, không chặn giao diện
+    // Số phiếu có lỗi đã ghi nhận (hiện trên mục "Cửa hàng vi phạm"); lỗi quyền đọc thì bỏ qua, không chặn giao diện
     async loadBadges() {
         try {
             const scope = await this.orm.call("store.audit", "get_violation_scope", []);
             this.state.badges.violation_stores = await this.orm.searchCount("store.audit", [["state", "!=", "draft"], ["error_count", ">", 0], ["violation_controlled", "=", false], ...scope]);
         } catch {
             this.state.badges.violation_stores = 0;
+        }
+        // Số dòng của "Danh sách chưa xử lý" (chưa hoàn thành) và "Danh sách đã xử lý" (đã tích Kết quả kiểm soát)
+        try {
+            const counts = await this.orm.call("store.audit.action", "violation_badge_counts", []);
+            this.state.badges.violation_all = counts.violation_all || 0;
+            this.state.badges.violation_done = counts.violation_done || 0;
+        } catch {
+            this.state.badges.violation_all = 0;
+            this.state.badges.violation_done = 0;
         }
     }
 
@@ -312,13 +321,15 @@ export class StoreChecklistShell extends Component {
             {
                 // Thư mục trống, các mục con sẽ bổ sung sau
                 id: "violation",
-                label: "Xử lý sai phạm",
+                label: "Xử lý vi phạm",
                 icon: "fa-exclamation-triangle",
                 iconTone: "violation",
                 children: [
                     // Cửa hàng đã có biên bản do giám sát kiểm tra (phiếu GS không còn ở trạng thái nháp)
-                    { id: "violation_stores", label: "Cửa hàng sai phạm", icon: "fa-ban", sub: true, badgeKey: "violation_stores", tone: "danger", action: "store_checklist.action_store_violation_stores" },
-                    { id: "violation_all", label: "Danh sách xử lý sai phạm", icon: "fa-wrench", sub: true, action: "store_checklist.action_store_violation_all" },
+                    { id: "violation_stores", label: "Cửa hàng vi phạm", icon: "fa-ban", sub: true, badgeKey: "violation_stores", tone: "danger", action: "store_checklist.action_store_violation_stores" },
+                    { id: "violation_all", label: "Danh sách chưa xử lý", icon: "fa-wrench", sub: true, badgeKey: "violation_all", tone: "danger", action: "store_checklist.action_store_violation_all" },
+                    // Các dòng lỗi đã được người kiểm soát tích "Kết quả kiểm soát"
+                    { id: "violation_done", label: "Danh sách đã xử lý", icon: "fa-check-square-o", sub: true, badgeKey: "violation_done", action: "store_checklist.action_store_violation_done" },
                 ],
             },
         ];
@@ -829,7 +840,7 @@ export class StoreChecklistShell extends Component {
         }
         const nav = this.state.activeNav;
         if (nav === "violation_stores") {
-            return false; // Cửa hàng sai phạm: danh sách tự giới hạn theo cửa hàng / việc của user, không bắt chọn cửa hàng
+            return false; // Cửa hàng vi phạm: danh sách tự giới hạn theo cửa hàng / việc của user, không bắt chọn cửa hàng
         }
         if (this.staffScopedNav) {
             return false; // đã có Phân quyền xem nhân sự: danh sách tự giới hạn theo Miền / Cửa hàng được cấp
@@ -5556,7 +5567,7 @@ export class StoreChecklistShell extends Component {
                 } else {
                     await this.loadAsmReports();
                 }
-                this.notification.add(`Đã tải lên ${files.length} hình ảnh sai phạm.`, { type: "success" });
+                this.notification.add(`Đã tải lên ${files.length} hình ảnh vi phạm.`, { type: "success" });
             }
         } catch (error) {
             this.notifyError(error);
@@ -5956,7 +5967,7 @@ export class StoreChecklistShell extends Component {
                 if (idx >= 0) {
                     ar.rows[idx] = updated;
                 }
-                this.notification.add(`Đã tải lên ${files.length} hình ảnh sai phạm.`, { type: "success" });
+                this.notification.add(`Đã tải lên ${files.length} hình ảnh vi phạm.`, { type: "success" });
             }
         } catch (error) {
             this.notifyError(error);
@@ -6132,7 +6143,7 @@ export class StoreChecklistShell extends Component {
                 if (idx >= 0) {
                     ar.rows[idx] = updated;
                 }
-                this.notification.add(`Đã tải lên ${files.length} hình ảnh sai phạm.`, { type: "success" });
+                this.notification.add(`Đã tải lên ${files.length} hình ảnh vi phạm.`, { type: "success" });
             }
         } catch (error) {
             this.notifyError(error);
@@ -6193,7 +6204,7 @@ export class StoreChecklistShell extends Component {
                 } else {
                     await this.loadAsmReports();
                 }
-                this.notification.add(`Đã tải lên ${files.length} hình ảnh sai phạm.`, { type: "success" });
+                this.notification.add(`Đã tải lên ${files.length} hình ảnh vi phạm.`, { type: "success" });
             }
         } catch (error) {
             this.notifyError(error);
@@ -6431,7 +6442,7 @@ export class StoreChecklistShell extends Component {
     }
 
     get filterNavs() {
-        return ["review", "review_list", "nvbh", "nvbh_staff", "nvbh_schedule", "asm", "gs", "violation_stores", "violation_all", ...this.reportNavs];
+        return ["review", "review_list", "nvbh", "nvbh_staff", "nvbh_schedule", "asm", "gs", "violation_stores", "violation_all", "violation_done", ...this.reportNavs];
     }
 
     get reportNavs() {
@@ -6443,7 +6454,7 @@ export class StoreChecklistShell extends Component {
         return Boolean(
             this.showListFilters
             && !this.reportNavs.includes(this.state.activeNav)
-            && !["violation_stores", "violation_all", "nvbh_done", "nvbh_staff", "nvbh_schedule"].includes(this.state.activeNav)
+            && !["violation_stores", "violation_all", "violation_done", "nvbh_done", "nvbh_staff", "nvbh_schedule"].includes(this.state.activeNav)
             && this.state.canCreate
             && (!this.state.rights || this.state.rights[this.permKey]?.create)
             && (this.state.embeddedViewProps || this.isScheduleNav)
@@ -6716,8 +6727,8 @@ export class StoreChecklistShell extends Component {
 
     listDomain(base, monthOverride) {
         const { mien, store, auditor } = this.state.listFilters;
-        // Cửa hàng sai phạm / Danh sách xử lý sai phạm: không cắt theo tháng (khớp số trên menu, lỗi chưa xử lý luôn hiện)
-        const month = ["violation_all", "violation_stores"].includes(this.state.activeNav)
+        // Cửa hàng vi phạm / Danh sách chưa xử lý: không cắt theo tháng (khớp số trên menu, lỗi chưa xử lý luôn hiện)
+        const month = ["violation_all", "violation_done", "violation_stores"].includes(this.state.activeNav)
             ? ""
             : monthOverride === undefined ? this.state.listFilters.month : monthOverride;
         const domain = [...base];
@@ -6783,8 +6794,9 @@ export class StoreChecklistShell extends Component {
             nvbh_mg_eval: "QUẢN LÝ & ĐÁNH GIÁ CHECKLIST NVBH",
             review: "DANH SÁCH PHIẾU ĐÁNH GIÁ CỬA HÀNG",
             report_gs: "BÁO CÁO GIÁM SÁT CỬA HÀNG",
-            violation_stores: "XỬ LÝ LỖI SAI PHẠM CỬA HÀNG",
-            violation_all: "DANH SÁCH XỬ LÝ SAI PHẠM",
+            violation_stores: "XỬ LÝ LỖI VI PHẠM CỬA HÀNG",
+            violation_all: "DANH SÁCH CHƯA XỬ LÝ",
+            violation_done: "DANH SÁCH ĐÃ XỬ LÝ",
             report_rank: "BÁO CÁO XẾP LOẠI AUDIT CH",
             report_manager: "BÁO CÁO THEO QUẢN LÝ",
             report_sup: "BÁO CÁO GIÁM SÁT",
@@ -6922,7 +6934,7 @@ export class StoreChecklistShell extends Component {
         setTimeout(() => frame.remove(), 60000);
     }
 
-    // Danh sách xử lý sai phạm: bấm Xuất Excel / In thì hỏi chọn cửa hàng trước (các cửa hàng đang có trong danh sách)
+    // Danh sách chưa xử lý: bấm Xuất Excel / In thì hỏi chọn cửa hàng trước (các cửa hàng đang có trong danh sách)
     async pickStores(confirmLabel, onConfirm) {
         const domain = this.state.embeddedViewProps?.domain || [];
         const groups = await this.orm.formattedReadGroup("store.audit.action", [...domain, ["line_id.error_count", ">", 0]], ["store_id"], ["__count"]);
@@ -6933,13 +6945,13 @@ export class StoreChecklistShell extends Component {
             this.notification.add("Không có cửa hàng nào để chọn", { type: "warning" });
             return;
         }
-        this.dialog.add(StoreViolPickDialog, { title: confirmLabel + " danh sách xử lý sai phạm", confirmLabel, stores, onConfirm });
+        this.dialog.add(StoreViolPickDialog, { title: confirmLabel + " danh sách chưa xử lý", confirmLabel, stores, onConfirm });
     }
 
     // Lỗi khi xuất / in được báo ra thông báo (không im lặng)
     async onExport() {
         try {
-            if (this.state.activeNav === "violation_all") {
+            if (["violation_all", "violation_done"].includes(this.state.activeNav)) {
                 return await this.pickStores("Xuất Excel", (ids) => this.exportExcel(ids).catch((e) => this.notifyError(e)));
             }
             return await this.exportExcel();
@@ -6950,7 +6962,7 @@ export class StoreChecklistShell extends Component {
 
     async onPrint() {
         try {
-            if (this.state.activeNav === "violation_all") {
+            if (["violation_all", "violation_done"].includes(this.state.activeNav)) {
                 return await this.pickStores("In", (ids) => this.printViolationAll(ids).catch((e) => this.notifyError(e)));
             }
             return await this.printList();
@@ -6959,7 +6971,7 @@ export class StoreChecklistShell extends Component {
         }
     }
 
-    // In danh sách xử lý sai phạm của các cửa hàng đã chọn: dữ liệu lấy từ máy chủ (không phụ thuộc nhóm đang mở)
+    // In danh sách chưa xử lý của các cửa hàng đã chọn: dữ liệu lấy từ máy chủ (không phụ thuộc nhóm đang mở)
     async printViolationAll(storeIds) {
         const domain = [...(this.state.embeddedViewProps?.domain || []), ["store_id", "in", storeIds]];
         const data = await this.orm.call("store.audit.action", "violation_all_print_data", [domain]);
@@ -6968,7 +6980,7 @@ export class StoreChecklistShell extends Component {
         document.body.appendChild(frame);
         const doc = frame.contentDocument;
         doc.open();
-        doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>Danh sách xử lý sai phạm</title><style>
+        doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>Danh sách chưa xử lý</title><style>
             @page { size: A4 landscape; margin: 8mm; }
             * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             body { font-family: Arial, sans-serif; font-size: 10px; color: #111; }
@@ -7010,7 +7022,7 @@ export class StoreChecklistShell extends Component {
                 table.appendChild(tr);
             });
         });
-        doc.body.append(el("h2", "", "DANH SÁCH XỬ LÝ SAI PHẠM"), table);
+        doc.body.append(el("h2", "", this.state.activeNav === "violation_done" ? "DANH SÁCH ĐÃ XỬ LÝ" : "DANH SÁCH CHƯA XỬ LÝ"), table);
         const imgs = [...doc.images];
         await Promise.all(imgs.map((i) => (i.complete ? null : new Promise((r) => { i.onload = i.onerror = r; }))));
         frame.contentWindow.focus();
@@ -7029,8 +7041,8 @@ export class StoreChecklistShell extends Component {
         if (Array.isArray(storeIds)) {
             domain = [...domain, ["store_id", "in", storeIds]];
         }
-        const file = this.state.activeNav === "violation_all"
-            ? await this.orm.call("store.audit.action", "export_violation_all_xlsx", [domain])
+        const file = ["violation_all", "violation_done"].includes(this.state.activeNav)
+            ? await this.orm.call("store.audit.action", "export_violation_all_xlsx", [domain], { done: this.state.activeNav === "violation_done" })
             : this.state.activeNav === "report_manager"
             ? await this.orm.call("store.audit", "export_manager_xlsx", [this.listDomain([["state", "!=", "draft"]])])
             : this.state.activeNav === "report_rank"
@@ -7656,7 +7668,7 @@ export class StoreChecklistShell extends Component {
             }
         }
         this.resetStorePick();
-        // popup đang mở (ví dụ Xử lý sai phạm) không che nội dung mục vừa chọn: đóng lại khi chuyển mục
+        // popup đang mở (ví dụ Xử lý vi phạm) không che nội dung mục vừa chọn: đóng lại khi chuyển mục
         if (document.querySelector(".modal")) {
             // chốt dòng đang sửa (lưu xong) rồi mới đóng, tránh lỗi "Component is destroyed" khi lưu dở
             document.activeElement?.blur?.();
@@ -8676,10 +8688,11 @@ export class StoreChecklistShell extends Component {
         this.state.contentMode = "list";
     }
 
-    // Xử lý sai phạm: bấm "Xử lý sai phạm" (hoặc dòng phiếu) thì mở popup bảng lỗi cần khắc phục như file Excel
-    async openViolation(id) {
+    // Xử lý vi phạm: bấm "Xử lý vi phạm" (hoặc dòng phiếu) thì mở popup bảng lỗi cần khắc phục như file Excel
+    async openViolation(id, showControlled = false) {
         try {
-            await this.action.doAction(await this.orm.call("store.audit", "action_open_violation_popup", [[id]]));
+            const context = showControlled ? { violation_show_controlled: true } : {};
+            await this.action.doAction(await this.orm.call("store.audit", "action_open_violation_popup", [[id]], { context }));
         } catch (error) {
             this.notifyError(error);
         }
@@ -8758,11 +8771,11 @@ export class StoreChecklistShell extends Component {
         if (navId === "violation_stores" && resId) {
             return this.openViolation(resId);
         }
-        if (navId === "violation_all" && resId) {
-            // bấm dòng lỗi thì mở popup xử lý sai phạm của biên bản chứa dòng đó
-            return this.orm.read("store.audit.action", [resId], ["audit_id"]).then(([row]) => row && this.openViolation(row.audit_id[0]));
+        if (["violation_all", "violation_done"].includes(navId) && resId) {
+            // bấm dòng lỗi thì mở popup xử lý vi phạm của biên bản chứa dòng đó
+            return this.orm.read("store.audit.action", [resId], ["audit_id"]).then(([row]) => row && this.openViolation(row.audit_id[0], navId === "violation_done"));
         }
-        if (!["benchmark", "review", "review_list", "level", "nvbh_jobs", "gs_benchmark", "gs_level", "shift", "nvbh_task", "cht_task", "asm_task", "audit_task", "nvbh_rating", "nvbh", "asm", "gs", "report_gs", "violation_stores", "violation_all"].includes(navId)) {
+        if (!["benchmark", "review", "review_list", "level", "nvbh_jobs", "gs_benchmark", "gs_level", "shift", "nvbh_task", "cht_task", "asm_task", "audit_task", "nvbh_rating", "nvbh", "asm", "gs", "report_gs", "violation_stores", "violation_all", "violation_done"].includes(navId)) {
             return this.showWindow(act, navId, "form", resId);
         }
         // Điểm chuẩn và Phiếu đánh giá mở trong popup, đóng xong thì nạp lại danh sách (giữ nguyên nhóm đang mở và vị trí cuộn)

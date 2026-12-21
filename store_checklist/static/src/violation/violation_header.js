@@ -9,7 +9,7 @@ import { listView } from "@web/views/list/list_view";
 import { ListController } from "@web/views/list/list_controller";
 import { ListRenderer } from "@web/views/list/list_renderer";
 
-// Tiêu đề popup "Xử lý sai phạm": tên biên bản, trạng thái và 4 thẻ số liệu, tự cập nhật khi sửa dòng trong bảng
+// Tiêu đề popup "Xử lý vi phạm": tên biên bản, trạng thái và 4 thẻ số liệu, tự cập nhật khi sửa dòng trong bảng
 export class StoreViolationHeader extends Component {
     static template = "store_checklist.ViolationHeader";
     static props = { auditId: { type: Number, optional: true }, bus: Object };
@@ -53,7 +53,7 @@ export class StoreViolationHeader extends Component {
         document.body.appendChild(frame);
         const doc = frame.contentDocument;
         doc.open();
-        doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>Biên bản xử lý sai phạm</title><style>
+        doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>Biên bản xử lý vi phạm</title><style>
             @page { size: A4 landscape; margin: 8mm; }
             * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             body { font-family: Arial, sans-serif; font-size: 11px; color: #111; }
@@ -78,7 +78,7 @@ export class StoreViolationHeader extends Component {
         img.src = "/web/image/res.company/" + d.company_id + "/logo_web";
         top.appendChild(img);
         const t = el("div");
-        t.appendChild(el("h2", "", "BIÊN BẢN XỬ LÝ SAI PHẠM"));
+        t.appendChild(el("h2", "", "BIÊN BẢN XỬ LÝ VI PHẠM"));
         t.appendChild(el("p", "", `Cửa hàng: ${d.store}  |  Ngày kiểm tra: ${d.date}`));
         top.appendChild(t);
         const cards = el("div", "cards");
@@ -693,7 +693,7 @@ export class StoreViolationRenderer extends ListRenderer {
                 window.removeEventListener("resize", onResize);
             };
         }, () => [this.rootRef.el]);
-        // Cố định cột STT, Tiêu chí sai phạm, Chi tiết lỗi khi cuộn ngang (chạy lại sau mỗi lần vẽ bảng)
+        // Cố định cột STT, Tiêu chí vi phạm, Chi tiết lỗi khi cuộn ngang (chạy lại sau mỗi lần vẽ bảng)
         useEffect(() => this.freezeColumns());
     }
     freezeColumns() {
@@ -736,7 +736,7 @@ export class StoreViolationRenderer extends ListRenderer {
     }
 }
 
-// Danh sách xử lý sai phạm chỉ để xem: bấm vào dòng không mở biểu mẫu (tránh lỗi owl khi user không đủ quyền)
+// Danh sách chưa xử lý chỉ để xem: bấm vào dòng không mở biểu mẫu (tránh lỗi owl khi user không đủ quyền)
 export class StoreViolationReadonlyRenderer extends ListRenderer {
     async onCellClicked() {}
     getCellClass(column, record) {
@@ -749,6 +749,17 @@ export class StoreViolationReadonlyRenderer extends ListRenderer {
 export class StoreViolationController extends ListController {
     static template = "store_checklist.ViolationListView";
     static components = { ...ListController.components, StoreViolationHeader };
+
+    // Biên bản đang ẩn dòng đã kiểm soát: tích "Kết quả kiểm soát" xong thì nạp lại để dòng chuyển sang
+    // "Danh sách đã xử lý" ngay (không phải đóng / mở lại popup)
+    async onRecordSaved(record) {
+        await super.onRecordSaved(...arguments);
+        const hidesControlled = (this.props.domain || []).some((d) => Array.isArray(d) && d[0] === "control_done");
+        if (hidesControlled && record.data.control_done) {
+            await this.model.load();
+            this.env.services.notification.add("Đã chuyển sang Danh sách đã xử lý", { type: "success" });
+        }
+    }
 }
 
 // Chi tiết một quản lý: thẻ số liệu và danh sách cửa hàng phụ trách (Báo cáo theo quản lý)
@@ -829,7 +840,7 @@ export class StoreMgrDetailDialog extends Component {
     }
 }
 
-// Hộp chọn cửa hàng trước khi Xuất Excel / In "Danh sách xử lý sai phạm"
+// Hộp chọn cửa hàng trước khi Xuất Excel / In "Danh sách chưa xử lý"
 export class StoreViolPickDialog extends Component {
     static template = "store_checklist.ViolPickDialog";
     static components = { Dialog };
@@ -876,7 +887,7 @@ registry.category("views").add("store_benchmark_list", { ...listView, Controller
 registry.category("views").add("store_violation_readonly", { ...listView, Renderer: StoreViolationReadonlyRenderer });
 registry.category("views").add("store_violation_list", { ...listView, Controller: StoreViolationController, Renderer: StoreViolationRenderer });
 
-// Cửa hàng sai phạm: 2 tab "Đang xử lý" / "Đã kiểm soát xong" (mọi lỗi đã được tích Kết quả kiểm soát)
+// Cửa hàng vi phạm: 2 tab "Đang xử lý" / "Đã kiểm soát xong" (mọi lỗi đã được tích Kết quả kiểm soát)
 export class StoreViolStoresController extends ListController {
     static template = "store_checklist.ViolStoresListView";
     setup() {

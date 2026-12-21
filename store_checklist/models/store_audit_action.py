@@ -111,7 +111,7 @@ class StoreAuditAction(models.Model):
         return res
 
     def _store_department_users(self):
-        """User có "Mã bộ phận" trên hồ sơ nhân viên trùng với cửa hàng bị sai phạm (nhân sự của cửa hàng đó)."""
+        """User có "Mã bộ phận" trên hồ sơ nhân viên trùng với cửa hàng bị vi phạm (nhân sự của cửa hàng đó)."""
         self.ensure_one()
         store = self.audit_id.sudo().store_id
         Employee = self.env['hr.employee'].sudo()
@@ -126,7 +126,7 @@ class StoreAuditAction(models.Model):
         return users.filtered(lambda u: u.active and not u.share)
 
     def _notify_store_users(self, newly_done):
-        """Người phụ trách cập nhật xử lý sai phạm: báo (Discuss + Zalo) cho user có Mã bộ phận cùng cửa hàng bị sai phạm.
+        """Người phụ trách cập nhật xử lý vi phạm: báo (Discuss + Zalo) cho user có Mã bộ phận cùng cửa hàng bị vi phạm.
         Người vừa nhận tin "đã khắc phục xong" (giám sát, người kiểm soát) không nhận thêm tin này."""
         states = dict(self._fields['state'].selection)
         for act in self:
@@ -139,7 +139,7 @@ class StoreAuditAction(models.Model):
                         continue
                     audit = act.audit_id.sudo()
                     done = act.date_done
-                    bot_send(self.env, users, card('CẬP NHẬT XỬ LÝ SAI PHẠM', [
+                    bot_send(self.env, users, card('CẬP NHẬT XỬ LÝ VI PHẠM', [
                         ('Người cập nhật', self.env.user.name),
                         ('Cửa hàng', audit.store_id.display_name),
                         ('Tiêu chí', act.line_id.name),
@@ -150,7 +150,7 @@ class StoreAuditAction(models.Model):
                         ('Ngày hoàn thành', done.strftime('%d/%m/%Y') if done else '—'),
                     ], label='Xem chi tiết'))
             except Exception:
-                _logger.exception('store_checklist: báo cập nhật xử lý sai phạm thất bại, dòng %s', act.id)
+                _logger.exception('store_checklist: báo cập nhật xử lý vi phạm thất bại, dòng %s', act.id)
 
     def _notify_done(self):
         """Người phụ trách khắc phục xong: báo giám sát (người đánh giá) và người kiểm soát, mỗi lần hoàn thành 1 tin."""
@@ -161,7 +161,7 @@ class StoreAuditAction(models.Model):
                     users = (audit.auditor_id | act.reviewer_ids) - self.env.user
                     done = act.date_done or fields.Date.context_today(act)
                     if users:
-                        bot_send(self.env, users, card('SAI PHẠM ĐÃ ĐƯỢC KHẮC PHỤC XONG', [
+                        bot_send(self.env, users, card('VI PHẠM ĐÃ ĐƯỢC KHẮC PHỤC XONG', [
                             ('Người thực hiện', self.env.user.name),
                             ('Cửa hàng', audit.store_id.display_name),
                             ('Tiêu chí', act.line_id.name),
@@ -248,7 +248,7 @@ class StoreAuditAction(models.Model):
 
     @api.model
     def get_violation_header(self, audit_id):
-        """Số liệu tiêu đề popup Xử lý sai phạm: điểm đạt / chuẩn của các tiêu chí sai phạm và tiến độ khắc phục."""
+        """Số liệu tiêu đề popup Xử lý vi phạm: điểm đạt / chuẩn của các tiêu chí vi phạm và tiến độ khắc phục."""
         audit = self.env['store.audit'].browse(audit_id)
         acts = audit.action_ids.filtered(lambda a: a.line_id.error_count > 0)
         done = len(acts.filtered(lambda a: a.state == 'done'))
@@ -270,7 +270,7 @@ class StoreAuditAction(models.Model):
 
     @api.model
     def export_violation_xlsx(self, audit_id):
-        """Kết xuất popup Xử lý sai phạm ra Excel đúng bố cục trên web: logo, tiêu đề, 4 thẻ số liệu, bảng nhóm theo
+        """Kết xuất popup Xử lý vi phạm ra Excel đúng bố cục trên web: logo, tiêu đề, 4 thẻ số liệu, bảng nhóm theo
         nhóm tiêu chí với màu tiêu đề / ô như giao diện; trả về {name, data base64}."""
         self.env['store.perm.rule'].check_export()
         import xlsxwriter
@@ -282,7 +282,7 @@ class StoreAuditAction(models.Model):
         cats = dict(self._fields['line_category']._description_selection(self.env))
         buf = io.BytesIO()
         book = xlsxwriter.Workbook(buf, {'in_memory': True})
-        sheet = book.add_worksheet('Xu ly sai pham')
+        sheet = book.add_worksheet('Xu ly vi pham')
         sheet.hide_gridlines(2)
         fmt = book.add_format
         title = fmt({'bold': True, 'font_size': 20, 'font_color': '#12285F', 'valign': 'vcenter'})
@@ -310,7 +310,7 @@ class StoreAuditAction(models.Model):
                 d['align'] = align
             return fmt(d)
 
-        cols = [('STT', 6, '#1E3A6E'), ('Tiêu chí sai phạm', 30, '#1E3A6E'),
+        cols = [('STT', 6, '#1E3A6E'), ('Tiêu chí vi phạm', 30, '#1E3A6E'),
                 ('Chi tiết lỗi giám sát ghi nhận', 36, '#1E3A6E'), ('Điểm chuẩn', 11, '#1E3A6E'),
                 ('Điểm đạt', 11, '#1E3A6E'), ('Điểm trừ', 11, '#1E3A6E'), ('Người phụ trách', 24, '#15803D'),
                 ('Nội dung khắc phục', 36, '#15803D'), ('File đính kèm', 24, '#15803D'), ('Ghi chú', 24, '#15803D'),
@@ -334,7 +334,7 @@ class StoreAuditAction(models.Model):
                 pass
             sheet.insert_image(0, 0, 'logo.png', {'image_data': io.BytesIO(raw), 'x_scale': scale, 'y_scale': scale,
                                                   'x_offset': 4, 'y_offset': 2, 'object_position': 2})
-        sheet.merge_range(0, 2, 1, 5, 'BIÊN BẢN XỬ LÝ SAI PHẠM', title)
+        sheet.merge_range(0, 2, 1, 5, 'BIÊN BẢN XỬ LÝ VI PHẠM', title)
         sheet.merge_range(2, 2, 2, 5, 'Cửa hàng: %s   |   Ngày kiểm tra: %s' % (h['store'], h['date']), sub)
         # 4 thẻ số liệu (mỗi thẻ 3 cột): nhãn + giá trị
         trim = lambda v: ('%g' % v)
@@ -380,12 +380,12 @@ class StoreAuditAction(models.Model):
         sheet.fit_to_pages(1, 0)
         book.close()
         stamp = fields.Datetime.context_timestamp(self, fields.Datetime.now()).strftime('%d%m%Y_%H%M')
-        return {'name': 'Xu_ly_sai_pham_%s_%s.xlsx' % ((audit.name or 'phieu').replace('/', '-'), stamp),
+        return {'name': 'Xu_ly_vi_pham_%s_%s.xlsx' % ((audit.name or 'phieu').replace('/', '-'), stamp),
                 'data': base64.b64encode(buf.getvalue()).decode()}
 
     @api.model
     def violation_all_print_data(self, domain):
-        """Dữ liệu in "Danh sách xử lý sai phạm" (cùng 14 cột như Excel), nhóm theo phiếu của từng cửa hàng."""
+        """Dữ liệu in "Danh sách chưa xử lý" (cùng 14 cột như Excel), nhóm theo phiếu của từng cửa hàng."""
         acts = self._violation_all_scope(True).search(list(domain) + [('line_id.error_count', '>', 0)],
                            order='store_id, audit_date desc, audit_id, line_category, line_sequence')
         states = dict(self._fields['state'].selection)
@@ -412,8 +412,8 @@ class StoreAuditAction(models.Model):
         return {'headers': headers, 'groups': groups}
 
     @api.model
-    def export_violation_all_xlsx(self, domain):
-        """Danh sách xử lý sai phạm = bảng 1 (checklist giám sát: STT, tiêu chuẩn / yêu cầu, quy định cơ bản, điểm chuẩn,
+    def export_violation_all_xlsx(self, domain, done=False):
+        """Danh sách chưa xử lý = bảng 1 (checklist giám sát: STT, tiêu chuẩn / yêu cầu, quy định cơ bản, điểm chuẩn,
         điểm đánh giá, chi tiết lỗi, hình ảnh) + bảng 2 (biên bản xử lý: điểm trừ, người phụ trách, nội dung khắc phục,
         ngày hoàn thành, trạng thái, kiểm soát, kết quả kiểm soát); nhóm theo phiếu của từng cửa hàng."""
         self.env['store.perm.rule'].check_export()
@@ -424,7 +424,7 @@ class StoreAuditAction(models.Model):
         states = dict(self._fields['state'].selection)
         buf = io.BytesIO()
         book = xlsxwriter.Workbook(buf, {'in_memory': True})
-        sheet = book.add_worksheet('Danh sach xu ly sai pham')
+        sheet = book.add_worksheet('Danh sach da xu ly' if done else 'Danh sach chua xu ly')
         fmt = book.add_format
         big = fmt({'bold': True, 'font_size': 16, 'font_color': '#12285F'})
         grp = fmt({'bold': True, 'bg_color': '#DCE6F2', 'font_color': '#1E3A8A', 'border': 1})
@@ -445,7 +445,7 @@ class StoreAuditAction(models.Model):
                 ('Trạng thái xử lý', 15, '#15803D'), ('Kiểm Soát', 22, '#C2410C'), ('Kết quả kiểm soát', 17, '#C2410C'),
                 ('Ghi chú kiểm soát', 28, '#C2410C')]
         n = len(cols)
-        sheet.merge_range(0, 0, 0, n - 1, 'DANH SÁCH XỬ LÝ SAI PHẠM', big)
+        sheet.merge_range(0, 0, 0, n - 1, 'DANH SÁCH ĐÃ XỬ LÝ' if done else 'DANH SÁCH CHƯA XỬ LÝ', big)
         sheet.set_row(2, 32)
         for i, (name, width, bg) in enumerate(cols):
             sheet.write(2, i, name, head(bg))
@@ -491,7 +491,7 @@ class StoreAuditAction(models.Model):
         sheet.fit_to_pages(1, 0)
         book.close()
         stamp = fields.Datetime.context_timestamp(self, fields.Datetime.now()).strftime('%d%m%Y_%H%M')
-        return {'name': 'Danh_sach_xu_ly_sai_pham_%s.xlsx' % stamp,
+        return {'name': '%s_%s.xlsx' % ('Danh_sach_da_xu_ly' if done else 'Danh_sach_chua_xu_ly', stamp),
                 'data': base64.b64encode(buf.getvalue()).decode()}
 
     def _sync_violation_actions(self):
@@ -514,13 +514,13 @@ class StoreAuditAction(models.Model):
         icp.set_param('store_checklist.issue_refreshed_298', '1')
 
     def action_admin_edit(self):
-        """Cây bút (chỉ quản trị hệ thống): mở form đầy đủ của dòng sai phạm để sửa."""
+        """Cây bút (chỉ quản trị hệ thống): mở form đầy đủ của dòng vi phạm để sửa."""
         self.ensure_one()
         if not self.env.user.has_group('base.group_system'):
-            raise UserError('Chỉ quản trị hệ thống mới được sửa dòng sai phạm.')
+            raise UserError('Chỉ quản trị hệ thống mới được sửa dòng vi phạm.')
         return {
             'type': 'ir.actions.act_window',
-            'name': 'Sửa dòng sai phạm',
+            'name': 'Sửa dòng vi phạm',
             'res_model': 'store.audit.action',
             'res_id': self.id,
             'view_mode': 'form',
@@ -529,11 +529,11 @@ class StoreAuditAction(models.Model):
         }
 
     def action_admin_delete(self):
-        """Thùng rác (chỉ quản trị hệ thống): xóa dòng sai phạm.
-        Không cho xóa dòng DUY NHẤT của tiêu chí còn lỗi — hệ thống sẽ tự tạo lại (đồng bộ sai phạm hằng ngày)."""
+        """Thùng rác (chỉ quản trị hệ thống): xóa dòng vi phạm.
+        Không cho xóa dòng DUY NHẤT của tiêu chí còn lỗi — hệ thống sẽ tự tạo lại (đồng bộ vi phạm hằng ngày)."""
         self.ensure_one()
         if not self.env.user.has_group('base.group_system'):
-            raise UserError('Chỉ quản trị hệ thống mới được xóa dòng sai phạm.')
+            raise UserError('Chỉ quản trị hệ thống mới được xóa dòng vi phạm.')
         act = self.sudo()
         if act.line_id and act.line_id.error_count > 0:
             siblings = act.audit_id.action_ids.filtered(lambda a: a.line_id == act.line_id) - act
@@ -552,7 +552,7 @@ class StoreAuditAction(models.Model):
 
     @api.model
     def _cron_notify_unresolved(self):
-        """Mỗi sáng: nhắc từng người phụ trách các lỗi sai phạm CHƯA hoàn thành (Zalo + OdooBot), mỗi người 1 tin gộp theo cửa hàng."""
+        """Mỗi sáng: nhắc từng người phụ trách các lỗi vi phạm CHƯA hoàn thành (Zalo + OdooBot), mỗi người 1 tin gộp theo cửa hàng."""
         self._sync_violation_actions()
         acts = self.sudo().search([('line_id.error_count', '>', 0), ('audit_id.state', '!=', 'draft'), ('state', '!=', 'done')],
                                   order='store_id, audit_date, line_sequence')
@@ -568,7 +568,7 @@ class StoreAuditAction(models.Model):
                     stores = {}
                     for act in items:
                         stores.setdefault(act.store_id, []).append(act)
-                    lines, rows = ['⚠️ SAI PHẠM CHƯA XỬ LÝ', 'Bạn còn %d lỗi chưa khắc phục:' % len(items)], []
+                    lines, rows = ['⚠️ VI PHẠM CHƯA XỬ LÝ', 'Bạn còn %d lỗi chưa khắc phục:' % len(items)], []
                     for store, store_acts in stores.items():
                         lines.append('🏬 %s' % (store.display_name or '—'))
                         for act in store_acts[:6]:
@@ -579,25 +579,39 @@ class StoreAuditAction(models.Model):
                         if len(store_acts) > 6:
                             lines.append('  … và %d lỗi khác' % (len(store_acts) - 6))
                         rows.append((store.display_name or '—', '%d lỗi' % len(store_acts)))
-                    lines.append('Vào Checklist Audit → Xử lý sai phạm để cập nhật.')
+                    lines.append('Vào Checklist Audit → Xử lý vi phạm để cập nhật.')
                     if Zalo is not None:
                         Zalo.notify_employee(emp, '\n'.join(lines), '\n— Checklist Audit')
                     user = emp.sudo().user_id
                     if user:
-                        bot_send(self.env, user, card('SAI PHẠM CHƯA XỬ LÝ', [('Số lỗi còn lại', str(len(items)))] + rows,
-                                                      label='Xử lý sai phạm'), zalo=False)  # Zalo đã gửi riêng ở trên
+                        bot_send(self.env, user, card('VI PHẠM CHƯA XỬ LÝ', [('Số lỗi còn lại', str(len(items)))] + rows,
+                                                      label='Xử lý vi phạm'), zalo=False)  # Zalo đã gửi riêng ở trên
             except Exception:
-                _logger.exception('store_checklist: nhắc sai phạm chưa xử lý cho nhân viên %s thất bại', emp.id)
+                _logger.exception('store_checklist: nhắc vi phạm chưa xử lý cho nhân viên %s thất bại', emp.id)
         return True
 
     def _violation_all_scope(self, force=False):
-        """"Danh sách xử lý sai phạm" (chế độ xem): user được phân quyền Xem mục này thì thấy mọi dòng,
+        """"Danh sách chưa xử lý" (chế độ xem): user được phân quyền Xem mục này thì thấy mọi dòng,
         không bị rule "giám sát chỉ xem phiếu của mình" cắt mất."""
         if force or self.env.context.get('sync_violations'):
             rights = self.env['store.perm.rule']._rights()
-            if rights is not None and rights['violation_all']['read']:
+            if rights is not None and (rights['violation_all']['read'] or rights['violation_done']['read']):
                 return self.sudo()
         return self
+
+    @api.model
+    def violation_badge_counts(self):
+        """Số trên menu = số CỬA HÀNG có trong "Danh sách chưa xử lý" (lỗi chưa hoàn thành) và "Danh sách đã xử lý"
+        (đã tích Kết quả kiểm soát): cùng điều kiện lọc và phạm vi xem với hai danh sách (danh sách gom nhóm theo cửa hàng)."""
+        base = [('line_id.error_count', '>', 0), ('audit_id.state', '!=', 'draft')]
+        model = self._violation_all_scope(True)
+
+        def stores(extra):
+            return len(model._read_group(base + extra, ['store_id']))
+        return {
+            'violation_all': stores([('state', '!=', 'done')]),
+            'violation_done': stores([('control_done', '=', True)]),
+        }
 
     @api.model
     def web_search_read(self, *args, **kwargs):  # không đánh dấu readonly: có thể tạo dòng khắc phục còn thiếu

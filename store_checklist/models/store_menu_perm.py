@@ -6,7 +6,7 @@ from odoo.exceptions import AccessError
 FOLDERS = [
     ('audit', 'Checklist Audit'),
     ('report', 'Báo cáo'),
-    ('violation', 'Xử lý sai phạm'),
+    ('violation', 'Xử lý vi phạm'),
     ('evaluation', 'Cài đặt › Công việc đánh giá'),
     ('supervision', 'Cài đặt › Công việc giám sát'),
     ('nvbh_work', 'Cài đặt › Công việc checklist NVBH'),
@@ -40,8 +40,9 @@ MENUS = [
     ('report_manager', 'Báo cáo theo quản lý', 'report'),
     ('report_flow', 'Sơ đồ quy trình vận hành giám sát', 'report'),
     ('report_flow_nvbh', 'Sơ đồ quy trình checklist NVBH', 'report'),
-    ('violation_stores', 'Cửa hàng sai phạm', 'violation'),
-    ('violation_all', 'Danh sách xử lý sai phạm', 'violation'),
+    ('violation_stores', 'Cửa hàng vi phạm', 'violation'),
+    ('violation_all', 'Danh sách chưa xử lý', 'violation'),
+    ('violation_done', 'Danh sách đã xử lý', 'violation'),
     ('subgroup', 'Phân nhóm đánh giá', 'evaluation'),
     ('benchmark', 'Điểm chuẩn đánh giá', 'evaluation'),
     ('level', 'Mức Đánh giá', 'evaluation'),
@@ -58,6 +59,7 @@ MENUS = [
 OPS = ('read', 'create', 'write', 'unlink', 'export')
 # Mục mới chưa có trong ma trận đã lưu thì kế thừa quyền của mục cũ tương ứng (để user hiện có không bị mất quyền sau khi cập nhật)
 PERM_INHERIT = {
+    'violation_done': 'violation_all',  # Danh sách đã xử lý: mặc định theo quyền Danh sách chưa xử lý
     'overview': 'nvbh', 'nvbh_staff': 'nvbh', 'nvbh_jobs': 'nvbh', 'nvbh_done': 'nvbh', 'nvbh_mg': 'nvbh',
     'nvbh_today': 'nvbh_jobs',  # Lịch ca hôm nay: mặc định theo quyền Công việc check list
     'nvbh_revenue': 'nvbh_jobs',  # Doanh thu NVBH: mặc định theo quyền Công việc check list

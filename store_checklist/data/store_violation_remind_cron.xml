@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Mỗi ngày 08:30 giờ Việt Nam (01:30 UTC): nhắc người phụ trách các lỗi sai phạm chưa xử lý (Zalo + OdooBot). -->
+    <!-- Mỗi ngày 08:30 giờ Việt Nam (01:30 UTC): nhắc người phụ trách các lỗi vi phạm chưa xử lý (Zalo + OdooBot). -->
     <function model="store.audit.action" name="_migrate_refresh_issue"/>
     <data noupdate="1">
         <record id="cron_store_violation_unresolved" model="ir.cron">
-            <field name="name">Checklist Audit: Nhắc sai phạm chưa xử lý</field>
+            <field name="name">Checklist Audit: Nhắc vi phạm chưa xử lý</field>
             <field name="model_id" ref="model_store_audit_action"/>
             <field name="state">code</field>
             <field name="code">model._cron_notify_unresolved()</field>

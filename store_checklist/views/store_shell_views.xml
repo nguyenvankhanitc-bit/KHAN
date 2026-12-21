@@ -88,14 +88,14 @@
         <field name="context">{'store_audit_type': 'gs', 'search_default_group_store': 1}</field>
     </record>
 
-    <!-- Xử lý sai phạm: cửa hàng đã có biên bản do giám sát kiểm tra -->
+    <!-- Xử lý vi phạm: cửa hàng đã có biên bản do giám sát kiểm tra -->
     <record id="view_store_audit_list_violation" model="ir.ui.view">
         <field name="name">store.audit.list.violation</field>
         <field name="model">store.audit</field>
         <field name="inherit_id" eval="False"/>
         <field name="mode">primary</field>
         <field name="arch" type="xml">
-            <list js_class="store_viol_stores" create="0" delete="0" group_edit="0" group_delete="0" string="Cửa hàng sai phạm" class="o_store_audit_list o_store_viol_stores" decoration-success="violation_done or violation_controlled">
+            <list js_class="store_viol_stores" create="0" delete="0" group_edit="0" group_delete="0" string="Cửa hàng vi phạm" class="o_store_audit_list o_store_viol_stores" decoration-success="violation_done or violation_controlled">
                 <field name="violation_done" column_invisible="1"/>
                 <field name="violation_controlled" column_invisible="1"/>
                 <field name="name" string="Mã phiếu" width="190px"/>
@@ -103,13 +103,13 @@
                 <field name="store_id" string="Cửa hàng" width="130px"/>
                 <field name="auditor_id"/>
                 <field name="error_count" string="Tổng số lỗi" width="140px" class="text-danger fw-bold"/>
-                <button name="action_open_violation_popup" type="object" icon="fa-wrench" string="Xử lý sai phạm" class="btn btn-link o_store_violation_btn"/>
+                <button name="action_open_violation_popup" type="object" icon="fa-wrench" string="Xử lý vi phạm" class="btn btn-link o_store_violation_btn"/>
             </list>
         </field>
     </record>
 
     <record id="action_store_violation_stores" model="ir.actions.act_window">
-        <field name="name">Cửa hàng sai phạm</field>
+        <field name="name">Cửa hàng vi phạm</field>
         <field name="res_model">store.audit</field>
         <field name="view_mode">list,form</field>
         <field name="view_id" ref="view_store_audit_list_violation"/>
@@ -117,12 +117,12 @@
         <field name="context">{'search_default_group_store': 1}</field>
     </record>
 
-    <!-- Danh sách xử lý sai phạm: tổng thể mọi dòng lỗi của các biên bản giám sát + 6 cột xử lý -->
+    <!-- Danh sách chưa xử lý: tổng thể mọi dòng lỗi của các biên bản giám sát + 6 cột xử lý -->
     <record id="view_store_audit_action_violation_all" model="ir.ui.view">
         <field name="name">store.audit.action.violation.all</field>
         <field name="model">store.audit.action</field>
         <field name="arch" type="xml">
-            <list js_class="store_violation_readonly" create="0" delete="0" edit="0" string="Danh sách xử lý sai phạm" class="o_store_audit_list o_store_viol_all" default_group_by="store_id">
+            <list js_class="store_violation_readonly" create="0" delete="0" edit="0" string="Danh sách chưa xử lý" class="o_store_audit_list o_store_viol_all" default_group_by="store_id">
                 <field name="line_sequence" string="STT" width="55px"/>
                 <field name="line_id" string="Tiêu chuẩn, yêu cầu" width="200px"/>
                 <field name="line_requirement" string="Quy định cơ bản" width="280px"/>
@@ -148,11 +148,21 @@
     </record>
 
     <record id="action_store_violation_all" model="ir.actions.act_window">
-        <field name="name">Danh sách xử lý sai phạm</field>
+        <field name="name">Danh sách chưa xử lý</field>
         <field name="res_model">store.audit.action</field>
         <field name="view_mode">list</field>
         <field name="view_id" ref="view_store_audit_action_violation_all"/>
         <field name="domain">[('line_id.error_count', '>', 0), ('audit_id.state', '!=', 'draft'), ('state', '!=', 'done')]</field>
+        <field name="context">{'sync_violations': True}</field>
+    </record>
+
+    <!-- Danh sách đã xử lý: các dòng lỗi người kiểm soát đã tích "Kết quả kiểm soát" -->
+    <record id="action_store_violation_done" model="ir.actions.act_window">
+        <field name="name">Danh sách đã xử lý</field>
+        <field name="res_model">store.audit.action</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_store_audit_action_violation_all"/>
+        <field name="domain">[('line_id.error_count', '>', 0), ('audit_id.state', '!=', 'draft'), ('control_done', '=', True)]</field>
         <field name="context">{'sync_violations': True}</field>
     </record>
 

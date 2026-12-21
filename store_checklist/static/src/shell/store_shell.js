@@ -236,6 +236,17 @@ export class StoreChecklistShell extends Component {
         } catch {
             this.state.badges.violation_stores = 0;
         }
+        // Số phiếu đánh giá (tất cả, không cắt theo tháng) trên mục "Danh Sách Đánh Giá GS", cùng phạm vi cửa hàng với danh sách
+        try {
+            let scope = [];
+            const ids = this.state.auditStoreIds;
+            if (this.state.needStore && ids !== false) {
+                scope = ids && ids.length ? ["|", ["store_id", "in", ids], ["auditor_id", "=", user.userId]] : [["auditor_id", "=", user.userId]];
+            }
+            this.state.badges.review_list = await this.orm.searchCount("store.audit", scope);
+        } catch {
+            this.state.badges.review_list = 0;
+        }
         // Số dòng của "Danh sách chưa xử lý" (chưa hoàn thành) và "Danh sách đã xử lý" (đã tích Kết quả kiểm soát)
         try {
             const counts = await this.orm.call("store.audit.action", "violation_badge_counts", []);
@@ -299,7 +310,7 @@ export class StoreChecklistShell extends Component {
                     // Các mục phiếu khác (có trong ma trận phân quyền): ẩn / hiện theo quyền Xem của từng user
                     { id: "gs", label: "Checklist GS", icon: "fa-eye", action: "store_checklist.action_store_audit_gs" },
                     { id: "review", label: "Phiếu Đánh Giá", icon: "fa-pencil-square-o", action: "store_checklist.action_store_audit" },
-                    { id: "review_list", label: "Danh Sách Đánh Giá GS", icon: "fa-tasks", action: "store_checklist.action_store_audit" },
+                    { id: "review_list", label: "Danh Sách Đánh Giá GS", icon: "fa-tasks", badgeKey: "review_list", action: "store_checklist.action_store_audit" },
                 ],
             },
             {

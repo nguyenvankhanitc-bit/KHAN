@@ -932,3 +932,54 @@ export class StoreViolStoresController extends ListController {
 }
 registry.category("views").add("store_viol_stores", { ...listView, Controller: StoreViolStoresController });
 
+
+// Danh sách phiếu đánh giá gom theo cửa hàng: nhóm cửa hàng có phiếu mới lưu trong 3 ngày gần nhất hiện nhãn "NEW"
+export class StoreAuditNewRenderer extends ListRenderer {
+    setup() {
+        super.setup();
+        this.orm = useService("orm");
+        this.newStores = new Set();
+        this.newKey = null;
+        useEffect(() => {
+            this.markNewStores();
+        });
+    }
+
+    async markNewStores() {
+        const list = this.props.list;
+        if (!list.isGrouped || (list.groupBy[0] || "").split(":")[0] !== "store_id") {
+            return;
+        }
+        const key = JSON.stringify(list.domain);
+        if (this.newKey !== key) {
+            this.newKey = key;
+            const since = luxon.DateTime.utc().minus({ days: 3 }).toFormat("yyyy-MM-dd HH:mm:ss");
+            try {
+                const rows = await this.orm.searchRead("store.audit", [...list.domain, ["create_date", ">=", since]], ["store_id"]);
+                this.newStores = new Set(rows.map((r) => r.store_id && r.store_id[0]).filter(Boolean));
+            } catch {
+                this.newStores = new Set();
+            }
+        }
+        const root = this.rootRef.el;
+        if (!root) {
+            return;
+        }
+        for (const tr of root.querySelectorAll("tr.o_group_header")) {
+            const group = list.groups.find((g) => g.id === tr.dataset.groupId);
+            const isNew = Boolean(group && this.newStores.has(group.serverValue));
+            const cell = tr.querySelector(".o_group_name > div");
+            let badge = cell && cell.querySelector(".o_store_new_badge");
+            if (isNew && cell && !badge) {
+                badge = document.createElement("span");
+                badge.className = "o_store_new_badge";
+                badge.textContent = "NEW";
+                badge.title = "Có phiếu đánh giá mới trong 3 ngày gần nhất";
+                cell.appendChild(badge);
+            } else if (!isNew && badge) {
+                badge.remove();
+            }
+        }
+    }
+}
+registry.category("views").add("store_audit_new_list", { ...listView, Renderer: StoreAuditNewRenderer });

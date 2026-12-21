@@ -429,19 +429,21 @@ class StoreAudit(models.Model):
 
     @api.depends_context('uid')
     def _compute_is_locked(self):
-        # Quản trị hệ thống không bị khóa; người khác bị khóa khi đã quá số giờ kể từ lúc lưu (tạo) phiếu
+        # Quản trị hệ thống không bị khóa; người khác bị khóa sau 23:59 của ngày lưu (tạo) phiếu, theo giờ Việt Nam
         admin = self.env.user.has_group('base.group_system')
-        limit = fields.Datetime.now() - timedelta(hours=self._edit_lock_hours())
+        vn = self.with_context(tz='Asia/Ho_Chi_Minh')
+        today = fields.Datetime.context_timestamp(vn, fields.Datetime.now()).date()
         for rec in self:
-            rec.is_locked = not admin and bool(rec.create_date) and rec.create_date < limit
+            saved = rec.create_date and fields.Datetime.context_timestamp(vn, rec.create_date).date()
+            rec.is_locked = not admin and bool(saved) and saved < today
 
     def _check_edit_window(self):
         """Chặn sửa / xóa phiếu đã quá hạn (code hệ thống chạy sudo thì không bị chặn)."""
         if self.env.su:
             return
         if self.filtered('is_locked'):
-            raise UserError('Phiếu đã quá %g giờ kể từ lúc lưu biên bản nên hệ thống đã khóa, không thể chỉnh sửa. '
-                            'Vui lòng liên hệ quản trị viên nếu cần điều chỉnh.' % self._edit_lock_hours())
+            raise UserError('Phiếu đã quá 23:59 của ngày lưu biên bản nên hệ thống đã khóa, không thể chỉnh sửa. '
+                            'Vui lòng liên hệ quản trị viên nếu cần điều chỉnh.')
 
     @api.depends_context('uid')
     def _compute_can_edit_done(self):

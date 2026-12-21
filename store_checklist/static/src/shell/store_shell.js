@@ -236,12 +236,18 @@ export class StoreChecklistShell extends Component {
         } catch {
             this.state.badges.violation_stores = 0;
         }
-        // Số phiếu đánh giá (tất cả, không cắt theo tháng) trên mục "Danh Sách Đánh Giá GS", cùng phạm vi cửa hàng với danh sách
+        // Số phiếu đánh giá trên mục "Danh Sách Đánh Giá GS": theo tháng đang chọn ở bộ lọc, cùng phạm vi cửa hàng với danh sách
         try {
             let scope = [];
+            const month = this.state.listFilters.month;
+            if (month) {
+                const [y, m] = month.split("-").map(Number);
+                const fmt = (d) => d.toISOString().slice(0, 19).replace("T", " ");
+                scope.push(["audit_date", ">=", fmt(new Date(y, m - 1, 1))], ["audit_date", "<", fmt(new Date(y, m, 1))]);
+            }
             const ids = this.state.auditStoreIds;
             if (this.state.needStore && ids !== false) {
-                scope = ids && ids.length ? ["|", ["store_id", "in", ids], ["auditor_id", "=", user.userId]] : [["auditor_id", "=", user.userId]];
+                scope.push(...(ids && ids.length ? ["|", ["store_id", "in", ids], ["auditor_id", "=", user.userId]] : [["auditor_id", "=", user.userId]]));
             }
             this.state.badges.review_list = await this.orm.searchCount("store.audit", scope);
         } catch {
@@ -7459,6 +7465,9 @@ export class StoreChecklistShell extends Component {
 
     onListFilter(key, ev) {
         this.state.listFilters[key] = ev.target.value;
+        if (key === "month") {
+            this.loadBadges(); // số phiếu trên menu Danh Sách Đánh Giá GS theo tháng vừa chọn
+        }
         if (this.reportNavs.includes(this.state.activeNav)) {
             return this.loadReport();
         }

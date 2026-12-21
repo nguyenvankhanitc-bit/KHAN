@@ -697,31 +697,7 @@ export class StoreViolationRenderer extends ListRenderer {
         useEffect(() => this.freezeColumns());
     }
     freezeColumns() {
-        const table = this.rootRef.el?.querySelector("table.o_list_table");
-        if (!table) {
-            return;
-        }
-        const names = ["line_sequence", "line_id", "issue"];
-        const lefts = [];
-        let left = 0;
-        for (const th of table.querySelectorAll("thead tr:first-child > th")) {
-            if (!(th.classList.contains("o_list_record_selector") || names.includes(th.dataset.name))) {
-                break;
-            }
-            lefts.push(left);
-            left += th.getBoundingClientRect().width;
-        }
-        if (!lefts.length) {
-            return;
-        }
-        for (const tr of table.querySelectorAll("tr")) {
-            const cells = tr.classList.contains("o_group_header") ? [...tr.children].slice(0, 1) : [...tr.children].slice(0, lefts.length);
-            cells.forEach((c, i) => {
-                c.classList.add("o_sv_freeze");
-                c.classList.toggle("o_sv_freeze_last", !tr.classList.contains("o_group_header") && i === lefts.length - 1);
-                c.style.left = lefts[i] + "px";
-            });
-        }
+        freezeListColumns(this.rootRef.el, ["line_sequence", "line_id", "issue"]);
     }
     getCellClass(column, record) {
         const cls = super.getCellClass(column, record);
@@ -736,8 +712,41 @@ export class StoreViolationRenderer extends ListRenderer {
     }
 }
 
+// Cố định (sticky) các cột đầu bảng khi cuộn ngang: ô chọn + các cột trong names (liền nhau từ trái), chạy lại sau mỗi lần vẽ bảng
+function freezeListColumns(root, names) {
+    const table = root?.querySelector("table.o_list_table");
+    if (!table) {
+        return;
+    }
+    const lefts = [];
+    let left = 0;
+    for (const th of table.querySelectorAll("thead tr:first-child > th")) {
+        if (!(th.classList.contains("o_list_record_selector") || names.includes(th.dataset.name))) {
+            break;
+        }
+        lefts.push(left);
+        left += th.getBoundingClientRect().width;
+    }
+    if (!lefts.length) {
+        return;
+    }
+    for (const tr of table.querySelectorAll("tr")) {
+        const cells = tr.classList.contains("o_group_header") ? [...tr.children].slice(0, 1) : [...tr.children].slice(0, lefts.length);
+        cells.forEach((c, i) => {
+            c.classList.add("o_sv_freeze");
+            c.classList.toggle("o_sv_freeze_last", !tr.classList.contains("o_group_header") && i === lefts.length - 1);
+            c.style.left = lefts[i] + "px";
+        });
+    }
+}
+
 // Danh sách chưa xử lý chỉ để xem: bấm vào dòng không mở biểu mẫu (tránh lỗi owl khi user không đủ quyền)
 export class StoreViolationReadonlyRenderer extends ListRenderer {
+    setup() {
+        super.setup();
+        // Danh sách chưa xử lý / đã xử lý: cố định cột STT, Tiêu chuẩn yêu cầu, Quy định cơ bản khi cuộn ngang
+        useEffect(() => freezeListColumns(this.rootRef.el, ["line_sequence", "line_id", "line_requirement"]));
+    }
     async onCellClicked() {}
     getCellClass(column, record) {
         const cls = super.getCellClass(column, record);

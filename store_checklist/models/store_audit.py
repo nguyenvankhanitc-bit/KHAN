@@ -450,11 +450,13 @@ class StoreAudit(models.Model):
         for rec in self:
             rec.can_edit_done = can
 
-    @api.depends('action_ids.control_done', 'action_ids.line_id.error_count')
+    @api.depends('action_ids.control_done', 'action_ids.line_id.error_count', 'line_ids.action_dismissed')
     def _compute_violation_controlled(self):
         for rec in self:
             acts = rec.action_ids.filtered(lambda a: a.line_id.error_count > 0)
-            rec.violation_controlled = bool(acts) and all(acts.mapped('control_done'))
+            # admin đã xóa hết dòng xử lý (tiêu chí "bỏ xử lý") cũng tính là xong, không treo ở Cửa hàng vi phạm
+            dismissed = rec.line_ids.filtered(lambda l: l.error_count > 0 and l.action_dismissed)
+            rec.violation_controlled = bool(acts or dismissed) and all(acts.mapped('control_done'))
 
     @api.depends('audit_type')
     @api.depends('action_ids.state', 'action_ids.line_id.error_count')
@@ -1166,7 +1168,7 @@ class StoreAudit(models.Model):
         """Tạo phiếu khắc phục cho mọi tiêu chí có lỗi giám sát ghi nhận (cùng số liệu "Tổng số lỗi") chưa có khắc phục."""
         self.ensure_one()
         lines = self.line_ids.filtered(
-            lambda l: l.error_count > 0 and l not in self.action_ids.line_id)
+            lambda l: l.error_count > 0 and not l.action_dismissed and l not in self.action_ids.line_id)
         if lines:
             # Khoá phiếu: nhiều user mở "Cửa hàng vi phạm"/popup cùng lúc (mỗi lần đều tạo bù dòng thiếu) từng sinh dòng
             # trùng. Request đến sau sẽ chờ rồi bị lỗi serialize -> Odoo chạy lại, lúc đó đã thấy dòng nên không tạo nữa.
@@ -1283,6 +1285,8 @@ class StoreAuditLine(models.Model):
     remark = fields.Text(string='Ghi chú')
     owner_notified = fields.Boolean(string='Đã báo người phụ trách', copy=False)
     error_count = fields.Integer(string='Tổng số lỗi', compute='_compute_error_count', store=True)
+    # Admin xóa dòng xử lý vi phạm duy nhất của tiêu chí -> không tự tạo lại dòng khắc phục cho tiêu chí này nữa
+    action_dismissed = fields.Boolean(string='Đã bỏ xử lý vi phạm', copy=False)
     def _report_photos(self):
         """Ảnh của dòng cho biên bản: thu về tối đa 400x500 (gấp đôi ô 200x250 để nét), giữ tỉ lệ, không phóng to."""
         self.ensure_one()

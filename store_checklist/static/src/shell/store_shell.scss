@@ -6001,3 +6001,8 @@ body.o_store_filling, body.o_store_filling *{cursor: crosshair !important; user-
 /* Menu Xử lý vi phạm: icon mỏ lết (Danh sách chưa xử lý) màu vàng, dấu tích (Danh sách đã xử lý) màu xanh lá */
 button.o_phan_he_nav_sub[title="Danh sách chưa xử lý"] > i.fa-wrench{color: #eab308 !important;}
 button.o_phan_he_nav_sub[title="Danh sách đã xử lý"] > i.fa-check-square-o{color: #16a34a !important;}
+/* Danh sách chưa xử lý / đã xử lý: cố định cột STT, Tiêu chuẩn yêu cầu, Quy định cơ bản khi cuộn ngang (máy tính) */
+@media (min-width: 768px){.o_store_viol_all table.o_list_table .o_sv_freeze{position: sticky !important; z-index: 2;}
+.o_store_viol_all table.o_list_table tbody tr.o_data_row td.o_sv_freeze, .o_store_viol_all table.o_list_table tfoot td.o_sv_freeze, .o_store_viol_all table.o_list_table tbody tr.o_group_header .o_sv_freeze{background-color: #fff;}
+.o_store_viol_all table.o_list_table thead th.o_sv_freeze{z-index: 5 !important;}
+.o_store_viol_all table.o_list_table .o_sv_freeze_last{box-shadow: 3px 0 4px -2px rgba(15, 23, 42, 0.25);}}

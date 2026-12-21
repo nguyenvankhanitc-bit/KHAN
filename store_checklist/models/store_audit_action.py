@@ -530,7 +530,7 @@ class StoreAuditAction(models.Model):
 
     def action_admin_delete(self):
         """Thùng rác (chỉ quản trị hệ thống): xóa dòng vi phạm.
-        Không cho xóa dòng DUY NHẤT của tiêu chí còn lỗi — hệ thống sẽ tự tạo lại (đồng bộ vi phạm hằng ngày)."""
+        Xóa dòng DUY NHẤT của tiêu chí còn lỗi thì đánh dấu tiêu chí "bỏ xử lý" để đồng bộ không tự tạo lại."""
         self.ensure_one()
         if not self.env.user.has_group('base.group_system'):
             raise UserError('Chỉ quản trị hệ thống mới được xóa dòng vi phạm.')
@@ -538,10 +538,7 @@ class StoreAuditAction(models.Model):
         if act.line_id and act.line_id.error_count > 0:
             siblings = act.audit_id.action_ids.filtered(lambda a: a.line_id == act.line_id) - act
             if not siblings:
-                raise UserError(
-                    'Không xóa được: đây là dòng xử lý duy nhất của tiêu chí "%s" đang có lỗi. '
-                    'Hệ thống sẽ tự tạo lại dòng này. Muốn bỏ, hãy sửa lỗi trong phiếu đánh giá.'
-                    % (act.line_id.name or ''))
+                act.line_id.action_dismissed = True
         act.unlink()
         return False  # danh sách tự nạp lại sau khi bấm nút
 

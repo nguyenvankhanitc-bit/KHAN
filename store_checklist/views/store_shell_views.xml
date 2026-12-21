@@ -142,7 +142,12 @@
                 <field name="control_done" string="Trạng thái kiểm soát" width="130px"/>
                 <field name="refund" string="Hoàn điểm" width="90px"/>
                 <field name="review_note" string="Ghi chú kiểm soát" width="180px"/>
+                <field name="is_admin" column_invisible="1"/>
                 <button name="action_view_audit_report" type="object" icon="fa-eye" title="Xem phiếu đánh giá giám sát"/>
+                <!-- Chỉ quản trị hệ thống: sửa / xóa dòng vi phạm (giống popup biên bản) -->
+                <button name="action_admin_edit" type="object" icon="fa-pencil" title="Sửa dòng vi phạm" invisible="not is_admin"/>
+                <button name="action_admin_delete" type="object" icon="fa-trash" title="Xóa dòng vi phạm" invisible="not is_admin"
+                        confirm="Xóa dòng vi phạm này? Thao tác không hoàn tác được."/>
             </list>
         </field>
     </record>

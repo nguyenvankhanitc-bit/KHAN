@@ -101,6 +101,10 @@
                 <field name="refund" width="80px" readonly="not can_edit_ctrl"/>
                 <field name="review_note" string="Ghi chú kiểm soát" width="130px" readonly="not can_edit_ctrl"/>
                 <button name="action_view_audit_report" type="object" icon="fa-eye" title="Xem phiếu đánh giá giám sát"/>
+                <!-- Chỉ quản trị hệ thống: sửa / xóa dòng sai phạm -->
+                <button name="action_admin_edit" type="object" icon="fa-pencil" title="Sửa dòng sai phạm" invisible="not is_admin"/>
+                <button name="action_admin_delete" type="object" icon="fa-trash" title="Xóa dòng sai phạm" invisible="not is_admin"
+                        confirm="Xóa dòng sai phạm này? Thao tác không hoàn tác được."/>
             </list>
         </field>
     </record>

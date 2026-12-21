@@ -3,7 +3,7 @@ import base64
 import io
 
 from odoo import _, api, fields, models
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, UserError
 
 from .store_notify import bot_send, card
 
@@ -512,6 +512,38 @@ class StoreAuditAction(models.Model):
             if note and act.issue != act.line_id.note:
                 act.with_context(tracking_disable=True).write({'issue': act.line_id.note})
         icp.set_param('store_checklist.issue_refreshed_298', '1')
+
+    def action_admin_edit(self):
+        """Cây bút (chỉ quản trị hệ thống): mở form đầy đủ của dòng sai phạm để sửa."""
+        self.ensure_one()
+        if not self.env.user.has_group('base.group_system'):
+            raise UserError('Chỉ quản trị hệ thống mới được sửa dòng sai phạm.')
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Sửa dòng sai phạm',
+            'res_model': 'store.audit.action',
+            'res_id': self.id,
+            'view_mode': 'form',
+            'views': [(self.env.ref('store_checklist.view_store_audit_action_form').id, 'form')],
+            'target': 'new',
+        }
+
+    def action_admin_delete(self):
+        """Thùng rác (chỉ quản trị hệ thống): xóa dòng sai phạm.
+        Không cho xóa dòng DUY NHẤT của tiêu chí còn lỗi — hệ thống sẽ tự tạo lại (đồng bộ sai phạm hằng ngày)."""
+        self.ensure_one()
+        if not self.env.user.has_group('base.group_system'):
+            raise UserError('Chỉ quản trị hệ thống mới được xóa dòng sai phạm.')
+        act = self.sudo()
+        if act.line_id and act.line_id.error_count > 0:
+            siblings = act.audit_id.action_ids.filtered(lambda a: a.line_id == act.line_id) - act
+            if not siblings:
+                raise UserError(
+                    'Không xóa được: đây là dòng xử lý duy nhất của tiêu chí "%s" đang có lỗi. '
+                    'Hệ thống sẽ tự tạo lại dòng này. Muốn bỏ, hãy sửa lỗi trong phiếu đánh giá.'
+                    % (act.line_id.name or ''))
+        act.unlink()
+        return False  # danh sách tự nạp lại sau khi bấm nút
 
     def action_view_audit_report(self):
         """Mở phiếu đánh giá giám sát (PDF) của biên bản chứa dòng lỗi này."""

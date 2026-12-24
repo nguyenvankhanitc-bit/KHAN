@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- Lịch nghỉ phép (khung Ngày nghỉ): 3 thẻ số liệu dạng card.
+         Phần thêm (icon / đơn vị / dòng phụ) chỉ hiện trong khung (.o_lug_timeoff_body), ngoài khung bị ẩn. -->
+    <t t-inherit="hr_holidays.TimeOffDashboard" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('o_timeoff_card')]/div[hasclass('h-100')]/div[1]" position="attributes">
+            <attribute name="class" add="o_lug_dash_card o_lug_dash_pending" separator=" "/>
+        </xpath>
+        <xpath expr="//div[hasclass('o_timeoff_card')]/div[hasclass('h-100')]/div[3]" position="attributes">
+            <attribute name="class" add="o_lug_dash_card o_lug_dash_used" separator=" "/>
+        </xpath>
+        <xpath expr="//div[hasclass('o_timeoff_card')]/div[hasclass('h-100')]/div[5]" position="attributes">
+            <attribute name="class" add="o_lug_dash_card o_lug_dash_left" separator=" "/>
+        </xpath>
+
+        <xpath expr="//div[hasclass('o_timeoff_card')]/div[hasclass('h-100')]/div[1]/strong" position="before">
+            <span class="o_lug_dash_extra o_lug_dash_icon"><i class="fa fa-calendar"/></span>
+        </xpath>
+        <xpath expr="//div[hasclass('o_timeoff_card')]/div[hasclass('h-100')]/div[1]" position="inside">
+            <span class="o_lug_dash_extra o_lug_dash_arrow"><i class="fa fa-angle-right"/></span>
+        </xpath>
+
+        <xpath expr="//div[hasclass('o_timeoff_card')]/div[hasclass('h-100')]/div[3]/strong" position="before">
+            <span class="o_lug_dash_extra o_lug_dash_icon"><i class="fa fa-check-square-o"/></span>
+        </xpath>
+        <xpath expr="//div[hasclass('o_timeoff_card')]/div[hasclass('h-100')]/div[3]/span[hasclass('o_timeoff_duration')]" position="inside">
+            <small class="o_lug_dash_extra o_lug_dash_unit">ngày</small>
+        </xpath>
+        <xpath expr="//div[hasclass('o_timeoff_card')]/div[hasclass('h-100')]/div[3]" position="inside">
+            <span class="o_lug_dash_extra o_lug_dash_arrow"><i class="fa fa-angle-right"/></span>
+        </xpath>
+
+        <xpath expr="//div[hasclass('o_timeoff_card')]/div[hasclass('h-100')]/div[5]/strong" position="before">
+            <span class="o_lug_dash_extra o_lug_dash_icon"><i class="fa fa-calendar-check-o"/></span>
+        </xpath>
+        <xpath expr="//div[hasclass('o_timeoff_card')]/div[hasclass('h-100')]/div[5]/span[hasclass('o_timeoff_duration')]" position="inside">
+            <small class="o_lug_dash_extra o_lug_dash_unit">ngày</small>
+        </xpath>
+        <xpath expr="//div[hasclass('o_timeoff_card')]/div[hasclass('h-100')]/div[5]" position="inside">
+            <span class="o_lug_dash_extra o_lug_dash_arrow"><i class="fa fa-angle-right"/></span>
+        </xpath>
+    </t>
+</templates>

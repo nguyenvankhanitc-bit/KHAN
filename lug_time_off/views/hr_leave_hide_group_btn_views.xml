@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Khung Ngày nghỉ > Quản lý > Ngày nghỉ: ẩn nút "Nhóm ngày nghỉ mới" (chỉ khi khung truyền context) -->
+    <record id="hr_leave_view_tree_lug_hide_group_btn" model="ir.ui.view">
+        <field name="name">hr.leave.list.lug.hide.group.btn</field>
+        <field name="model">hr.leave</field>
+        <field name="inherit_id" ref="hr_holidays.hr_leave_view_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='%(hr_holidays.action_hr_leave_generate_multi_wizard)d']" position="attributes">
+                <attribute name="invisible">context.get('lug_hide_group_btn')</attribute>
+            </xpath>
+        </field>
+    </record>
+    <record id="hr_leave_view_kanban_lug_hide_group_btn" model="ir.ui.view">
+        <field name="name">hr.leave.kanban.lug.hide.group.btn</field>
+        <field name="model">hr.leave</field>
+        <field name="inherit_id" ref="hr_holidays.hr_leave_view_kanban"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='%(hr_holidays.action_hr_leave_generate_multi_wizard)d']" position="attributes">
+                <attribute name="invisible">context.get('lug_hide_group_btn')</attribute>
+            </xpath>
+        </field>
+    </record>
+    <!-- Khung Ngày nghỉ (context lug_shell): "Loại ngày nghỉ" = ký hiệu (O, P1, P2...),
+         "Ngày tạo đơn" = HH:MM DD/MM/YYYY. Ngoài khung giữ nguyên cột cũ. -->
+    <record id="hr_leave_view_tree_lug_shell_columns" model="ir.ui.view">
+        <field name="name">hr.leave.list.lug.shell.columns</field>
+        <field name="model">hr.leave</field>
+        <field name="inherit_id" ref="hr_holidays.hr_leave_view_tree"/>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='approval_current_step_label']" position="attributes">
+                <attribute name="column_invisible">context.get('lug_approve_view')</attribute>
+            </xpath>
+            <xpath expr="//field[@name='approval_current_step_label']" position="after">
+                <field name="lug_step_display" string="Bước duyệt" widget="badge" class="o_lug_step_badge_col"
+                       decoration-info="state == 'validate'"
+                       decoration-warning="state in ('confirm', 'validate1')"
+                       decoration-danger="state in ('refuse', 'cancel')"
+                       column_invisible="not context.get('lug_approve_view')"/>
+            </xpath>
+            <xpath expr="//field[@name='holiday_status_id']" position="attributes">
+                <attribute name="column_invisible">context.get('lug_shell')</attribute>
+            </xpath>
+            <xpath expr="//field[@name='holiday_status_id']" position="after">
+                <field name="lug_type_code" string="Loại phép" class="o_lug_type_code_col text-center"
+                       column_invisible="not context.get('lug_shell')"/>
+                <field name="lug_period_display" string="Thời gian nghỉ" class="o_lug_period_col"
+                       column_invisible="not context.get('lug_approve_view')"/>
+            </xpath>
+            <xpath expr="//field[@name='create_date']" position="attributes">
+                <attribute name="column_invisible">context.get('lug_shell')</attribute>
+            </xpath>
+            <xpath expr="//field[@name='create_date']" position="after">
+                <field name="lug_create_display" string="Ngày tạo đơn" class="o_hr_leave_date_col o_lug_create_col"
+                       column_invisible="not context.get('lug_shell')"/>
+            </xpath>
+            <xpath expr="//field[@name='leave_list_date_from_display']" position="attributes">
+                <attribute name="column_invisible">context.get('lug_approve_view')</attribute>
+            </xpath>
+            <xpath expr="//field[@name='leave_list_date_to_display']" position="attributes">
+                <attribute name="column_invisible">context.get('lug_approve_view')</attribute>
+            </xpath>
+            <xpath expr="//field[@name='duration_display']" position="attributes">
+                <attribute name="column_invisible">context.get('lug_approve_view')</attribute>
+            </xpath>
+            <!-- Trạng thái "Chờ bàn giao": tô vàng như "Chờ duyệt" (trước đây màu xám) -->
+            <xpath expr="//field[@name='status_display_label']" position="attributes">
+                <attribute name="decoration-muted"/>
+                <attribute name="decoration-warning">state in ('confirm', 'validate1')</attribute>
+            </xpath>
+            <!-- Chỉ quản trị hệ thống: sửa / xóa hẳn đơn (kể cả đơn đang duyệt) -->
+            <!-- Cột riêng "Thao tác" (sau cột Phê duyệt): trường ẩn ngăn cách để 2 nút không gộp vào nhóm Duyệt đơn / Từ chối -->
+            <xpath expr="//button[@name='action_open_refuse_wizard']" position="after">
+                <button string="Chấp nhận" name="action_handover_accept" type="object"
+                        icon="fa-check" class="text-success"
+                        invisible="not can_respond_handover or not context.get('lug_shell')"/>
+                <button string="Từ chối" name="action_handover_refuse" type="object"
+                        icon="fa-times" class="text-danger"
+                        invisible="not can_respond_handover or not context.get('lug_shell')"/>
+                <field name="can_respond_handover" column_invisible="1"/>
+                <field name="lug_pending_rank" column_invisible="1"/>
+                <button name="action_lug_admin_edit" type="object" icon="fa-pencil" title="Sửa đơn"
+                        groups="base.group_system" invisible="not context.get('lug_shell')"/>
+                <button name="action_lug_admin_delete" type="object" icon="fa-trash" title="Xóa đơn"
+                        class="text-danger" groups="base.group_system"
+                        invisible="not context.get('lug_shell')"
+                        confirm="Xóa hẳn đơn nghỉ phép này (kể cả đơn đang duyệt)? Thao tác không hoàn tác được."/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- File đính kèm: người nhận bàn giao / người duyệt chỉ xem, không xóa / thêm được -->
+    <record id="hr_leave_view_form_lug_attach_readonly" model="ir.ui.view">
+        <field name="name">hr.leave.form.lug.attach.readonly</field>
+        <field name="model">hr.leave</field>
+        <field name="inherit_id" ref="hr_holidays.hr_leave_view_form"/>
+        <field name="priority">999</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='supported_attachment_ids'][@widget='many2many_binary']" position="before">
+                <field name="lug_attach_readonly" invisible="1"/>
+            </xpath>
+            <xpath expr="//field[@name='supported_attachment_ids'][@widget='many2many_binary']" position="attributes">
+                <attribute name="readonly">lug_attach_readonly</attribute>
+            </xpath>
+            <!-- Đã gửi đơn (đã lưu) thì khóa và làm mờ ô "Không cần bàn giao" -->
+            <xpath expr="//field[@name='skip_work_handover']" position="attributes">
+                <attribute name="readonly">id or state not in ('draft', 'confirm')</attribute>
+            </xpath>
+        </field>
+    </record>
+    <!-- Bàn giao công việc: hiện cột Nhân viên (view "đơn của tôi" gốc ẩn cột này) -->
+    <record id="hr_leave_view_tree_my_lug_handover_employee" model="ir.ui.view">
+        <field name="name">hr.leave.list.my.lug.handover.employee</field>
+        <field name="model">hr.leave</field>
+        <field name="inherit_id" ref="hr_holidays.hr_leave_view_tree_my"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='employee_id']" position="attributes">
+                <attribute name="column_invisible">False</attribute>
+                <attribute name="string">Nhân viên</attribute>
+            </xpath>
+        </field>
+    </record>
+    <!-- Tất cả đơn nghỉ phép: cột nhân viên luôn hiện "Nhân viên" (kể cả user dùng tiếng Anh) -->
+    <record id="hr_leave_view_tree_lug_employee_label" model="ir.ui.view">
+        <field name="name">hr.leave.list.lug.employee.label</field>
+        <field name="model">hr.leave</field>
+        <field name="inherit_id" ref="hr_holidays.hr_leave_view_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='employee_id']" position="attributes">
+                <attribute name="string">Nhân viên</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>

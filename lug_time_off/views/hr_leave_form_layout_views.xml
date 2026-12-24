@@ -1,0 +1,325 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Form "Đơn xin nghỉ phép" bố cục mới — chỉ dùng cho popup trong khung Ngày nghỉ.
+        Kế thừa nguyên form quản lý (gồm mọi phần các module duyệt / bàn giao đã thêm),
+        chỉ sắp xếp lại vị trí + thêm tiêu đề mục; không đổi nút, điều kiện, quyền.
+        Là view primary riêng nên không ảnh hưởng các form khác đang kế thừa form gốc.
+    -->
+    <record id="hr_leave_view_form_lug_layout" model="ir.ui.view">
+        <field name="name">hr.leave.form.lug.layout</field>
+        <field name="model">hr.leave</field>
+        <field name="inherit_id" ref="hr_holidays.hr_leave_view_form_manager"/>
+        <field name="mode">primary</field>
+        <!-- Ưu tiên cao hơn form quản lý (16): mở đơn từ Thảo luận / thông báo / link cũng dùng bố cục này -->
+        <field name="priority">15</field>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="attributes">
+                <attribute name="class" add="o_lug_leave_form" separator=" "/>
+            </xpath>
+            <xpath expr="//div[@name='title']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+
+            <!-- Trạng thái + 01. Thông tin nhân viên -->
+            <xpath expr="//div[hasclass('o_hr_leave_content')]" position="before">
+                <div class="o_lug_leave_status" invisible="not id">
+                    <field name="state" widget="badge" readonly="1" nolabel="1"
+                           decoration-warning="state in ('confirm', 'validate1')"
+                           decoration-success="state == 'validate'"
+                           decoration-danger="state in ('refuse', 'cancel')"/>
+                </div>
+                <div class="o_lug_leave_sec o_lug_leave_sec_emp">
+                    <div class="o_lug_leave_sec_h"><span class="o_lug_sec_num">01</span><span>Thông tin nhân viên</span></div>
+                    <group col="4" class="o_lug_leave_emp_grid">
+                        <field name="employee_id" string="Nhân viên" readonly="1"
+                               groups="!hr_holidays.group_hr_holidays_responsible"/>
+                        <field name="lug_manager_name" readonly="1"/>
+                        <field name="department_id" string="Phòng ban" readonly="1"/>
+                        <field name="create_date" string="Ngày gửi đơn" widget="date" readonly="1" invisible="not id"/>
+                    </group>
+                </div>
+            </xpath>
+            <!-- Ô chọn nhân viên của người phụ trách (giữ nguyên quyền / điều kiện) chuyển lên mục 01 -->
+            <xpath expr="//group[hasclass('o_lug_leave_emp_grid')]/field[@name='lug_manager_name']" position="before">
+                <xpath expr="//group[@name='col_left']/field[@name='employee_id'][@widget='many2one_avatar_employee']" position="move"/>
+            </xpath>
+            <xpath expr="//group[@name='col_left']/field[@name='department_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+
+            <!-- 2 cột: nội dung đơn rộng hơn, quỹ phép bên phải -->
+            <xpath expr="//div[hasclass('col_left')]" position="attributes">
+                <attribute name="class" add="col-lg-8 o_lug_leave_main" remove="col-md-6" separator=" "/>
+            </xpath>
+            <xpath expr="//div[hasclass('col_right')]" position="attributes">
+                <attribute name="class" add="col-lg-4 o_lug_leave_side" remove="col-md-6" separator=" "/>
+            </xpath>
+
+            <!-- 02. Thông tin nghỉ phép -->
+            <xpath expr="//group[@name='col_left']" position="before">
+                <div class="o_lug_leave_sec_h"><span class="o_lug_sec_num">02</span><span>Thông tin nghỉ phép</span></div>
+            </xpath>
+            <xpath expr="//group[@name='col_left']/field[@name='name']" position="attributes">
+                <attribute name="nolabel">0</attribute>
+                <attribute name="string">Lý do nghỉ phép</attribute>
+                <attribute name="placeholder">Nhập lý do nghỉ phép...</attribute>
+            </xpath>
+
+            <!-- Đã gửi đơn (đã lưu) thì khóa và làm mờ ô "Không cần bàn giao" -->
+            <xpath expr="//field[@name='skip_work_handover']" position="attributes">
+                <attribute name="readonly">id or state not in ('draft', 'confirm')</attribute>
+            </xpath>
+
+            <!-- 03 (Bàn giao), 04 (Tài liệu đính kèm), 05 (Quy trình duyệt): các thẻ trắng full-width bên dưới hàng 2 cột (02 + Lịch sử) -->
+            <xpath expr="//div[hasclass('o_hr_leave_content')]" position="after">
+                <div class="o_lug_leave_sec o_lug_leave_card o_lug_card_handover">
+                    <div class="o_lug_leave_sec_h o_lug_sec_handover">
+                        <span class="o_lug_sec_title_wrap"><span class="o_lug_sec_num">03</span><span>Bàn giao công việc</span></span>
+                        <span class="o_lug_skip_wrap" invisible="not can_skip_work_handover">
+                            <label for="skip_work_handover" string="Không cần bàn giao" class="o_lug_skip_label"/>
+                        </span>
+                    </div>
+                </div>
+                <div class="o_lug_leave_sec o_lug_leave_card o_lug_card_attach" invisible="state != 'confirm'">
+                    <div class="o_lug_leave_sec_h"><span class="o_lug_sec_num">04</span><span>Tài liệu đính kèm</span></div>
+                    <div class="o_lug_attach_drop_wrap">
+                        <div class="o_lug_attach_hint">Hỗ trợ: PDF, DOC, DOCX, XLS, XLSX, JPG, PNG (Tối đa 10MB)</div>
+                    </div>
+                </div>
+                <div class="o_lug_leave_sec o_lug_leave_flow" invisible="not id">
+                    <div class="o_lug_leave_sec_h"><span class="o_lug_sec_num">05</span><span>Quy trình phê duyệt</span></div>
+                    <div class="o_lug_flow_now" invisible="not approval_current_step_label">
+                        <i class="fa fa-hourglass-half"/>
+                        <field name="approval_current_step_label" readonly="1" nolabel="1"/>
+                    </div>
+                    <div class="o_lug_flow_row">
+                        <div class="o_lug_flow_step is-first">
+                            <i class="fa fa-user"/>
+                            <div><b>Nhân viên</b><span>Gửi đơn</span></div>
+                        </div>
+                        <div class="o_lug_flow_step o_lug_flow_handover" invisible="lug_handover_step in (False, 'none')">
+                            <i class="fa fa-exchange"/>
+                            <div>
+                                <div class="o_lug_fc_head">
+                                    <b>Bàn giao</b>
+                                    <span class="badge rounded-pill text-bg-warning" invisible="lug_handover_step != 'waiting'">Chờ xác nhận</span>
+                                    <span class="badge rounded-pill text-bg-success" invisible="lug_handover_step != 'done'">Đã chấp nhận</span>
+                                    <span class="badge rounded-pill text-bg-danger" invisible="lug_handover_step != 'refused'">Từ chối</span>
+                                    <span class="badge rounded-pill text-bg-secondary" invisible="lug_handover_step != 'timeout'">Quá hạn</span>
+                                </div>
+                                <field name="lug_handover_names" readonly="1" nolabel="1" class="o_lug_fc_name"/>
+                            </div>
+                        </div>
+                        <field name="lug_flow_line_ids" mode="kanban" readonly="1" nolabel="1"
+                               class="o_lug_flow_lines" invisible="not lug_flow_line_ids">
+                            <kanban create="0" class="o_lug_flow_kanban">
+                                <field name="state"/>
+                                <field name="lug_overdue"/>
+                                <templates>
+                                    <t t-name="card">
+<div t-attf-class="o_lug_flow_card is-#{record.state.raw_value}">
+                                            <div class="o_lug_fc_head">
+                                                <span class="o_lug_fc_step">Bước <field name="sequence"/></span>
+                                                <span t-if="record.state.raw_value == 'approved'" class="badge rounded-pill text-bg-success">Đã duyệt</span>
+                                                <span t-elif="record.state.raw_value == 'refused'" class="badge rounded-pill text-bg-danger">Từ chối</span>
+                                                <span t-elif="record.state.raw_value == 'skipped'" class="badge rounded-pill text-bg-secondary">Bỏ qua (quá hạn)</span>
+                                        <span t-elif="record.lug_overdue.raw_value" class="badge rounded-pill text-bg-secondary">Quá hạn · chuyển cấp</span>
+                                                <span t-else="" class="badge rounded-pill text-bg-warning">Chờ duyệt</span>
+                                            </div>
+                                            <div class="o_lug_fc_user">
+                                                <field name="user_id" widget="many2one_avatar_user" readonly="1"/>
+                                                <span class="o_lug_fc_name" t-esc="record.user_id.value"/>
+                                            </div>
+                                            <field name="action_date" widget="datetime" class="o_lug_fc_date" invisible="not action_date"/>
+                                        </div>
+                                    </t>
+                                </templates>
+                            </kanban>
+                        </field>
+                        <field name="multi_approval_line_ids" mode="kanban" readonly="1" nolabel="1"
+                               class="o_lug_flow_lines" invisible="not multi_approval_line_ids">
+                            <kanban create="0" class="o_lug_flow_kanban">
+                                <templates>
+                                    <t t-name="card">
+                                        <div class="o_lug_flow_card is-approved">
+                                            <field name="step_id" class="fw-bold"/>
+                                            <field name="approver_user_id" widget="many2one_avatar_user" readonly="1"/>
+                                            <field name="approved_at" widget="datetime"/>
+                                        </div>
+                                    </t>
+                                </templates>
+                            </kanban>
+                        </field>
+                    </div>
+                </div>
+            </xpath>
+            <!-- Di chuyển ô tích "Không cần bàn giao", bảng bàn giao và tài liệu đính kèm vào các thẻ full-width -->
+            <xpath expr="//span[hasclass('o_lug_skip_wrap')]/label" position="before">
+                <xpath expr="//field[@name='skip_work_handover']" position="move"/>
+            </xpath>
+            <xpath expr="//div[hasclass('o_lug_card_handover')]" position="inside">
+                <xpath expr="//div[hasclass('o_handover_acceptance_group')]" position="move"/>
+            </xpath>
+            <xpath expr="//div[hasclass('o_lug_attach_drop_wrap')]/div[hasclass('o_lug_attach_hint')]" position="before">
+                <xpath expr="//field[@name='supported_attachment_ids']/.." position="move"/>
+            </xpath>
+            <!-- Cảnh báo nghỉ đột xuất: dịch tiếng Việt, giữ nguyên điều kiện hiển thị -->
+            <xpath expr="//div[hasclass('alert-warning')][contains(normalize-space(.), 'recorded as emergency leave')]" position="replace">
+                <div class="alert alert-warning o_lug_emergency_alert" role="status" invisible="not is_emergency_leave">
+                    Đơn này được ghi nhận là nghỉ đột xuất (không báo trước đủ thời gian quy định).
+                </div>
+            </xpath>
+        </field>
+    </record>
+    <!--
+        Popup lịch Ngày nghỉ (Bảng điều khiển: bấm Mới / bấm vào đơn) dùng form dashboard riêng.
+        Chỉ thêm tiêu đề mục + thông tin hiển thị, không đổi nút / điều kiện / quy tắc.
+    -->
+    <record id="hr_leave_view_form_dashboard_lug_layout" model="ir.ui.view">
+        <field name="name">hr.leave.form.dashboard.lug.layout</field>
+        <field name="model">hr.leave</field>
+        <field name="inherit_id" ref="hr_holidays.hr_leave_view_form_dashboard_new_time_off"/>
+        <field name="priority">999</field>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="attributes">
+                <attribute name="class" add="o_lug_leave_form o_lug_leave_form_dash" separator=" "/>
+            </xpath>
+            <xpath expr="//div[hasclass('o_hr_leave_hr_info_card')]" position="before">
+                <div class="o_lug_leave_status" invisible="not id">
+                    <field name="state" widget="badge" readonly="1" nolabel="1"
+                           decoration-warning="state in ('confirm', 'validate1')"
+                           decoration-success="state == 'validate'"
+                           decoration-danger="state in ('refuse', 'cancel')"/>
+                </div>
+                <div class="o_lug_leave_sec_h o_lug_leave_sec_first"><span class="o_lug_sec_num">01</span><span>Thông tin nhân viên</span></div>
+            </xpath>
+            <xpath expr="//div[hasclass('o_hr_leave_hr_meta_grid')]" position="inside">
+                <div class="o_hr_leave_meta_box o_lug_meta_manager">
+                    <div class="o_hr_leave_meta_body">
+                        <label for="lug_manager_name" string="Quản lý trực tiếp"/>
+                        <field name="lug_manager_name" readonly="1" nolabel="1"/>
+                    </div>
+                </div>
+                <div class="o_hr_leave_meta_box o_lug_meta_date" invisible="not id">
+                    <div class="o_hr_leave_meta_body">
+                        <label for="create_date" string="Ngày gửi đơn"/>
+                        <field name="create_date" widget="date" readonly="1" nolabel="1"/>
+                    </div>
+                </div>
+            </xpath>
+            <xpath expr="//group[@name='col_left']" position="before">
+                <div class="o_lug_leave_sec_h"><span class="o_lug_sec_num">02</span><span>Thông tin nghỉ phép</span></div>
+            </xpath>
+            <!-- Đã gửi đơn (đã lưu) thì khóa và làm mờ ô "Không cần bàn giao" -->
+            <xpath expr="//field[@name='skip_work_handover']" position="attributes">
+                <attribute name="readonly">id or state not in ('draft', 'confirm')</attribute>
+            </xpath>
+            <!-- 03, 04, 05: các thẻ trắng full-width bên dưới hàng 2 cột -->
+            <xpath expr="//div[hasclass('o_hr_leave_content')]" position="after">
+                <div class="o_lug_leave_sec o_lug_leave_card o_lug_card_handover">
+                    <div class="o_lug_leave_sec_h o_lug_sec_handover">
+                        <span class="o_lug_sec_title_wrap"><span class="o_lug_sec_num">03</span><span>Bàn giao công việc</span></span>
+                        <span class="o_lug_skip_wrap" invisible="not can_skip_work_handover">
+                            <label for="skip_work_handover" string="Không cần bàn giao" class="o_lug_skip_label"/>
+                        </span>
+                    </div>
+                </div>
+                <div class="o_lug_leave_sec o_lug_leave_card o_lug_card_attach" invisible="state != 'confirm'">
+                    <div class="o_lug_leave_sec_h"><span class="o_lug_sec_num">04</span><span>Tài liệu đính kèm</span></div>
+                    <div class="o_lug_attach_drop_wrap">
+                        <div class="o_lug_attach_hint">Hỗ trợ: PDF, DOC, DOCX, XLS, XLSX, JPG, PNG (Tối đa 10MB)</div>
+                    </div>
+                </div>
+                <div class="o_lug_leave_sec o_lug_leave_flow" invisible="not id">
+                    <div class="o_lug_leave_sec_h"><span class="o_lug_sec_num">05</span><span>Quy trình phê duyệt</span></div>
+                    <div class="o_lug_flow_now" invisible="not approval_current_step_label">
+                        <i class="fa fa-hourglass-half"/>
+                        <field name="approval_current_step_label" readonly="1" nolabel="1"/>
+                    </div>
+                    <div class="o_lug_flow_row">
+                        <div class="o_lug_flow_step is-first">
+                            <i class="fa fa-user"/>
+                            <div><b>Nhân viên</b><span>Gửi đơn</span></div>
+                        </div>
+                        <div class="o_lug_flow_step o_lug_flow_handover" invisible="lug_handover_step in (False, 'none')">
+                            <i class="fa fa-exchange"/>
+                            <div>
+                                <div class="o_lug_fc_head">
+                                    <b>Bàn giao</b>
+                                    <span class="badge rounded-pill text-bg-warning" invisible="lug_handover_step != 'waiting'">Chờ xác nhận</span>
+                                    <span class="badge rounded-pill text-bg-success" invisible="lug_handover_step != 'done'">Đã chấp nhận</span>
+                                    <span class="badge rounded-pill text-bg-danger" invisible="lug_handover_step != 'refused'">Từ chối</span>
+                                    <span class="badge rounded-pill text-bg-secondary" invisible="lug_handover_step != 'timeout'">Quá hạn</span>
+                                </div>
+                                <field name="lug_handover_names" readonly="1" nolabel="1" class="o_lug_fc_name"/>
+                            </div>
+                        </div>
+                        <field name="lug_flow_line_ids" mode="kanban" readonly="1" nolabel="1"
+                               class="o_lug_flow_lines" invisible="not lug_flow_line_ids">
+                            <kanban create="0" class="o_lug_flow_kanban">
+                                <field name="state"/>
+                                <field name="lug_overdue"/>
+                                <templates>
+                                    <t t-name="card">
+<div t-attf-class="o_lug_flow_card is-#{record.state.raw_value}">
+                                            <div class="o_lug_fc_head">
+                                                <span class="o_lug_fc_step">Bước <field name="sequence"/></span>
+                                                <span t-if="record.state.raw_value == 'approved'" class="badge rounded-pill text-bg-success">Đã duyệt</span>
+                                                <span t-elif="record.state.raw_value == 'refused'" class="badge rounded-pill text-bg-danger">Từ chối</span>
+                                                <span t-elif="record.state.raw_value == 'skipped'" class="badge rounded-pill text-bg-secondary">Bỏ qua (quá hạn)</span>
+                                        <span t-elif="record.lug_overdue.raw_value" class="badge rounded-pill text-bg-secondary">Quá hạn · chuyển cấp</span>
+                                                <span t-else="" class="badge rounded-pill text-bg-warning">Chờ duyệt</span>
+                                            </div>
+                                            <div class="o_lug_fc_user">
+                                                <field name="user_id" widget="many2one_avatar_user" readonly="1"/>
+                                                <span class="o_lug_fc_name" t-esc="record.user_id.value"/>
+                                            </div>
+                                            <field name="action_date" widget="datetime" class="o_lug_fc_date" invisible="not action_date"/>
+                                        </div>
+                                    </t>
+                                </templates>
+                            </kanban>
+                        </field>
+                        <field name="multi_approval_line_ids" mode="kanban" readonly="1" nolabel="1"
+                               class="o_lug_flow_lines" invisible="not multi_approval_line_ids">
+                            <kanban create="0" class="o_lug_flow_kanban">
+                                <templates>
+                                    <t t-name="card">
+                                        <div class="o_lug_flow_card is-approved">
+                                            <field name="step_id" class="fw-bold"/>
+                                            <field name="approver_user_id" widget="many2one_avatar_user" readonly="1"/>
+                                            <field name="approved_at" widget="datetime"/>
+                                        </div>
+                                    </t>
+                                </templates>
+                            </kanban>
+                        </field>
+                    </div>
+                </div>
+            </xpath>
+            <!-- Di chuyển ô tích "Không cần bàn giao", bảng bàn giao và tài liệu đính kèm vào các thẻ full-width -->
+            <xpath expr="//span[hasclass('o_lug_skip_wrap')]/label" position="before">
+                <xpath expr="//field[@name='skip_work_handover']" position="move"/>
+            </xpath>
+            <xpath expr="//div[hasclass('o_lug_card_handover')]" position="inside">
+                <xpath expr="//div[hasclass('o_handover_acceptance_group')]" position="move"/>
+            </xpath>
+            <xpath expr="//div[hasclass('o_lug_attach_drop_wrap')]/div[hasclass('o_lug_attach_hint')]" position="before">
+                <xpath expr="//field[@name='supported_attachment_ids']/.." position="move"/>
+            </xpath>
+            <!-- Cảnh báo nghỉ đột xuất: dịch tiếng Việt, giữ nguyên điều kiện hiển thị -->
+            <xpath expr="//div[hasclass('alert-warning')][contains(normalize-space(.), 'recorded as emergency leave')]" position="replace">
+                <div class="alert alert-warning o_lug_emergency_alert mb-2" role="status" invisible="not is_emergency_leave">
+                    Đơn này được ghi nhận là nghỉ đột xuất (không báo trước đủ thời gian quy định).
+                </div>
+            </xpath>
+            <!-- Form lịch có thêm 1 cảnh báo gốc nữa → dịch luôn -->
+            <xpath expr="//div[hasclass('alert-warning')][contains(normalize-space(.), 'recorded as emergency leave')]" position="replace">
+                <div class="alert alert-warning o_lug_emergency_alert" role="status" invisible="not is_emergency_leave">
+                    Đơn này được ghi nhận là nghỉ đột xuất (không báo trước đủ thời gian quy định).
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

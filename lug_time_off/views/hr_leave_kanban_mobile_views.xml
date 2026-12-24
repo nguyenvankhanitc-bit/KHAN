@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Thẻ đơn nghỉ phép cho điện thoại (khung Ngày nghỉ tự dùng khi màn hình nhỏ).
+        Chỉ hiển thị; nút Duyệt / Từ chối giữ đúng điều kiện như danh sách gốc.
+    -->
+    <record id="hr_leave_view_kanban_lug_mobile" model="ir.ui.view">
+        <field name="name">hr.leave.kanban.lug.mobile</field>
+        <field name="model">hr.leave</field>
+        <field name="priority">999</field>
+        <field name="arch" type="xml">
+            <kanban class="o_lug_leave_kanban" default_order="date_from desc" sample="1">
+                <field name="state"/>
+                <field name="validation_type"/>
+                <field name="can_approve"/>
+                <field name="can_validate"/>
+                <field name="can_refuse"/>
+                <field name="can_responsible_approve"/>
+                <field name="can_multi_step_approve"/>
+                <field name="handover_status_waiting"/>
+                <field name="leave_reason_display"/>
+                <field name="handover_recipient_display"/>
+                <field name="handover_work_content_display"/>
+                <field name="approval_current_step_label"/>
+                <field name="lug_flow_percent"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="o_lug_lc">
+                            <div class="o_lug_lc_head">
+                                <div class="o_lug_lc_head_l">
+                                    <field name="holiday_status_id" class="o_lug_lc_title"/>
+                                    <div class="o_lug_lc_sub">Tạo lúc <field name="create_date" widget="datetime"/></div>
+                                </div>
+                                <field name="status_display_label" widget="badge" class="o_lug_lc_badge"
+                                       decoration-muted="handover_status_waiting"
+                                       decoration-warning="state in ('confirm', 'validate1') and not handover_status_waiting"
+                                       decoration-success="state == 'validate'"
+                                       decoration-danger="state == 'refuse'"/>
+                            </div>
+                            <div class="o_lug_lc_dates">
+                                <span><i class="fa fa-calendar me-2"/><field name="leave_list_date_from_display"/> → <field name="leave_list_date_to_display"/></span>
+                                <b><field name="duration_display"/></b>
+                            </div>
+                            <div class="o_lug_lc_rows">
+                                <div t-if="record.leave_reason_display.raw_value">
+                                    <span class="lbl">Lý do:</span><field name="leave_reason_display"/>
+                                </div>
+                                <div t-if="record.handover_recipient_display.raw_value">
+                                    <span class="lbl">Người nhận bàn giao CV:</span><field name="handover_recipient_display"/>
+                                </div>
+                                <div t-if="record.handover_work_content_display.raw_value">
+                                    <span class="lbl">Nội dung CV bàn giao:</span><field name="handover_work_content_display"/>
+                                </div>
+                            </div>
+                            <div class="o_lug_lc_flow">
+                                <div class="o_lug_lc_flow_h">
+                                    <span class="step"><field name="approval_current_step_label"/></span>
+                                    <span class="st" t-if="record.handover_status_waiting.raw_value">Chờ xác nhận</span>
+                                </div>
+                                <field name="lug_flow_html" widget="html" class="o_lug_lc_flow_body"/>
+                            </div>
+                            <div class="o_lug_lc_btns">
+                                <t t-if="record.validation_type.raw_value == 'employee_hr_responsibles'">
+                                    <button name="action_responsible_approve" type="object" class="btn btn-primary btn-sm" t-if="record.can_responsible_approve.raw_value">Duyệt đơn</button>
+                                    <button name="action_open_responsible_refuse_wizard" type="object" class="btn btn-secondary btn-sm" t-if="record.can_responsible_approve.raw_value">Từ chối</button>
+                                </t>
+                                <t t-elif="record.validation_type.raw_value == 'multi_step_6'">
+                                    <button name="action_multi_step_approve" type="object" class="btn btn-primary btn-sm" t-if="record.can_multi_step_approve.raw_value">Duyệt đơn</button>
+                                    <button name="action_open_multi_step_refuse_wizard" type="object" class="btn btn-secondary btn-sm" t-if="record.can_multi_step_approve.raw_value">Từ chối</button>
+                                </t>
+                                <t t-else="">
+                                    <button name="action_approve" type="object" class="btn btn-primary btn-sm" t-if="record.can_approve.raw_value">Duyệt đơn</button>
+                                    <button name="action_approve" type="object" class="btn btn-primary btn-sm" t-if="record.can_validate.raw_value and !record.can_approve.raw_value">Xác nhận</button>
+                                    <button name="action_open_refuse_wizard" type="object" class="btn btn-secondary btn-sm" t-if="record.can_refuse.raw_value">Từ chối</button>
+                                </t>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+</odoo>

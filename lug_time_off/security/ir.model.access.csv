@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_lug_leave_perm_rule_system,lug.leave.perm.rule system,model_lug_leave_perm_rule,base.group_system,1,1,1,1
+access_lug_leave_perm_rule_holiday_mgr,lug.leave.perm.rule time off manager,model_lug_leave_perm_rule,hr_holidays.group_hr_holidays_manager,1,1,1,1

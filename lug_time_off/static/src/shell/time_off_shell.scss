@@ -1,0 +1,2606 @@
+// Ngày nghỉ: nội dung nằm trong vùng nội dung của PhanHeInternetShell (giống Checklist Audit)
+
+// Khung đã có menu trái → ẩn hàng menu con trên thanh tím cho đỡ trùng
+body:has(.o_lug_timeoff_shell) .o_main_navbar .o_menu_sections {
+    display: none !important;
+}
+
+.o_lug_timeoff_shell {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.o_lug_timeoff_head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 10px 12px 0;
+    padding: 10px 16px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+
+    .o_lug_timeoff_logo {
+        height: 34px;
+        max-width: 120px;
+        object-fit: contain;
+    }
+
+    .o_lug_timeoff_title {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 700;
+        color: #1e293b;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .o_lug_timeoff_spacer {
+        flex: 1 1 auto;
+    }
+
+    .o_lug_timeoff_back {
+        border: 1px solid #cbd5e1;
+        background: #f8fafc;
+        color: #334155;
+        border-radius: 8px;
+        padding: 5px 12px;
+        font-weight: 600;
+
+        &:hover {
+            background: #eef2ff;
+            color: #4338ca;
+        }
+    }
+}
+
+.o_lug_timeoff_switch {
+    display: inline-flex;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    overflow: hidden;
+
+    button {
+        border: 0;
+        border-left: 1px solid #cbd5e1;
+        background: #fff;
+        color: #475569;
+        padding: 6px 12px;
+
+        &:first-child {
+            border-left: 0;
+        }
+
+        &:hover {
+            background: #f1f5f9;
+        }
+
+        &.active {
+            background: #714b67;
+            color: #fff;
+        }
+    }
+}
+
+.o_lug_timeoff_body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    margin: 10px 12px 12px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+
+    > .o_view_controller,
+    > .o_action {
+        flex: 1 1 auto;
+        min-height: 0;
+        height: 100%;
+    }
+}
+
+// Khung dùng chung ẩn nút "Mới" của danh sách — Ngày nghỉ cần nút này để tạo đơn
+.o_internet_content .o_lug_timeoff_shell .o_control_panel_main_buttons {
+    display: flex !important;
+}
+
+// Ẩn khung trao đổi (Gửi tin / Ghi chú / Hoạt động) trong form Ngày nghỉ — cả trong khung lẫn popup
+.o_lug_timeoff_shell .o-mail-Form-chatter,
+body:has(.o_lug_timeoff_shell) .modal .o-mail-Form-chatter {
+    display: none !important;
+}
+
+// ===== Form "Đơn xin nghỉ phép" bố cục mới (popup trong khung Ngày nghỉ) =====
+.o_form_view.o_lug_leave_form {
+    .o_form_sheet_bg,
+    .o_form_sheet {
+        background: #fff;
+    }
+
+    .o_form_sheet {
+        position: relative;
+        padding-top: 8px;
+    }
+
+    .o_lug_leave_status {
+        position: absolute;
+        top: 6px;
+        right: 16px;
+        z-index: 2;
+
+        .badge {
+            font-size: 12px;
+            padding: 5px 12px;
+            border-radius: 999px;
+        }
+    }
+
+    .o_lug_leave_sec_h {
+        font-size: 15px;
+        font-weight: 700;
+        color: #1e293b;
+        padding: 12px 0 8px;
+        margin-top: 4px;
+        border-top: 1px solid #e5e7eb;
+    }
+
+    .o_lug_leave_sec_emp > .o_lug_leave_sec_h {
+        border-top: 0;
+        margin-top: 0;
+    }
+
+    .o_lug_leave_emp_grid {
+        margin-bottom: 4px;
+
+        .o_td_label label,
+        .o_form_label {
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .o_field_widget {
+            font-weight: 600;
+        }
+    }
+
+    // Tiêu đề mục 02 / 03 / 04 nằm trong cột chính
+    .o_hr_leave_column {
+        > .o_lug_leave_sec_h:first-of-type {
+            margin-top: 0;
+        }
+
+        .o_inner_group .o_td_label label,
+        .o_inner_group .o_form_label {
+            font-weight: 500;
+        }
+
+        // Ô nhập có khung như mẫu
+        .o_field_widget:not(.o_field_boolean) input,
+        .o_field_widget textarea,
+        .o_field_daterange input,
+        .o_field_many2one input {
+            border: 1px solid #d1d5db !important;
+            border-radius: 8px;
+            padding: 6px 10px;
+            background: #fff;
+        }
+
+        .o_field_widget textarea {
+            min-height: 64px;
+        }
+    }
+
+    // Bàn giao: tiêu đề cũ được thay bằng "03. Bàn giao công việc"
+    .o_handover_section_header .o_horizontal_separator {
+        display: none;
+    }
+
+    .o_handover_acceptance_table,
+    .o_handover_acceptance_group .o_list_renderer {
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+    }
+
+    // Tài liệu đính kèm: khung nét đứt
+    .o_field_many2many_binary {
+        display: block;
+        width: 100%;
+        border: 1px dashed #cbd5e1;
+        border-radius: 8px;
+        padding: 10px 12px;
+        background: #f8fafc;
+    }
+
+    // Quỹ phép bên phải
+    .o_lug_leave_side {
+        padding-top: 44px;
+    }
+
+    // 05. Quy trình phê duyệt
+    .o_lug_leave_flow {
+        margin-top: 8px;
+    }
+
+    .o_lug_flow_now {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 8px;
+        padding: 4px 12px;
+        border-radius: 999px;
+        background: #fef3c7;
+        color: #92400e;
+        font-weight: 600;
+    }
+
+    .o_lug_flow_row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .o_lug_flow_step {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 170px;
+        padding: 10px 14px;
+        border: 1.5px solid #714b67;
+        border-radius: 10px;
+        background: #fff;
+
+        > i {
+            font-size: 18px;
+            color: #714b67;
+        }
+
+        b {
+            display: block;
+        }
+
+        span {
+            color: #64748b;
+            font-size: 12px;
+        }
+    }
+
+    .o_lug_flow_lines {
+        flex: 1 1 auto;
+        min-width: 0;
+
+        .o_kanban_renderer {
+            display: flex !important;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 0 !important;
+            background: transparent;
+        }
+
+        .o_kanban_record {
+            flex: 0 0 auto !important;
+            width: auto !important;
+            min-width: 190px;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: 0 !important;
+            background: transparent !important;
+        }
+
+        .o_kanban_ghost {
+            display: none !important;
+        }
+
+        .o_x2m_control_panel {
+            display: none !important;
+        }
+    }
+
+    .o_lug_flow_card {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        height: 100%;
+        padding: 10px 14px;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        background: #fff;
+
+        &.is-approved {
+            border-color: #86efac;
+            background: #f0fdf4;
+        }
+
+        &.is-refused {
+            border-color: #fca5a5;
+            background: #fef2f2;
+        }
+
+        &.is-pending {
+            border-color: #fcd34d;
+        }
+
+        &.is-skipped {
+            opacity: 0.7;
+        }
+    }
+}
+
+// Popup đơn nghỉ phép rộng hơn (lịch mở cỡ "md" mặc định)
+.modal-dialog:has(.o_lug_leave_form) {
+    max-width: unquote("min(1250px, 120vw)");
+}
+
+.o_form_view.o_lug_leave_form_dash {
+    .o_lug_leave_sec_first {
+        border-top: 0;
+        margin-top: 0;
+        padding-right: 120px;
+    }
+}
+
+// Nhãn trường (Nhân viên, Mã bộ phận, Phòng ban, Quản lý trực tiếp, Loại ngày nghỉ, Phân tích ngày nghỉ...) in đậm
+.o_form_view.o_lug_leave_form {
+    .o_hr_leave_hr_info_card label,
+    .o_hr_leave_hr_info_card .o_form_label,
+    .o_inner_group .o_td_label label,
+    .o_inner_group .o_td_label .o_form_label,
+    .o_inner_group .o_form_label {
+        font-weight: 700 !important;
+        color: #1e293b !important;
+    }
+}
+
+// 03. Bàn giao công việc: ô tích "Không cần bàn giao" nằm ngang tiêu đề
+.o_form_view.o_lug_leave_form .o_lug_sec_handover {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+
+    .o_lug_skip_wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #334155;
+
+        .o_field_boolean {
+            margin: 0;
+            width: auto;
+        }
+
+        .o_lug_skip_label {
+            margin: 0;
+            font-weight: 600 !important;
+            cursor: pointer;
+        }
+    }
+}
+
+// 01. Thông tin nhân viên: lưới 2 x 2 (Nhân viên | Mã bộ phận / Phòng ban | Quản lý trực tiếp)
+@media (min-width: 768px) {
+    .o_form_view.o_lug_leave_form .o_hr_leave_hr_info_card {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 32px;
+        row-gap: 10px;
+        align-items: center;
+        margin-bottom: 8px;
+
+        > .o_hr_leave_hr_info_header {
+            grid-column: 1 / -1;
+        }
+
+        > .o_hr_leave_hr_meta_grid {
+            display: contents !important;
+        }
+
+        .o_hr_leave_employee_box,
+        .o_hr_leave_meta_box {
+            display: flex !important;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: 0 !important;
+            background: transparent !important;
+        }
+
+        .o_hr_leave_meta_body,
+        .o_hr_leave_employee_row {
+            display: flex !important;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+            flex: 1 1 auto;
+        }
+
+        .o_hr_leave_employee_box > label,
+        .o_hr_leave_meta_body > label {
+            flex: 0 0 140px;
+            margin: 0 !important;
+        }
+
+        .o_hr_leave_meta_icon {
+            display: none !important;
+        }
+    }
+}
+
+// ===== Điện thoại =====
+@media (max-width: 767.98px) {
+    .o_form_view.o_lug_leave_form {
+        // Tiêu đề mục thẳng hàng với nội dung (không dính sát mép)
+        .o_lug_leave_sec_h {
+            padding-left: 15px;
+            padding-right: 15px;
+        }
+
+        // Quản lý trực tiếp: nhãn và tên nằm ngang trên một dòng, chiếm cả hàng
+        .o_hr_leave_hr_meta_grid .o_lug_meta_manager,
+        .o_hr_leave_hr_meta_grid .o_lug_meta_date {
+            grid-column: 1 / -1;
+
+            .o_hr_leave_meta_body {
+                display: flex !important;
+                flex-direction: row !important;
+                align-items: center;
+                gap: 12px;
+
+                > label,
+                > .o_form_label {
+                    flex: 0 0 auto;
+                    margin: 0 !important;
+                }
+
+                > .o_field_widget {
+                    flex: 1 1 auto;
+                    min-width: 0;
+                }
+            }
+        }
+
+        // 03. Bàn giao công việc + ô tích: canh giữa theo chiều dọc, khoảng cách đều
+        .o_lug_sec_handover {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px 12px;
+            line-height: 1.3;
+
+            > span:first-child {
+                white-space: nowrap;
+            }
+        }
+    }
+}
+
+// Ô tích "Không cần bàn giao": canh giữa ô tích với chữ (mọi màn hình)
+.o_form_view.o_lug_leave_form .o_lug_skip_wrap {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px;
+
+    .o_field_boolean,
+    .o_field_boolean .form-check {
+        display: inline-flex !important;
+        align-items: center;
+        margin: 0 !important;
+        padding: 0 !important;
+        min-height: 0 !important;
+    }
+
+    .o_field_boolean .form-check-input {
+        float: none !important;
+        margin: 0 !important;
+        width: 18px;
+        height: 18px;
+        border: 1.5px solid #94a3b8;
+        cursor: pointer;
+    }
+
+    .o_lug_skip_label {
+        display: inline-flex;
+        align-items: center;
+        line-height: 1.2;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 767.98px) {
+    // Ẩn nhãn "Tạo mới (Nháp)" cạnh tiêu đề popup đơn nghỉ phép
+    .modal:has(.o_lug_leave_form) .modal-header .modal-title::after {
+        content: none !important;
+        display: none !important;
+    }
+
+    // Nhân viên: nhãn và tên nhân viên nằm ngang một dòng
+    .o_form_view.o_lug_leave_form .o_hr_leave_hr_info_card .o_hr_leave_employee_box {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center;
+        gap: 12px;
+
+        .o_hr_leave_emp_caption {
+            flex: 0 0 auto;
+            display: inline-block !important;
+            margin: 0 !important;
+            padding-left: 0 !important;
+        }
+
+        .o_hr_leave_employee_row {
+            flex: 1 1 auto;
+            min-width: 0;
+            display: flex !important;
+            align-items: center;
+
+            .o_avatar,
+            .o_m2o_avatar {
+                margin-top: 0 !important;
+            }
+        }
+    }
+}
+
+// ===== Điện thoại: tab trạng thái + thẻ đơn nghỉ phép =====
+.o_lug_timeoff_tabs {
+    flex: 0 0 auto;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    margin: 10px 12px 0;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+
+    .o_lug_tab {
+        flex: 0 0 auto;
+        border: 1px solid #d1d5db;
+        background: #fff;
+        color: #334155;
+        border-radius: 999px;
+        padding: 6px 14px;
+        font-size: 13px;
+        white-space: nowrap;
+
+        &.is-handover {
+            background: #fef3c7;
+            border-color: #fcd34d;
+            color: #92400e;
+        }
+
+        &.active {
+            background: #714b67;
+            border-color: #714b67;
+            color: #fff;
+        }
+    }
+}
+
+.o_lug_leave_kanban.o_kanban_renderer {
+    padding: 8px 0 !important;
+    background: transparent;
+
+    .o_kanban_record {
+        width: 100% !important;
+        margin: 0 0 10px !important;
+        padding: 0 !important;
+        border: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+
+    .o_kanban_ghost {
+        display: none !important;
+    }
+}
+
+.o_lug_lc {
+    width: 100%;
+    padding: 14px 14px 12px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    font-size: 13.5px;
+    color: #1e293b;
+
+    .o_lug_lc_head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .o_lug_lc_head_l {
+        min-width: 0;
+    }
+
+    .o_lug_lc_title {
+        display: block;
+        font-size: 17px;
+        font-weight: 700;
+        line-height: 1.25;
+    }
+
+    .o_lug_lc_sub {
+        margin-top: 2px;
+        font-size: 12px;
+        color: #64748b;
+
+        .o_field_widget {
+            display: inline;
+        }
+    }
+
+    .o_lug_lc_badge .badge {
+        white-space: normal;
+        text-align: left;
+        font-size: 11.5px;
+        border-radius: 999px;
+        padding: 4px 10px;
+    }
+
+    .o_lug_lc_dates {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin: 12px 0 10px;
+        padding: 10px 12px;
+        background: #f1f5f9;
+        border-radius: 8px;
+        font-size: 14px;
+
+        .o_field_widget {
+            display: inline;
+        }
+
+        b {
+            white-space: nowrap;
+        }
+    }
+
+    .o_lug_lc_rows > div {
+        display: flex;
+        gap: 8px;
+        padding: 3px 0;
+
+        .lbl {
+            flex: 0 0 46%;
+            color: #475569;
+        }
+
+        .o_field_widget {
+            flex: 1 1 auto;
+            min-width: 0;
+            word-break: break-word;
+        }
+    }
+
+    .o_lug_lc_flow {
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid #e5e7eb;
+    }
+
+    .o_lug_lc_flow_h {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        font-weight: 600;
+
+        .st {
+            font-weight: 400;
+            color: #64748b;
+            white-space: nowrap;
+        }
+    }
+
+    .o_lug_fbar {
+        height: 6px;
+        margin-top: 6px;
+        background: #e5e7eb;
+        border-radius: 999px;
+        overflow: hidden;
+    }
+
+    .o_lug_fbar_in {
+        height: 100%;
+        background: #714b67;
+        border-radius: 999px;
+    }
+
+    .o_lug_fpct {
+        text-align: right;
+        font-size: 11.5px;
+        color: #64748b;
+        margin-top: 2px;
+    }
+
+    .o_lug_fchips {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+        margin-top: 4px;
+        font-size: 11px;
+    }
+
+    .o_lug_fc {
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: #f1f5f9;
+        color: #475569;
+        white-space: nowrap;
+
+        &.is-done {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        &.is-current {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        &.is-refused {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+    }
+
+    .o_lug_fc_arrow {
+        color: #94a3b8;
+    }
+
+    .o_lug_lc_btns {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+
+        &:empty {
+            display: none;
+        }
+    }
+}
+
+// Điện thoại: tiêu đề trang không bị cắt "..." — tự xuống dòng, logo nhỏ lại
+@media (max-width: 767.98px) {
+    .o_lug_timeoff_head {
+        flex-wrap: wrap;
+        gap: 8px 10px;
+        padding: 8px 12px;
+
+        .o_lug_timeoff_logo {
+            height: 26px;
+            max-width: 80px;
+        }
+
+        .o_lug_timeoff_title {
+            flex: 1 1 0;
+            min-width: 0;
+            font-size: 16px;
+            line-height: 1.3;
+            white-space: normal;
+            overflow: visible;
+            text-overflow: clip;
+            word-break: break-word;
+        }
+
+        .o_lug_timeoff_spacer {
+            display: none;
+        }
+
+        .o_lug_timeoff_switch {
+            flex: 0 0 auto;
+            margin-left: auto;
+
+            button {
+                padding: 5px 10px;
+            }
+        }
+    }
+}
+
+@media (max-width: 767.98px) {
+    .o_lug_timeoff_shell .o_lug_timeoff_head h2.o_lug_timeoff_title {
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        white-space: normal !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+        word-break: break-word;
+    }
+}
+
+// "Bước duyệt": bước ở dòng trên, tên người duyệt / người nhận bàn giao ở dòng dưới
+.o_data_cell[name="approval_current_step_label"],
+.o_field_widget[name="approval_current_step_label"],
+.o_field_widget[name="approval_current_step_label"] span,
+// Thắng rule ".o_hr_leave_handover_list .o_data_cell { white-space: normal !important }"
+.o_list_view.o_hr_leave_handover_list .o_list_table td.o_data_cell[name="approval_current_step_label"],
+.o_list_view .o_list_table tbody > tr > td.o_data_cell[name="approval_current_step_label"] {
+    white-space: pre-line !important;
+}
+
+// Cảnh báo nghỉ đột xuất: dàn hết chiều ngang ô
+.o_form_view.o_lug_leave_form .o_lug_emergency_alert,
+.o_form_view.o_lug_leave_form .o_cell:has(> .o_lug_emergency_alert) {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    max-width: none !important;
+}
+
+// "01. Thông tin nhân viên" xếp 2 x 2 (máy tính + điện thoại)
+// Ô theo thứ tự: 1 nhãn NV, 2 NV, 3 nhãn QL, 4 QL, 5 nhãn PB, 6 PB, 7 nhãn ngày, 8 ngày
+@media all {
+    .o_form_view.o_lug_leave_form .o_lug_leave_emp_grid.o_inner_group,
+    .o_form_view.o_lug_leave_form .o_lug_leave_emp_grid .o_inner_group {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+        column-gap: 14px;
+        row-gap: 2px;
+        padding: 0 4px;
+        margin: 0;
+
+        > .o_cell {
+            width: auto !important;
+            min-width: 0;
+            margin: 0 !important;
+            padding: 0 !important;
+            word-break: break-word;
+        }
+        > .o_cell.o_wrap_label { padding-top: 6px !important; }
+        > .o_cell:nth-child(1) { grid-column: 1 !important; grid-row: 1 !important; }
+        > .o_cell:nth-child(2) { grid-column: 1 !important; grid-row: 2 !important; }
+        > .o_cell:nth-child(3) { grid-column: 2 !important; grid-row: 1 !important; }
+        > .o_cell:nth-child(4) { grid-column: 2 !important; grid-row: 2 !important; }
+        > .o_cell:nth-child(5) { grid-column: 1 !important; grid-row: 3 !important; }
+        > .o_cell:nth-child(6) { grid-column: 1 !important; grid-row: 4 !important; }
+        > .o_cell:nth-child(7) { grid-column: 2 !important; grid-row: 3 !important; }
+        > .o_cell:nth-child(8) { grid-column: 2 !important; grid-row: 4 !important; }
+    }
+}
+
+// 05. Quy trình phê duyệt: thẻ "Nhân viên" và các thẻ người duyệt chung 1 hàng
+.o_form_view.o_lug_leave_form .o_lug_flow_row {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+
+    > .o_lug_flow_step {
+        flex: 0 0 auto;
+        min-height: 92px;
+    }
+
+    > .o_field_widget.o_lug_flow_lines {
+        flex: 1 1 0 !important;
+        width: auto !important;
+        min-width: 0 !important;
+    }
+
+    .o_kanban_renderer {
+        min-height: 0 !important;
+    }
+
+    .o_kanban_record {
+        min-width: 180px !important;
+        max-width: 240px;
+    }
+}
+
+.o_form_view.o_lug_leave_form .o_lug_flow_card {
+    min-height: 92px;
+
+    .o_lug_fc_head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .o_lug_fc_step {
+        font-weight: 700;
+        color: #1e293b;
+        font-size: 12.5px;
+    }
+
+    .o_lug_fc_user {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+
+        .o_field_many2one_avatar_user {
+            flex: 0 0 auto;
+        }
+    }
+
+    .o_lug_fc_name {
+        font-weight: 600;
+        color: #334155;
+        white-space: normal;
+        word-break: break-word;
+    }
+
+    .o_lug_fc_date {
+        color: #64748b;
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .o_form_view.o_lug_leave_form .o_lug_flow_row {
+        flex-wrap: wrap;
+
+        > .o_field_widget.o_lug_flow_lines {
+            flex: 1 1 100% !important;
+        }
+    }
+}
+
+// 05. Thẻ "Bàn giao" giữa "Nhân viên" và các bước duyệt
+.o_form_view.o_lug_leave_form .o_lug_flow_step.o_lug_flow_handover {
+    align-items: flex-start;
+    max-width: 260px;
+    border-color: #0ea5e9;
+
+    > i {
+        color: #0ea5e9;
+        margin-top: 2px;
+    }
+
+    > div {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+    }
+
+    .o_lug_fc_head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .o_lug_fc_name,
+    .o_lug_fc_name span {
+        font-weight: 600;
+        color: #334155;
+        font-size: 13px;
+        white-space: normal;
+        word-break: break-word;
+    }
+}
+
+// Danh sách đơn nghỉ: thanh trượt ngang (cột không bị bóp, nút Duyệt / Từ chối không bị khuất)
+.o_lug_timeoff_body .o_list_renderer {
+    overflow-x: auto !important;
+    overflow-y: auto;
+    scrollbar-width: auto;
+    scrollbar-color: #8b6a84 #eef0f4;
+
+    &::-webkit-scrollbar {
+        height: 12px;
+        width: 10px;
+    }
+
+    &::-webkit-scrollbar-track {
+        background: #eef0f4;
+        border-radius: 999px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        background: #8b6a84;
+        border-radius: 999px;
+        border: 2px solid #eef0f4;
+
+        &:hover {
+            background: #714b67;
+        }
+    }
+
+    > .o_list_table {
+        min-width: 100%;
+    }
+
+    // Nút trên dòng (Duyệt đơn / Từ chối ...) giữ 1 hàng
+    td.o_list_button > div,
+    td.o_list_button button {
+        white-space: nowrap !important;
+        flex-wrap: nowrap !important;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .o_lug_timeoff_body .o_list_renderer > .o_list_table {
+        min-width: 900px;
+    }
+}
+
+// Quản lý > Ngày nghỉ: ẩn nút "Mới" (màn hình chỉ để duyệt đơn); Đơn nghỉ phép của tôi: ẩn nút "Mới"
+.o_internet_content .o_lug_timeoff_shell .o_lug_timeoff_body.o_lug_no_create,
+.o_internet_content .o_lug_timeoff_shell .o_lug_timeoff_body.o_lug_hide_new {
+    .o_list_button_add,
+    .o-kanban-button-new {
+        display: none !important;
+    }
+}
+
+// Thanh trượt ngang: giữ khung danh sách đúng bề rộng vùng nội dung để bảng tràn ra
+// sẽ cuộn bên trong .o_list_renderer (thay vì bị khung ngoài cắt mất)
+.o_lug_timeoff_body {
+    min-width: 0;
+
+    > .o_view_controller,
+    > .o_action,
+    .o_view_controller,
+    .o_content {
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+
+    .o_content {
+        overflow: hidden !important;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .o_list_renderer {
+        width: 100% !important;
+        max-width: 100% !important;
+        flex: 1 1 auto;
+    }
+}
+
+// Danh sách trong khung Ngày nghỉ: kẻ khung từng ô + chữ tự xuống dòng khi dài
+.o_lug_timeoff_body .o_list_renderer .o_list_table {
+    border-collapse: collapse !important;
+    border: 1px solid #cbd5e1 !important;
+
+    > thead > tr > th {
+        background: #eef1f6 !important;
+        color: #0f172a;
+        font-weight: 700;
+        border: 1px solid #cbd5e1 !important;
+        vertical-align: middle !important;
+        white-space: normal !important;
+        word-break: break-word;
+        line-height: 1.3;
+        padding: 8px 10px !important;
+
+        .o_column_title,
+        .d-flex > span {
+            white-space: normal !important;
+            overflow: visible !important;
+            text-overflow: clip !important;
+        }
+    }
+
+    > tbody > tr > td,
+    > tfoot > tr > td {
+        border: 1px solid #e2e8f0 !important;
+        vertical-align: middle !important;
+        padding: 8px 10px !important;
+    }
+
+    > tbody > tr > td:not(.o_list_record_selector):not(.o_list_button) {
+        white-space: normal !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+        line-height: 1.4;
+
+        .o_field_widget,
+        .o_field_widget span {
+            white-space: normal !important;
+            overflow: visible !important;
+            text-overflow: clip !important;
+        }
+    }
+
+    > tbody > tr:hover > td {
+        background: #f5f3ff !important;
+    }
+}
+
+// Danh sách: khoảng đệm gọn (cỡ chữ 80% đã áp dụng cho cả khung bằng zoom bên dưới),
+// cột nút (Duyệt đơn / Từ chối) không bị khuất
+.o_lug_timeoff_body .o_list_renderer .o_list_table {
+    font-size: inherit !important;
+
+    > thead > tr > th {
+        font-size: inherit !important;
+        padding: 6px 7px !important;
+    }
+
+    > tbody > tr > td,
+    > tfoot > tr > td {
+        padding: 6px 7px !important;
+    }
+
+    .badge {
+        font-size: inherit;
+    }
+
+    // Cột nút: cho các nút xếp dọc nếu hẹp, không cắt chữ
+    > tbody > tr > td.o_list_button {
+        overflow: visible !important;
+        white-space: normal !important;
+
+        > div {
+            display: flex !important;
+            flex-direction: column;
+            align-items: flex-start;
+            flex-wrap: wrap !important;
+            gap: 2px;
+        }
+
+        button {
+            white-space: nowrap !important;
+            padding: 1px 4px !important;
+            font-size: inherit !important;
+        }
+    }
+}
+
+// ===== Cả module Ngày nghỉ hiển thị như zoom trình duyệt 80% =====
+// Khung chính (menu trái + nội dung) và popup đơn nghỉ phép.
+.o_internet_master.o_phan_he_shell:has(.o_lug_timeoff_shell) {
+    zoom: 0.8;
+}
+
+body:has(.o_lug_timeoff_shell) .modal .modal-dialog {
+    zoom: 0.8;
+}
+
+// Quản lý > Ngày nghỉ & Bàn giao công việc: tiêu đề cột nút (Duyệt đơn / Chấp nhận / Từ chối) = "Phê duyệt"
+.o_lug_timeoff_body.o_lug_no_create .o_list_table > thead > tr > th.o_list_button,
+.o_lug_timeoff_body.o_lug_no_create .o_list_table > thead > tr > th:not([data-name]):not(.o_list_record_selector):not(.o_list_controller):not(.o_list_actions_header):empty,
+.o_lug_timeoff_body.o_lug_handover_body .o_list_table > thead > tr > th.o_list_button,
+.o_lug_timeoff_body.o_lug_handover_body .o_list_table > thead > tr > th:not([data-name]):not(.o_list_record_selector):not(.o_list_controller):not(.o_list_actions_header):empty {
+    text-align: center;
+    min-width: 90px;
+
+    &::before {
+        content: "Phê duyệt";
+        font-weight: 700;
+        color: #0f172a;
+        white-space: nowrap;
+    }
+}
+
+// Ô "Không cần bàn giao" đã khóa (đơn đã gửi): làm mờ
+.o_lug_skip_wrap .o_field_widget.o_readonly_modifier,
+.o_lug_skip_wrap:has(.o_readonly_modifier) .o_lug_skip_label {
+    opacity: 0.45;
+    pointer-events: none;
+}
+
+// 05. Quy trình phê duyệt: mũi tên chỉ luồng giữa các thẻ (Nhân viên → Bàn giao → Bước 1 → Bước 2 ...)
+.o_form_view.o_lug_leave_form .o_lug_flow_row {
+    column-gap: 30px !important;
+
+    > .o_lug_flow_step,
+    .o_lug_flow_kanban .o_kanban_record {
+        position: relative;
+        overflow: visible !important;
+    }
+
+    // thẻ Nhân viên / Bàn giao luôn có thẻ đứng sau (bàn giao hoặc các bước duyệt)
+    > .o_lug_flow_step::after,
+    // thẻ bước duyệt: chỉ vẽ khi còn bước kế tiếp
+    .o_lug_flow_kanban .o_kanban_record:not(.o_kanban_ghost):has(+ .o_kanban_record:not(.o_kanban_ghost))::after {
+        content: "\2192";
+        position: absolute;
+        top: 50%;
+        right: -24px;
+        transform: translateY(-50%);
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1;
+        color: #714b67;
+        pointer-events: none;
+    }
+
+    .o_lug_flow_kanban .o_kanban_renderer {
+        column-gap: 30px !important;
+    }
+}
+
+@media (max-width: 767.98px) {
+    // điện thoại: các thẻ xếp dọc và vẽ mũi tên chỉ xuống (↓) nối liền sơ đồ duyệt
+    .o_form_view.o_lug_leave_form .o_lug_flow_row {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        row-gap: 28px !important;
+
+        > .o_lug_flow_step {
+            width: 100% !important;
+            max-width: 100% !important;
+        }
+
+        .o_lug_flow_kanban .o_kanban_renderer {
+            flex-direction: column !important;
+            row-gap: 28px !important;
+        }
+
+        .o_lug_flow_kanban .o_kanban_record {
+            width: 100% !important;
+            max-width: 100% !important;
+        }
+
+        > .o_lug_flow_step::after,
+        .o_lug_flow_kanban .o_kanban_record:not(.o_kanban_ghost):has(+ .o_kanban_record:not(.o_kanban_ghost))::after {
+            content: "\2193" !important;
+            display: block !important;
+            top: auto !important;
+            right: auto !important;
+            bottom: -24px !important;
+            left: 50% !important;
+            transform: translateX(-50%) !important;
+            font-size: 20px;
+            font-weight: 700;
+            color: #714b67;
+        }
+    }
+}
+
+// Cột "Thao tác" (quản trị: Sửa / Xóa đơn) — tách riêng sau cột Phê duyệt
+.o_lug_timeoff_body .o_list_table > thead > tr > th.o_list_button ~ th.o_list_button {
+    min-width: 76px;
+    text-align: center;
+
+    &::before {
+        content: "Thao tác" !important;
+        font-weight: 700;
+        color: #0f172a;
+        white-space: nowrap;
+    }
+}
+
+.o_lug_timeoff_body .o_list_table > tbody > tr > td.o_list_button:has(button[name="action_lug_admin_delete"]) {
+    text-align: center;
+
+    > div {
+        flex-direction: row !important;
+        justify-content: center;
+        align-items: center !important;
+        gap: 10px !important;
+    }
+
+    button[name="action_lug_admin_edit"] {
+        color: #714b67;
+    }
+
+    button[name="action_lug_admin_delete"] {
+        color: #dc2626;
+    }
+}
+
+// Lịch nghỉ phép: nút "Mới" -> "Tạo đơn nghỉ phép"
+.o_lug_timeoff_body .o_timeoff_buttons .btn-time-off {
+    font-size: 0 !important;
+
+    &::before {
+        content: "Tạo đơn nghỉ phép";
+        font-size: 0.875rem;
+    }
+}
+
+// ===== Thanh "Danh sách đơn xin nghỉ phép" + lọc theo tháng =====
+.o_lug_month_bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 0 0 12px;
+    padding: 12px 16px;
+    background: linear-gradient(90deg, #f5f0f4 0%, #ffffff 70%);
+    border: 1px solid #e5d9e2;
+    border-left: 4px solid #714b67;
+    border-radius: 10px;
+
+    .o_lug_month_heading {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .o_lug_month_icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        background: #714b67;
+        color: #fff;
+        font-size: 18px;
+    }
+
+    .o_lug_month_title {
+        font-size: 17px;
+        font-weight: 700;
+        color: #0f172a;
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+    }
+
+    .o_lug_month_sub {
+        font-size: 13px;
+        color: #64748b;
+
+        b {
+            color: #714b67;
+        }
+    }
+
+    .o_lug_month_ctrl {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .o_lug_month_nav,
+    .o_lug_month_all {
+        height: 34px;
+        min-width: 34px;
+        padding: 0 10px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        background: #fff;
+        color: #475569;
+
+        &:hover {
+            background: #f5f0f4;
+            color: #714b67;
+        }
+    }
+
+    .o_lug_month_all.active {
+        background: #714b67;
+        border-color: #714b67;
+        color: #fff;
+    }
+
+    .o_lug_month_input {
+        height: 34px;
+        padding: 0 10px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        color: #0f172a;
+        font-weight: 600;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .o_lug_month_bar .o_lug_month_ctrl {
+        width: 100%;
+
+        .o_lug_month_input {
+            flex: 1 1 auto;
+        }
+    }
+}
+
+// Tất cả đơn nghỉ phép: ô tìm kiếm thu nhỏ, dời sang phải cạnh phân trang
+@media (min-width: 992px) {
+    .o_lug_timeoff_body.o_lug_no_create .o_control_panel_main {
+        justify-content: flex-end !important;
+        align-items: center !important;
+    }
+
+    .o_lug_timeoff_body.o_lug_no_create .o_control_panel_actions {
+        order: 2 !important;
+        flex: 0 0 auto !important;
+        width: 320px !important;
+        max-width: 320px !important;
+        margin-left: auto;
+        justify-content: flex-end !important;
+
+        // Ô nhập + nút xổ (▼) luôn nằm trên cùng một hàng
+        .o_cp_searchview {
+            width: 100% !important;
+            max-width: 100% !important;
+            flex-wrap: nowrap !important;
+        }
+
+        .o_cp_searchview .o_searchview {
+            flex: 1 1 auto !important;
+            width: auto !important;
+            min-width: 0 !important;
+        }
+
+        .o_cp_searchview > .dropdown-toggle,
+        .o_cp_searchview > button {
+            flex: 0 0 auto !important;
+        }
+    }
+
+    .o_lug_timeoff_body.o_lug_no_create .o_control_panel_navigation {
+        order: 3 !important;
+        flex: 0 0 auto !important;
+        flex-grow: 0 !important;
+    }
+}
+
+// ===== Giao diện mới "Tất cả đơn nghỉ phép" (Banner + Thẻ trạng thái + Bộ lọc + Bảng gọn) =====
+.o_lug_approve_hero {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 10px 12px 0;
+    padding: 14px 20px;
+    background: linear-gradient(100deg, #f5f8ff 0%, #ecf2fc 65%, #e1eaf9 100%);
+    border: 1px solid #dbe4f3;
+    border-radius: 14px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+
+    .o_lug_hero_left {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        min-width: 0;
+    }
+
+    .o_lug_hero_logo {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 16px;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+
+        img {
+            height: 32px;
+            max-width: 115px;
+            object-fit: contain;
+        }
+    }
+
+    .o_lug_hero_sep {
+        flex: 0 0 auto;
+        width: 1px;
+        height: 36px;
+        background: #cbd5e1;
+    }
+
+    .o_lug_hero_icon {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        background: #6d4664;
+        color: #fff;
+        font-size: 20px;
+        box-shadow: 0 3px 8px rgba(109, 70, 100, 0.28);
+    }
+
+    .o_lug_hero_text {
+        min-width: 0;
+    }
+
+    .o_lug_hero_title {
+        margin: 0;
+        font-size: 19px;
+        font-weight: 800;
+        color: #0f172a;
+        letter-spacing: 0.01em;
+        line-height: 1.25;
+    }
+
+    .o_lug_hero_sub {
+        margin-top: 3px;
+        font-size: 13px;
+        color: #475569;
+        line-height: 1.35;
+    }
+
+    .o_lug_hero_switch {
+        flex: 0 0 auto;
+        background: #fff;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+}
+
+.o_lug_approve_controls {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 12px 12px 0;
+}
+
+.o_lug_status_pills {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    .o_lug_pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 36px;
+        padding: 0 14px;
+        border-radius: 10px;
+        font-size: 13.5px;
+        font-weight: 600;
+        border: 1.5px solid #cbd5e1;
+        background: #fff;
+        color: #334155;
+        cursor: pointer;
+        transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+
+        .o_lug_pill_cnt {
+            font-weight: 700;
+        }
+
+        &.is-all {
+            border-color: #0f2137;
+            color: #0f2137;
+            background: #f8fafc;
+
+            &.active {
+                background: #0f2137;
+                color: #fff;
+                box-shadow: 0 2px 6px rgba(15, 33, 55, 0.22);
+            }
+        }
+
+        &.is-pending {
+            border-color: #f59e0b;
+            background: #fffbeb;
+            color: #b45309;
+
+            &.active {
+                background: #f59e0b;
+                color: #fff;
+                box-shadow: 0 2px 6px rgba(245, 158, 11, 0.25);
+            }
+        }
+
+        &.is-validate {
+            border-color: #22c55e;
+            background: #f0fdf4;
+            color: #15803d;
+
+            &.active {
+                background: #16a34a;
+                border-color: #16a34a;
+                color: #fff;
+                box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+            }
+        }
+
+        &.is-cancel {
+            border-color: #f87171;
+            background: #fef2f2;
+            color: #b91c1c;
+
+            &.active {
+                background: #dc2626;
+                border-color: #dc2626;
+                color: #fff;
+                box-shadow: 0 2px 6px rgba(220, 38, 38, 0.25);
+            }
+        }
+    }
+}
+
+.o_lug_filter_bar {
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+
+    .o_lug_flt {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+
+        label {
+            margin: 0;
+            font-size: 12px;
+            font-weight: 600;
+            color: #64748b;
+        }
+    }
+
+    .o_lug_flt_select,
+    .o_lug_flt_input {
+        height: 38px;
+        padding: 0 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        background: #fff;
+        color: #0f172a;
+        font-size: 13.5px;
+        font-weight: 500;
+        outline: none;
+        min-width: 135px;
+
+        &:focus {
+            border-color: #714b67;
+            box-shadow: 0 0 0 3px rgba(113, 75, 103, 0.12);
+        }
+    }
+
+    .o_lug_flt_store .o_lug_flt_input_wrap {
+        position: relative;
+
+        > i {
+            position: absolute;
+            left: 11px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            font-size: 13px;
+            pointer-events: none;
+        }
+
+        .o_lug_flt_input {
+            padding-left: 32px;
+            min-width: 175px;
+        }
+    }
+
+    .o_lug_flt_emp .o_lug_flt_input {
+        min-width: 175px;
+    }
+
+    .o_lug_daily_date_grp {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .o_lug_daily_today_btn {
+        height: 38px;
+        padding: 0 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        background: #fff;
+        color: #334155;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+
+        &:hover {
+            background: #f5f0f4;
+            color: #714b67;
+            border-color: #714b67;
+        }
+
+        &.active {
+            background: #714b67;
+            border-color: #714b67;
+            color: #fff;
+        }
+    }
+
+    .o_lug_export_btn {
+        height: 38px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 10px;
+        background: #16a34a;
+        color: #fff;
+        font-size: 13.5px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        cursor: pointer;
+        box-shadow: 0 2px 6px rgba(22, 163, 74, 0.24);
+        white-space: nowrap;
+
+        &:hover:not(:disabled) {
+            background: #15803d;
+        }
+
+        &:disabled {
+            opacity: 0.65;
+            cursor: wait;
+        }
+    }
+}
+
+// Bảng danh sách "Tất cả đơn nghỉ phép" & "Theo dõi đơn nghỉ phép": gọn sạch, ẩn thanh tìm kiếm trùng lặp của Odoo
+.o_lug_timeoff_body.o_lug_approve_body,
+.o_lug_timeoff_body.o_lug_my_body {
+    border-radius: 12px;
+    border-color: #e2e8f0;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+
+    .o_control_panel {
+        padding: 4px 12px !important;
+        min-height: 0 !important;
+        border-bottom: 1px solid #f1f5f9 !important;
+        background: #fff !important;
+
+        .o_control_panel_actions {
+            display: none !important;
+        }
+    }
+
+    .o_list_renderer .o_list_table {
+        border: 1px solid #cbd5e1 !important;
+
+        > thead > tr > th {
+            background: #f1f5f9 !important;
+            color: #1e293b;
+            font-weight: 700;
+            font-size: 13px !important;
+            border: 1px solid #cbd5e1 !important;
+            padding: 11px 12px !important;
+        }
+
+        > tbody > tr > td,
+        > tfoot > tr > td {
+            border: 1px solid #cbd5e1 !important;
+            padding: 13px 12px !important;
+            color: #334155;
+        }
+
+        // 1. Ẩn cột activity_exception_decoration trống ngay sau cột Phê duyệt
+        > thead > tr > th[data-name="activity_exception_decoration"],
+        > tbody > tr > td[name="activity_exception_decoration"] {
+            display: none !important;
+        }
+
+        // 2. Ẩn nút & cột tùy chỉnh ẩn/hiện cột ở mép phải bảng (cả thead, tbody lẫn tfoot)
+        .o_optional_columns_dropdown,
+        > thead > tr > th.o_list_actions_header,
+        > tbody > tr.o_data_row > td.w-print-0.p-print-0:last-child:not(.o_list_button),
+        > tfoot > tr > td:empty:last-child {
+            display: none !important;
+        }
+
+        // 3. Nếu bảng không có bất kỳ nút nào (vd: Theo dõi đơn nghỉ phép) → ẩn luôn cột nút trống
+        &:not(:has(td.o_list_button button)) {
+            > thead > tr > th.o_list_button,
+            > tbody > tr > td.o_list_button {
+                display: none !important;
+            }
+        }
+
+        // 4. Ẩn cột nút thứ 2 (Thao tác Sửa/Xóa) khi user không có quyền admin
+        &:not(:has(button[name="action_lug_admin_delete"])) {
+            > thead > tr > th.o_list_button ~ th.o_list_button,
+            > tbody > tr > td.o_list_button ~ td.o_list_button {
+                display: none !important;
+            }
+        }
+
+        // Nút Chấp nhận / Duyệt đơn (xanh lá) và Từ chối (đỏ) rõ ràng, dễ bấm
+        td.o_list_button {
+            > div {
+                gap: 5px !important;
+            }
+
+            button[name="action_handover_accept"],
+            button[name="action_responsible_approve"],
+            button[name="action_multi_step_approve"],
+            button[name="action_approve"] {
+                color: #15803d !important;
+                background: #f0fdf4 !important;
+                border: 1px solid #86efac !important;
+                border-radius: 6px !important;
+                padding: 3px 10px !important;
+                font-weight: 600 !important;
+
+                &:hover {
+                    background: #dcfce7 !important;
+                }
+            }
+
+            button[name="action_handover_refuse"],
+            button[name="action_open_responsible_refuse_wizard"],
+            button[name="action_open_multi_step_refuse_wizard"],
+            button[name="action_open_refuse_wizard"] {
+                color: #dc2626 !important;
+                background: #fef2f2 !important;
+                border: 1px solid #fca5a5 !important;
+                border-radius: 6px !important;
+                padding: 3px 10px !important;
+                font-weight: 600 !important;
+
+                &:hover {
+                    background: #fee2e2 !important;
+                }
+            }
+        }
+
+        > tbody > tr:hover > td {
+            background: #f8fafc !important;
+        }
+
+        > tbody > tr > td[name="employee_id"] {
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        > tbody > tr > td.o_lug_step_badge_col .badge,
+        > tbody > tr > td[name="lug_step_display"] .badge {
+            border-radius: 8px;
+            padding: 5px 12px;
+            font-weight: 600;
+            font-size: 12.5px;
+            border: 0;
+            white-space: pre-line !important;
+            text-align: left;
+            line-height: 1.35;
+
+            &.text-bg-info {
+                background-color: #eef2ff !important;
+                color: #4338ca !important;
+            }
+
+            &.text-bg-warning {
+                background-color: #fef3c7 !important;
+                color: #b45309 !important;
+            }
+
+            &.text-bg-danger {
+                background-color: #fee2e2 !important;
+                color: #b91c1c !important;
+            }
+        }
+
+        > tbody > tr > td.o_lug_type_code_col {
+            text-align: center;
+
+            span {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                min-width: 32px;
+                padding: 4px 10px;
+                border-radius: 8px;
+                background: #f8fafc;
+                border: 1px solid #e2e8f0;
+                font-weight: 700;
+                color: #0f172a;
+                font-size: 12.5px;
+            }
+        }
+
+        > tbody > tr > td.o_lug_period_col {
+            white-space: pre-line !important;
+            color: #64748b;
+            font-size: 12.5px;
+            line-height: 1.45;
+
+            &::first-line {
+                font-weight: 700;
+                color: #0f172a;
+                font-size: 13.5px;
+            }
+        }
+
+        > tbody > tr > td.o_lug_create_col {
+            white-space: nowrap !important;
+            color: #475569;
+        }
+
+        > tbody > tr > td.o_hr_leave_status_col .badge {
+            border-radius: 999px;
+            padding: 5px 14px;
+            font-weight: 600;
+            font-size: 12.5px;
+
+            &.text-bg-success {
+                background-color: #16a34a !important;
+                color: #fff !important;
+            }
+        }
+    }
+}
+
+@media (max-width: 767.98px) {
+    .o_lug_approve_hero {
+        flex-wrap: wrap;
+        padding: 12px 14px;
+
+        .o_lug_hero_sep {
+            display: none;
+        }
+
+        .o_lug_hero_title {
+            font-size: 16px;
+        }
+    }
+
+    .o_lug_filter_bar {
+        justify-content: flex-start;
+
+        .o_lug_flt {
+            flex: 1 1 calc(50% - 6px);
+        }
+
+        .o_lug_flt_select,
+        .o_lug_flt_input {
+            width: 100%;
+            min-width: 0 !important;
+        }
+    }
+}
+
+// ===== Thiết kế mới popup "Đơn xin nghỉ phép" (tông tím hiện đại + logo LUG.vn + thẻ trắng bo góc) =====
+.modal:has(.o_lug_leave_form) {
+    .modal-content {
+        border: 0;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 20px 50px rgba(45, 20, 80, 0.22);
+    }
+
+    .modal-header {
+        background: linear-gradient(100deg, #56288a 0%, #6d3aa8 55%, #5b2d90 100%) !important;
+        border-bottom: 0 !important;
+        padding: 13px 22px !important;
+        color: #fff !important;
+
+        .modal-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            color: #fff !important;
+            font-size: 18px;
+            font-weight: 700;
+
+            &::before {
+                content: "";
+                display: inline-block;
+                width: 96px;
+                height: 32px;
+                border-radius: 9px;
+                background: #fff url("/web/binary/company_logo") no-repeat center / 78px 24px;
+                box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+                flex: 0 0 auto;
+            }
+        }
+
+        .btn-close {
+            filter: brightness(0) invert(1);
+            opacity: 0.9;
+            background-color: transparent !important;
+
+            &:hover {
+                opacity: 1;
+            }
+        }
+    }
+
+    .modal-body {
+        background: #f6f4fb !important;
+        padding: 14px 18px !important;
+    }
+
+    .modal-footer {
+        background: #fff !important;
+        border-top: 1px solid #ede9fe !important;
+        padding: 12px 22px !important;
+        gap: 10px;
+
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #4c1d95 !important;
+            border-color: #4c1d95 !important;
+            color: #fff !important;
+            border-radius: 10px !important;
+            padding: 8px 22px !important;
+            font-weight: 600;
+            line-height: 1.25;
+            box-shadow: 0 2px 8px rgba(76, 29, 149, 0.26);
+
+            &::before {
+                content: "\f00c";
+                font-family: FontAwesome;
+                margin-right: 7px;
+            }
+
+            &:hover {
+                background: #3b0764 !important;
+                border-color: #3b0764 !important;
+            }
+        }
+
+        .btn-secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #fff !important;
+            border: 1px solid #cbd5e1 !important;
+            color: #1e293b !important;
+            border-radius: 10px !important;
+            padding: 8px 20px !important;
+            font-weight: 600;
+            line-height: 1.25;
+
+            &::before {
+                content: "\f00d";
+                font-family: FontAwesome;
+                margin-right: 7px;
+            }
+
+            &:hover {
+                background: #f8fafc !important;
+                border-color: #94a3b8 !important;
+            }
+        }
+    }
+}
+
+.o_form_view.o_lug_leave_form {
+    .o_form_sheet_bg,
+    .o_form_sheet {
+        background: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+    }
+
+    // Tiêu đề mục với huy hiệu số tròn màu tím đậm (01, 02, 03, 04, 05)
+    .o_lug_leave_sec_h {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border-top: 0 !important;
+        border-bottom: 1px solid #f1ecf9;
+        margin: 0 0 12px;
+        padding: 0 0 10px;
+        font-size: 15.5px;
+        font-weight: 700;
+        color: #1e1b4b;
+
+        .o_lug_sec_title_wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .o_lug_sec_num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 26px;
+            height: 26px;
+            border-radius: 999px;
+            background: #4c1d95;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            flex: 0 0 auto;
+        }
+    }
+
+    // Thẻ trắng bo góc cho mục 01 (Thông tin nhân viên)
+    .o_lug_leave_sec_emp,
+    .o_hr_leave_hr_info_card {
+        background: #fff !important;
+        border: 1px solid #ede9fe !important;
+        border-radius: 14px !important;
+        padding: 16px 20px !important;
+        box-shadow: 0 2px 8px rgba(76, 29, 149, 0.05);
+        margin-bottom: 14px !important;
+    }
+
+    // Cột trái (02, 03, 04) nằm trong thẻ trắng gọn gàng
+    .o_lug_leave_main,
+    .o_hr_leave_column {
+        background: #fff;
+        border: 1px solid #ede9fe;
+        border-radius: 14px;
+        padding: 18px 20px;
+        box-shadow: 0 2px 8px rgba(76, 29, 149, 0.05);
+
+        > .o_lug_leave_sec_h:not(:first-of-type) {
+            margin-top: 18px;
+            padding-top: 16px;
+            border-top: 1px solid #ede9fe !important;
+        }
+
+        .o_field_widget:not(.o_field_boolean) input,
+        .o_field_widget textarea,
+        .o_field_daterange input,
+        .o_field_many2one input {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 10px;
+            padding: 7px 12px;
+
+            &:focus {
+                background: #fff;
+                border-color: #7c3aed !important;
+                box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.12);
+            }
+        }
+    }
+
+    // Ẩn khung tóm tắt ngày nghỉ bên phải và cho thẻ 02 dàn hết chiều ngang
+    .o_lug_leave_side,
+    .o_hr_leave_content .col_right,
+    .o_leave_stats {
+        display: none !important;
+    }
+
+    .o_hr_leave_content .o_lug_leave_main,
+    .o_hr_leave_content .col_left {
+        flex: 0 0 100% !important;
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+
+    #o_leave_stats_employee,
+    #o_leave_stats_department {
+        background: #fff !important;
+        border: 1px solid #f3e8ff !important;
+        border-radius: 14px !important;
+        overflow: hidden;
+        padding: 0 !important;
+        box-shadow: 0 2px 10px rgba(91, 45, 144, 0.06);
+
+        > div:first-child {
+            background: linear-gradient(135deg, #fce7f3 0%, #f3e8ff 100%);
+            padding: 14px 16px;
+            border-bottom: 1px solid #f3e8ff;
+        }
+
+        .o_hr_leave_subtitle {
+            font-weight: 700;
+            color: #1e1b4b;
+            font-size: 14.5px;
+            line-height: 1.35;
+        }
+
+        > div:nth-child(2) {
+            padding: 12px 16px !important;
+            margin-bottom: 0 !important;
+
+            > div {
+                padding: 8px 0;
+                margin-bottom: 0 !important;
+                border-bottom: 1px solid #f5f3ff;
+
+                &:last-child {
+                    border-bottom: 0;
+                }
+            }
+        }
+    }
+
+    // 03. Bảng bàn giao công việc: đầu bảng tím nhạt, nút "+ Thêm một dòng" viền tím
+    .o_handover_acceptance_table,
+    .o_handover_acceptance_group .o_list_renderer {
+        border: 1px solid #e9e5f5 !important;
+        border-radius: 12px !important;
+        overflow: hidden;
+
+        .o_list_table > thead > tr > th {
+            background: #f5f3ff !important;
+            color: #1e1b4b !important;
+            font-weight: 700 !important;
+            border-color: #e9e5f5 !important;
+            padding: 9px 12px !important;
+        }
+
+        .o_list_table > tbody > tr > td {
+            border-color: #f3f0fa !important;
+        }
+
+        .o_list_record_remove button {
+            color: #5b2d90 !important;
+        }
+
+        .o_field_x2many_list_row_add a {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 14px;
+            border: 1px solid #7c3aed;
+            border-radius: 8px;
+            color: #5b2d90 !important;
+            font-weight: 600;
+            background: #fff;
+            text-decoration: none;
+
+            &:hover {
+                background: #f5f3ff;
+            }
+        }
+    }
+
+    // 04. Tài liệu đính kèm: khung nét đứt màu tím pastel
+    .o_field_many2many_binary {
+        border: 1.5px dashed #c4b5fd !important;
+        background: #faf8ff !important;
+        border-radius: 12px !important;
+        padding: 18px 16px !important;
+        text-align: center;
+
+        .o_attach {
+            background: #ede9fe !important;
+            border: 1px solid #c4b5fd !important;
+            color: #4c1d95 !important;
+            border-radius: 9px !important;
+            font-weight: 600;
+            padding: 7px 16px;
+
+            &:hover {
+                background: #ddd6fe !important;
+            }
+        }
+    }
+
+    // 03 & 04: các thẻ trắng full-width bên dưới hàng 2 cột (02 + Lịch sử)
+    .o_lug_leave_card {
+        background: #fff;
+        border: 1px solid #ede9fe;
+        border-radius: 14px;
+        padding: 16px 20px;
+        box-shadow: 0 2px 8px rgba(76, 29, 149, 0.05);
+        margin-top: 14px;
+    }
+
+    // Icon tím trước nhãn ở mục 02 (Loại ngày nghỉ, Ngày, Lý do nghỉ phép)
+    .o_lug_leave_main,
+    .o_hr_leave_column {
+        label[for^="holiday_status_id"]::before,
+        label[for^="request_date_from"]::before,
+        label[for^="name"]::before {
+            font-family: FontAwesome;
+            color: #5b2d90;
+            margin-right: 8px;
+            font-weight: 400;
+        }
+
+        label[for^="holiday_status_id"]::before {
+            content: "\f02b";
+        }
+
+        label[for^="request_date_from"]::before {
+            content: "\f073";
+        }
+
+        label[for^="name"]::before {
+            content: "\f040";
+        }
+
+        .o_field_widget[name="holiday_status_id"] {
+            .o_input_dropdown input,
+            > span {
+                background: #f3e8ff !important;
+                color: #5b2d90 !important;
+                font-weight: 700;
+                border-color: #e9d5ff !important;
+                border-radius: 8px;
+            }
+        }
+    }
+
+    // 04. Khung thả file kèm dòng gợi ý định dạng
+    .o_lug_attach_drop_wrap {
+        border: 1.5px dashed #c4b5fd;
+        background: #faf8ff;
+        border-radius: 12px;
+        padding: 18px 16px;
+        text-align: center;
+
+        .o_field_many2many_binary {
+            border: 0 !important;
+            background: transparent !important;
+            padding: 0 !important;
+            text-align: center;
+        }
+
+        .o_lug_attach_hint {
+            margin-top: 8px;
+            font-size: 12px;
+            color: #64748b;
+        }
+    }
+
+    // 05. Quy trình phê duyệt: thẻ trắng đồng bộ
+    .o_lug_leave_flow {
+        background: #fff;
+        border: 1px solid #ede9fe;
+        border-radius: 14px;
+        padding: 16px 20px;
+        box-shadow: 0 2px 8px rgba(76, 29, 149, 0.05);
+        margin-top: 14px;
+    }
+}
+
+// ===== Giao diện mới "Theo dõi đơn nghỉ phép" (Banner tím nhạt + Thanh lọc gộp 1 hàng) =====
+.o_lug_my_hero {
+    @extend .o_lug_approve_hero;
+    background: linear-gradient(100deg, #ffffff 0%, #f7f5fa 60%, #f0ebf6 100%);
+    border-color: #e5dfec;
+
+    .o_lug_my_hero_icon {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #986b8f 0%, #714b67 100%);
+        color: #fff;
+        font-size: 20px;
+        box-shadow: 0 3px 8px rgba(113, 75, 103, 0.28);
+    }
+}
+
+.o_lug_my_bar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 12px 12px 0;
+    padding: 12px 16px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+}
+
+.o_lug_my_pills {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-bottom: 2px;
+
+    .o_lug_mpill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 36px;
+        padding: 0 10px 0 14px;
+        border-radius: 999px;
+        font-size: 13.5px;
+        font-weight: 600;
+        border: 1.5px solid #e2e8f0;
+        background: #fff;
+        color: #334155;
+        cursor: pointer;
+        transition: all 0.15s ease;
+
+        .o_lug_mpill_cnt {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 6px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        &.is-all {
+            border-color: #714b67;
+            color: #714b67;
+            background: #faf5f9;
+
+            .o_lug_mpill_cnt {
+                background: #714b67;
+                color: #fff;
+            }
+
+            &.active {
+                background: #714b67;
+                color: #fff;
+
+                .o_lug_mpill_cnt {
+                    background: #fff;
+                    color: #714b67;
+                }
+            }
+        }
+
+        &.is-pending {
+            border-color: #fcd34d;
+            background: #fffbeb;
+            color: #b45309;
+
+            .o_lug_mpill_cnt {
+                background: #f59e0b;
+                color: #fff;
+            }
+
+            &.active {
+                background: #f59e0b;
+                border-color: #f59e0b;
+                color: #fff;
+
+                .o_lug_mpill_cnt {
+                    background: #fff;
+                    color: #b45309;
+                }
+            }
+        }
+
+        &.is-validate {
+            border-color: #86efac;
+            background: #f0fdf4;
+            color: #15803d;
+
+            .o_lug_mpill_cnt {
+                background: #16a34a;
+                color: #fff;
+            }
+
+            &.active {
+                background: #16a34a;
+                border-color: #16a34a;
+                color: #fff;
+
+                .o_lug_mpill_cnt {
+                    background: #fff;
+                    color: #15803d;
+                }
+            }
+        }
+
+        &.is-cancel {
+            border-color: #cbd5e1;
+            background: #f8fafc;
+            color: #475569;
+
+            .o_lug_mpill_cnt {
+                background: #e2e8f0;
+                color: #334155;
+            }
+
+            &.active {
+                background: #475569;
+                border-color: #475569;
+                color: #fff;
+
+                .o_lug_mpill_cnt {
+                    background: #fff;
+                    color: #334155;
+                }
+            }
+        }
+    }
+}
+
+.o_lug_my_filters {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+
+    .o_lug_mflt {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+
+        label {
+            margin: 0;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: #64748b;
+        }
+    }
+
+    .o_lug_mflt_select,
+    .o_lug_mflt_input {
+        height: 38px;
+        padding: 0 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        background: #fff;
+        color: #0f172a;
+        font-size: 13.5px;
+        font-weight: 500;
+        outline: none;
+
+        &:focus {
+            border-color: #714b67;
+            box-shadow: 0 0 0 3px rgba(113, 75, 103, 0.12);
+        }
+    }
+
+    .o_lug_mflt_input_wrap {
+        position: relative;
+
+        .o_lug_mflt_input {
+            padding-right: 34px;
+            min-width: 210px;
+        }
+
+        > i {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #64748b;
+            font-size: 13.5px;
+            pointer-events: none;
+        }
+    }
+
+    .o_lug_my_create_btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 38px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 10px;
+        background: #714b67;
+        color: #fff;
+        font-size: 13.5px;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow: 0 2px 6px rgba(113, 75, 103, 0.25);
+        white-space: nowrap;
+
+        &:hover {
+            background: #5d3c55;
+        }
+    }
+}
+
+@media (max-width: 767.98px) {
+    .o_lug_my_bar {
+        padding: 10px 12px;
+    }
+
+    .o_lug_my_filters {
+        width: 100%;
+
+        .o_lug_mflt {
+            flex: 1 1 calc(50% - 6px);
+        }
+
+        .o_lug_mflt_search {
+            flex: 1 1 100%;
+        }
+
+        .o_lug_mflt_select,
+        .o_lug_mflt_input,
+        .o_lug_my_create_btn {
+            width: 100%;
+            min-width: 0;
+            justify-content: center;
+        }
+    }
+}

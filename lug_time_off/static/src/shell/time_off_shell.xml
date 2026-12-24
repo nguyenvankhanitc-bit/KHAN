@@ -1,0 +1,536 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="lug_time_off.Shell">
+        <PhanHeInternetShell
+                brand="brand"
+                navSections="navSections"
+                openGroups="state.openGroups"
+                activeNav="state.activeNav"
+                badgeData="state.badges"
+                contentMode="'page'"
+                showOverview="showOverview"
+                onOverview.bind="onOverview"
+                onToggleGroup.bind="toggleGroup"
+                onNavChild.bind="onNavChild"
+                isGroupOpen.bind="isGroupOpen"
+                navChildClass.bind="navChildClass">
+            <div class="o_lug_timeoff_shell">
+                <!-- Banner đầu trang riêng cho "Tất cả đơn nghỉ phép" -->
+                <div class="o_lug_approve_hero" t-if="showApproveUI">
+                    <div class="o_lug_hero_left">
+                        <div class="o_lug_hero_logo">
+                            <img src="/web/binary/company_logo" alt="Logo công ty"/>
+                        </div>
+                        <span class="o_lug_hero_sep"/>
+                        <span class="o_lug_hero_icon"><i class="fa fa-calendar-check-o"/></span>
+                        <div class="o_lug_hero_text">
+                            <h2 class="o_lug_hero_title" t-esc="approveHeroTitle"/>
+                            <div class="o_lug_hero_sub">Quản lý, theo dõi và phê duyệt đơn nghỉ phép nhân viên toàn hệ thống: bàn giao công việc, loại phép, tiến độ duyệt</div>
+                        </div>
+                    </div>
+                    <div class="o_lug_timeoff_switch o_lug_hero_switch" t-if="switchButtons.length > 1">
+                        <button type="button" t-foreach="switchButtons" t-as="b" t-key="b.type"
+                                t-att-class="b.active ? 'active' : ''" t-att-title="b.label"
+                                t-on-click="() => this.onSwitch(b.type)">
+                            <i t-att-class="'fa ' + b.icon"/>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Banner đầu trang riêng cho "Lịch nghỉ phép" -->
+                <div class="o_lug_cal_hero" t-elif="showCalendarUI">
+                    <div class="o_lug_cal_hero_left">
+                        <div class="o_lug_cal_hero_logo">
+                            <img src="/web/binary/company_logo" alt="Logo công ty"/>
+                        </div>
+                        <span class="o_lug_cal_hero_sep"/>
+                        <span class="o_lug_cal_hero_icon"><i class="fa fa-plane"/></span>
+                        <div class="o_lug_cal_hero_text">
+                            <h2 class="o_lug_cal_hero_title">Lịch nghỉ phép</h2>
+                            <div class="o_lug_cal_hero_sub">Theo dõi lịch nghỉ phép của nhân viên trong tháng</div>
+                        </div>
+                    </div>
+                    <div class="o_lug_cal_hero_right">
+                        <div class="o_lug_cal_month_nav" t-if="state.viewType === 'calendar'">
+                            <button type="button" class="o_lug_cal_month_btn" title="Về hôm nay" t-on-click="onCalToday">
+                                <i class="fa fa-calendar-o"/>
+                                <span t-esc="state.calHeaderLabel || calDefaultMonthLabel"/>
+                            </button>
+                            <button type="button" class="o_lug_cal_nav_btn" title="Tháng trước" t-on-click="() => this.onCalStep('prev')">
+                                <i class="fa fa-angle-left"/>
+                            </button>
+                            <button type="button" class="o_lug_cal_nav_btn" title="Tháng sau" t-on-click="() => this.onCalStep('next')">
+                                <i class="fa fa-angle-right"/>
+                            </button>
+                        </div>
+                        <div class="o_lug_timeoff_switch o_lug_cal_switch" t-if="state.viewType === 'calendar'">
+                            <button type="button" class="active" title="Lịch">
+                                <i class="fa fa-calendar"/>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Banner đầu trang riêng cho "Theo dõi đơn nghỉ phép" & "Bàn giao công việc" -->
+                <div class="o_lug_my_hero" t-elif="showMyLeaveUI">
+                    <div class="o_lug_hero_left">
+                        <div class="o_lug_hero_logo">
+                            <img src="/web/binary/company_logo" alt="Logo công ty"/>
+                        </div>
+                        <span class="o_lug_hero_sep"/>
+                        <span class="o_lug_my_hero_icon"><i t-att-class="'fa ' + myHeroIcon"/></span>
+                        <div class="o_lug_hero_text">
+                            <h2 class="o_lug_hero_title" t-esc="myHeroTitle"/>
+                            <div class="o_lug_hero_sub" t-esc="myHeroSub"/>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Banner đầu trang riêng cho "Ngày nghỉ theo ngày" -->
+                <div class="o_lug_approve_hero" t-elif="showDailyUI">
+                    <div class="o_lug_hero_left">
+                        <div class="o_lug_hero_logo">
+                            <img src="/web/binary/company_logo" alt="Logo công ty"/>
+                        </div>
+                        <span class="o_lug_hero_sep"/>
+                        <span class="o_lug_hero_icon"><i class="fa fa-calendar-o"/></span>
+                        <div class="o_lug_hero_text">
+                            <h2 class="o_lug_hero_title" t-esc="dailyHeroTitle"/>
+                            <div class="o_lug_hero_sub">Theo dõi danh sách nhân viên nghỉ phép theo từng ngày: miền, mã bộ phận, chức danh và trạng thái duyệt</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cài đặt › Phân quyền: ma trận Xem / Tạo đơn / Sửa / Xóa / Xuất Excel theo hạng mục -->
+                <div class="o_lug_client_wrap" t-elif="showClientAct">
+                    <t t-component="clientAct.Comp" t-props="clientAct.props" t-key="state.clientKey"/>
+                </div>
+                <div class="o_lug_perm" t-elif="showPermPage">
+                    <div class="o_lug_perm_head">
+                        <div>
+                            <h2><i class="fa fa-shield me-2"/>Quản trị phân quyền Ngày nghỉ</h2>
+                            <p>Chọn nhóm quyền rồi thiết lập Xem / Tạo đơn / Sửa / Xóa / Xuất Excel cho từng hạng mục.
+                                Admin và Time Off Administrator luôn đủ quyền; user chưa thuộc nhóm nào giữ nguyên quyền hiện tại.
+                                Phân quyền này chỉ ẩn / hiện hạng mục và nút, không thay đổi quy trình phê duyệt.</p>
+                        </div>
+                        <button type="button" class="btn btn-primary" t-if="state.perm" t-on-click="() => this.onPermOpen(null)">+ Thêm nhóm quyền</button>
+                    </div>
+                    <div class="o_lug_perm_empty" t-if="!state.perm">Đang tải...</div>
+                    <t t-else="">
+                        <input class="o_lug_perm_search" placeholder="Tìm kiếm nhóm quyền, user..." t-model="state.permQ"/>
+                        <h4 class="o_lug_perm_listtitle">Danh sách nhóm quyền</h4>
+                        <table class="o_lug_perm_grid">
+                            <thead><tr>
+                                <th style="width: 60px">STT</th>
+                                <th style="width: 240px">Tên nhóm quyền</th>
+                                <th>Người dùng</th>
+                                <th style="width: 120px">Số người dùng</th>
+                                <th style="width: 160px">Thao tác</th>
+                            </tr></thead>
+                            <tbody>
+                                <tr t-foreach="permList" t-as="r" t-key="r.id">
+                                    <td class="text-center" t-esc="r_index + 1"/>
+                                    <td>
+                                        <span class="o_lug_perm_ico"><i class="fa fa-users"/></span>
+                                        <b t-if="r.group" t-esc="r.group"/>
+                                        <span t-else="" class="text-muted fst-italic">(Chưa đặt tên)</span>
+                                    </td>
+                                    <td>
+                                        <span class="o_lug_perm_chip o_lug_perm_gchip" t-foreach="r.lug_groups or []" t-as="g" t-key="'g' + g.id" title="Nhóm người dùng liên kết: user mới thêm vào nhóm tự có quyền">
+                                            <i class="fa fa-link me-1"/><t t-esc="g.name"/>
+                                        </span>
+                                        <span class="o_lug_perm_chip" t-foreach="r.users" t-as="u" t-key="u.id" t-esc="u.name"/>
+                                        <span t-if="!r.users.length" class="text-muted">Chưa có user</span>
+                                    </td>
+                                    <td class="text-center" t-esc="r.users.length"/>
+                                    <td class="text-center">
+                                        <button type="button" class="btn btn-outline-primary btn-sm" t-on-click="() => this.onPermOpen(r)">
+                                            <i class="fa fa-cog"/> Thiết lập quyền
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr t-if="!permList.length"><td colspan="5" class="text-center text-muted">Chưa có nhóm quyền nào.</td></tr>
+                            </tbody>
+                        </table>
+                        <datalist id="lug_leave_perm_users"><option t-foreach="state.perm.users" t-as="u" t-key="u.id" t-att-value="u.name"/></datalist>
+                        <datalist id="lug_leave_perm_groups"><option t-foreach="state.perm.groups" t-as="g" t-key="g.name" t-att-value="g.name"/></datalist>
+                    </t>
+                    <div class="o_lug_perm_overlay" t-if="state.permEdit" t-on-click.self="onPermClose">
+                        <div class="o_lug_perm_modal">
+                            <div class="o_lug_perm_mhead">
+                                <span><i class="fa fa-shield me-2"/>Thiết lập quyền nhóm</span>
+                                <a href="#" t-on-click.prevent="onPermClose">✕</a>
+                            </div>
+                            <div class="o_lug_perm_mbody">
+                                <div class="o_lug_perm_box">
+                                    <label class="o_lug_perm_name"><span>Tên phân quyền</span>
+                                        <input type="text" placeholder="vd. Nhóm Nhân viên, Nhóm ASM, Nhóm HR..."
+                                               t-att-value="state.permEdit.group"
+                                               t-on-input="(ev) => this.state.permEdit.group = ev.target.value"/>
+                                    </label>
+                                    <div class="o_lug_perm_users">
+                                        <span class="o_lug_perm_tag o_lug_perm_gtag" t-foreach="state.permEdit.lugGroups" t-as="g" t-key="'g' + g.id"
+                                              t-att-title="'Liên kết nhóm: ' + g.users.length + ' user, user mới thêm vào nhóm tự có quyền'">
+                                            <i class="fa fa-link"/> <t t-esc="g.name"/> (<t t-esc="g.users.length"/>) <a href="#" t-on-click.prevent="() => this.onPermLugGroupRemove(g)">×</a>
+                                        </span>
+                                        <span class="o_lug_perm_tag" t-foreach="state.permEdit.users" t-as="u" t-key="u.id">
+                                            <t t-esc="u.name"/> <a href="#" t-on-click.prevent="() => this.onPermUserRemove(u)">×</a>
+                                        </span>
+                                        <input list="lug_leave_perm_users" placeholder="Chọn user (gõ tên để tìm)..." t-on-change="onPermUserAdd"/>
+                                        <input t-if="state.perm.groups.length" list="lug_leave_perm_groups"
+                                               placeholder="Liên kết nhóm người dùng (tự cập nhật user mới)..." t-on-change="onPermLugGroup"/>
+                                    </div>
+                                    <small class="text-muted">Áp dụng cho: <t t-esc="permEditUsers.length"/> User<t t-if="state.permEdit.lugGroups.length"> · user mới thêm vào nhóm liên kết sẽ tự có quyền</t></small>
+                                    <div class="o_lug_perm_overlap" t-if="permOverlaps.length">
+                                        <div><i class="fa fa-exclamation-triangle"/> <b>Lưu ý:</b> mỗi user chỉ thuộc <b>một</b> nhóm quyền.
+                                            User dưới đây đang ở nhóm khác, bấm <b>Lưu thay đổi</b> sẽ được chuyển sang nhóm này.</div>
+                                        <div t-foreach="permOverlaps" t-as="o" t-key="o.id">
+                                            <t t-esc="o.names"/> → nhóm "<b t-esc="o.label"/>"
+                                        </div>
+                                    </div>
+                                </div>
+                                <table class="o_lug_perm_table">
+                                    <thead><tr>
+                                        <th>Hạng mục</th>
+                                        <th t-foreach="permOps" t-as="op" t-key="op[0]">
+                                            <i t-att-class="'fa ' + op[2]"/><br/><t t-esc="op[1]"/><br/>
+                                            <input type="checkbox" t-on-change="(ev) => this.onPermColumn(op[0], ev)"/>
+                                        </th>
+                                        <th>Tất cả</th>
+                                    </tr></thead>
+                                    <tbody t-foreach="state.perm.folders" t-as="f" t-key="f.id">
+                                        <tr class="o_lug_perm_folder" t-on-click="() => this.togglePermFolder(f.id)">
+                                            <td><i t-att-class="'fa ' + (state.permClosed[f.id] ? 'fa-chevron-right' : 'fa-chevron-down')"/> <b t-esc="f.label"/></td>
+                                            <td t-foreach="permOps" t-as="op" t-key="op[0]" t-on-click.stop="() => {}">
+                                                <input type="checkbox" t-att-checked="folderChecked(f, op[0])" t-on-change="(ev) => this.onPermFolder(f, op[0], ev)"/>
+                                            </td>
+                                            <td/>
+                                        </tr>
+                                        <t t-foreach="state.permClosed[f.id] ? [] : f.menus" t-as="m" t-key="m.key">
+                                            <tr>
+                                                <td class="o_lug_perm_leaf" t-esc="m.label"/>
+                                                <td t-foreach="permOps" t-as="op" t-key="op[0]">
+                                                    <input type="checkbox" t-att-checked="state.permEdit.perms[m.key][op[0]]"
+                                                           t-on-change="(ev) => this.onPermToggle(m.key, op[0], ev)"/>
+                                                </td>
+                                                <td><input type="checkbox" t-att-checked="permAll(m.key)" t-on-change="(ev) => this.onPermToggle(m.key, 'all', ev)"/></td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="o_lug_perm_mfoot">
+                                <button type="button" class="btn btn-light" t-on-click="onPermReset"><i class="fa fa-undo"/> Bỏ chọn tất cả</button>
+                                <button type="button" class="btn btn-light text-danger" t-if="state.permEdit.id" t-on-click="onPermDelete"><i class="fa fa-trash"/> Xóa nhóm</button>
+                                <span class="flex-grow-1"/>
+                                <button type="button" class="btn btn-light" t-on-click="onPermClose">Hủy</button>
+                                <button type="button" class="btn btn-primary" t-att-disabled="state.permSaving" t-on-click="onPermSave">
+                                    <i class="fa fa-floppy-o"/> Lưu thay đổi
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tổng quan: biểu đồ tròn số ngày nghỉ theo miền -->
+                <div class="o_lug_ov" t-elif="showRegionOverview">
+                    <div class="o_lug_ov_head">
+                        <div>
+                            <h2 class="o_lug_ov_title">TỔNG QUAN NGÀY NGHỈ THEO KHU VỰC</h2>
+                            <div class="o_lug_ov_sub">
+                                Thống kê số ngày nghỉ của nhân viên theo từng khu vực (đơn đã duyệt và đang chờ duyệt)
+                                <t t-if="state.ovData"> - <t t-esc="state.ovData.label"/></t>
+                            </div>
+                        </div>
+                        <div class="o_lug_ov_tools">
+                            <div class="o_lug_ov_month">
+                                <i class="fa fa-calendar"/>
+                                <select t-on-change="onOvMonthChange">
+                                    <option t-foreach="ovMonthOptions" t-as="opt" t-key="opt.value"
+                                            t-att-value="opt.value" t-att-selected="opt.value === state.ovMonth"
+                                            t-esc="opt.label"/>
+                                </select>
+                            </div>
+                            <span class="o_lug_ov_total" t-if="state.ovData">
+                                Tổng cộng: <b t-esc="state.ovData.total"/> ngày nghỉ
+                            </span>
+                        </div>
+                    </div>
+                    <div class="o_lug_ov_empty" t-if="!state.ovData">
+                        <t t-if="state.ovLoading"><i class="fa fa-spinner fa-spin me-2"/>Đang tải...</t>
+                        <t t-else="">Không tải được dữ liệu.</t>
+                    </div>
+                    <div class="o_lug_ov_grid" t-else="">
+                        <div class="o_lug_ov_card" t-foreach="state.ovData.regions" t-as="rg" t-key="rg.key">
+                            <div class="o_lug_ov_card_head">
+                                <span class="o_lug_ov_card_icon"><i class="fa fa-map-o"/></span>
+                                <div>
+                                    <div class="o_lug_ov_card_title" t-esc="rg.label"/>
+                                    <div class="o_lug_ov_card_sub">Tổng: <t t-esc="rg.total"/> ngày nghỉ</div>
+                                </div>
+                            </div>
+                            <div class="o_lug_ov_chart">
+                                <svg viewBox="0 0 300 250" class="o_lug_ov_svg">
+                                    <circle t-att-cx="state.ovData.cx" t-att-cy="state.ovData.cy" t-att-r="state.ovData.R"
+                                            fill="none" stroke="#eef2f7" stroke-width="34"/>
+                                    <g t-att-transform="'rotate(-90 ' + state.ovData.cx + ' ' + state.ovData.cy + ')'">
+                                        <circle t-foreach="rg.segs" t-as="sg" t-key="sg.code"
+                                                t-att-cx="state.ovData.cx" t-att-cy="state.ovData.cy" t-att-r="state.ovData.R"
+                                                fill="none" t-att-stroke="sg.color" stroke-width="34"
+                                                t-att-stroke-dasharray="sg.dash" t-att-stroke-dashoffset="sg.offset"/>
+                                    </g>
+                                    <t t-foreach="rg.segs" t-as="sg" t-key="sg.code">
+                                        <text t-if="sg.showPct" t-att-x="sg.px" t-att-y="sg.py" text-anchor="middle"
+                                              class="o_lug_ov_pct"><t t-esc="sg.pct"/>%</text>
+                                        <line t-att-x1="sg.lx1" t-att-y1="sg.ly1" t-att-x2="sg.lx2" t-att-y2="sg.ly2"
+                                              t-att-stroke="sg.color" stroke-width="1.5"/>
+                                        <text t-att-x="sg.tx" t-att-y="sg.ty - 3" t-att-text-anchor="sg.anchor"
+                                              class="o_lug_ov_lbl_code" t-esc="sg.code"/>
+                                        <text t-att-x="sg.tx" t-att-y="sg.ty + 12" t-att-text-anchor="sg.anchor"
+                                              class="o_lug_ov_lbl_days"><t t-esc="sg.days"/> ngày</text>
+                                    </t>
+                                    <text t-att-x="state.ovData.cx" t-att-y="state.ovData.cy + 6" text-anchor="middle"
+                                          class="o_lug_ov_center" t-esc="rg.total"/>
+                                    <text t-att-x="state.ovData.cx" t-att-y="state.ovData.cy + 26" text-anchor="middle"
+                                          class="o_lug_ov_center_sub">Ngày nghỉ</text>
+                                </svg>
+                            </div>
+                            <div class="o_lug_ov_legend">
+                                <div class="o_lug_ov_lg_empty" t-if="!rg.segs.length">Chưa có ngày nghỉ trong tháng</div>
+                                <div class="o_lug_ov_lg_row" t-foreach="rg.segs" t-as="sg" t-key="sg.code">
+                                    <span class="o_lug_ov_dot" t-att-style="'background:' + sg.color"/>
+                                    <div class="o_lug_ov_lg_txt">
+                                        <div class="o_lug_ov_lg_name"><t t-esc="sg.code"/> - <t t-esc="sg.name"/></div>
+                                        <div class="o_lug_ov_lg_days"><t t-esc="sg.days"/> ngày</div>
+                                    </div>
+                                    <span class="o_lug_ov_lg_pct"><t t-esc="sg.pct"/>%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Header mặc định cho các mục khác -->
+                <div class="o_lug_timeoff_head" t-else="">
+                    <button type="button" class="o_lug_timeoff_back" t-if="isForm" t-on-click="onBack" title="Quay lại">
+                        <i class="fa fa-arrow-left"/> Quay lại
+                    </button>
+                    <img class="o_lug_timeoff_logo" src="/web/binary/company_logo" alt="Logo công ty"/>
+                    <h2 class="o_lug_timeoff_title" t-esc="state.title"/>
+                    <span class="o_lug_timeoff_spacer"/>
+                    <div class="o_lug_timeoff_switch" t-if="switchButtons.length > 1">
+                        <button type="button" t-foreach="switchButtons" t-as="b" t-key="b.type"
+                                t-att-class="b.active ? 'active' : ''" t-att-title="b.label"
+                                t-on-click="() => this.onSwitch(b.type)">
+                            <i t-att-class="'fa ' + b.icon"/>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="o_lug_timeoff_tabs" t-if="showTabs">
+                    <button type="button" t-foreach="mobileTabs" t-as="t" t-key="t.key"
+                            t-att-class="'o_lug_tab is-' + t.key + (t.active ? ' active' : '')"
+                            t-on-click="() => this.onTab(t.key)">
+                        <t t-esc="t.label"/> (<t t-esc="t.count"/>)
+                    </button>
+                </div>
+
+                <!-- Thanh trạng thái + bộ lọc nâng cao cho "Tất cả đơn nghỉ phép" -->
+                <div class="o_lug_approve_controls" t-if="showApproveUI">
+                    <div class="o_lug_status_pills">
+                        <button type="button" t-foreach="approveStatusPills" t-as="p" t-key="p.key"
+                                t-att-class="'o_lug_pill is-' + p.key + (p.active ? ' active' : '')"
+                                t-on-click="() => this.onApproveStatus(p.key)">
+                            <span t-esc="p.label"/>
+                            <b class="o_lug_pill_cnt" t-esc="p.count"/>
+                        </button>
+                        <div class="o_lug_viewtabs">
+                            <button type="button" t-att-class="'o_lug_vt' + (state.approveTab === 'list' ? ' is-active' : '')"
+                                    t-on-click="() => this.setApproveTab('list')">
+                                <i class="fa fa-list-ul me-2"/>Danh sách
+                            </button>
+                            <button type="button" t-att-class="'o_lug_vt' + (state.approveTab === 'flow' ? ' is-active' : '')"
+                                    t-on-click="() => this.setApproveTab('flow')">
+                                <i class="fa fa-sitemap me-2"/>Sơ đồ quy trình duyệt phép
+                            </button>
+                        </div>
+                    </div>
+                    <div class="o_lug_filter_bar">
+                        <div class="o_lug_flt">
+                            <label>Tháng</label>
+                            <select class="o_lug_flt_select" t-att-value="state.month" t-on-change="onApproveMonthChange">
+                                <option t-foreach="approveMonthOptions" t-as="opt" t-key="opt.value"
+                                        t-att-value="opt.value" t-att-selected="opt.value === state.month"
+                                        t-esc="opt.label"/>
+                            </select>
+                        </div>
+                        <div class="o_lug_flt">
+                            <label>Miền</label>
+                            <select class="o_lug_flt_select" t-att-value="state.approveMien" t-on-change="onApproveMienChange">
+                                <option value="">Tất cả miền</option>
+                                <option value="Bắc" t-att-selected="state.approveMien === 'Bắc'">Miền Bắc</option>
+                                <option value="Nam" t-att-selected="state.approveMien === 'Nam'">Miền Nam</option>
+                                <option value="ĐTT" t-att-selected="state.approveMien === 'ĐTT'">Miền ĐTT</option>
+                                <option value="VP" t-att-selected="state.approveMien === 'VP'">VP</option>
+                            </select>
+                        </div>
+                        <div class="o_lug_flt o_lug_flt_store">
+                            <label>Cửa hàng</label>
+                            <div class="o_lug_flt_input_wrap">
+                                <i class="fa fa-search"/>
+                                <input type="text" class="o_lug_flt_input" list="o_lug_store_datalist"
+                                       placeholder="Tất cả cửa hàng"
+                                       t-att-value="state.approveStore"
+                                       t-on-input="onApproveStoreInput"/>
+                                <datalist id="o_lug_store_datalist">
+                                    <option t-foreach="state.approveStores" t-as="st" t-key="st" t-att-value="st"/>
+                                </datalist>
+                            </div>
+                        </div>
+                        <div class="o_lug_flt o_lug_flt_emp">
+                            <label>Tìm nhân viên</label>
+                            <input type="text" class="o_lug_flt_input" placeholder="Tên, mã NV..."
+                                   t-att-value="state.approveEmp"
+                                   t-on-input="onApproveEmpInput"/>
+                        </div>
+                        <button type="button" class="o_lug_export_btn" t-if="canExportHere" t-att-disabled="state.exporting"
+                                t-on-click="onExportExcel">
+                            <i t-att-class="state.exporting ? 'fa fa-spinner fa-spin' : 'fa fa-download'"/>
+                            <span>Xuất Excel</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Thanh công cụ riêng cho "Lịch nghỉ phép" -->
+                <div class="o_lug_cal_toolbar" t-if="showCalendarUI">
+                    <button type="button" class="o_lug_cal_create_btn" t-if="canCreateHere" t-on-click="onCalCreate">
+                        <i class="fa fa-plus"/>
+                        <span>Tạo đơn nghỉ phép</span>
+                    </button>
+                </div>
+
+                <!-- Thanh trạng thái + bộ lọc + tạo đơn cho "Theo dõi đơn nghỉ phép" -->
+                <div class="o_lug_my_bar" t-if="showMyLeaveUI">
+                    <div class="o_lug_my_pills">
+                        <button type="button" t-foreach="myStatusPills" t-as="p" t-key="p.key"
+                                t-att-class="'o_lug_mpill is-' + p.key + (p.active ? ' active' : '')"
+                                t-on-click="() => this.onMyStatus(p.key)">
+                            <span t-esc="p.label"/>
+                            <span class="o_lug_mpill_cnt" t-esc="p.count"/>
+                        </button>
+                        <div class="o_lug_viewtabs">
+                            <button type="button" t-att-class="'o_lug_vt' + (state.approveTab === 'list' ? ' is-active' : '')"
+                                    t-on-click="() => this.setApproveTab('list')">
+                                <i class="fa fa-list-ul me-2"/>Danh sách
+                            </button>
+                            <button type="button" t-att-class="'o_lug_vt' + (state.approveTab === 'flow' ? ' is-active' : '')"
+                                    t-on-click="() => this.setApproveTab('flow')">
+                                <i class="fa fa-sitemap me-2"/>Sơ đồ quy trình duyệt phép
+                            </button>
+                        </div>
+                    </div>
+                    <div class="o_lug_my_filters">
+                        <div class="o_lug_mflt">
+                            <label>Năm / Tháng</label>
+                            <select class="o_lug_mflt_select" t-att-value="state.myPeriod" t-on-change="onMyPeriodChange">
+                                <option t-foreach="myPeriodOptions" t-as="opt" t-key="opt.value"
+                                        t-att-value="opt.value" t-att-selected="opt.value === state.myPeriod"
+                                        t-esc="opt.label"/>
+                            </select>
+                        </div>
+                        <div class="o_lug_mflt">
+                            <label>Loại phép</label>
+                            <select class="o_lug_mflt_select" t-att-value="state.myType" t-on-change="onMyTypeChange">
+                                <option value="">Tất cả</option>
+                                <option t-foreach="state.myTypes" t-as="tp" t-key="tp"
+                                        t-att-value="tp" t-att-selected="tp === state.myType"
+                                        t-esc="tp"/>
+                            </select>
+                        </div>
+                        <div class="o_lug_mflt o_lug_mflt_search">
+                            <label>Tìm kiếm</label>
+                            <div class="o_lug_mflt_input_wrap">
+                                <input type="text" class="o_lug_mflt_input"
+                                       placeholder="Tìm lý do, người bàn giao..."
+                                       t-att-value="state.myQuery"
+                                       t-on-input="onMyQueryInput"/>
+                                <i class="fa fa-search"/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Thanh trạng thái + bộ lọc 1 hàng cho "Ngày nghỉ theo ngày" -->
+                <div class="o_lug_approve_controls" t-if="showDailyUI">
+                    <div class="o_lug_status_pills">
+                        <button type="button" t-foreach="dailyStatusPills" t-as="p" t-key="p.key"
+                                t-att-class="'o_lug_pill is-' + p.key + (p.active ? ' active' : '')"
+                                t-on-click="() => this.onDailyStatus(p.key)">
+                            <span t-esc="p.label"/>
+                            <b class="o_lug_pill_cnt" t-esc="p.count"/>
+                        </button>
+                    </div>
+                    <div class="o_lug_filter_bar">
+                        <div class="o_lug_flt">
+                            <label>Ngày</label>
+                            <div class="o_lug_daily_date_grp">
+                                <button type="button" t-att-class="'o_lug_daily_today_btn' + (isDailyToday ? ' active' : '')"
+                                        t-on-click="onDailyToday">Hôm nay</button>
+                                <input type="date" class="o_lug_flt_input" t-att-value="state.dailyDate" t-on-change="onDailyDateChange"/>
+                            </div>
+                        </div>
+                        <div class="o_lug_flt">
+                            <label>Miền</label>
+                            <select class="o_lug_flt_select" t-att-value="state.dailyMien" t-on-change="onDailyMienChange">
+                                <option value="">Tất cả miền</option>
+                                <option value="Bắc" t-att-selected="state.dailyMien === 'Bắc'">Miền Bắc</option>
+                                <option value="Nam" t-att-selected="state.dailyMien === 'Nam'">Miền Nam</option>
+                                <option value="ĐTT" t-att-selected="state.dailyMien === 'ĐTT'">Miền ĐTT</option>
+                                <option value="VP" t-att-selected="state.dailyMien === 'VP'">VP</option>
+                            </select>
+                        </div>
+                        <div class="o_lug_flt o_lug_flt_emp">
+                            <label>Tìm nhân viên</label>
+                            <input type="text" class="o_lug_flt_input" placeholder="Tên, ID, mã bộ phận..."
+                                   t-att-value="state.dailyQuery"
+                                   t-on-input="onDailyQueryInput"/>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chi tiết phân tích nghỉ phép: thẻ KPI (đơn đã duyệt năm nay) -->
+                <div class="o_lug_ana_kpis" t-if="showAnalyticsKpi and anaKpiCards.length">
+                    <div t-foreach="anaKpiCards" t-as="c" t-key="c.key" t-att-class="'o_lug_ana_kpi is-' + c.tone">
+                        <div class="o_lug_ana_kpi_lbl" t-esc="c.label"/>
+                        <div class="o_lug_ana_kpi_val"><t t-esc="c.value"/><small> ngày</small></div>
+                        <div t-att-class="'o_lug_ana_kpi_sub' + (c.subTone ? ' is-' + c.subTone : '')" t-esc="c.sub"/>
+                    </div>
+                </div>
+                <div class="o_lug_flowboard" t-if="showFlowTabs and state.approveTab === 'flow'">
+                    <div class="o_lug_fb_empty" t-if="state.flowBoardLoading and !state.flowBoard.length">
+                        <i class="fa fa-spinner fa-spin me-2"/>Đang tải sơ đồ...
+                    </div>
+                    <div class="o_lug_fb_empty" t-elif="!state.flowBoard.length">Không có đơn nào đang trong quy trình duyệt.</div>
+                    <div t-foreach="state.flowBoard" t-as="fb" t-key="fb.id"
+                         t-att-class="'o_lug_fb_card is-' + fb.state" t-on-click="() => this.openForm(fb.id)" title="Mở đơn">
+                        <div class="o_lug_fb_head">
+                            <div class="o_lug_fb_who">
+                                <span class="o_lug_fb_emp" t-esc="fb.employee"/>
+                                <span class="o_lug_fb_meta">
+                                    <t t-esc="fb.type"/> · <t t-esc="fb.date_from"/><t t-if="fb.date_to and fb.date_to !== fb.date_from"> - <t t-esc="fb.date_to"/></t>
+                                    (<t t-esc="fb.days"/> ngày)
+                                </span>
+                            </div>
+                            <span class="o_lug_fb_step" t-esc="fb.step"/>
+                            <span t-att-class="'o_lug_fb_state is-' + fb.state" t-esc="fb.state_label"/>
+                        </div>
+                        <div class="o_lug_fs_flow"><t t-out="fb.htmlMarkup"/></div>
+                    </div>
+                </div>
+                <div class="o_lug_timeoff_body" t-att-class="{ 'd-none': (showFlowTabs and state.approveTab === 'flow') or showRegionOverview or showPermPage or showClientAct, o_lug_no_create: state.menuXmlid === 'hr_holidays.menu_open_department_leave_approve', o_lug_approve_body: showApproveUI || showDailyUI, o_lug_my_body: showMyLeaveUI, o_lug_handover_body: isHandoverMenu, o_lug_calendar_body: showCalendarUI, o_lug_ana_body: showAnalyticsKpi, o_lug_hide_new: state.menuXmlid === 'hr_holidays.hr_leave_menu_my' }">
+                    <View t-if="state.viewProps" t-props="state.viewProps" t-key="state.viewKey"/>
+                </div>
+            </div>
+        </PhanHeInternetShell>
+    </t>
+</templates>

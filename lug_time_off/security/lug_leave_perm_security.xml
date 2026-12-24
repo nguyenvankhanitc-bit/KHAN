@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Cấp tự động từ Ngày nghỉ › Cài đặt › Phân quyền (không tích tay ở Thiết lập):
+         user được tích Xem mục con của "Quản lý" → thấy nhóm menu Quản lý (cần Time Off Responsible). -->
+    <record id="group_leave_perm_management" model="res.groups">
+        <field name="name">Ngày nghỉ: Quản lý (theo phân quyền hạng mục)</field>
+        <field name="implied_ids" eval="[(4, ref('hr_holidays.group_hr_holidays_responsible'))]"/>
+        <field name="comment">Tự cấp / gỡ theo ma trận Phân quyền Ngày nghỉ. Không chỉnh tay.</field>
+    </record>
+</odoo>

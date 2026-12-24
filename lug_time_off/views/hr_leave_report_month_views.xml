@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Báo cáo "theo Nhân viên": bộ lọc Ngày bắt đầu mặc định = tháng hiện tại (chỉ riêng báo cáo này) -->
+    <record id="view_hr_holidays_filter_lug_report_month" model="ir.ui.view">
+        <field name="name">hr.leave.search.lug.report.month</field>
+        <field name="model">hr.leave</field>
+        <field name="mode">primary</field>
+        <field name="inherit_id" ref="hr_holidays.view_hr_holidays_filter"/>
+        <field name="arch" type="xml">
+            <filter name="filter_date_from" position="attributes">
+                <attribute name="default_period">month</attribute>
+            </filter>
+        </field>
+    </record>
+
+    <record id="hr_holidays.action_hr_available_holidays_report" model="ir.actions.act_window">
+        <field name="search_view_id" ref="view_hr_holidays_filter_lug_report_month"/>
+    </record>
+</odoo>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- Popup đơn mở từ khung Ngày nghỉ: thay nút "Mới" (tạo đơn mới) bằng nút "Hủy" (đóng popup) -->
+    <t t-inherit="web.FormView.Buttons" t-inherit-mode="extension">
+        <xpath expr="//button[hasclass('o_form_button_create')]" position="attributes">
+            <attribute name="t-if">!model.root.isInEdition and canCreate and !(props.context and props.context.lug_shell_dialog)</attribute>
+        </xpath>
+        <xpath expr="//button[hasclass('o_form_button_create')]" position="after">
+            <button t-if="!model.root.isInEdition and props.context and props.context.lug_shell_dialog and env.dialogData"
+                    type="button" class="btn btn-secondary o_lug_form_close" t-on-click.stop="() => env.dialogData.close()">Hủy</button>
+        </xpath>
+    </t>
+    <t t-inherit="web.FormViewDialog.ToOne.buttons" t-inherit-mode="extension">
+        <xpath expr="//button[hasclass('o_form_button_create')]" position="attributes">
+            <attribute name="t-if">!model.root.isInEdition and canCreate and !(props.context and props.context.lug_shell_dialog)</attribute>
+        </xpath>
+        <xpath expr="//button[hasclass('o_form_button_create')]" position="after">
+            <button t-if="!model.root.isInEdition and props.context and props.context.lug_shell_dialog and env.dialogData"
+                    type="button" class="btn btn-secondary o_lug_form_close" t-on-click.stop="() => env.dialogData.close()">Hủy</button>
+        </xpath>
+    </t>
+    <t t-inherit="web.FormViewDialog.ToMany.buttons" t-inherit-mode="extension">
+        <xpath expr="//button[hasclass('o_form_button_create')]" position="attributes">
+            <attribute name="t-if">!model.root.isInEdition and canCreate and !(props.context and props.context.lug_shell_dialog)</attribute>
+        </xpath>
+        <xpath expr="//button[hasclass('o_form_button_create')]" position="after">
+            <button t-if="!model.root.isInEdition and props.context and props.context.lug_shell_dialog and env.dialogData"
+                    type="button" class="btn btn-secondary o_lug_form_close" t-on-click.stop="() => env.dialogData.close()">Hủy</button>
+        </xpath>
+    </t>
+</templates>

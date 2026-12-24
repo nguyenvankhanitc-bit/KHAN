@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Đồng bộ nhóm "Ngày nghỉ: Quản lý (theo phân quyền hạng mục)" theo ma trận đã lưu (chạy mỗi lần nâng cấp, không đổi gì nếu đã đúng) -->
+    <function model="lug.leave.perm.rule" name="_sync_menu_groups"/>
+</odoo>

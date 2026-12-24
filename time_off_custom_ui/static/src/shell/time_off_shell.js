@@ -20,14 +20,14 @@ import { PhanHeInternetShell } from "@lug_phan_he/internet_shell/phan_he_interne
 const ROOT_XMLID = "hr_holidays.menu_hr_holidays_root";
 const ANALYTICS_REPORT_MODEL = "hr.leave.analytics.report";
 const OVERVIEW_XMLID = "hr_holidays.menu_hr_holidays_dashboard";
-const LEAVE_FORM_XMLID = "lug_time_off.hr_leave_view_form_lug_layout";
-const HANDOVER_MENU_XMLID = "lug_time_off.menu_lug_leave_handover_me";
+const LEAVE_FORM_XMLID = "time_off_custom_ui.hr_leave_view_form_lug_layout";
+const HANDOVER_MENU_XMLID = "time_off_custom_ui.menu_lug_leave_handover_me";
 // Quản lý > Ngày nghỉ: số đơn đang chờ tôi duyệt (đỏ) + mặc định xem dạng danh sách
 const APPROVE_MENU_XMLID = "hr_holidays.menu_open_department_leave_approve";
 const DAILY_MENU_XMLID = "hr_leave_daily_report.menu_hr_leave_daily_report";
 const CALENDAR_MENU_XMLID = "hr_holidays.hr_leave_menu_new_request";
 const MY_LEAVE_MENU_XMLID = "hr_holidays.hr_leave_menu_my";
-const LEAVE_KANBAN_MOBILE_XMLID = "lug_time_off.hr_leave_view_kanban_lug_mobile";
+const LEAVE_KANBAN_MOBILE_XMLID = "time_off_custom_ui.hr_leave_view_kanban_lug_mobile";
 
 // Tab trạng thái trên điện thoại
 const MOBILE_TABS = [
@@ -71,7 +71,7 @@ const MENU_ICONS = {
     "hr_holidays.hr_leave_menu_new_request": ["fa-calendar", "manage"],
     "hr_holidays.hr_leave_menu_my": ["fa-plane", "payment"],
     "hr_holidays.menu_open_allocation": ["fa-gift", "store"],
-    "lug_time_off.menu_lug_leave_handover_me": ["fa-exchange", "alert"],
+    "time_off_custom_ui.menu_lug_leave_handover_me": ["fa-exchange", "alert"],
     "hr_holidays.menu_hr_holidays_management": ["fa-check-square-o", "manage"],
     "hr_holidays.menu_open_department_leave_approve": ["fa-check-circle", "active"],
     "hr_holidays.hr_holidays_menu_manager_approve_allocations": ["fa-calendar-plus-o", "payment"],
@@ -123,7 +123,7 @@ function leavesOf(node) {
 }
 
 export class LugTimeOffShell extends Component {
-    static template = "lug_time_off.Shell";
+    static template = "time_off_custom_ui.Shell";
     static components = { PhanHeInternetShell, View };
     static props = { ...standardActionServiceProps, startActionId: { type: Number, optional: true },
         startResId: { type: Number, optional: true },
@@ -450,7 +450,7 @@ export class LugTimeOffShell extends Component {
     }
 
     openClientAction(act, child, navId) {
-        if (act.type !== "ir.actions.client" || act.target === "new" || act.tag === "lug_time_off.shell") {
+        if (act.type !== "ir.actions.client" || act.target === "new" || act.tag === "time_off_custom_ui.shell") {
             return false;
         }
         const Comp = registry.category("actions").get(act.tag, null);
@@ -1706,7 +1706,7 @@ export class LugTimeOffShell extends Component {
     }
 }
 
-registry.category("actions").add("lug_time_off.shell", LugTimeOffShell);
+registry.category("actions").add("time_off_custom_ui.shell", LugTimeOffShell);
 
 /** id các action (act_window) gắn với menu của app Ngày nghỉ. */
 function timeOffActionIds(menu) {
@@ -1723,7 +1723,7 @@ function timeOffActionIds(menu) {
  * Form đơn nghỉ phép mở trang riêng (từ Thảo luận, thông báo, link...) cũng chuyển vào khung,
  * mở đúng mục ở menu trái và bật popup đơn đó.
  */
-registry.category("services").add("lug_time_off_redirect", {
+registry.category("services").add("time_off_custom_ui_redirect", {
     dependencies: ["action", "menu"],
     start(env, { action, menu }) {
         let busy = false;
@@ -1739,7 +1739,7 @@ registry.category("services").add("lug_time_off_redirect", {
             let props = null;
             if (act.type === "ir.actions.client") {
                 // Dashboard của app Ngày nghỉ mở bằng link / menu trên → vào khung menu trái
-                if (act.tag !== "lug_time_off.shell" && timeOffActionIds(menu).has(act.id)) {
+                if (act.tag !== "time_off_custom_ui.shell" && timeOffActionIds(menu).has(act.id)) {
                     props = { startActionId: act.id };
                 }
             } else if (act.type !== "ir.actions.act_window") {
@@ -1757,7 +1757,7 @@ registry.category("services").add("lug_time_off_redirect", {
             }
             busy = true;
             action
-                .doAction("lug_time_off.action_lug_time_off_shell", {
+                .doAction("time_off_custom_ui.action_time_off_custom_ui_shell", {
                     clearBreadcrumbs: true,
                     props,
                 })

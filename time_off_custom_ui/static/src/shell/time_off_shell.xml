@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
-    <t t-name="lug_time_off.Shell">
+    <t t-name="time_off_custom_ui.Shell">
         <PhanHeInternetShell
                 brand="brand"
                 navSections="navSections"

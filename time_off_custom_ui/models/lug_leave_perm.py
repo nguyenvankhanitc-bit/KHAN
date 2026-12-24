@@ -17,7 +17,7 @@ ROOT_XMLID = "hr_holidays.menu_hr_holidays_root"
 # Ma trận tích Xem ở mục con của Quản lý → tự thêm user vào nhóm MENU_GROUP_XMLID (kéo theo Time Off Responsible);
 # bỏ tích → tự gỡ. Chỉ gỡ nhóm do ma trận cấp, không đụng quyền cấp tay trong Thiết lập.
 MANAGEMENT_XMLID = "hr_holidays.menu_hr_holidays_management"
-MENU_GROUP_XMLID = "lug_time_off.group_leave_perm_management"
+MENU_GROUP_XMLID = "time_off_custom_ui.group_leave_perm_management"
 OVERVIEW_XMLID = "hr_holidays.menu_hr_holidays_dashboard"
 OPS = ("read", "create", "write", "unlink", "export")
 # Hạng mục ẩn khỏi khung Ngày nghỉ (giống HIDDEN_MENUS trong time_off_shell.js)

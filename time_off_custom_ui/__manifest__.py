@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
-    "name": "Ngày nghỉ - giao diện menu trái",
-    "version": "19.0.1.110.0",
+    "name": "Ngày nghỉ - tùy chỉnh giao diện (time_off_custom_ui)",
+    "version": "19.0.1.111.0",
     "category": "Human Resources/Time Off",
     "summary": "App Ngày nghỉ dùng khung menu trái giống Checklist Audit",
     "description": """
@@ -11,6 +11,8 @@ Ngày nghỉ (kế thừa hr_holidays)
 - Menu trái lấy theo menu gốc của Ngày nghỉ (đúng phân quyền từng người dùng).
 - Các màn hình gốc (lịch, danh sách, form...) được nhúng ngay trong khung bên phải.
 - Phân quyền theo hạng mục (lug.leave.perm.rule): ẩn/hiện mục + nút, không đổi quyền dữ liệu / quy trình duyệt.
+- CHỈ tùy chỉnh giao diện. Quy tắc nghiệp vụ (email, chuyển cấp ASM, phạm vi danh sách, khóa sửa đơn...)
+  nằm ở time_off_work_handover/models/hr_leave_lug_rules.py (repo odoo_time_off_custom).
     """,
     "author": "LUG",
     "license": "LGPL-3",
@@ -35,13 +37,13 @@ Ngày nghỉ (kế thừa hr_holidays)
     ],
     "assets": {
         "web.assets_backend": [
-            "lug_time_off/static/src/shell/time_off_shell.scss",
-            "lug_time_off/static/src/shell/time_off_shell.xml",
-            "lug_time_off/static/src/dialog/lug_form_dialog_buttons.xml",
-            "lug_time_off/static/src/shell/time_off_shell.js",
-            "lug_time_off/static/src/calendar/lug_calendar.scss",
-            "lug_time_off/static/src/calendar/lug_calendar_dashboard.xml",
-            "lug_time_off/static/src/calendar/lug_calendar_dashboard.js",
+            "time_off_custom_ui/static/src/shell/time_off_shell.scss",
+            "time_off_custom_ui/static/src/shell/time_off_shell.xml",
+            "time_off_custom_ui/static/src/dialog/lug_form_dialog_buttons.xml",
+            "time_off_custom_ui/static/src/shell/time_off_shell.js",
+            "time_off_custom_ui/static/src/calendar/lug_calendar.scss",
+            "time_off_custom_ui/static/src/calendar/lug_calendar_dashboard.xml",
+            "time_off_custom_ui/static/src/calendar/lug_calendar_dashboard.js",
         ],
     },
     "installable": True,

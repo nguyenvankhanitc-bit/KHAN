@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- Khung menu trái của app Ngày nghỉ (giống Checklist Audit) -->
-    <record id="action_lug_time_off_shell" model="ir.actions.client">
+    <record id="action_time_off_custom_ui_shell" model="ir.actions.client">
         <field name="name">Ngày nghỉ</field>
-        <field name="tag">lug_time_off.shell</field>
+        <field name="tag">time_off_custom_ui.shell</field>
         <field name="path">ngay-nghi</field>
     </record>
 
     <!-- Bấm app Ngày nghỉ (Trang chủ / App Center) thì mở khung mới -->
     <record id="hr_holidays.menu_hr_holidays_root" model="ir.ui.menu">
-        <field name="action" ref="action_lug_time_off_shell"/>
+        <field name="action" ref="action_time_off_custom_ui_shell"/>
     </record>
 </odoo>

@@ -5,7 +5,7 @@ import re
 
 from markupsafe import Markup
 
-from odoo import _, api, fields, models
+from odoo import SUPERUSER_ID, _, api, fields, models
 from odoo.exceptions import UserError
 
 try:
@@ -53,6 +53,25 @@ class HrLeave(models.Model):
 
     # Khung Ngày nghỉ (popup form bố cục mới): bấm "Chấp nhận bàn giao" xong thì đóng popup luôn
     # (nghiệp vụ chấp nhận giữ nguyên; danh sách + số trên menu tự nạp lại khi popup đóng)
+    # ---- Kiểm tra quyền mở popup sửa (chỉ đọc với người không phải chủ đơn / admin) ----
+    def _lug_is_content_owner(self):
+        self.ensure_one()
+        if not self.id:
+            return True
+        uid = self.env.uid
+        rec = self.sudo()
+        return rec.create_uid.id == uid or rec.employee_id.user_id.id == uid
+
+    def _lug_content_locked(self):
+        """Các đơn mà user hiện tại mở popup ở chế độ chỉ đọc."""
+        if self.env.su or self.env.user.has_group("base.group_system"):
+            return self.browse()
+        return self.filtered(lambda l: not l._lug_is_content_owner())
+
+    def lug_can_edit_content(self):
+        """Gọi từ khung Ngày nghỉ: False -> mở popup chỉ đọc."""
+        return not self.exists()._lug_content_locked()
+
     # ---- Quản trị hệ thống: cây bút / thùng rác trên danh sách đơn ----
     @api.model
     def lug_flow_strip(self, domain=None, limit=50, pending_only=True):
@@ -81,6 +100,10 @@ class HrLeave(models.Model):
             })
         return res
 
+    def _lug_check_admin(self):
+        if not self.env.user.has_group("base.group_system"):
+            raise UserError(_("Chỉ quản trị hệ thống mới được sửa / xóa đơn nghỉ phép."))
+
     def action_lug_admin_edit(self):
         self.ensure_one()
         self._lug_check_admin()
@@ -94,6 +117,17 @@ class HrLeave(models.Model):
             "target": "new",
             "context": {"form_view_ref": "time_off_custom_ui.hr_leave_view_form_lug_layout"},
         }
+
+    def action_lug_admin_delete(self):
+        """Xóa hẳn đơn (không lưu lại), kể cả đơn đang trong quá trình duyệt / đã duyệt."""
+        self._lug_check_admin()
+        leaves = self.with_user(SUPERUSER_ID).sudo().with_context(
+            leave_skip_state_check=True,
+            leave_skip_date_check=True,
+        )
+        leaves.filtered(lambda l: l.state in ("validate", "validate1"))._remove_resource_leave()
+        leaves.unlink()
+        return False  # danh sách tự nạp lại sau khi bấm nút
 
     def _lug_close_popup(self, res):
         # Bấm nút trong popup đơn (khung Nghỉ phép) xong thì tự đóng popup (đã lưu)
@@ -511,6 +545,57 @@ class HrLeave(models.Model):
             "total": round(sum(r["total"] for r in out), 1),
             "regions": out,
         }
+
+    # Tất cả đơn nghỉ phép: user Nhóm trưởng / Cửa hàng trưởng chỉ thấy đơn của NT, CHT, Nhân viên CH
+    _LUG_STORE_VIEWER_ROLES = ("NT", "CHT")
+    _LUG_STORE_VISIBLE_ROLES = ("NT", "CHT", "NVBH")
+
+    @api.model
+    def _lug_handover_done_ids(self):
+        """Đơn mà user chỉ là người nhận bàn giao và đã trả lời bàn giao xong."""
+        uid = self.env.uid
+        leaves = self.sudo().with_context(active_test=False).search([
+            ("employee_id.user_id", "!=", uid),
+            ("handover_acceptance_ids", "any", [("employee_id.user_id", "=", uid), ("state", "in", ("accepted", "refused"))]),
+        ])
+        out = []
+        for leave in leaves:
+            if leave.handover_acceptance_ids.filtered(lambda a: a.employee_id.user_id.id == uid and a.state == "pending"):
+                continue
+            involved = (
+                ("approval_actionable_user_ids" in leave._fields and uid in leave.approval_actionable_user_ids.ids)
+                or ("responsible_approval_line_ids" in leave._fields and uid in leave.responsible_approval_line_ids.mapped("user_id").ids)
+                or ("multi_approval_line_ids" in leave._fields and uid in leave.multi_approval_line_ids.mapped("approver_user_id").ids)
+                or leave.employee_id.leave_manager_id.id == uid
+                or leave.employee_id.parent_id.user_id.id == uid
+            )
+            if not involved:
+                out.append(leave.id)
+        return out
+
+    @api.model
+    def lug_store_scope_domain(self):
+        """Domain thêm cho danh sách Tất cả đơn nghỉ phép ([] = không giới hạn):
+        - NT / CHT chỉ thấy đơn của NT, CHT, Nhân viên CH;
+        - người nhận bàn giao đã trả lời bàn giao (chấp nhận / từ chối) thì đơn đó ẩn khỏi danh sách,
+          trừ khi user còn là người duyệt / quản lý của đơn.
+        """
+        if self.env.su:
+            return []
+        user = self.env.user
+        if user.has_group("base.group_system") or user.has_group("hr_holidays.group_hr_holidays_manager"):
+            return []
+        domain = []
+        Emp = self.env["hr.employee"].sudo().with_context(active_test=False)
+        me = user.sudo().employee_id
+        if "checklist_role_code" in Emp._fields and me and me.checklist_role_code in self._LUG_STORE_VIEWER_ROLES:
+            ids = Emp.search([("checklist_role_code", "in", list(self._LUG_STORE_VISIBLE_ROLES))]).ids
+            domain.append(("employee_id", "in", ids))
+        if not user.has_group("hr_holidays.group_hr_holidays_user"):
+            hide = self._lug_handover_done_ids()
+            if hide:
+                domain.append(("id", "not in", hide))
+        return domain
 
     @api.model
     def lug_shell_badges(self, month=False):

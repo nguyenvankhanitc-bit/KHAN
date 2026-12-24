@@ -48,8 +48,8 @@ const MENU_LABELS = {
     "hr_holidays.menu_hr_holidays_dashboard": "Tổng quan ngày nghỉ",
 };
 
-// Màu biểu đồ Tổng quan (gán theo loại phép, giống nhau giữa các miền)
-const OV_COLORS = ["#06b6d4", "#f59e0b", "#22c55e", "#4f46e5", "#a855f7", "#ef4444", "#ec4899", "#14b8a6", "#64748b", "#84cc16"];
+// Màu biểu đồ Tổng quan (gán theo loại phép, giống nhau giữa các miền; đạt tương phản >= 4.5:1 với chữ trắng)
+const OV_COLORS = ["#0e7490", "#b45309", "#15803d", "#4f46e5", "#7e22ce", "#b91c1c", "#be185d", "#0f766e", "#475569", "#4d7c0f"];
 
 // Ẩn khỏi khung Ngày nghỉ (menu gốc vẫn giữ)
 const HIDDEN_MENUS = new Set(["hr_holidays.menu_open_allocation"]);
@@ -906,7 +906,7 @@ export class LugTimeOffShell extends Component {
         return [
             { key: "all", label: "Tất cả", count: c.all || 0, active: this.state.myStatus === "all" },
             { key: "pending", label: "Chờ duyệt", count: c.pending || 0, active: this.state.myStatus === "pending" },
-            { key: "validate", label: "Được duyệt", count: c.validate || 0, active: this.state.myStatus === "validate" },
+            { key: "validate", label: "Đã duyệt", count: c.validate || 0, active: this.state.myStatus === "validate" },
             { key: "cancel", label: "Đã hủy", count: c.cancel || 0, active: this.state.myStatus === "cancel" },
         ];
     }
@@ -1017,7 +1017,7 @@ export class LugTimeOffShell extends Component {
         return [
             { key: "all", label: "Tất cả", count: c.all || 0, active: this.state.dailyStatus === "all" },
             { key: "pending", label: "Chờ duyệt", count: c.pending || 0, active: this.state.dailyStatus === "pending" },
-            { key: "validate", label: "Được duyệt", count: c.validate || 0, active: this.state.dailyStatus === "validate" },
+            { key: "validate", label: "Đã duyệt", count: c.validate || 0, active: this.state.dailyStatus === "validate" },
             { key: "cancel", label: "Đã hủy", count: c.cancel || 0, active: this.state.dailyStatus === "cancel" },
         ];
     }
@@ -1120,7 +1120,7 @@ export class LugTimeOffShell extends Component {
         return [
             { key: "all", label: "Tất cả", count: c.all || 0, active: this.state.approveStatus === "all" },
             { key: "pending", label: "Chờ duyệt", count: c.pending || 0, active: this.state.approveStatus === "pending" },
-            { key: "validate", label: "Được duyệt", count: c.validate || 0, active: this.state.approveStatus === "validate" },
+            { key: "validate", label: "Đã duyệt", count: c.validate || 0, active: this.state.approveStatus === "validate" },
             { key: "cancel", label: "Đã hủy", count: c.cancel || 0, active: this.state.approveStatus === "cancel" },
         ];
     }
@@ -1258,6 +1258,20 @@ export class LugTimeOffShell extends Component {
 
     onPermClose() {
         this.state.permEdit = null;
+    }
+
+    onPermKeydown(ev) {
+        if (ev.key === "Escape") {
+            ev.preventDefault();
+            this.onPermClose();
+        }
+    }
+
+    onFlowCardKeydown(ev, id) {
+        if (ev.key === "Enter" || ev.key === " ") {
+            ev.preventDefault();
+            this.openForm(id);
+        }
     }
 
     onPermUserAdd(ev) {

@@ -32,8 +32,7 @@
                                     <div class="o_lug_lc_sub">Tạo lúc <field name="create_date" widget="datetime"/></div>
                                 </div>
                                 <field name="status_display_label" widget="badge" class="o_lug_lc_badge"
-                                       decoration-muted="handover_status_waiting"
-                                       decoration-warning="state in ('confirm', 'validate1') and not handover_status_waiting"
+                                       decoration-warning="state in ('confirm', 'validate1')"
                                        decoration-success="state == 'validate'"
                                        decoration-danger="state == 'refuse'"/>
                             </div>

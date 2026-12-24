@@ -6,11 +6,41 @@ body:has(.o_lug_timeoff_shell) .o_main_navbar .o_menu_sections {
 }
 
 .o_lug_timeoff_shell {
+    --lug-accent: #5b3b8c;
+    --lug-accent-hover: #4c2f78;
+    --lug-accent-tint: #f5f3ff;
+    --lug-accent-border: #e5e0f5;
+    --lug-surface: #ffffff;
+    --lug-surface-subtle: #f8fafc;
+    --lug-border: #e2e8f0;
+    --lug-text: #0f172a;
+    --lug-text-2: #475569;
+    --lug-muted: #64748b;
+    --lug-focus-ring: 0 0 0 3px rgba(91, 59, 140, 0.24);
     flex: 1 1 auto;
     min-height: 0;
     height: 100%;
     display: flex;
     flex-direction: column;
+    font-size: 13.5px;
+    color: var(--lug-text);
+
+    button:focus-visible,
+    a:focus-visible,
+    select:focus-visible,
+    input:focus-visible,
+    [tabindex]:focus-visible {
+        outline: 2px solid var(--lug-accent);
+        outline-offset: 2px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .o_lug_timeoff_shell *,
+    .modal:has(.o_lug_leave_form) * {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
 }
 
 .o_lug_timeoff_head {
@@ -19,15 +49,15 @@ body:has(.o_lug_timeoff_shell) .o_main_navbar .o_menu_sections {
     align-items: center;
     gap: 12px;
     margin: 10px 12px 0;
-    padding: 10px 16px;
-    background: #fff;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    padding: 12px 18px;
+    background: var(--lug-surface);
+    border: 1px solid var(--lug-accent-border);
+    border-radius: 14px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
 
     .o_lug_timeoff_logo {
-        height: 34px;
-        max-width: 120px;
+        height: 32px;
+        max-width: 115px;
         object-fit: contain;
     }
 
@@ -35,7 +65,7 @@ body:has(.o_lug_timeoff_shell) .o_main_navbar .o_menu_sections {
         margin: 0;
         font-size: 18px;
         font-weight: 700;
-        color: #1e293b;
+        color: var(--lug-text);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -46,16 +76,19 @@ body:has(.o_lug_timeoff_shell) .o_main_navbar .o_menu_sections {
     }
 
     .o_lug_timeoff_back {
+        min-height: 34px;
         border: 1px solid #cbd5e1;
-        background: #f8fafc;
+        background: var(--lug-surface-subtle);
         color: #334155;
         border-radius: 8px;
         padding: 5px 12px;
         font-weight: 600;
+        cursor: pointer;
 
         &:hover {
-            background: #eef2ff;
-            color: #4338ca;
+            background: var(--lug-accent-tint);
+            color: var(--lug-accent);
+            border-color: #c4b5fd;
         }
     }
 }
@@ -63,15 +96,19 @@ body:has(.o_lug_timeoff_shell) .o_main_navbar .o_menu_sections {
 .o_lug_timeoff_switch {
     display: inline-flex;
     border: 1px solid #cbd5e1;
-    border-radius: 8px;
+    border-radius: 10px;
     overflow: hidden;
+    background: #fff;
 
     button {
+        min-width: 36px;
+        min-height: 34px;
         border: 0;
         border-left: 1px solid #cbd5e1;
         background: #fff;
-        color: #475569;
+        color: var(--lug-text-2);
         padding: 6px 12px;
+        cursor: pointer;
 
         &:first-child {
             border-left: 0;
@@ -79,10 +116,11 @@ body:has(.o_lug_timeoff_shell) .o_main_navbar .o_menu_sections {
 
         &:hover {
             background: #f1f5f9;
+            color: var(--lug-text);
         }
 
         &.active {
-            background: #714b67;
+            background: var(--lug-accent);
             color: #fff;
         }
     }
@@ -336,14 +374,27 @@ body:has(.o_lug_timeoff_shell) .modal .o-mail-Form-chatter {
 
 // Popup đơn nghỉ phép rộng hơn (lịch mở cỡ "md" mặc định)
 .modal-dialog:has(.o_lug_leave_form) {
-    max-width: unquote("min(1250px, 120vw)");
+    max-width: unquote("min(1080px, 95vw)");
+}
+
+@media (max-width: 767.98px) {
+    .modal-dialog:has(.o_lug_leave_form) {
+        max-width: calc(100vw - 16px);
+        margin: 8px auto;
+    }
+}
+
+.o_form_view.o_lug_leave_form {
+    .o_lug_leave_sec_emp > .o_lug_leave_sec_h {
+        padding-right: 130px;
+    }
 }
 
 .o_form_view.o_lug_leave_form_dash {
     .o_lug_leave_sec_first {
         border-top: 0;
         margin-top: 0;
-        padding-right: 120px;
+        padding-right: 130px;
     }
 }
 
@@ -560,28 +611,31 @@ body:has(.o_lug_timeoff_shell) .modal .o-mail-Form-chatter {
     gap: 8px;
     overflow-x: auto;
     margin: 10px 12px 0;
-    padding-bottom: 2px;
+    padding-bottom: 4px;
     scrollbar-width: none;
 
     .o_lug_tab {
         flex: 0 0 auto;
-        border: 1px solid #d1d5db;
+        min-height: 40px;
+        border: 1px solid #cbd5e1;
         background: #fff;
         color: #334155;
         border-radius: 999px;
-        padding: 6px 14px;
-        font-size: 13px;
+        padding: 8px 16px;
+        font-size: 14px;
+        font-weight: 600;
         white-space: nowrap;
+        cursor: pointer;
 
         &.is-handover {
             background: #fef3c7;
-            border-color: #fcd34d;
+            border-color: #f59e0b;
             color: #92400e;
         }
 
         &.active {
-            background: #714b67;
-            border-color: #714b67;
+            background: var(--lug-accent);
+            border-color: var(--lug-accent);
             color: #fff;
         }
     }
@@ -635,8 +689,8 @@ body:has(.o_lug_timeoff_shell) .modal .o-mail-Form-chatter {
 
     .o_lug_lc_sub {
         margin-top: 2px;
-        font-size: 12px;
-        color: #64748b;
+        font-size: 12.5px;
+        color: #475569;
 
         .o_field_widget {
             display: inline;
@@ -646,7 +700,7 @@ body:has(.o_lug_timeoff_shell) .modal .o-mail-Form-chatter {
     .o_lug_lc_badge .badge {
         white-space: normal;
         text-align: left;
-        font-size: 11.5px;
+        font-size: 12px;
         border-radius: 999px;
         padding: 4px 10px;
     }
@@ -659,6 +713,7 @@ body:has(.o_lug_timeoff_shell) .modal .o-mail-Form-chatter {
         margin: 12px 0 10px;
         padding: 10px 12px;
         background: #f1f5f9;
+        color: #1e293b;
         border-radius: 8px;
         font-size: 14px;
 
@@ -701,8 +756,8 @@ body:has(.o_lug_timeoff_shell) .modal .o-mail-Form-chatter {
         font-weight: 600;
 
         .st {
-            font-weight: 400;
-            color: #64748b;
+            font-weight: 500;
+            color: #475569;
             white-space: nowrap;
         }
     }
@@ -717,14 +772,14 @@ body:has(.o_lug_timeoff_shell) .modal .o-mail-Form-chatter {
 
     .o_lug_fbar_in {
         height: 100%;
-        background: #714b67;
+        background: var(--lug-accent);
         border-radius: 999px;
     }
 
     .o_lug_fpct {
         text-align: right;
-        font-size: 11.5px;
-        color: #64748b;
+        font-size: 12px;
+        color: #475569;
         margin-top: 2px;
     }
 
@@ -734,14 +789,14 @@ body:has(.o_lug_timeoff_shell) .modal .o-mail-Form-chatter {
         align-items: center;
         gap: 4px;
         margin-top: 4px;
-        font-size: 11px;
+        font-size: 12px;
     }
 
     .o_lug_fc {
-        padding: 2px 8px;
+        padding: 3px 9px;
         border-radius: 999px;
         background: #f1f5f9;
-        color: #475569;
+        color: #334155;
         white-space: nowrap;
 
         &.is-done {
@@ -761,13 +816,23 @@ body:has(.o_lug_timeoff_shell) .modal .o-mail-Form-chatter {
     }
 
     .o_lug_fc_arrow {
-        color: #94a3b8;
+        color: #64748b;
     }
 
     .o_lug_lc_btns {
         display: flex;
+        flex-wrap: wrap;
         gap: 8px;
-        margin-top: 10px;
+        margin-top: 12px;
+
+        .btn {
+            min-height: 40px;
+            padding: 8px 14px;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 8px;
+            flex: 1 1 auto;
+        }
 
         &:empty {
             display: none;
@@ -1116,26 +1181,33 @@ body:has(.o_lug_timeoff_shell) .modal .o-mail-Form-chatter {
     }
 }
 
-// Danh sách: khoảng đệm gọn (cỡ chữ 80% đã áp dụng cho cả khung bằng zoom bên dưới),
-// cột nút (Duyệt đơn / Từ chối) không bị khuất
+// Danh sách: kiểu chữ gọn, đường kẻ dịu, cột nút (Duyệt đơn / Từ chối) đủ kích thước chạm/bấm
 .o_lug_timeoff_body .o_list_renderer .o_list_table {
-    font-size: inherit !important;
+    font-size: 13px !important;
+    border-collapse: collapse !important;
+    border: 1px solid #e2e8f0 !important;
 
     > thead > tr > th {
-        font-size: inherit !important;
-        padding: 6px 7px !important;
+        background: #f8fafc !important;
+        color: #1e293b;
+        font-weight: 700;
+        font-size: 12.5px !important;
+        border: 1px solid #e2e8f0 !important;
+        padding: 9px 10px !important;
     }
 
     > tbody > tr > td,
     > tfoot > tr > td {
-        padding: 6px 7px !important;
+        border: 1px solid #eef2f6 !important;
+        border-bottom-color: #e2e8f0 !important;
+        padding: 8px 10px !important;
     }
 
     .badge {
-        font-size: inherit;
+        font-size: 12px;
     }
 
-    // Cột nút: cho các nút xếp dọc nếu hẹp, không cắt chữ
+    // Cột nút: cho các nút xếp gọn, giữ đủ chiều cao thao tác
     > tbody > tr > td.o_list_button {
         overflow: visible !important;
         white-space: normal !important;
@@ -1145,25 +1217,24 @@ body:has(.o_lug_timeoff_shell) .modal .o-mail-Form-chatter {
             flex-direction: column;
             align-items: flex-start;
             flex-wrap: wrap !important;
-            gap: 2px;
+            gap: 5px;
         }
 
         button {
             white-space: nowrap !important;
-            padding: 1px 4px !important;
-            font-size: inherit !important;
+            min-height: 28px;
+            padding: 4px 10px !important;
+            font-size: 12.5px !important;
         }
     }
 }
 
-// ===== Cả module Ngày nghỉ hiển thị như zoom trình duyệt 80% =====
-// Khung chính (menu trái + nội dung) và popup đơn nghỉ phép.
-.o_internet_master.o_phan_he_shell:has(.o_lug_timeoff_shell) {
-    zoom: 0.8;
-}
-
-body:has(.o_lug_timeoff_shell) .modal .modal-dialog {
-    zoom: 0.8;
+@media (max-width: 767.98px) {
+    .o_lug_timeoff_body .o_list_renderer .o_list_table > tbody > tr > td.o_list_button button {
+        min-height: 36px;
+        padding: 6px 12px !important;
+        font-size: 13px !important;
+    }
 }
 
 // Quản lý > Ngày nghỉ & Bàn giao công việc: tiêu đề cột nút (Duyệt đơn / Chấp nhận / Từ chối) = "Phê duyệt"
@@ -1182,10 +1253,10 @@ body:has(.o_lug_timeoff_shell) .modal .modal-dialog {
     }
 }
 
-// Ô "Không cần bàn giao" đã khóa (đơn đã gửi): làm mờ
+// Ô "Không cần bàn giao" đã khóa (đơn đã gửi): giữ đủ độ tương phản khi đọc
 .o_lug_skip_wrap .o_field_widget.o_readonly_modifier,
 .o_lug_skip_wrap:has(.o_readonly_modifier) .o_lug_skip_label {
-    opacity: 0.45;
+    opacity: 0.65;
     pointer-events: none;
 }
 
@@ -1438,7 +1509,7 @@ body:has(.o_lug_timeoff_shell) .modal .modal-dialog {
     }
 }
 
-// ===== Giao diện mới "Tất cả đơn nghỉ phép" (Banner + Thẻ trạng thái + Bộ lọc + Bảng gọn) =====
+// ===== Giao diện thống nhất cho Banner + Thẻ trạng thái + Bộ lọc + Bảng gọn =====
 .o_lug_approve_hero {
     flex: 0 0 auto;
     display: flex;
@@ -1447,10 +1518,10 @@ body:has(.o_lug_timeoff_shell) .modal .modal-dialog {
     gap: 16px;
     margin: 10px 12px 0;
     padding: 14px 20px;
-    background: linear-gradient(100deg, #f5f8ff 0%, #ecf2fc 65%, #e1eaf9 100%);
-    border: 1px solid #dbe4f3;
+    background: linear-gradient(100deg, #ffffff 0%, #f6f4fc 65%, #efeafd 100%);
+    border: 1px solid var(--lug-accent-border);
     border-radius: 14px;
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    box-shadow: 0 2px 6px rgba(91, 59, 140, 0.05);
 
     .o_lug_hero_left {
         display: flex;
@@ -1466,13 +1537,13 @@ body:has(.o_lug_timeoff_shell) .modal .modal-dialog {
         justify-content: center;
         padding: 8px 16px;
         background: #fff;
-        border: 1px solid #e2e8f0;
+        border: 1px solid var(--lug-accent-border);
         border-radius: 12px;
         box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
 
         img {
-            height: 32px;
-            max-width: 115px;
+            height: 30px;
+            max-width: 110px;
             object-fit: contain;
         }
     }
@@ -1480,8 +1551,8 @@ body:has(.o_lug_timeoff_shell) .modal .modal-dialog {
     .o_lug_hero_sep {
         flex: 0 0 auto;
         width: 1px;
-        height: 36px;
-        background: #cbd5e1;
+        height: 34px;
+        background: #d8d0f2;
     }
 
     .o_lug_hero_icon {
@@ -1489,13 +1560,13 @@ body:has(.o_lug_timeoff_shell) .modal .modal-dialog {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 46px;
-        height: 46px;
+        width: 44px;
+        height: 44px;
         border-radius: 12px;
-        background: #6d4664;
+        background: var(--lug-accent);
         color: #fff;
-        font-size: 20px;
-        box-shadow: 0 3px 8px rgba(109, 70, 100, 0.28);
+        font-size: 19px;
+        box-shadow: 0 3px 8px rgba(91, 59, 140, 0.25);
     }
 
     .o_lug_hero_text {
@@ -1504,9 +1575,9 @@ body:has(.o_lug_timeoff_shell) .modal .modal-dialog {
 
     .o_lug_hero_title {
         margin: 0;
-        font-size: 19px;
+        font-size: 18px;
         font-weight: 800;
-        color: #0f172a;
+        color: var(--lug-text);
         letter-spacing: 0.01em;
         line-height: 1.25;
     }
@@ -1514,7 +1585,7 @@ body:has(.o_lug_timeoff_shell) .modal .modal-dialog {
     .o_lug_hero_sub {
         margin-top: 3px;
         font-size: 13px;
-        color: #475569;
+        color: var(--lug-text-2);
         line-height: 1.35;
     }
 
@@ -1547,8 +1618,8 @@ body:has(.o_lug_timeoff_shell) .modal .modal-dialog {
         align-items: center;
         gap: 8px;
         height: 36px;
-        padding: 0 14px;
-        border-radius: 10px;
+        padding: 0 10px 0 14px;
+        border-radius: 999px;
         font-size: 13.5px;
         font-weight: 600;
         border: 1.5px solid #cbd5e1;
@@ -1558,56 +1629,105 @@ body:has(.o_lug_timeoff_shell) .modal .modal-dialog {
         transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 
         .o_lug_pill_cnt {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 6px;
+            border-radius: 999px;
+            font-size: 12px;
             font-weight: 700;
         }
 
         &.is-all {
-            border-color: #0f2137;
-            color: #0f2137;
-            background: #f8fafc;
+            border-color: var(--lug-accent);
+            color: var(--lug-accent);
+            background: var(--lug-accent-tint);
+
+            .o_lug_pill_cnt {
+                background: var(--lug-accent);
+                color: #fff;
+            }
 
             &.active {
-                background: #0f2137;
+                background: var(--lug-accent);
                 color: #fff;
-                box-shadow: 0 2px 6px rgba(15, 33, 55, 0.22);
+                box-shadow: 0 2px 6px rgba(91, 59, 140, 0.24);
+
+                .o_lug_pill_cnt {
+                    background: #fff;
+                    color: var(--lug-accent);
+                }
             }
         }
 
         &.is-pending {
             border-color: #f59e0b;
             background: #fffbeb;
-            color: #b45309;
+            color: #92400e;
+
+            .o_lug_pill_cnt {
+                background: #b45309;
+                color: #fff;
+            }
 
             &.active {
-                background: #f59e0b;
+                background: #b45309;
+                border-color: #b45309;
                 color: #fff;
-                box-shadow: 0 2px 6px rgba(245, 158, 11, 0.25);
+                box-shadow: 0 2px 6px rgba(180, 83, 9, 0.26);
+
+                .o_lug_pill_cnt {
+                    background: #fff;
+                    color: #92400e;
+                }
             }
         }
 
         &.is-validate {
             border-color: #22c55e;
             background: #f0fdf4;
-            color: #15803d;
+            color: #166534;
+
+            .o_lug_pill_cnt {
+                background: #15803d;
+                color: #fff;
+            }
 
             &.active {
-                background: #16a34a;
-                border-color: #16a34a;
+                background: #15803d;
+                border-color: #15803d;
                 color: #fff;
-                box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+                box-shadow: 0 2px 6px rgba(21, 128, 61, 0.25);
+
+                .o_lug_pill_cnt {
+                    background: #fff;
+                    color: #166534;
+                }
             }
         }
 
         &.is-cancel {
             border-color: #f87171;
             background: #fef2f2;
-            color: #b91c1c;
+            color: #991b1b;
+
+            .o_lug_pill_cnt {
+                background: #b91c1c;
+                color: #fff;
+            }
 
             &.active {
-                background: #dc2626;
-                border-color: #dc2626;
+                background: #b91c1c;
+                border-color: #b91c1c;
                 color: #fff;
-                box-shadow: 0 2px 6px rgba(220, 38, 38, 0.25);
+                box-shadow: 0 2px 6px rgba(185, 28, 28, 0.25);
+
+                .o_lug_pill_cnt {
+                    background: #fff;
+                    color: #991b1b;
+                }
             }
         }
     }
@@ -1694,14 +1814,14 @@ body:has(.o_lug_timeoff_shell) .modal .modal-dialog {
         white-space: nowrap;
 
         &:hover {
-            background: #f5f0f4;
-            color: #714b67;
-            border-color: #714b67;
+            background: var(--lug-accent-tint);
+            color: var(--lug-accent);
+            border-color: var(--lug-accent);
         }
 
         &.active {
-            background: #714b67;
-            border-color: #714b67;
+            background: var(--lug-accent);
+            border-color: var(--lug-accent);
             color: #fff;
         }
     }
@@ -1711,7 +1831,7 @@ body:has(.o_lug_timeoff_shell) .modal .modal-dialog {
         padding: 0 16px;
         border: 0;
         border-radius: 10px;
-        background: #16a34a;
+        background: #15803d;
         color: #fff;
         font-size: 13.5px;
         font-weight: 600;
@@ -1719,11 +1839,11 @@ body:has(.o_lug_timeoff_shell) .modal .modal-dialog {
         align-items: center;
         gap: 7px;
         cursor: pointer;
-        box-shadow: 0 2px 6px rgba(22, 163, 74, 0.24);
+        box-shadow: 0 2px 6px rgba(21, 128, 61, 0.24);
         white-space: nowrap;
 
         &:hover:not(:disabled) {
-            background: #15803d;
+            background: #166534;
         }
 
         &:disabled {
@@ -1918,7 +2038,7 @@ body:has(.o_lug_timeoff_shell) .modal .modal-dialog {
             font-size: 12.5px;
 
             &.text-bg-success {
-                background-color: #16a34a !important;
+                background-color: #15803d !important;
                 color: #fff !important;
             }
         }
@@ -1939,7 +2059,13 @@ body:has(.o_lug_timeoff_shell) .modal .modal-dialog {
         }
     }
 
+    .o_lug_status_pills .o_lug_pill {
+        min-height: 40px;
+        padding: 0 12px 0 14px;
+    }
+
     .o_lug_filter_bar {
+        width: 100%;
         justify-content: flex-start;
 
         .o_lug_flt {
@@ -1950,6 +2076,12 @@ body:has(.o_lug_timeoff_shell) .modal .modal-dialog {
         .o_lug_flt_input {
             width: 100%;
             min-width: 0 !important;
+            min-height: 40px;
+        }
+
+        .o_lug_export_btn,
+        .o_lug_daily_today_btn {
+            min-height: 40px;
         }
     }
 }
@@ -2015,24 +2147,19 @@ body:has(.o_lug_timeoff_shell) .modal .modal-dialog {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            background: #4c1d95 !important;
-            border-color: #4c1d95 !important;
+            min-height: 38px;
+            background: #5b3b8c !important;
+            border-color: #5b3b8c !important;
             color: #fff !important;
             border-radius: 10px !important;
             padding: 8px 22px !important;
             font-weight: 600;
             line-height: 1.25;
-            box-shadow: 0 2px 8px rgba(76, 29, 149, 0.26);
-
-            &::before {
-                content: "\f00c";
-                font-family: FontAwesome;
-                margin-right: 7px;
-            }
+            box-shadow: 0 2px 8px rgba(91, 59, 140, 0.24);
 
             &:hover {
-                background: #3b0764 !important;
-                border-color: #3b0764 !important;
+                background: #4c2f78 !important;
+                border-color: #4c2f78 !important;
             }
         }
 
@@ -2040,6 +2167,7 @@ body:has(.o_lug_timeoff_shell) .modal .modal-dialog {
             display: inline-flex;
             align-items: center;
             justify-content: center;
+            min-height: 38px;
             background: #fff !important;
             border: 1px solid #cbd5e1 !important;
             color: #1e293b !important;
@@ -2048,16 +2176,15 @@ body:has(.o_lug_timeoff_shell) .modal .modal-dialog {
             font-weight: 600;
             line-height: 1.25;
 
-            &::before {
-                content: "\f00d";
-                font-family: FontAwesome;
-                margin-right: 7px;
-            }
-
             &:hover {
                 background: #f8fafc !important;
                 border-color: #94a3b8 !important;
             }
+        }
+
+        .btn:focus-visible {
+            outline: 2px solid #5b3b8c;
+            outline-offset: 2px;
         }
     }
 }
@@ -2342,24 +2469,22 @@ body:has(.o_lug_timeoff_shell) .modal .modal-dialog {
     }
 }
 
-// ===== Giao diện mới "Theo dõi đơn nghỉ phép" (Banner tím nhạt + Thanh lọc gộp 1 hàng) =====
+// ===== Giao diện thống nhất "Theo dõi đơn nghỉ phép" =====
 .o_lug_my_hero {
     @extend .o_lug_approve_hero;
-    background: linear-gradient(100deg, #ffffff 0%, #f7f5fa 60%, #f0ebf6 100%);
-    border-color: #e5dfec;
 
     .o_lug_my_hero_icon {
         flex: 0 0 auto;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 46px;
-        height: 46px;
+        width: 44px;
+        height: 44px;
         border-radius: 12px;
-        background: linear-gradient(135deg, #986b8f 0%, #714b67 100%);
+        background: var(--lug-accent);
         color: #fff;
-        font-size: 20px;
-        box-shadow: 0 3px 8px rgba(113, 75, 103, 0.28);
+        font-size: 19px;
+        box-shadow: 0 3px 8px rgba(91, 59, 140, 0.25);
     }
 }
 
@@ -2373,7 +2498,7 @@ body:has(.o_lug_timeoff_shell) .modal .modal-dialog {
     margin: 12px 12px 0;
     padding: 12px 16px;
     background: #fff;
-    border: 1px solid #e5e7eb;
+    border: 1px solid #e2e8f0;
     border-radius: 12px;
     box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
 }
@@ -2394,7 +2519,7 @@ body:has(.o_lug_timeoff_shell) .modal .modal-dialog {
         border-radius: 999px;
         font-size: 13.5px;
         font-weight: 600;
-        border: 1.5px solid #e2e8f0;
+        border: 1.5px solid #cbd5e1;
         background: #fff;
         color: #334155;
         cursor: pointer;
@@ -2413,88 +2538,88 @@ body:has(.o_lug_timeoff_shell) .modal .modal-dialog {
         }
 
         &.is-all {
-            border-color: #714b67;
-            color: #714b67;
-            background: #faf5f9;
+            border-color: var(--lug-accent);
+            color: var(--lug-accent);
+            background: var(--lug-accent-tint);
 
             .o_lug_mpill_cnt {
-                background: #714b67;
+                background: var(--lug-accent);
                 color: #fff;
             }
 
             &.active {
-                background: #714b67;
+                background: var(--lug-accent);
                 color: #fff;
 
                 .o_lug_mpill_cnt {
                     background: #fff;
-                    color: #714b67;
+                    color: var(--lug-accent);
                 }
             }
         }
 
         &.is-pending {
-            border-color: #fcd34d;
+            border-color: #f59e0b;
             background: #fffbeb;
-            color: #b45309;
+            color: #92400e;
 
             .o_lug_mpill_cnt {
-                background: #f59e0b;
+                background: #b45309;
                 color: #fff;
             }
 
             &.active {
-                background: #f59e0b;
-                border-color: #f59e0b;
+                background: #b45309;
+                border-color: #b45309;
                 color: #fff;
 
                 .o_lug_mpill_cnt {
                     background: #fff;
-                    color: #b45309;
+                    color: #92400e;
                 }
             }
         }
 
         &.is-validate {
-            border-color: #86efac;
+            border-color: #22c55e;
             background: #f0fdf4;
-            color: #15803d;
+            color: #166534;
 
             .o_lug_mpill_cnt {
-                background: #16a34a;
+                background: #15803d;
                 color: #fff;
             }
 
             &.active {
-                background: #16a34a;
-                border-color: #16a34a;
+                background: #15803d;
+                border-color: #15803d;
                 color: #fff;
 
                 .o_lug_mpill_cnt {
                     background: #fff;
-                    color: #15803d;
+                    color: #166534;
                 }
             }
         }
 
         &.is-cancel {
-            border-color: #cbd5e1;
-            background: #f8fafc;
-            color: #475569;
+            border-color: #f87171;
+            background: #fef2f2;
+            color: #991b1b;
 
             .o_lug_mpill_cnt {
-                background: #e2e8f0;
-                color: #334155;
+                background: #b91c1c;
+                color: #fff;
             }
 
             &.active {
-                background: #475569;
-                border-color: #475569;
+                background: #b91c1c;
+                border-color: #b91c1c;
                 color: #fff;
 
                 .o_lug_mpill_cnt {
                     background: #fff;
-                    color: #334155;
+                    color: #991b1b;
                 }
             }
         }

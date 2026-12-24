@@ -16,9 +16,6 @@
         <xpath expr="//div[hasclass('o_timeoff_card')]/div[hasclass('h-100')]/div[1]/strong" position="before">
             <span class="o_lug_dash_extra o_lug_dash_icon"><i class="fa fa-calendar"/></span>
         </xpath>
-        <xpath expr="//div[hasclass('o_timeoff_card')]/div[hasclass('h-100')]/div[1]" position="inside">
-            <span class="o_lug_dash_extra o_lug_dash_arrow"><i class="fa fa-angle-right"/></span>
-        </xpath>
 
         <xpath expr="//div[hasclass('o_timeoff_card')]/div[hasclass('h-100')]/div[3]/strong" position="before">
             <span class="o_lug_dash_extra o_lug_dash_icon"><i class="fa fa-check-square-o"/></span>
@@ -26,18 +23,12 @@
         <xpath expr="//div[hasclass('o_timeoff_card')]/div[hasclass('h-100')]/div[3]/span[hasclass('o_timeoff_duration')]" position="inside">
             <small class="o_lug_dash_extra o_lug_dash_unit">ngày</small>
         </xpath>
-        <xpath expr="//div[hasclass('o_timeoff_card')]/div[hasclass('h-100')]/div[3]" position="inside">
-            <span class="o_lug_dash_extra o_lug_dash_arrow"><i class="fa fa-angle-right"/></span>
-        </xpath>
 
         <xpath expr="//div[hasclass('o_timeoff_card')]/div[hasclass('h-100')]/div[5]/strong" position="before">
             <span class="o_lug_dash_extra o_lug_dash_icon"><i class="fa fa-calendar-check-o"/></span>
         </xpath>
         <xpath expr="//div[hasclass('o_timeoff_card')]/div[hasclass('h-100')]/div[5]/span[hasclass('o_timeoff_duration')]" position="inside">
             <small class="o_lug_dash_extra o_lug_dash_unit">ngày</small>
-        </xpath>
-        <xpath expr="//div[hasclass('o_timeoff_card')]/div[hasclass('h-100')]/div[5]" position="inside">
-            <span class="o_lug_dash_extra o_lug_dash_arrow"><i class="fa fa-angle-right"/></span>
         </xpath>
     </t>
 </templates>

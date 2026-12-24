@@ -1,8 +1,9 @@
 // ===== Lịch nghỉ phép trong khung Ngày nghỉ (chỉ áp dụng trong .o_lug_timeoff_body) =====
-$lug-primary: #714b67;
+$lug-primary: #5b3b8c;
+$lug-primary-hover: #4c2f78;
 $lug-border: #e5e7eb;
 $lug-text: #0f172a;
-$lug-muted: #64748b;
+$lug-muted: #475569;
 
 // Phần thêm của thẻ số liệu: ngoài khung thì ẩn
 .o_lug_dash_extra {
@@ -117,7 +118,7 @@ $lug-muted: #64748b;
         justify-content: center !important;
         flex: 1 1 0 !important;
         min-height: 86px;
-        padding: 16px 46px 16px 86px;
+        padding: 16px 20px 16px 86px;
         background: #fff;
         border: 1px solid $lug-border;
         border-radius: 14px;
@@ -166,19 +167,6 @@ $lug-muted: #64748b;
             font-size: 22px;
             background: #ffe0e6;
             color: #e11d48;
-        }
-
-        .o_lug_dash_arrow {
-            position: absolute;
-            top: 50%;
-            right: 18px;
-            transform: translateY(-50%);
-            display: inline-flex !important;
-            align-items: center;
-            justify-content: center;
-            font-size: 22px;
-            color: #94a3b8;
-            pointer-events: none;
         }
 
         // Ẩn nút "Đơn phân bổ mới" trên thẻ Đơn đang treo
@@ -239,16 +227,12 @@ $lug-muted: #64748b;
 
         .o_lug_dash_icon {
             background: #d1fae5;
-            color: #10b981;
+            color: #15803d;
         }
 
         .o_lug_dash_note {
-            color: #16a34a;
+            color: #15803d;
             font-weight: 600;
-        }
-
-        .o_lug_dash_arrow {
-            color: #10b981;
         }
     }
 
@@ -334,15 +318,15 @@ $lug-muted: #64748b;
         }
     }
 
-    // Thẻ sự kiện: nền tím nhạt, chấm màu theo trạng thái
+    // Thẻ sự kiện: nền tím nhạt đồng bộ, chấm + viền theo trạng thái
     .fc .fc-event.o_event,
     .fc .fc-daygrid-event {
         margin: 2px 6px !important;
         padding: 4px 8px 4px 18px !important;
-        border: 1px solid #e9d8e4 !important;
-        border-left: 3px solid #16a34a !important;
+        border: 1px solid #e5e0f5 !important;
+        border-left: 3px solid #15803d !important;
         border-radius: 6px !important;
-        background: #f7eef4 !important;
+        background: #f5f3ff !important;
         color: $lug-text !important;
         font-size: 12px;
         font-weight: 600;
@@ -357,7 +341,11 @@ $lug-muted: #64748b;
             height: 6px;
             margin-top: -3px;
             border-radius: 999px;
-            background: #16a34a;
+            background: #15803d;
+        }
+
+        &:hover {
+            background: #ede9fe !important;
         }
 
         * {
@@ -366,15 +354,18 @@ $lug-muted: #64748b;
     }
 
     .fc .o_event_hatched {
-        border-left-color: #f59e0b !important;
+        border-left-color: #d97706 !important;
+        border-style: dashed !important;
+        border-left-style: solid !important;
 
         &::before {
-            background: #f59e0b;
+            background: #d97706;
         }
     }
 
     .fc .o_event_striked {
         border-left-color: #dc2626 !important;
+        background: #fef2f2 !important;
 
         &::before {
             background: #dc2626;
@@ -414,24 +405,29 @@ $lug-muted: #64748b;
 
         // "Hiển thị giờ trên lịch" dạng công tắc
         #o_timeoff_calendar_toggle_show_start_time {
-            width: 2.1em;
-            height: 1.15em;
-            margin-top: 0.15em;
+            width: 38px;
+            height: 22px;
+            margin-top: 0.1em;
             border-radius: 999px;
             border: 1px solid #cbd5e1;
             background-color: #e2e8f0;
-            background-image: radial-gradient(circle, #fff 45%, transparent 47%);
-            background-size: 1.15em 1.15em;
+            background-image: radial-gradient(circle, #fff 44%, transparent 47%);
+            background-size: 20px 20px;
             background-position: left center;
             background-repeat: no-repeat;
-            transition: background-position 0.15s, background-color 0.15s;
+            transition: background-position 0.15s ease, background-color 0.15s ease;
             appearance: none;
             cursor: pointer;
 
             &:checked {
-                background-color: #2563eb;
-                border-color: #2563eb;
+                background-color: $lug-primary;
+                border-color: $lug-primary;
                 background-position: right center;
+            }
+
+            &:focus-visible {
+                outline: 2px solid $lug-primary;
+                outline-offset: 2px;
             }
 
             + label .o_cw_filter_title {
@@ -483,24 +479,25 @@ $lug-muted: #64748b;
     }
 }
 
-// ===== Banner tím nhạt + thanh công cụ cho "Lịch nghỉ phép" =====
+// ===== Banner tím nhạt đồng bộ + thanh công cụ cho "Lịch nghỉ phép" =====
 .o_lug_cal_hero {
     flex: 0 0 auto;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 16px;
     margin: 10px 12px 0;
     padding: 14px 20px;
-    background: linear-gradient(95deg, #f3f0ff 0%, #ede9fe 58%, #f6f3ff 100%);
-    border: 1px solid #e4dff8;
-    border-radius: 16px;
-    box-shadow: 0 2px 6px rgba(91, 75, 156, 0.06);
+    background: linear-gradient(100deg, #ffffff 0%, #f6f4fc 65%, #efeafd 100%);
+    border: 1px solid var(--lug-accent-border);
+    border-radius: 14px;
+    box-shadow: 0 2px 6px rgba(91, 59, 140, 0.05);
 
     .o_lug_cal_hero_left {
         display: flex;
         align-items: center;
-        gap: 14px;
+        gap: 16px;
         min-width: 0;
     }
 
@@ -509,15 +506,15 @@ $lug-muted: #64748b;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        padding: 7px 14px;
+        padding: 8px 16px;
         background: #fff;
-        border: 1px solid #e4dff8;
+        border: 1px solid var(--lug-accent-border);
         border-radius: 12px;
-        box-shadow: 0 1px 3px rgba(91, 75, 156, 0.06);
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
 
         img {
-            height: 32px;
-            max-width: 115px;
+            height: 30px;
+            max-width: 110px;
             object-fit: contain;
         }
     }
@@ -534,13 +531,13 @@ $lug-muted: #64748b;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 48px;
-        height: 48px;
-        border-radius: 14px;
-        background: #5b4b9c;
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: $lug-primary;
         color: #fff;
-        font-size: 22px;
-        box-shadow: 0 3px 10px rgba(91, 75, 156, 0.28);
+        font-size: 19px;
+        box-shadow: 0 3px 8px rgba(91, 59, 140, 0.25);
     }
 
     .o_lug_cal_hero_text {
@@ -549,16 +546,16 @@ $lug-muted: #64748b;
 
     .o_lug_cal_hero_title {
         margin: 0;
-        font-size: 20px;
+        font-size: 18px;
         font-weight: 800;
-        color: #1e1b4b;
+        color: var(--lug-text);
         line-height: 1.25;
     }
 
     .o_lug_cal_hero_sub {
-        margin-top: 2px;
+        margin-top: 3px;
         font-size: 13px;
-        color: #475569;
+        color: var(--lug-text-2);
     }
 
     .o_lug_cal_hero_right {
@@ -573,7 +570,7 @@ $lug-muted: #64748b;
         align-items: center;
         height: 38px;
         background: #fff;
-        border: 1px solid #e2e8f0;
+        border: 1px solid #cbd5e1;
         border-radius: 10px;
         overflow: hidden;
         box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
@@ -597,7 +594,7 @@ $lug-muted: #64748b;
         }
 
         .o_lug_cal_nav_btn {
-            width: 34px;
+            width: 36px;
             height: 100%;
             border: 0;
             border-left: 1px solid #e2e8f0;
@@ -608,24 +605,7 @@ $lug-muted: #64748b;
 
             &:hover {
                 background: #f8fafc;
-                color: #1e1b4b;
-            }
-        }
-    }
-
-    .o_lug_cal_switch {
-        height: 38px;
-        border-radius: 10px;
-        border-color: #e2e8f0;
-        background: #fff;
-        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-
-        button {
-            padding: 0 12px;
-
-            &.active {
-                background: #5b4b9c;
-                color: #fff;
+                color: $lug-primary;
             }
         }
     }
@@ -648,15 +628,15 @@ $lug-muted: #64748b;
         padding: 0 18px;
         border: 0;
         border-radius: 10px;
-        background: #5b4b9c;
+        background: $lug-primary;
         color: #fff;
         font-size: 14px;
         font-weight: 600;
         cursor: pointer;
-        box-shadow: 0 2px 6px rgba(91, 75, 156, 0.25);
+        box-shadow: 0 2px 6px rgba(91, 59, 140, 0.24);
 
         &:hover {
-            background: #4c3d87;
+            background: $lug-primary-hover;
         }
     }
 
@@ -865,11 +845,6 @@ $lug-muted: #64748b;
         .o_lug_dash_unit {
             font-size: 14px;
         }
-
-        .o_lug_dash_arrow {
-            right: 14px;
-            font-size: 18px;
-        }
     }
 
     // Lưới lịch trên điện thoại: thu gọn chữ tiêu đề cột để đủ cả 7 cột (T2 -> CN) không bị cắt
@@ -1023,7 +998,7 @@ $lug-muted: #64748b;
 
         .o_lug_fbar_in {
             height: 100%;
-            background: linear-gradient(90deg, #8b5d7e, #714b67);
+            background: linear-gradient(90deg, #7c52b3, $lug-primary);
             border-radius: 999px;
         }
 
@@ -1077,22 +1052,24 @@ $lug-muted: #64748b;
     .o_lug_vt {
         display: inline-flex;
         align-items: center;
+        min-height: 36px;
         padding: 6px 14px;
-        border: 1px solid #c4a9bc;
-        border-radius: 8px;
+        border: 1px solid #c4b5fd;
+        border-radius: 10px;
         background: #fff;
-        color: #714b67;
+        color: $lug-primary;
         font-size: 13px;
         font-weight: 600;
         line-height: 1.4;
+        cursor: pointer;
 
         &:hover {
-            background: #f5eef3;
+            background: #f5f3ff;
         }
 
         &.is-active {
-            background: #714b67;
-            border-color: #714b67;
+            background: $lug-primary;
+            border-color: $lug-primary;
             color: #fff;
         }
     }
@@ -1102,12 +1079,12 @@ $lug-muted: #64748b;
     flex-direction: column;
     align-items: stretch;
     gap: 12px;
-    margin: 0 0 16px;
+    margin: 12px 12px 16px;
 
     .o_lug_fb_empty {
         padding: 40px;
         text-align: center;
-        color: #64748b;
+        color: #475569;
         background: #fff;
         border: 1px dashed #cbd5e1;
         border-radius: 12px;
@@ -1119,19 +1096,19 @@ $lug-muted: #64748b;
         gap: 12px;
         padding: 14px 20px;
         background: #fff;
-        border: 1px solid #ede4ea;
-        border-left: 4px solid #94a3b8;
+        border: 1px solid #e5e0f5;
+        border-left: 4px solid #64748b;
         border-radius: 12px;
         box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
         cursor: pointer;
 
         &.is-confirm,
         &.is-validate1 {
-            border-left-color: #f59e0b;
+            border-left-color: #d97706;
         }
 
         &.is-validate {
-            border-left-color: #16a34a;
+            border-left-color: #15803d;
         }
 
         &.is-refuse,
@@ -1140,7 +1117,7 @@ $lug-muted: #64748b;
         }
 
         &:hover {
-            box-shadow: 0 3px 10px rgba(113, 75, 103, 0.14);
+            box-shadow: 0 3px 10px rgba(91, 59, 140, 0.14);
         }
     }
 
@@ -1211,6 +1188,22 @@ $lug-muted: #64748b;
     border-left: 1px solid #e2e8f0;
 }
 
+@media (max-width: 767.98px) {
+    .o_lug_status_pills .o_lug_viewtabs,
+    .o_lug_my_pills .o_lug_viewtabs {
+        width: 100%;
+        margin: 4px 0 0;
+        padding-left: 0;
+        border-left: 0;
+
+        .o_lug_vt {
+            flex: 1 1 0;
+            justify-content: center;
+            min-height: 40px;
+        }
+    }
+}
+
 // ===== Tất cả đơn nghỉ phép: luôn hiện cột "Phê duyệt" (giống Bàn giao công việc),
 // kể cả khi user không có nút duyệt ở dòng nào → ô trống hiện "—" =====
 .o_lug_timeoff_body.o_lug_timeoff_body.o_lug_approve_body.o_lug_no_create .o_list_renderer .o_list_table.o_list_table {
@@ -1224,7 +1217,7 @@ $lug-muted: #64748b;
 
         &::after {
             content: "—";
-            color: #94a3b8;
+            color: #64748b;
         }
     }
 }
@@ -1278,6 +1271,11 @@ $lug-muted: #64748b;
         border-radius: 8px;
         background: #fff;
         color: #475569;
+
+        &:focus-within {
+            border-color: $lug-primary;
+            box-shadow: 0 0 0 3px rgba(91, 59, 140, 0.2);
+        }
 
         select {
             border: 0;
@@ -1408,7 +1406,7 @@ $lug-muted: #64748b;
     .o_lug_ov_lg_empty {
         text-align: center;
         font-size: 13px;
-        color: #94a3b8;
+        color: #64748b;
     }
 
     .o_lug_ov_lg_row {
@@ -1542,8 +1540,8 @@ $lug-muted: #64748b;
         height: 26px;
         margin-right: 8px;
         border-radius: 50%;
-        background: #f5eef3;
-        color: #714b67;
+        background: #f5f3ff;
+        color: $lug-primary;
     }
 
     .o_lug_perm_chip {
@@ -1587,10 +1585,24 @@ $lug-muted: #64748b;
         font-weight: 700;
         color: #1e293b;
 
-        a {
-            color: #64748b;
+        .o_lug_perm_close {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: #475569;
             font-size: 18px;
-            text-decoration: none;
+            line-height: 1;
+            cursor: pointer;
+
+            &:hover {
+                background: #f1f5f9;
+                color: #0f172a;
+            }
         }
     }
 
@@ -1647,16 +1659,33 @@ $lug-muted: #64748b;
     }
 
     .o_lug_perm_tag {
-        padding: 3px 10px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 8px 3px 10px;
         border-radius: 999px;
-        background: #714b67;
+        background: $lug-primary;
         color: #fff;
         font-size: 12px;
 
-        a {
+        .o_lug_perm_tag_rm {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 18px;
+            height: 18px;
+            padding: 0;
+            border: 0;
+            border-radius: 999px;
+            background: transparent;
             color: #fff;
-            margin-left: 4px;
-            text-decoration: none;
+            font-size: 14px;
+            line-height: 1;
+            cursor: pointer;
+
+            &:hover {
+                background: rgba(255, 255, 255, 0.2);
+            }
         }
     }
 
@@ -1701,9 +1730,21 @@ $lug-muted: #64748b;
         }
 
         .o_lug_perm_folder td {
-            background: #faf5f9;
+            background: #f5f3ff;
             cursor: pointer;
-            color: #714b67;
+            color: $lug-primary;
+        }
+
+        .o_lug_perm_folder_btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 2px 4px;
+            border: 0;
+            background: transparent;
+            color: inherit;
+            font: inherit;
+            cursor: pointer;
         }
 
         .o_lug_perm_leaf {
@@ -1711,8 +1752,8 @@ $lug-muted: #64748b;
         }
 
         input[type="checkbox"] {
-            width: 16px;
-            height: 16px;
+            width: 20px;
+            height: 20px;
             cursor: pointer;
         }
     }
@@ -1744,7 +1785,7 @@ $lug-muted: #64748b;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 14px;
-    margin: 14px 0;
+    margin: 14px 12px;
     @media (max-width: 991.98px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     @media (max-width: 575.98px) { grid-template-columns: 1fr; }
 }
@@ -1753,20 +1794,20 @@ $lug-muted: #64748b;
     border-radius: 12px;
     background: #fff;
     padding: 14px 16px;
-    .o_lug_ana_kpi_lbl { font-size: 13px; color: #5b6275; margin-bottom: 6px; }
+    .o_lug_ana_kpi_lbl { font-size: 13px; color: #475569; margin-bottom: 6px; }
     .o_lug_ana_kpi_val {
         font-size: 24px; font-weight: 600; color: #1f2333; line-height: 1.2;
         small { font-size: 16px; font-weight: 500; }
     }
     .o_lug_ana_kpi_sub {
-        font-size: 12px; color: #6b7285; margin-top: 4px;
-        &.is-up { color: #1b8a4b; }
-        &.is-down { color: #c0392b; }
+        font-size: 12px; color: #475569; margin-top: 4px;
+        &.is-up { color: #157347; }
+        &.is-down { color: #b91c1c; }
     }
     &.is-total { background: #f6f3fd; border-color: #e3dbf6; }
-    &.is-blue { background: #eef5fe; border-color: #d6e6fb; .o_lug_ana_kpi_sub { color: #2563eb; } }
+    &.is-blue { background: #eef5fe; border-color: #d6e6fb; .o_lug_ana_kpi_sub { color: #1d4ed8; } }
     &.is-gray { background: #fafbfc; }
-    &.is-red { background: #fdf0f0; border-color: #f6d5d5; .o_lug_ana_kpi_sub { color: #c0392b; } }
+    &.is-red { background: #fdf0f0; border-color: #f6d5d5; .o_lug_ana_kpi_sub { color: #b91c1c; } }
     &.is-green { background: #effaf3; border-color: #d3efdd; }
 }
 .o_lug_timeoff_body.o_lug_ana_body .o_pivot {

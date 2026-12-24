@@ -31,6 +31,8 @@
                     <div class="o_lug_timeoff_switch o_lug_hero_switch" t-if="switchButtons.length > 1">
                         <button type="button" t-foreach="switchButtons" t-as="b" t-key="b.type"
                                 t-att-class="b.active ? 'active' : ''" t-att-title="b.label"
+                                t-att-aria-label="b.label"
+                                t-att-aria-pressed="b.active ? 'true' : 'false'"
                                 t-on-click="() => this.onSwitch(b.type)">
                             <i t-att-class="'fa ' + b.icon"/>
                         </button>
@@ -56,16 +58,11 @@
                                 <i class="fa fa-calendar-o"/>
                                 <span t-esc="state.calHeaderLabel || calDefaultMonthLabel"/>
                             </button>
-                            <button type="button" class="o_lug_cal_nav_btn" title="Tháng trước" t-on-click="() => this.onCalStep('prev')">
+                            <button type="button" class="o_lug_cal_nav_btn" title="Tháng trước" aria-label="Tháng trước" t-on-click="() => this.onCalStep('prev')">
                                 <i class="fa fa-angle-left"/>
                             </button>
-                            <button type="button" class="o_lug_cal_nav_btn" title="Tháng sau" t-on-click="() => this.onCalStep('next')">
+                            <button type="button" class="o_lug_cal_nav_btn" title="Tháng sau" aria-label="Tháng sau" t-on-click="() => this.onCalStep('next')">
                                 <i class="fa fa-angle-right"/>
-                            </button>
-                        </div>
-                        <div class="o_lug_timeoff_switch o_lug_cal_switch" t-if="state.viewType === 'calendar'">
-                            <button type="button" class="active" title="Lịch">
-                                <i class="fa fa-calendar"/>
                             </button>
                         </div>
                     </div>
@@ -117,7 +114,7 @@
                     </div>
                     <div class="o_lug_perm_empty" t-if="!state.perm">Đang tải...</div>
                     <t t-else="">
-                        <input class="o_lug_perm_search" placeholder="Tìm kiếm nhóm quyền, user..." t-model="state.permQ"/>
+                        <input class="o_lug_perm_search" placeholder="Tìm kiếm nhóm quyền, user..." aria-label="Tìm kiếm nhóm quyền hoặc người dùng" t-model="state.permQ"/>
                         <h4 class="o_lug_perm_listtitle">Danh sách nhóm quyền</h4>
                         <table class="o_lug_perm_grid">
                             <thead><tr>
@@ -155,11 +152,11 @@
                         <datalist id="lug_leave_perm_users"><option t-foreach="state.perm.users" t-as="u" t-key="u.id" t-att-value="u.name"/></datalist>
                         <datalist id="lug_leave_perm_groups"><option t-foreach="state.perm.groups" t-as="g" t-key="g.name" t-att-value="g.name"/></datalist>
                     </t>
-                    <div class="o_lug_perm_overlay" t-if="state.permEdit" t-on-click.self="onPermClose">
+                    <div class="o_lug_perm_overlay" t-if="state.permEdit" role="dialog" aria-modal="true" aria-labelledby="lug_perm_modal_title" tabindex="-1" t-on-click.self="onPermClose" t-on-keydown="onPermKeydown">
                         <div class="o_lug_perm_modal">
                             <div class="o_lug_perm_mhead">
-                                <span><i class="fa fa-shield me-2"/>Thiết lập quyền nhóm</span>
-                                <a href="#" t-on-click.prevent="onPermClose">✕</a>
+                                <span id="lug_perm_modal_title"><i class="fa fa-shield me-2"/>Thiết lập quyền nhóm</span>
+                                <button type="button" class="o_lug_perm_close" aria-label="Đóng" title="Đóng" t-on-click="onPermClose">✕</button>
                             </div>
                             <div class="o_lug_perm_mbody">
                                 <div class="o_lug_perm_box">
@@ -171,13 +168,15 @@
                                     <div class="o_lug_perm_users">
                                         <span class="o_lug_perm_tag o_lug_perm_gtag" t-foreach="state.permEdit.lugGroups" t-as="g" t-key="'g' + g.id"
                                               t-att-title="'Liên kết nhóm: ' + g.users.length + ' user, user mới thêm vào nhóm tự có quyền'">
-                                            <i class="fa fa-link"/> <t t-esc="g.name"/> (<t t-esc="g.users.length"/>) <a href="#" t-on-click.prevent="() => this.onPermLugGroupRemove(g)">×</a>
+                                            <i class="fa fa-link"/> <t t-esc="g.name"/> (<t t-esc="g.users.length"/>)
+                                            <button type="button" class="o_lug_perm_tag_rm" t-att-aria-label="'Xóa nhóm ' + g.name" t-on-click="() => this.onPermLugGroupRemove(g)">×</button>
                                         </span>
                                         <span class="o_lug_perm_tag" t-foreach="state.permEdit.users" t-as="u" t-key="u.id">
-                                            <t t-esc="u.name"/> <a href="#" t-on-click.prevent="() => this.onPermUserRemove(u)">×</a>
+                                            <t t-esc="u.name"/>
+                                            <button type="button" class="o_lug_perm_tag_rm" t-att-aria-label="'Xóa ' + u.name" t-on-click="() => this.onPermUserRemove(u)">×</button>
                                         </span>
-                                        <input list="lug_leave_perm_users" placeholder="Chọn user (gõ tên để tìm)..." t-on-change="onPermUserAdd"/>
-                                        <input t-if="state.perm.groups.length" list="lug_leave_perm_groups"
+                                        <input list="lug_leave_perm_users" aria-label="Thêm người dùng" placeholder="Chọn user (gõ tên để tìm)..." t-on-change="onPermUserAdd"/>
+                                        <input t-if="state.perm.groups.length" list="lug_leave_perm_groups" aria-label="Liên kết nhóm người dùng"
                                                placeholder="Liên kết nhóm người dùng (tự cập nhật user mới)..." t-on-change="onPermLugGroup"/>
                                     </div>
                                     <small class="text-muted">Áp dụng cho: <t t-esc="permEditUsers.length"/> User<t t-if="state.permEdit.lugGroups.length"> · user mới thêm vào nhóm liên kết sẽ tự có quyền</t></small>
@@ -200,9 +199,16 @@
                                     </tr></thead>
                                     <tbody t-foreach="state.perm.folders" t-as="f" t-key="f.id">
                                         <tr class="o_lug_perm_folder" t-on-click="() => this.togglePermFolder(f.id)">
-                                            <td><i t-att-class="'fa ' + (state.permClosed[f.id] ? 'fa-chevron-right' : 'fa-chevron-down')"/> <b t-esc="f.label"/></td>
+                                            <td>
+                                                <button type="button" class="o_lug_perm_folder_btn"
+                                                        t-att-aria-expanded="!state.permClosed[f.id] ? 'true' : 'false'"
+                                                        t-on-click.stop="() => this.togglePermFolder(f.id)">
+                                                    <i t-att-class="'fa ' + (state.permClosed[f.id] ? 'fa-chevron-right' : 'fa-chevron-down')"/>
+                                                    <b t-esc="f.label"/>
+                                                </button>
+                                            </td>
                                             <td t-foreach="permOps" t-as="op" t-key="op[0]" t-on-click.stop="() => {}">
-                                                <input type="checkbox" t-att-checked="folderChecked(f, op[0])" t-on-change="(ev) => this.onPermFolder(f, op[0], ev)"/>
+                                                <input type="checkbox" t-att-aria-label="f.label + ' - ' + op[1]" t-att-checked="folderChecked(f, op[0])" t-on-change="(ev) => this.onPermFolder(f, op[0], ev)"/>
                                             </td>
                                             <td/>
                                         </tr>
@@ -210,10 +216,10 @@
                                             <tr>
                                                 <td class="o_lug_perm_leaf" t-esc="m.label"/>
                                                 <td t-foreach="permOps" t-as="op" t-key="op[0]">
-                                                    <input type="checkbox" t-att-checked="state.permEdit.perms[m.key][op[0]]"
+                                                    <input type="checkbox" t-att-aria-label="m.label + ' - ' + op[1]" t-att-checked="state.permEdit.perms[m.key][op[0]]"
                                                            t-on-change="(ev) => this.onPermToggle(m.key, op[0], ev)"/>
                                                 </td>
-                                                <td><input type="checkbox" t-att-checked="permAll(m.key)" t-on-change="(ev) => this.onPermToggle(m.key, 'all', ev)"/></td>
+                                                <td><input type="checkbox" t-att-aria-label="m.label + ' - Tất cả'" t-att-checked="permAll(m.key)" t-on-change="(ev) => this.onPermToggle(m.key, 'all', ev)"/></td>
                                             </tr>
                                         </t>
                                     </tbody>
@@ -245,7 +251,7 @@
                         <div class="o_lug_ov_tools">
                             <div class="o_lug_ov_month">
                                 <i class="fa fa-calendar"/>
-                                <select t-on-change="onOvMonthChange">
+                                <select aria-label="Chọn tháng thống kê" t-on-change="onOvMonthChange">
                                     <option t-foreach="ovMonthOptions" t-as="opt" t-key="opt.value"
                                             t-att-value="opt.value" t-att-selected="opt.value === state.ovMonth"
                                             t-esc="opt.label"/>
@@ -321,6 +327,8 @@
                     <div class="o_lug_timeoff_switch" t-if="switchButtons.length > 1">
                         <button type="button" t-foreach="switchButtons" t-as="b" t-key="b.type"
                                 t-att-class="b.active ? 'active' : ''" t-att-title="b.label"
+                                t-att-aria-label="b.label"
+                                t-att-aria-pressed="b.active ? 'true' : 'false'"
                                 t-on-click="() => this.onSwitch(b.type)">
                             <i t-att-class="'fa ' + b.icon"/>
                         </button>
@@ -340,16 +348,19 @@
                     <div class="o_lug_status_pills">
                         <button type="button" t-foreach="approveStatusPills" t-as="p" t-key="p.key"
                                 t-att-class="'o_lug_pill is-' + p.key + (p.active ? ' active' : '')"
+                                t-att-aria-pressed="p.active ? 'true' : 'false'"
                                 t-on-click="() => this.onApproveStatus(p.key)">
                             <span t-esc="p.label"/>
                             <b class="o_lug_pill_cnt" t-esc="p.count"/>
                         </button>
                         <div class="o_lug_viewtabs">
                             <button type="button" t-att-class="'o_lug_vt' + (state.approveTab === 'list' ? ' is-active' : '')"
+                                    t-att-aria-pressed="state.approveTab === 'list' ? 'true' : 'false'"
                                     t-on-click="() => this.setApproveTab('list')">
                                 <i class="fa fa-list-ul me-2"/>Danh sách
                             </button>
                             <button type="button" t-att-class="'o_lug_vt' + (state.approveTab === 'flow' ? ' is-active' : '')"
+                                    t-att-aria-pressed="state.approveTab === 'flow' ? 'true' : 'false'"
                                     t-on-click="() => this.setApproveTab('flow')">
                                 <i class="fa fa-sitemap me-2"/>Sơ đồ quy trình duyệt phép
                             </button>
@@ -357,16 +368,16 @@
                     </div>
                     <div class="o_lug_filter_bar">
                         <div class="o_lug_flt">
-                            <label>Tháng</label>
-                            <select class="o_lug_flt_select" t-att-value="state.month" t-on-change="onApproveMonthChange">
+                            <label for="o_lug_app_month">Tháng</label>
+                            <select id="o_lug_app_month" class="o_lug_flt_select" t-att-value="state.month" t-on-change="onApproveMonthChange">
                                 <option t-foreach="approveMonthOptions" t-as="opt" t-key="opt.value"
                                         t-att-value="opt.value" t-att-selected="opt.value === state.month"
                                         t-esc="opt.label"/>
                             </select>
                         </div>
                         <div class="o_lug_flt">
-                            <label>Miền</label>
-                            <select class="o_lug_flt_select" t-att-value="state.approveMien" t-on-change="onApproveMienChange">
+                            <label for="o_lug_app_mien">Miền</label>
+                            <select id="o_lug_app_mien" class="o_lug_flt_select" t-att-value="state.approveMien" t-on-change="onApproveMienChange">
                                 <option value="">Tất cả miền</option>
                                 <option value="Bắc" t-att-selected="state.approveMien === 'Bắc'">Miền Bắc</option>
                                 <option value="Nam" t-att-selected="state.approveMien === 'Nam'">Miền Nam</option>
@@ -375,10 +386,10 @@
                             </select>
                         </div>
                         <div class="o_lug_flt o_lug_flt_store">
-                            <label>Cửa hàng</label>
+                            <label for="o_lug_app_store">Cửa hàng</label>
                             <div class="o_lug_flt_input_wrap">
                                 <i class="fa fa-search"/>
-                                <input type="text" class="o_lug_flt_input" list="o_lug_store_datalist"
+                                <input id="o_lug_app_store" type="text" class="o_lug_flt_input" list="o_lug_store_datalist"
                                        placeholder="Tất cả cửa hàng"
                                        t-att-value="state.approveStore"
                                        t-on-input="onApproveStoreInput"/>
@@ -388,8 +399,8 @@
                             </div>
                         </div>
                         <div class="o_lug_flt o_lug_flt_emp">
-                            <label>Tìm nhân viên</label>
-                            <input type="text" class="o_lug_flt_input" placeholder="Tên, mã NV..."
+                            <label for="o_lug_app_emp">Tìm nhân viên</label>
+                            <input id="o_lug_app_emp" type="text" class="o_lug_flt_input" placeholder="Tên, mã NV..."
                                    t-att-value="state.approveEmp"
                                    t-on-input="onApproveEmpInput"/>
                         </div>
@@ -414,16 +425,19 @@
                     <div class="o_lug_my_pills">
                         <button type="button" t-foreach="myStatusPills" t-as="p" t-key="p.key"
                                 t-att-class="'o_lug_mpill is-' + p.key + (p.active ? ' active' : '')"
+                                t-att-aria-pressed="p.active ? 'true' : 'false'"
                                 t-on-click="() => this.onMyStatus(p.key)">
                             <span t-esc="p.label"/>
                             <span class="o_lug_mpill_cnt" t-esc="p.count"/>
                         </button>
                         <div class="o_lug_viewtabs">
                             <button type="button" t-att-class="'o_lug_vt' + (state.approveTab === 'list' ? ' is-active' : '')"
+                                    t-att-aria-pressed="state.approveTab === 'list' ? 'true' : 'false'"
                                     t-on-click="() => this.setApproveTab('list')">
                                 <i class="fa fa-list-ul me-2"/>Danh sách
                             </button>
                             <button type="button" t-att-class="'o_lug_vt' + (state.approveTab === 'flow' ? ' is-active' : '')"
+                                    t-att-aria-pressed="state.approveTab === 'flow' ? 'true' : 'false'"
                                     t-on-click="() => this.setApproveTab('flow')">
                                 <i class="fa fa-sitemap me-2"/>Sơ đồ quy trình duyệt phép
                             </button>
@@ -431,16 +445,16 @@
                     </div>
                     <div class="o_lug_my_filters">
                         <div class="o_lug_mflt">
-                            <label>Năm / Tháng</label>
-                            <select class="o_lug_mflt_select" t-att-value="state.myPeriod" t-on-change="onMyPeriodChange">
+                            <label for="o_lug_my_period">Năm / Tháng</label>
+                            <select id="o_lug_my_period" class="o_lug_mflt_select" t-att-value="state.myPeriod" t-on-change="onMyPeriodChange">
                                 <option t-foreach="myPeriodOptions" t-as="opt" t-key="opt.value"
                                         t-att-value="opt.value" t-att-selected="opt.value === state.myPeriod"
                                         t-esc="opt.label"/>
                             </select>
                         </div>
                         <div class="o_lug_mflt">
-                            <label>Loại phép</label>
-                            <select class="o_lug_mflt_select" t-att-value="state.myType" t-on-change="onMyTypeChange">
+                            <label for="o_lug_my_type">Loại phép</label>
+                            <select id="o_lug_my_type" class="o_lug_mflt_select" t-att-value="state.myType" t-on-change="onMyTypeChange">
                                 <option value="">Tất cả</option>
                                 <option t-foreach="state.myTypes" t-as="tp" t-key="tp"
                                         t-att-value="tp" t-att-selected="tp === state.myType"
@@ -448,9 +462,9 @@
                             </select>
                         </div>
                         <div class="o_lug_mflt o_lug_mflt_search">
-                            <label>Tìm kiếm</label>
+                            <label for="o_lug_my_query">Tìm kiếm</label>
                             <div class="o_lug_mflt_input_wrap">
-                                <input type="text" class="o_lug_mflt_input"
+                                <input id="o_lug_my_query" type="text" class="o_lug_mflt_input"
                                        placeholder="Tìm lý do, người bàn giao..."
                                        t-att-value="state.myQuery"
                                        t-on-input="onMyQueryInput"/>
@@ -465,6 +479,7 @@
                     <div class="o_lug_status_pills">
                         <button type="button" t-foreach="dailyStatusPills" t-as="p" t-key="p.key"
                                 t-att-class="'o_lug_pill is-' + p.key + (p.active ? ' active' : '')"
+                                t-att-aria-pressed="p.active ? 'true' : 'false'"
                                 t-on-click="() => this.onDailyStatus(p.key)">
                             <span t-esc="p.label"/>
                             <b class="o_lug_pill_cnt" t-esc="p.count"/>
@@ -472,16 +487,16 @@
                     </div>
                     <div class="o_lug_filter_bar">
                         <div class="o_lug_flt">
-                            <label>Ngày</label>
+                            <label for="o_lug_daily_date">Ngày</label>
                             <div class="o_lug_daily_date_grp">
                                 <button type="button" t-att-class="'o_lug_daily_today_btn' + (isDailyToday ? ' active' : '')"
                                         t-on-click="onDailyToday">Hôm nay</button>
-                                <input type="date" class="o_lug_flt_input" t-att-value="state.dailyDate" t-on-change="onDailyDateChange"/>
+                                <input id="o_lug_daily_date" type="date" class="o_lug_flt_input" t-att-value="state.dailyDate" t-on-change="onDailyDateChange"/>
                             </div>
                         </div>
                         <div class="o_lug_flt">
-                            <label>Miền</label>
-                            <select class="o_lug_flt_select" t-att-value="state.dailyMien" t-on-change="onDailyMienChange">
+                            <label for="o_lug_daily_mien">Miền</label>
+                            <select id="o_lug_daily_mien" class="o_lug_flt_select" t-att-value="state.dailyMien" t-on-change="onDailyMienChange">
                                 <option value="">Tất cả miền</option>
                                 <option value="Bắc" t-att-selected="state.dailyMien === 'Bắc'">Miền Bắc</option>
                                 <option value="Nam" t-att-selected="state.dailyMien === 'Nam'">Miền Nam</option>
@@ -490,8 +505,8 @@
                             </select>
                         </div>
                         <div class="o_lug_flt o_lug_flt_emp">
-                            <label>Tìm nhân viên</label>
-                            <input type="text" class="o_lug_flt_input" placeholder="Tên, ID, mã bộ phận..."
+                            <label for="o_lug_daily_query">Tìm nhân viên</label>
+                            <input id="o_lug_daily_query" type="text" class="o_lug_flt_input" placeholder="Tên, ID, mã bộ phận..."
                                    t-att-value="state.dailyQuery"
                                    t-on-input="onDailyQueryInput"/>
                         </div>
@@ -512,7 +527,11 @@
                     </div>
                     <div class="o_lug_fb_empty" t-elif="!state.flowBoard.length">Không có đơn nào đang trong quy trình duyệt.</div>
                     <div t-foreach="state.flowBoard" t-as="fb" t-key="fb.id"
-                         t-att-class="'o_lug_fb_card is-' + fb.state" t-on-click="() => this.openForm(fb.id)" title="Mở đơn">
+                         role="button" tabindex="0"
+                         t-att-class="'o_lug_fb_card is-' + fb.state"
+                         t-on-click="() => this.openForm(fb.id)"
+                         t-on-keydown="(ev) => this.onFlowCardKeydown(ev, fb.id)"
+                         title="Mở đơn">
                         <div class="o_lug_fb_head">
                             <div class="o_lug_fb_who">
                                 <span class="o_lug_fb_emp" t-esc="fb.employee"/>

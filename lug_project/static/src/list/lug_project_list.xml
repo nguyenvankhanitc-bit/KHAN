@@ -653,8 +653,27 @@
                             </t>
                         </select>
                     </label>
-                    <span>Trạng thái: <b t-esc="state.flow.status_label"/></span>
-                    <span>Tiến độ: <b><t t-esc="state.flow.progress_pct"/>%</b></span>
+                    <t t-set="project_status" t-value="projectStatus"/>
+                    <span t-att-class="'o_lug_flow_stat is-' + project_status.tone">
+                        Trạng thái:
+                        <span class="o_lug_flow_tag">
+                            <i t-att-class="'fa ' + project_status.icon"/>
+                            <t t-esc="state.flow.status_label"/>
+                        </span>
+                    </span>
+                    <span t-att-class="'o_lug_flow_stat is-' + project_status.tone">
+                        Tiến độ:
+                        <span class="o_lug_flow_meter">
+                            <span t-att-style="barWidth(state.flow.progress_pct)"/>
+                        </span>
+                        <b><t t-esc="state.flow.progress_pct"/>%</b>
+                    </span>
+                    <ul class="o_lug_flow_legend" aria-label="Chú thích màu trạng thái">
+                        <li class="is-done">Hoàn thành</li>
+                        <li class="is-in_progress">Đang làm</li>
+                        <li class="is-draft">Chưa bắt đầu</li>
+                        <li class="is-late">Trễ hạn</li>
+                    </ul>
                     <button t-if="collapsibleStages.length"
                             type="button"
                             class="o_lug_ptab_mine o_lug_flow_toggle_all"
@@ -666,26 +685,34 @@
                 <div class="o_lug_ptab_scroll">
                     <ol class="o_lug_flow">
                         <li class="o_lug_flow_end is-done">
-                            <b>Bắt đầu</b>
+                            <b><i class="fa fa-flag"/> Bắt đầu</b>
                             <small t-esc="state.flow.date_start or 'Chưa đặt ngày'"/>
                         </li>
                         <li t-foreach="state.flow.stages" t-as="stage" t-key="stage.id"
                             t-att-class="'o_lug_flow_stage is-' + stage.state">
                             <t t-set="collapsed" t-value="state.collapsed[stage.id]"/>
+                            <t t-set="late" t-value="lateCount(stage)"/>
                             <button type="button"
                                     class="o_lug_flow_head"
                                     t-att-disabled="!stage.total"
                                     t-att-aria-expanded="stage.total ? (collapsed ? 'false' : 'true') : undefined"
                                     t-att-title="stage.total ? (collapsed ? 'Mở rộng giai đoạn' : 'Thu gọn giai đoạn') : undefined"
                                     t-on-click="() => this.toggleStage(stage.id)">
-                                <small>Giai đoạn <t t-esc="stage.index"/></small>
+                                <small>
+                                    Giai đoạn <t t-esc="stage.index"/>
+                                    <em t-if="late" class="o_lug_flow_tag is-late"><t t-esc="late"/> trễ hạn</em>
+                                </small>
                                 <b t-esc="stage.name"/>
                                 <span>
+                                    <i t-att-class="'fa ' + stateIcons[stage.state]"/>
                                     <t t-esc="stateLabels[stage.state]"/>
                                     <t t-if="stage.total"> · <t t-esc="stage.done"/>/<t t-esc="stage.total"/></t>
                                 </span>
                                 <i t-if="stage.total"
                                    t-att-class="'o_lug_flow_chevron fa ' + (collapsed ? 'fa-chevron-right' : 'fa-chevron-down')"/>
+                                <span t-if="stage.total" class="o_lug_flow_progress">
+                                    <span t-att-style="barWidth(stage.done, stage.total)"/>
+                                </span>
                             </button>
                             <t t-if="!collapsed">
                                 <button t-foreach="stage.tasks" t-as="task" t-key="task.id"
@@ -694,12 +721,22 @@
                                         t-on-click="() => this.openTask(task.id)">
                                     <b><t t-esc="task.stt"/> <t t-esc="task.name"/></b>
                                     <span t-esc="task.users.map((user) => user.name).join(', ') or 'Chưa có người phụ trách'"/>
-                                    <span><t t-esc="task.state_label"/><t t-if="task.deadline"> · Hạn <t t-esc="task.deadline"/></t><t t-if="task.late"> · <t t-esc="task.timeleft.label"/></t></span>
+                                    <span class="o_lug_flow_task_meta">
+                                        <span t-att-class="'o_lug_flow_tag is-' + task.state">
+                                            <i t-att-class="'fa ' + stateIcons[task.state]"/>
+                                            <t t-esc="task.state_label"/>
+                                        </span>
+                                        <span t-if="task.late" class="o_lug_flow_tag is-late">
+                                            <i t-att-class="'fa ' + stateIcons.late"/>
+                                            <t t-esc="task.timeleft.label"/>
+                                        </span>
+                                        <span t-if="task.deadline">Hạn <t t-esc="task.deadline"/></span>
+                                    </span>
                                 </button>
                             </t>
                         </li>
                         <li t-att-class="'o_lug_flow_end' + (state.flow.finished ? ' is-done' : '')">
-                            <b>Kết thúc</b>
+                            <b><i class="fa fa-flag-checkered"/> Kết thúc</b>
                             <small t-esc="state.flow.deadline ? 'Deadline ' + state.flow.deadline : 'Chưa đặt hạn'"/>
                         </li>
                     </ol>

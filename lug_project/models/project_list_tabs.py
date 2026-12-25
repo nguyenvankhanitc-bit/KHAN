@@ -257,6 +257,7 @@ class ProjectProjectListTabs(models.Model):
             date_start=self._lug_fmt_date(project.date_start),
             deadline=self._lug_fmt_date(project.lug_deadline or project.date),
             finished=workflow == "done",
+            status=workflow,
             status_label=self._LUG_WF_LABELS.get(workflow, workflow),
             progress_pct=project.lug_progress_pct or 0,
             stages=stages,

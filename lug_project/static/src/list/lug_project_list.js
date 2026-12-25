@@ -273,9 +273,45 @@ export class LugProjectFlow extends Component {
             todo: "Chờ thực hiện",
             empty: "Chưa có công việc",
         };
+        // Biểu tượng đi kèm màu trạng thái (giai đoạn + công việc) để không chỉ phân biệt bằng màu.
+        this.stateIcons = {
+            done: "fa-check-circle",
+            active: "fa-play-circle",
+            in_progress: "fa-play-circle",
+            todo: "fa-clock-o",
+            draft: "fa-clock-o",
+            empty: "fa-circle-o",
+            late: "fa-exclamation-circle",
+        };
         // collapsed: {stageId: true} — giữ nguyên khi tải lại sơ đồ hoặc đổi dự án.
         this.state = useState({ loading: true, error: "", projects: [], flow: false, collapsed: {} });
         onWillStart(() => this.load());
+    }
+
+    /** Màu + biểu tượng cho trạng thái dự án, dùng chung bảng màu trạng thái của sơ đồ. */
+    get projectStatus() {
+        const status = this.state.flow.status;
+        if (status === "done") {
+            return { tone: "done", icon: "fa-check-circle" };
+        }
+        if (status === "pause") {
+            return { tone: "empty", icon: "fa-pause-circle" };
+        }
+        if (status === "cancel" || status === "closed") {
+            return { tone: "late", icon: "fa-ban" };
+        }
+        return { tone: "in_progress", icon: "fa-play-circle" };
+    }
+
+    /** Số công việc trễ hạn (chưa hoàn thành, quá deadline) của giai đoạn. */
+    lateCount(stage) {
+        return stage.tasks.filter((task) => task.late).length;
+    }
+
+    /** Độ rộng thanh tiến độ, giới hạn 0–100%. */
+    barWidth(value, total = 100) {
+        const pct = total ? (Number(value) / total) * 100 : 0;
+        return `width: ${Math.min(100, Math.max(0, pct || 0))}%`;
     }
 
     /** Giai đoạn có công việc mới thu gọn/mở rộng được. */

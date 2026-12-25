@@ -549,6 +549,13 @@
                     </label>
                     <span>Trạng thái: <b t-esc="state.flow.status_label"/></span>
                     <span>Tiến độ: <b><t t-esc="state.flow.progress_pct"/>%</b></span>
+                    <button t-if="collapsibleStages.length"
+                            type="button"
+                            class="o_lug_ptab_mine o_lug_flow_toggle_all"
+                            t-on-click="toggleAllStages">
+                        <i t-att-class="'fa ' + (allCollapsed ? 'fa-expand' : 'fa-compress')"/>
+                        <t t-esc="allCollapsed ? 'Mở rộng tất cả' : 'Thu gọn tất cả'"/>
+                    </button>
                 </div>
                 <div class="o_lug_ptab_scroll">
                     <ol class="o_lug_flow">
@@ -558,22 +565,32 @@
                         </li>
                         <li t-foreach="state.flow.stages" t-as="stage" t-key="stage.id"
                             t-att-class="'o_lug_flow_stage is-' + stage.state">
-                            <div class="o_lug_flow_head">
+                            <t t-set="collapsed" t-value="state.collapsed[stage.id]"/>
+                            <button type="button"
+                                    class="o_lug_flow_head"
+                                    t-att-disabled="!stage.total"
+                                    t-att-aria-expanded="stage.total ? (collapsed ? 'false' : 'true') : undefined"
+                                    t-att-title="stage.total ? (collapsed ? 'Mở rộng giai đoạn' : 'Thu gọn giai đoạn') : undefined"
+                                    t-on-click="() => this.toggleStage(stage.id)">
                                 <small>Giai đoạn <t t-esc="stage.index"/></small>
                                 <b t-esc="stage.name"/>
                                 <span>
                                     <t t-esc="stateLabels[stage.state]"/>
                                     <t t-if="stage.total"> · <t t-esc="stage.done"/>/<t t-esc="stage.total"/></t>
                                 </span>
-                            </div>
-                            <button t-foreach="stage.tasks" t-as="task" t-key="task.id"
-                                    type="button"
-                                    t-att-class="'o_lug_flow_task is-' + (task.late ? 'late' : task.state)"
-                                    t-on-click="() => this.openTask(task.id)">
-                                <b><t t-esc="task.stt"/> <t t-esc="task.name"/></b>
-                                <span t-esc="task.users.map((user) => user.name).join(', ') or 'Chưa có người phụ trách'"/>
-                                <span><t t-esc="task.state_label"/><t t-if="task.deadline"> · Hạn <t t-esc="task.deadline"/></t><t t-if="task.late"> · <t t-esc="task.timeleft.label"/></t></span>
+                                <i t-if="stage.total"
+                                   t-att-class="'o_lug_flow_chevron fa ' + (collapsed ? 'fa-chevron-right' : 'fa-chevron-down')"/>
                             </button>
+                            <t t-if="!collapsed">
+                                <button t-foreach="stage.tasks" t-as="task" t-key="task.id"
+                                        type="button"
+                                        t-att-class="'o_lug_flow_task is-' + (task.late ? 'late' : task.state)"
+                                        t-on-click="() => this.openTask(task.id)">
+                                    <b><t t-esc="task.stt"/> <t t-esc="task.name"/></b>
+                                    <span t-esc="task.users.map((user) => user.name).join(', ') or 'Chưa có người phụ trách'"/>
+                                    <span><t t-esc="task.state_label"/><t t-if="task.deadline"> · Hạn <t t-esc="task.deadline"/></t><t t-if="task.late"> · <t t-esc="task.timeleft.label"/></t></span>
+                                </button>
+                            </t>
                         </li>
                         <li t-att-class="'o_lug_flow_end' + (state.flow.finished ? ' is-done' : '')">
                             <b>Kết thúc</b>

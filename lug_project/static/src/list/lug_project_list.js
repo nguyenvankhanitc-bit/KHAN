@@ -152,8 +152,29 @@ export class LugProjectFlow extends Component {
             todo: "Chờ thực hiện",
             empty: "Chưa có công việc",
         };
-        this.state = useState({ loading: true, error: "", projects: [], flow: false });
+        // collapsed: {stageId: true} — giữ nguyên khi tải lại sơ đồ hoặc đổi dự án.
+        this.state = useState({ loading: true, error: "", projects: [], flow: false, collapsed: {} });
         onWillStart(() => this.load());
+    }
+
+    /** Giai đoạn có công việc mới thu gọn/mở rộng được. */
+    get collapsibleStages() {
+        return this.state.flow.stages.filter((stage) => stage.total);
+    }
+
+    get allCollapsed() {
+        return this.collapsibleStages.every((stage) => this.state.collapsed[stage.id]);
+    }
+
+    toggleStage(stageId) {
+        this.state.collapsed[stageId] = !this.state.collapsed[stageId];
+    }
+
+    toggleAllStages() {
+        const collapse = !this.allCollapsed;
+        for (const stage of this.collapsibleStages) {
+            this.state.collapsed[stage.id] = collapse;
+        }
     }
 
     async load(projectId = false) {

@@ -2210,3 +2210,26 @@ body.o_lps_sidebar_resizing {
         }
     }
 }
+
+/* Thanh phân cách menu trái / nội dung: hiện rõ (trước đây trùng màu nền xám nên gần như không thấy) */
+.o_lug_project_shell .o_lps_ruler.o_lps_ruler {
+    background: #e2e8f0;
+    border-left: 1px solid #cbd5e1;
+    border-right: 1px solid #cbd5e1;
+
+    .o_lps_sidebar_resizer_grip {
+        background: #94a3b8;
+        box-shadow: -3px 0 0 #cbd5e1, 3px 0 0 #cbd5e1;
+    }
+
+    &:hover,
+    &.active {
+        background: #ddd6fe;
+        border-color: #a78bfa;
+
+        .o_lps_sidebar_resizer_grip {
+            background: #7c3aed;
+            box-shadow: -3px 0 0 rgba(124, 58, 237, 0.35), 3px 0 0 rgba(124, 58, 237, 0.35);
+        }
+    }
+}

@@ -4,8 +4,15 @@ import { Component, onWillStart, useState } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 import { debounce } from "@web/core/utils/timing";
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
+import { lugRoman } from "../lug_roman";
 
 const PAGE_SIZE = 35;
+
+const LIST_TABS = [
+    { key: "projects", label: "Dự án", icon: "fa-folder-open-o" },
+    { key: "people", label: "Công việc cá nhân", icon: "fa-user" },
+    { key: "flow", label: "Sơ đồ quy trình", icon: "fa-sitemap" },
+];
 
 const WORKFLOW_OPTIONS = [
     { key: "progress", label: "Đang làm" },
@@ -14,8 +21,171 @@ const WORKFLOW_OPTIONS = [
     { key: "cancel", label: "Hủy" },
 ];
 
+/** Lỗi server → câu hiển thị được cho người dùng. */
+function rpcErrorMessage(error, fallback) {
+    return error?.data?.message || fallback;
+}
+
+/** Tab "Công việc cá nhân": công việc dự án gom theo từng nhân sự. */
+export class LugProjectPeople extends Component {
+    static template = "lug_project.LugProjectPeople";
+    static props = {};
+
+    setup() {
+        this.orm = useService("orm");
+        this.action = useService("action");
+        this.state = useState({
+            loading: true,
+            error: "",
+            uid: 0,
+            people: [],
+            projects: [],
+            search: "",
+            userId: "",
+            projectId: "",
+            status: "",
+            collapsed: {},
+        });
+        onWillStart(() => this.load());
+    }
+
+    async load() {
+        try {
+            const data = await this.orm.call("project.project", "get_lug_people_tasks", []);
+            Object.assign(this.state, data, { error: "" });
+        } catch (error) {
+            console.error(error);
+            this.state.error = rpcErrorMessage(error, "Không tải được công việc cá nhân.");
+        } finally {
+            this.state.loading = false;
+        }
+    }
+
+    matchTask(task, person) {
+        const { projectId, status, search } = this.state;
+        if (projectId && task.project.id !== Number(projectId)) {
+            return false;
+        }
+        if (status === "late" ? !task.late : status && task.state !== status) {
+            return false;
+        }
+        const query = search.trim().toLowerCase();
+        return (
+            !query ||
+            [person.name, task.name, task.project.code, task.project.name].some((text) =>
+                text.toLowerCase().includes(query)
+            )
+        );
+    }
+
+    /** Các dự án (trong bộ lọc) mà người này tham gia nhưng chưa được giao việc nào. */
+    idleProjects(person) {
+        const { projectId, status, search } = this.state;
+        const inScope = (project) => !projectId || project.id === Number(projectId);
+        if (status || person.tasks.some((task) => inScope(task.project))) {
+            return [];
+        }
+        const query = search.trim().toLowerCase();
+        const projects = person.projects.filter(inScope);
+        const matched =
+            !query ||
+            [person.name, ...projects.flatMap((p) => [p.code, p.name])].some((text) =>
+                text.toLowerCase().includes(query)
+            );
+        return matched ? projects : [];
+    }
+
+    get groups() {
+        const groups = [];
+        for (const person of this.state.people) {
+            if (this.state.userId && person.id !== Number(this.state.userId)) {
+                continue;
+            }
+            const tasks = person.tasks.filter((task) => this.matchTask(task, person));
+            const idleProjects = this.idleProjects(person);
+            if (tasks.length || idleProjects.length) {
+                groups.push({
+                    person,
+                    tasks,
+                    idleProjects,
+                    done: tasks.filter((task) => task.state === "done").length,
+                    late: tasks.filter((task) => task.late).length,
+                });
+            }
+        }
+        return groups;
+    }
+
+    get isMine() {
+        return Number(this.state.userId) === this.state.uid;
+    }
+
+    toggleMine() {
+        this.state.userId = this.isMine ? "" : String(this.state.uid);
+    }
+
+    onFilter(field, ev) {
+        this.state[field] = ev.target.value;
+    }
+
+    toggleGroup(personId) {
+        this.state.collapsed[personId] = !this.state.collapsed[personId];
+    }
+
+    async openTask(taskId) {
+        const act = await this.orm.call("project.stage.task", "action_open_popup", [[taskId]]);
+        await this.action.doAction(act, { onClose: () => this.load() });
+    }
+}
+
+/** Tab "Sơ đồ quy trình": các giai đoạn của 1 dự án nối tiếp nhau, kèm công việc. */
+export class LugProjectFlow extends Component {
+    static template = "lug_project.LugProjectFlow";
+    static props = {};
+
+    setup() {
+        this.orm = useService("orm");
+        this.action = useService("action");
+        this.stateLabels = {
+            done: "Hoàn thành",
+            active: "Đang thực hiện",
+            todo: "Chờ thực hiện",
+            empty: "Chưa có công việc",
+        };
+        this.state = useState({ loading: true, error: "", projects: [], flow: false });
+        onWillStart(() => this.load());
+    }
+
+    async load(projectId = false) {
+        const request = (this.lastRequest = Symbol());
+        try {
+            const data = await this.orm.call("project.project", "get_lug_project_flow", [projectId]);
+            if (request === this.lastRequest) {
+                Object.assign(this.state, data, { error: "" });
+            }
+        } catch (error) {
+            console.error(error);
+            if (request === this.lastRequest) {
+                this.state.error = rpcErrorMessage(error, "Không tải được sơ đồ quy trình.");
+            }
+        } finally {
+            this.state.loading = false;
+        }
+    }
+
+    onProjectChange(ev) {
+        this.load(Number(ev.target.value));
+    }
+
+    async openTask(taskId) {
+        const act = await this.orm.call("project.stage.task", "action_open_popup", [[taskId]]);
+        await this.action.doAction(act, { onClose: () => this.load(this.state.flow.id) });
+    }
+}
+
 export class LugProjectList extends Component {
     static template = "lug_project.LugProjectList";
+    static components = { LugProjectPeople, LugProjectFlow };
     static props = {
         onNew: { type: Function, optional: true },
         onGantt: { type: Function, optional: true },
@@ -46,7 +216,9 @@ export class LugProjectList extends Component {
         this.dialog = useService("dialog");
         this.notification = useService("notification");
         this.workflowOptions = WORKFLOW_OPTIONS;
+        this.tabs = LIST_TABS;
         this.state = useState({
+            tab: "projects",
             loading: true,
             exporting: false,
             search: "",
@@ -76,6 +248,24 @@ export class LugProjectList extends Component {
             await this.loadMeta();
             await this.loadList();
         });
+    }
+
+    /** Thùng rác và Dự án trễ hạn dùng chung component này nhưng không có tab. */
+    get showTabs() {
+        return !this.props.archived && !this.props.overdue;
+    }
+
+    async setTab(tab) {
+        if (tab === this.state.tab) {
+            return;
+        }
+        this.state.tab = tab;
+        if (tab === "projects") {
+            // Công việc có thể đã được sửa ở 2 tab kia.
+            const openId = this.state.expandedId;
+            this.state.details = {};
+            await Promise.all([this.reloadListSilently(), openId && this.loadDetail(openId)]);
+        }
     }
 
     get pagerLabel() {
@@ -148,8 +338,12 @@ export class LugProjectList extends Component {
         const closed = row.status === "done" || row.status === "cancel";
         const statusTone = late && !closed ? "late" : row.status || "progress";
         const donutColor = late ? "#ef4444" : pct >= 50 ? "#22c55e" : "#f59e0b";
-        const labels = ["Chuẩn bị", "Thực hiện", "Nghiệm thu", "Đóng DA"];
         const steps = (row.phase && row.phase.steps) || [];
+        // Dự án có hơn 4 giai đoạn (vd: điền theo mẫu EVENT) thì hiện đúng tên từng giai đoạn.
+        const labels =
+            steps.length > 4
+                ? steps.map((step) => step.name.replace(/\s*\([^)]*\)/g, ""))
+                : ["Chuẩn bị", "Thực hiện", "Nghiệm thu", "Đóng DA"];
         const type = row.type || {};
         const assignees = row.assignees && row.assignees.users ? row.assignees : { users: [], extra: 0 };
         return Object.assign(row, {
@@ -159,7 +353,7 @@ export class LugProjectList extends Component {
             donut_style: "background: conic-gradient(" + donutColor + " " + pct * 3.6 + "deg, #e2e8f0 0deg);",
             bar_class: late ? "is-late" : pct >= 50 ? "is-high" : "is-mid",
             pills: labels.map((name, index) => ({
-                index: index + 1,
+                index: lugRoman(index + 1),
                 name: name,
                 state: (steps[index] && steps[index].state) || "todo",
             })),
@@ -543,6 +737,26 @@ export class LugProjectList extends Component {
         if (act) {
             await this.action.doAction(act);
         }
+    }
+
+    /** Gom công việc theo nhóm (giai đoạn): các giai đoạn cùng tên liền nhau gộp thành 1 nhóm. */
+    phaseGroups(detail) {
+        const groups = [];
+        for (const stage of (detail && detail.stages) || []) {
+            const label = stage.phase_label || "";
+            let g = groups.length ? groups[groups.length - 1] : null;
+            if (!g || g.label !== label) {
+                g = { key: stage.id, label, tone: stage.phase_tone, tasks: [], done: 0 };
+                groups.push(g);
+            }
+            for (const task of stage.tasks || []) {
+                g.tasks.push(task);
+                if (task.state === "done") {
+                    g.done += 1;
+                }
+            }
+        }
+        return groups;
     }
 
     async toggleTaskDone(projectId, taskId, isDone) {

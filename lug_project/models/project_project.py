@@ -93,12 +93,22 @@ class ProjectProject(models.Model):
             ("internal", "Nội bộ"),
             ("partner", "Đối tác"),
         ],
-        string="Người phụ trách",
+        string="Phân loại phụ trách",
         tracking=True,
     )
+    lug_pic_ids = fields.Many2many(
+        "res.users",
+        "lug_project_pic_rel",
+        "project_id",
+        "user_id",
+        string="Người phụ trách",
+        domain="[('share', '=', False)]",
+        tracking=True,
+    )
+    # Người phụ trách chính: luôn là 1 người trong lug_pic_ids, xem _lug_apply_pic_vals.
     lug_pic_id = fields.Many2one(
         "res.users",
-        string="Người phụ trách",
+        string="Người phụ trách chính",
         tracking=True,
         domain="[('share', '=', False)]",
         index=True,
@@ -444,6 +454,64 @@ class ProjectProject(models.Model):
             if not self.lug_pic_type:
                 self.lug_pic_type = "internal"
 
+    @api.onchange("lug_pic_ids")
+    def _onchange_lug_pic_ids(self):
+        pics = self.lug_pic_ids._origin
+        if pics and self.lug_pic_id._origin not in pics:
+            self.lug_pic_id = pics[0]
+            self.user_id = pics[0]
+
+    @api.model
+    def _lug_command_ids(self, commands, current_ids=()):
+        """Danh sách id (giữ thứ tự chọn) sau khi áp các lệnh Many2many lên ``current_ids``."""
+        ids = list(current_ids)
+        for command in commands or []:
+            if isinstance(command, int):
+                command = (4, command)
+            code = command[0]
+            if code == 6:
+                ids = list(command[2])
+            elif code == 5:
+                ids = []
+            elif code == 4 and command[1] not in ids:
+                ids.append(command[1])
+            elif code in (2, 3) and command[1] in ids:
+                ids.remove(command[1])
+        return ids
+
+    def _lug_apply_pic_vals(self, vals, project=None):
+        """Giữ lug_pic_ids và người phụ trách chính (lug_pic_id, user_id) khớp nhau, sửa thẳng ``vals``.
+
+        ``project`` là dự án đang ghi, bỏ trống khi tạo mới.
+        """
+        old_primary = project.lug_pic_id.id if project else False
+        pic_ids = []
+        if "lug_pic_ids" in vals:
+            pic_ids = self._lug_command_ids(vals["lug_pic_ids"], project.lug_pic_ids.ids if project else ())
+        if pic_ids or ("lug_pic_ids" in vals and "lug_pic_id" not in vals):
+            primary = vals.get("lug_pic_id") or old_primary
+            if primary not in pic_ids:
+                primary = pic_ids[0] if pic_ids else False
+            vals.update(
+                lug_pic_id=primary,
+                lug_pic_type="internal" if primary else False,
+                lug_pic_partner_name=False,
+            )
+        elif "lug_pic_id" in vals:
+            # Nơi khác chỉ ghi 1 người phụ trách.
+            primary = vals["lug_pic_id"]
+            pic_ids = [primary] if primary else []
+            vals["lug_pic_ids"] = [(6, 0, pic_ids)]
+        else:
+            return
+        if primary and primary != old_primary and not vals.get("user_id"):
+            vals["user_id"] = primary
+        # Người phụ trách phải thuộc nhóm phụ trách thì mới được giao công việc giai đoạn.
+        if pic_ids and (not project or vals.get("lug_pic_pool_ids") or project.lug_pic_pool_ids):
+            vals["lug_pic_pool_ids"] = list(vals.get("lug_pic_pool_ids") or []) + [
+                (4, user_id) for user_id in pic_ids
+            ]
+
     @api.constrains("date_start", "lug_deadline")
     def _check_lug_deadline(self):
         for rec in self:
@@ -504,6 +572,57 @@ class ProjectProject(models.Model):
             (0, 0, {"name": False, "sequence": row.get("sequence") or (index + 1) * 10})
             for index, row in enumerate(rows)
         ]
+
+    @api.model
+    def _lug_drop_blank_stage_lines(self, vals):
+        """Bỏ các giai đoạn trống mặc định của form khi loại dự án tự điền giai đoạn mẫu."""
+        project_type = self.env["lug.project.type"].browse(vals["lug_type_id"])
+        if self.env["lug.project.work.item"]._lug_template_stages(project_type):
+            vals["stage_line_ids"] = [
+                command for command in vals.get("stage_line_ids") or []
+                if command[0] != 0
+                or (command[2].get("name") or "").strip()
+                or command[2].get("task_ids")
+            ]
+
+    def _lug_fill_template_stages(self):
+        """Điền giai đoạn, công việc và người phụ trách mẫu cho dự án chưa có công việc nào."""
+        Item = self.env["lug.project.work.item"]
+        for project in self:
+            if not project.lug_type_id or project.stage_line_ids.task_ids:
+                continue
+            stages = Item._lug_template_stages(project.lug_type_id)
+            if not stages:
+                continue
+            if project.lug_pic_pool_ids:
+                # Người phụ trách công việc phải thuộc nhóm phụ trách của dự án.
+                users = self.env["res.users"].union(
+                    *(task["users"] for stage in stages for task in stage["tasks"])
+                )
+                project.with_context(lug_sync_lock=True).write(
+                    {"lug_pic_pool_ids": [(4, user.id) for user in users]}
+                )
+            project.stage_line_ids.filtered(
+                lambda line: not (line.name or "").strip() and not line.task_ids
+            ).unlink()
+            first = max(project.stage_line_ids.mapped("sequence") or [0])
+            lines = self.env["project.stage.line"].create([
+                {"project_id": project.id, "name": stage["name"], "sequence": first + index * 10}
+                for index, stage in enumerate(stages, 1)
+            ])
+            self.env["project.stage.task"].with_context(lug_template_fill=True).create([
+                {
+                    "stage_id": line.id,
+                    "sequence": index * 10,
+                    "name": task["name"],
+                    "user_ids": [(6, 0, task["users"].ids)],
+                    "execution_date": task["execution_date"] or project.date_start,
+                    "deadline": task["deadline"] or project.lug_deadline or project.date,
+                    "notes": task["notes"],
+                }
+                for line, stage in zip(lines, stages)
+                for index, task in enumerate(stage["tasks"], 1)
+            ])
 
     def _lug_ensure_stages(self):
         Stage = self.env["lug.project.stage"]
@@ -823,9 +942,9 @@ class ProjectProject(models.Model):
                 for u in (project.lug_assignee_ids or []):
                     if u and u not in users:
                         users.append(u)
-                primary_user = project.lug_pic_id or project.user_id
-                if primary_user and primary_user not in users:
-                    users.append(primary_user)
+                for u in (project.lug_pic_ids or project.lug_pic_id or project.user_id or []):
+                    if u and u not in users:
+                        users.append(u)
                 if not users:
                     continue
 
@@ -870,7 +989,12 @@ class ProjectProject(models.Model):
                     else []
                 )
                 if not existing_daily_tasks and hasattr(proj_rec, "daily_task_ids") and proj_rec.daily_task_ids:
-                    existing_daily_tasks = proj_rec.daily_task_ids.exists()
+                    # daily_task_ids gồm cả việc hàng ngày của từng công việc: không được đụng tới.
+                    existing_daily_tasks = [
+                        dt for dt in proj_rec.daily_task_ids.exists()
+                        if not getattr(dt, "lug_origin_stage_task_id", False)
+                        and not getattr(dt, "lug_origin_project_task_id", False)
+                    ]
                 if not existing_daily_tasks and hasattr(proj_rec, "lug_daily_task_id") and proj_rec.lug_daily_task_id and hasattr(proj_rec.lug_daily_task_id, "exists"):
                     existing_daily_tasks = proj_rec.lug_daily_task_id.exists()
                 existing_by_emp = {dt.assignee_id.id: dt for dt in existing_daily_tasks if getattr(dt, "assignee_id", False)}
@@ -954,16 +1078,14 @@ class ProjectProject(models.Model):
             vals["name"] = self._lug_name_from_vals(vals)
             if vals.get("lug_pic_type") == "partner":
                 vals["lug_pic_id"] = False
-            elif vals.get("lug_pic_type") == "internal" and vals.get("lug_pic_id") and not vals.get("user_id"):
-                vals["user_id"] = vals["lug_pic_id"]
-            elif vals.get("lug_pic_id") and not vals.get("user_id"):
-                vals["user_id"] = vals["lug_pic_id"]
-            if vals.get("lug_pic_id") and not vals.get("lug_pic_pool_ids"):
-                vals["lug_pic_pool_ids"] = [(4, vals["lug_pic_id"])]
+            self._lug_apply_pic_vals(vals)
+            if vals.get("lug_type_id"):
+                self._lug_drop_blank_stage_lines(vals)
             vals.setdefault("allow_milestones", True)
             vals.setdefault("lug_workflow_state", "todo")
         records = super().create(vals_list)
         records._lug_fill_stt()
+        records._lug_fill_template_stages()
         records._lug_ensure_stages()
         records._lug_ensure_stage_lines()
         if not self.env.context.get("lug_sync_lock"):
@@ -971,14 +1093,18 @@ class ProjectProject(models.Model):
         return records
 
     def write(self, vals):
+        if len(self) > 1 and ("lug_pic_ids" in vals or "lug_pic_id" in vals):
+            # Người phụ trách chính phụ thuộc từng dự án.
+            for project in self:
+                project.write(vals)
+            return True
         if vals.get("lug_pic_type") == "partner":
             vals = dict(vals, lug_pic_id=False)
         elif vals.get("lug_pic_type") == "internal":
             vals = dict(vals, lug_pic_partner_name=False)
-            if vals.get("lug_pic_id") and "user_id" not in vals:
-                vals["user_id"] = vals["lug_pic_id"]
-        elif vals.get("lug_pic_id") and "user_id" not in vals:
-            vals = dict(vals, user_id=vals["lug_pic_id"])
+        if self and ("lug_pic_ids" in vals or "lug_pic_id" in vals):
+            vals = dict(vals)
+            self._lug_apply_pic_vals(vals, project=self)
         incoming_name = str(vals.get("name") or "").strip() if "name" in vals else None
         if "lug_content" in vals or incoming_name in ("", "Dự án mới"):
             vals = dict(vals)
@@ -1002,6 +1128,7 @@ class ProjectProject(models.Model):
                 "lug_content",
                 "lug_pic_type",
                 "lug_pic_id",
+                "lug_pic_ids",
                 "lug_pic_partner_name",
                 "user_id",
                 "lug_assignee_ids",

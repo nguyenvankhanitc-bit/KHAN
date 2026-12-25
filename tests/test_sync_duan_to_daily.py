@@ -385,6 +385,7 @@ class TestDuanToDailyTaskSync(unittest.TestCase):
         project.name = "Siêu thị LUG GO Bà Rịa"
         project.lug_content = "Cải tạo và khai trương LUG GO Bà Rịa"
         project.lug_pic_id = self.mock_user1
+        project.lug_pic_ids = [self.mock_user1]
         project.user_id = self.mock_pm
         project.lug_assignee_ids = []
         project.lug_deadline = "2026-11-20"

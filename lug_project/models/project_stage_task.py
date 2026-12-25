@@ -207,7 +207,8 @@ class ProjectStageTask(models.Model):
     @api.constrains("user_ids", "staff_ids")
     def _check_user_ids(self):
         for rec in self:
-            if not rec.user_ids:
+            # Công việc mẫu chưa có người trong Cấu hình thì để trống, gán sau.
+            if not rec.user_ids and not self.env.context.get("lug_template_fill"):
                 raise ValidationError("Vui lòng chọn Người phụ trách cho công việc.")
             project = rec.project_id or (rec.stage_id and rec.stage_id.project_id)
             if project:

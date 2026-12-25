@@ -213,7 +213,7 @@
                                         <div t-att-class="'o_lug_dash_bar ' + row.bar_class">
                                             <i t-att-style="'width:' + row.progress_pct + '%'"/>
                                         </div>
-                                        <div class="o_lug_dash_phases_cap">4 GIAI ĐOẠN QUẢN TRỊ DỰ ÁN</div>
+                                        <div class="o_lug_dash_phases_cap"><t t-esc="row.pills.length"/> GIAI ĐOẠN QUẢN TRỊ DỰ ÁN</div>
                                         <div class="o_lug_dash_pills">
                                             <t t-foreach="row.pills" t-as="pill" t-key="pill.index">
                                                 <span t-att-class="'o_lug_dash_pill is-' + pill.state">

@@ -7,6 +7,7 @@ import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_d
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { X2ManyField, x2ManyField } from "@web/views/fields/x2many/x2many_field";
+import { lugRoman } from "../lug_roman";
 
 const HEADER_COLORS = ["#7c3aed", "#2563eb", "#059669", "#d97706", "#db2777", "#0891b2"];
 
@@ -75,6 +76,7 @@ export class LugStageCardsField extends X2ManyField {
         this.state = useState({
             tasksByStage: {},
             collapsed: {},
+            template: [],
         });
         this.canOpenRecord = false;
         onWillStart(() => this._refreshTasks());
@@ -83,6 +85,12 @@ export class LugStageCardsField extends X2ManyField {
                 this._refreshTasks();
             },
             () => [this._stageIdKey()]
+        );
+        useEffect(
+            () => {
+                this._loadTemplate();
+            },
+            () => [this._templateTypeId()]
         );
     }
 
@@ -100,20 +108,64 @@ export class LugStageCardsField extends X2ManyField {
         });
     }
 
+    /** Loại dự án đang chọn khi dự án chưa lưu; đã lưu thì công việc là dữ liệu thật. */
+    _templateTypeId() {
+        const record = this.props.record;
+        return record.resId ? false : many2oneId(record.data.lug_type_id);
+    }
+
+    async _loadTemplate() {
+        const typeId = this._templateTypeId();
+        const template = typeId
+            ? await this.orm.call("lug.project.work.item", "get_lug_template_stages", [typeId])
+            : [];
+        if (typeId === this._templateTypeId()) {
+            this.state.template = template;
+        }
+    }
+
+    /** Đang xem trước giai đoạn mẫu (sẽ được tạo khi bấm Lưu). */
+    get isPreview() {
+        return !this.props.record.resId && this.state.template.length > 0;
+    }
+
+    _taskRow(task) {
+        return {
+            ...task,
+            deadlineLabel: formatDate(task.deadline),
+            executionDateLabel: formatDate(task.execution_date),
+            userName: task.user_display || "—",
+            supervisorName: task.supervisor_display || "—",
+            stateLabel: STATE_LABEL[task.state] || task.state,
+            costLabel: formatMoney(task.cost),
+            timeleftLabel: task.timeleft || "—",
+            timeleftClass: this._timeleftClass(task),
+        };
+    }
+
     get cards() {
+        if (this.isPreview) {
+            return this.state.template.map((stage, index) => {
+                const key = `tpl-${index + 1}`;
+                return {
+                    key,
+                    record: false,
+                    stageId: false,
+                    number: index + 1,
+                    roman: lugRoman(index + 1),
+                    name: stage.name,
+                    color: HEADER_COLORS[index % HEADER_COLORS.length],
+                    tasks: stage.tasks.map((task) => this._taskRow(task)),
+                    totalCost: formatMoney(0),
+                    collapsed: this.isCollapsed(key, index),
+                };
+            });
+        }
         return this.stages.map((stage, index) => {
             const stageId = typeof stage.resId === "number" ? stage.resId : false;
-            const tasks = (this.state.tasksByStage[stageId] || []).map((task) => ({
-                ...task,
-                deadlineLabel: formatDate(task.deadline),
-                executionDateLabel: formatDate(task.execution_date),
-                userName: task.user_display || "—",
-                supervisorName: task.supervisor_display || "—",
-                stateLabel: STATE_LABEL[task.state] || task.state,
-                costLabel: formatMoney(task.cost),
-                timeleftLabel: task.timeleft || "—",
-                timeleftClass: this._timeleftClass(task),
-            }));
+            const tasks = (this.state.tasksByStage[stageId] || []).map((task) =>
+                this._taskRow(task)
+            );
             const total = tasks.reduce((sum, task) => sum + Number(task.cost || 0), 0);
             const key = stage.id || stage.resId || index;
             return {
@@ -121,6 +173,7 @@ export class LugStageCardsField extends X2ManyField {
                 record: stage,
                 stageId,
                 number: index + 1,
+                roman: lugRoman(index + 1),
                 name: DEFAULT_STAGE_NAMES.has(String(stage.data.name || "").trim())
                     ? ""
                     : (stage.data.name || ""),
@@ -263,7 +316,7 @@ export class LugStageCardsField extends X2ManyField {
     }
 
     async onOpenTask(taskId) {
-        if (!taskId) {
+        if (!taskId || this.isPreview) {
             return;
         }
         const action = await this.orm.call("project.stage.task", "action_open_popup", [[taskId]]);

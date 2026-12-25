@@ -3,14 +3,17 @@
     <t t-name="lug_project.LugStageCardsField">
         <div class="o_lug_stage_cards stage_custom_container">
             <h3 class="o_lug_sc_title">Công việc phân bổ theo giai đoạn</h3>
+            <p t-if="isPreview" class="text-muted">
+                Công việc và người phụ trách mẫu lấy từ Cấu hình → Công việc dự án. Bấm Lưu để tạo, sau đó bấm vào từng dòng để sửa.
+            </p>
             <t t-foreach="cards" t-as="card" t-key="card.key">
                 <div t-att-class="'o_lug_sc_card stage_custom_container' + (card.collapsed ? ' is-collapsed' : '')">
                     <div class="o_lug_sc_head stage_header_bar" t-attf-style="background: {{card.color}}"
                          t-on-click="(ev) => this.toggle(card, ev)">
                         <span class="o_lug_sc_chevron" t-esc="card.collapsed ? '▸' : '▾'"/>
                         <div class="o_lug_sc_head_title stage_title_center">
-                            <strong>GIAI ĐOẠN <t t-esc="card.number"/>:</strong>
-                            <t t-if="canEdit">
+                            <strong>GIAI ĐOẠN <t t-esc="card.roman"/>:</strong>
+                            <t t-if="canEdit and !isPreview">
                                 <input type="text" class="o_lug_sc_name_input"
                                        placeholder="Nhập nội dung"
                                        t-att-value="card.name"
@@ -73,7 +76,7 @@
                                             <td class="is-note" t-esc="task.notes || '—'"/>
                                             <td class="is-cost" t-esc="task.costLabel"/>
                                             <td t-if="canEdit" class="is-act">
-                                                <button type="button" class="o_lug_sc_del"
+                                                <button t-if="!isPreview" type="button" class="o_lug_sc_del"
                                                         title="Xóa"
                                                         t-on-click.stop="() => this.onDeleteTask(task.id)">×</button>
                                             </td>
@@ -97,7 +100,7 @@
                     </div>
                 </div>
             </t>
-            <div t-if="canEdit" class="o_lug_sc_footer">
+            <div t-if="canEdit and !isPreview" class="o_lug_sc_footer">
                 <button type="button" class="o_lug_sc_add_stage" t-on-click="onAddStage">
                     ➕ Thêm giai đoạn
                 </button>

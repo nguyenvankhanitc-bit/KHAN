@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Nhập dự án (custom Project)",
-    "version": "19.0.1.68.0",
+    "version": "19.0.1.79.0",
     "category": "Services/Project",
     "summary": "Bổ sung form nhập dự án trên app Project chuẩn Odoo",
     "description": """
@@ -32,6 +32,8 @@ Inherit app Project native — không tạo model dự án mới.
         "views/hr_expense_views.xml",
         "views/project_type_views.xml",
         "views/project_phase_views.xml",
+        "views/project_work_item_child_wizard_views.xml",
+        "views/project_work_item_views.xml",
         "views/project_stage_views.xml",
         "views/project_stage_line_views.xml",
         "views/project_project_views.xml",
@@ -43,6 +45,7 @@ Inherit app Project native — không tạo model dự án mới.
     "assets": {
         "web.assets_backend": [
             "lug_project/static/src/scss/lug_project.scss",
+            "lug_project/static/src/lug_roman.js",
             "lug_project/static/src/list/lug_project_list.scss",
             "lug_project/static/src/list/lug_project_list.xml",
             "lug_project/static/src/list/lug_project_list.js",

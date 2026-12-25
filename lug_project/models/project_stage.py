@@ -3,6 +3,8 @@
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
+from .lug_roman import lug_roman
+
 _LUG_DEFAULT_STAGES = [
     ("1", "CHUẨN BỊ & KHẢO SÁT", 10),
     ("2", "TRIỂN KHAI & BÁN HÀNG", 20),
@@ -68,6 +70,7 @@ class LugProjectStage(models.Model):
     def _compute_display_name(self):
         for rec in self:
             code = (rec.code or "").strip()
+            code = lug_roman(int(code)) if code.isdigit() else code
             name = rec.name or ""
             rec.display_name = ("GIAI ĐOẠN %s: %s" % (code, name)) if code else name
 

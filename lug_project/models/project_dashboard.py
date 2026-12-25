@@ -9,6 +9,8 @@ from odoo import api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import html2plaintext
 
+from .lug_roman import lug_roman, lug_stage_label
+
 
 _WEEKDAYS_VI = (
     "Thứ Hai",
@@ -306,7 +308,7 @@ class ProjectProjectDashboard(models.Model):
         staff_map = defaultdict(int)
         staff_names = {}
         for project in projects:
-            users = project.lug_assignee_ids or project.user_id
+            users = (project.lug_pic_ids | project.lug_assignee_ids) or project.user_id
             for user in users:
                 if not user:
                     continue
@@ -882,7 +884,7 @@ class ProjectProjectDashboard(models.Model):
                 or (stage_tasks.user_ids if stage_tasks else False)
                 or project.task_ids.user_ids
             )
-            pic, pic_full = self._lug_gantt_staff(project.lug_pic_id)
+            pic, pic_full = self._lug_gantt_staff(project.lug_pic_ids or project.lug_pic_id)
             supervisor, supervisor_full = self._lug_gantt_staff(
                 (stage_tasks.supervisor_ids if stage_tasks else False)
                 or project.task_ids.lug_supervisor_id
@@ -1198,7 +1200,9 @@ class ProjectProjectDashboard(models.Model):
 
     @api.model
     def _lug_assignee_chips(self, project):
-        if project.lug_assignee_ids:
+        if project.lug_pic_ids:
+            pool = project.lug_pic_ids | project.lug_assignee_ids
+        elif project.lug_assignee_ids:
             pool = project.lug_assignee_ids
         elif project.task_ids.user_ids:
             pool = project.task_ids.user_ids
@@ -1302,11 +1306,12 @@ class ProjectProjectDashboard(models.Model):
 
     @api.model
     def _lug_phase_tracker(self, project):
-        lines = project.stage_line_ids.sorted(lambda rec: (rec.sequence or 0, rec.id or 0))[:4]
+        lines = project.stage_line_ids.sorted(lambda rec: (rec.sequence or 0, rec.id or 0))
+        total = max(4, len(lines))
         steps = []
-        for index in range(4):
+        for index in range(total):
             line = lines[index] if index < len(lines) else False
-            name = ((line.name or "").strip() if line else "") or ("Giai đoạn %s" % (index + 1))
+            name = ((line.name or "").strip() if line else "") or lug_stage_label(False, index + 1)
             tasks = line.task_ids if line else self.env["project.stage.task"]
             if not tasks:
                 state = "todo"
@@ -1327,7 +1332,7 @@ class ProjectProjectDashboard(models.Model):
                     current = index
                     break
             else:
-                current = 3
+                current = total - 1
 
         active = steps[current]
         short = (active.get("name") or "").split("&")[0].strip()
@@ -1336,7 +1341,7 @@ class ProjectProjectDashboard(models.Model):
         return {
             "steps": steps,
             "current": current + 1,
-            "label": "GĐ %s/4: %s" % (current + 1, short or ("Giai đoạn %s" % (current + 1))),
+            "label": "GĐ %s/%s: %s" % (lug_roman(current + 1), lug_roman(total), short or lug_stage_label(False, current + 1)),
         }
 
     @api.model
@@ -1495,7 +1500,7 @@ class ProjectProjectDashboard(models.Model):
 
     @api.model
     def _lug_project_assignees_label(self, project):
-        users = project.lug_assignee_ids or project.task_ids.user_ids
+        users = (project.lug_pic_ids | project.lug_assignee_ids) or project.task_ids.user_ids
         if users:
             names = users.mapped("name")
             if len(names) <= 3:
@@ -2087,8 +2092,8 @@ class ProjectProjectDashboard(models.Model):
                 else:
                     stage_pct = 0.0
 
-                stage_label = f"{stage_counter}.0"
-                stage_name = stage.name or f"GIAI ĐOẠN {stage_counter}"
+                stage_label = lug_roman(stage_counter)
+                stage_name = stage.name or f"GIAI ĐOẠN {lug_roman(stage_counter)}"
 
                 sheet.set_row(current_row, 20)
                 sheet.write(current_row, 1, stage_label, fmt_stage_center)
@@ -2255,7 +2260,7 @@ class ProjectProjectDashboard(models.Model):
             1,
         ):
             tone = self._LUG_PHASE_TONES[(index - 1) % len(self._LUG_PHASE_TONES)]
-            stage_name = (stage.name or "").strip() or ("Giai đoạn %s" % index)
+            stage_name = lug_stage_label(stage.name, index)
             stage_tasks = []
             for task in stage.task_ids.sorted(lambda rec: (rec.sequence or 0, rec.id or 0)):
                 tl = self._lug_task_timeleft_meta(task, today=today)

@@ -212,7 +212,7 @@ class TestTimelineExcelExport(unittest.TestCase):
 
         # 5. Assert Stage 1 (Row 5): STT='1.0', name='GO BÀ RỊA OUT QUẦY', pct avg
         # Stage 1 has 3 tasks: done (1.0), done (1.0), in_progress (0.5) -> avg = 2.5 / 3 = 0.8333...
-        self.assertEqual(sheet1.cell(5, 2).value, "1.0")
+        self.assertEqual(sheet1.cell(5, 2).value, "I")
         self.assertEqual(sheet1.cell(5, 3).value, "GO BÀ RỊA OUT QUẦY")
         stage1_pct = sheet1.cell(5, 8).value
         self.assertAlmostEqual(stage1_pct, 2.5 / 3, places=2)

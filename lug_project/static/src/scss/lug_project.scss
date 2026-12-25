@@ -361,3 +361,51 @@
     width: 100% !important;
     max-width: none !important;
 }
+
+/* Cấu hình → Công việc dự án: kẻ ô, cỡ chữ và độ rộng cột tự vừa màn hình */
+.o_lug_work_item_list .o_list_table {
+    /* Kéo hẹp cột vẫn giữ bảng trải hết chiều ngang. */
+    min-width: 100%;
+    border-collapse: collapse;
+    border: 1px solid #94a3b8;
+    font-size: clamp(13px, 0.8vw, 16px);
+
+    > thead > tr > th,
+    > tbody > tr > td {
+        border: 1px solid #cbd5e1;
+        padding: 6px 10px;
+        vertical-align: middle;
+    }
+
+    > thead > tr > th {
+        border-color: #94a3b8;
+        background-color: #ede9fe;
+        font-size: inherit;
+        text-align: center;
+
+        .text-truncate {
+            text-align: center;
+        }
+    }
+
+    /* Tiêu đề dài thì xuống dòng thay vì bị cắt. */
+    .o_data_cell[name="name"] {
+        overflow: visible !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+        text-overflow: clip;
+    }
+
+    .o_data_cell[name="stt"],
+    .o_data_cell[name="date_start"],
+    .o_data_cell[name="date_end"],
+    .o_data_cell[name="duration"] {
+        text-align: center;
+    }
+
+    /* Dòng tiêu đề nhóm (decoration-bf). */
+    > tbody > tr.o_data_row.fw-bold > td {
+        background-color: #f1f5f9;
+        box-shadow: none;
+    }
+}

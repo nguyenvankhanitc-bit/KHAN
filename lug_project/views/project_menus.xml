@@ -40,4 +40,12 @@
         sequence="13"
         groups="project.group_project_manager"
     />
+    <menuitem
+        id="menu_lug_project_work_item"
+        name="Công việc dự án"
+        parent="project.menu_project_config"
+        action="action_lug_project_work_item"
+        sequence="14"
+        groups="project.group_project_manager"
+    />
 </odoo>

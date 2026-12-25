@@ -112,31 +112,13 @@ class TestPicAndIntakeForm(unittest.TestCase):
         arch = intake_record.find("./field[@name='arch']")
         self.assertIsNotNone(arch)
 
-        # Check lug_pic_type field exists
-        pic_type_field = arch.find(".//field[@name='lug_pic_type']")
-        self.assertIsNotNone(pic_type_field, "lug_pic_type field must be present in intake form.")
-        self.assertEqual(pic_type_field.get("nolabel"), "1")
-
-        # Check conditional row for values below Người phụ trách
-        # Row with invisible="not lug_pic_type"
-        conditional_div = None
-        for div in arch.findall(".//div[@class='o_lug_kv']"):
-            if div.get("invisible") == "not lug_pic_type":
-                conditional_div = div
-                break
-
-        self.assertIsNotNone(conditional_div, "Conditional div with invisible='not lug_pic_type' must exist.")
-
-        # Check that lug_pic_id and lug_pic_partner_name are present inside this div
-        pic_id_field = conditional_div.find(".//field[@name='lug_pic_id']")
-        self.assertIsNotNone(pic_id_field, "lug_pic_id must be in the conditional div.")
-        self.assertEqual(pic_id_field.get("invisible"), "lug_pic_type != 'internal'")
-        self.assertEqual(pic_id_field.get("nolabel"), "1")
-
-        partner_name_field = conditional_div.find(".//field[@name='lug_pic_partner_name']")
-        self.assertIsNotNone(partner_name_field, "lug_pic_partner_name must be in the conditional div.")
-        self.assertEqual(partner_name_field.get("invisible"), "lug_pic_type != 'partner'")
-        self.assertEqual(partner_name_field.get("nolabel"), "1")
+        # Người phụ trách: chọn nhiều user, không còn phân loại Nội bộ / Đối tác
+        pic_ids_field = arch.find(".//field[@name='lug_pic_ids']")
+        self.assertIsNotNone(pic_ids_field, "lug_pic_ids field must be present in intake form.")
+        self.assertEqual(pic_ids_field.get("widget"), "many2many_avatar_user")
+        self.assertEqual(pic_ids_field.get("nolabel"), "1")
+        self.assertIsNone(arch.find(".//field[@name='lug_pic_type']"))
+        self.assertIsNone(arch.find(".//field[@name='lug_pic_partner_name']"))
 
         # Ensure redundant visible 'Đối tác' label is removed
         visible_labels = [span.text.strip() for span in arch.findall(".//span[@class='o_lug_k']") if span.text]

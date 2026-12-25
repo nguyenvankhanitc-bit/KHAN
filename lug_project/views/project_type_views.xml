@@ -8,6 +8,7 @@
                 <field name="sequence" widget="handle"/>
                 <field name="code"/>
                 <field name="name"/>
+                <field name="auto_fill_tasks"/>
                 <field name="active"/>
             </list>
         </field>
@@ -23,6 +24,7 @@
                         <field name="name"/>
                         <field name="code"/>
                         <field name="sequence"/>
+                        <field name="auto_fill_tasks"/>
                         <field name="active"/>
                         <field name="description"/>
                     </group>

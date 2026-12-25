@@ -6,6 +6,7 @@ import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { X2ManyField, x2ManyField } from "@web/views/fields/x2many/x2many_field";
+import { lugRoman } from "../lug_roman";
 
 const { DateTime } = luxon;
 
@@ -192,7 +193,7 @@ export class LugTaskPhaseField extends X2ManyField {
             key,
             code,
             stageRecord,
-            title: `GIAI ĐOẠN ${code}: ${name}`,
+            title: `GIAI ĐOẠN ${lugRoman(Number(code)) || code}: ${name}`,
             collapsed: Boolean(this.state.collapsed[key]),
             tasks: sorted.map((record, index) => this._makeRow(record, code, index + 1)),
         };

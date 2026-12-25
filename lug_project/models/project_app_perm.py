@@ -250,9 +250,10 @@ class ProjectProjectAppPerm(models.Model):
         uid = self.env.context.get("lug_perm_scope_uid")
         if uid:
             domain += [
-                "|", "|", "|",
+                "|", "|", "|", "|",
                 ("user_id", "=", uid),
                 ("lug_pic_id", "=", uid),
+                ("lug_pic_ids", "in", [uid]),
                 ("lug_assignee_ids", "in", [uid]),
                 ("task_ids.user_ids", "in", [uid]),
             ]

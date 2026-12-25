@@ -77,6 +77,7 @@ const NAV_SECTIONS = [
         emoji: "⚙️",
         items: [
             { code: "cfg_phase", label: "Giai đoạn", icon: "fa-sitemap" },
+            { code: "cfg_work_item", label: "Công việc dự án", icon: "fa-list-ol" },
             { code: "archived", label: "Thùng rác", icon: "fa-trash", badgeKey: "archived" },
             { code: "types", label: "Loại dự án", icon: "fa-tags" },
             { code: "cfg_status", label: "Trạng thái", icon: "fa-flag-o" },
@@ -104,7 +105,7 @@ const TOP_NAV = [
 
 const NAV_ITEMS = NAV_SECTIONS.flatMap((section) => section.items);
 
-const CONFIG_CODES = ["cfg_phase", "types", "cfg_status", "cfg_priority"];
+const CONFIG_CODES = ["cfg_phase", "cfg_work_item", "types", "cfg_status", "cfg_priority"];
 /** Codes rendered inside the shell (others open a separate action / notification). */
 const IN_SHELL_CODES = [
     "kpi", "intake", "list", "track", "gantt", "assign", "overdue", "milestones",
@@ -124,7 +125,7 @@ function topNavActive(code, active) {
         return ["list", "intake", "track", "gantt", "overdue", "milestones", "templates"].includes(active);
     }
     if (code === "cfg_phase") {
-        return ["cfg_phase", "archived", "types", "cfg_status", "cfg_priority", "cfg_access"].includes(active);
+        return ["cfg_phase", "cfg_work_item", "archived", "types", "cfg_status", "cfg_priority", "cfg_access"].includes(active);
     }
     if (code === "assign") {
         return ["assign", "people"].includes(active);
@@ -1896,6 +1897,10 @@ body.o_lug_shell_active .o_action_manager { flex: 1 1 auto !important; min-heigh
         }
         if (code === "cfg_phase") {
             await this.action.doAction("lug_project.action_lug_project_phase");
+            return;
+        }
+        if (code === "cfg_work_item") {
+            await this.action.doAction("lug_project.action_lug_project_work_item");
             return;
         }
         const cfgNotes = {

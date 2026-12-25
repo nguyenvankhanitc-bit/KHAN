@@ -48,9 +48,7 @@
                         <group>
                             <group>
                                 <field name="user_id" string="Project Manager" widget="many2one_avatar_user" domain="[('share', '=', False)]"/>
-                                <field name="lug_pic_type"/>
-                                <field name="lug_pic_id" widget="many2one_avatar_user" invisible="lug_pic_type == 'partner'"/>
-                                <field name="lug_pic_partner_name" invisible="lug_pic_type != 'partner'"/>
+                                <field name="lug_pic_ids" widget="many2many_avatar_user" options="{'no_create': True}"/>
                                 <field name="lug_department_id"/>
                             </group>
                             <group>
@@ -167,18 +165,9 @@
                             </div>
                             <div class="o_lug_kv">
                                 <span class="o_lug_k">Người phụ trách</span>
-                                <field name="lug_pic_type" nolabel="1" placeholder="Chọn phân loại..."/>
-                            </div>
-                            <div class="o_lug_kv" invisible="not lug_pic_type">
-                                <span class="o_lug_k"/>
-                                <div class="d-flex align-items-center w-100">
-                                    <field name="lug_pic_id" widget="many2one_avatar_user" nolabel="1"
-                                           placeholder="Chọn nhân viên công ty..."
-                                           invisible="lug_pic_type != 'internal'" class="w-100"/>
-                                    <field name="lug_pic_partner_name" nolabel="1"
-                                           placeholder="Nhập tên đối tác phụ trách..."
-                                           invisible="lug_pic_type != 'partner'" class="w-100"/>
-                                </div>
+                                <field name="lug_pic_ids" widget="many2many_avatar_user" nolabel="1"
+                                       options="{'no_create': True}"
+                                       placeholder="Chọn một hoặc nhiều người phụ trách..."/>
                             </div>
                             <div class="o_lug_kv">
                                 <span class="o_lug_k">Nhóm phụ trách</span>
@@ -307,9 +296,7 @@
                 <attribute name="string">Khách hàng</attribute>
             </xpath>
             <xpath expr="//field[@name='user_id']" position="after">
-                <field name="lug_pic_type"/>
-                <field name="lug_pic_id" widget="many2one_avatar_user" invisible="lug_pic_type == 'partner'"/>
-                <field name="lug_pic_partner_name" invisible="lug_pic_type != 'partner'"/>
+                <field name="lug_pic_ids" widget="many2many_avatar_user" options="{'no_create': True}"/>
                 <field name="lug_pic_pool_ids" widget="many2many_avatar_user" string="Nhóm người phụ trách"/>
                 <field name="lug_staff_pool_ids" widget="many2many_avatar_user" string="Nhóm nhân sự"/>
                 <field name="lug_department_id"/>
@@ -441,7 +428,7 @@
             </xpath>
             <xpath expr="//field[@name='user_id']" position="after">
                 <field name="lug_pic_type" column_invisible="1" optional="hide"/>
-                <field name="lug_pic_id" string="Phụ trách" widget="many2one_avatar_user" options="{'no_open': True, 'no_create': True}" invisible="lug_pic_type == 'partner'"/>
+                <field name="lug_pic_ids" string="Phụ trách" widget="many2many_avatar_user" options="{'no_create': True}" invisible="lug_pic_type == 'partner'"/>
                 <field name="lug_pic_partner_name" string="Phụ trách (Đối tác)" invisible="lug_pic_type != 'partner'"/>
                 <field name="lug_workflow_state" string="Trạng thái" widget="badge" optional="show"/>
                 <field name="lug_progress_pct" string="Tiến độ" widget="progressbar"/>
@@ -523,7 +510,7 @@
                 <field name="phase_num"/>
                 <field name="lug_priority_label"/>
                 <field name="lug_pic_type"/>
-                <field name="lug_pic_id"/>
+                <field name="lug_pic_ids"/>
                 <field name="lug_pic_partner_name"/>
                 <field name="lug_assignee_ids"/>
                 <field name="lug_deadline"/>
@@ -559,7 +546,7 @@
                                 </div>
                                 <div class="small text-secondary d-flex align-items-center gap-1 mb-1 flex-wrap">
                                     <span>• Phụ trách:</span>
-                                    <field name="lug_pic_id" widget="many2one_avatar_user" invisible="lug_pic_type == 'partner'"/>
+                                    <field name="lug_pic_ids" widget="many2many_avatar_user" invisible="lug_pic_type == 'partner'"/>
                                     <span t-if="record.lug_pic_partner_name and record.lug_pic_partner_name.raw_value" class="text-dark fw-bold">
                                         <field name="lug_pic_partner_name"/>
                                     </span>
@@ -603,21 +590,21 @@
                                         <span t-attf-class="badge px-2 py-1 #{record.phase_num.raw_value == 1 ? 'bg-warning-subtle text-warning-emphasis border border-warning' : (record.phase_num.raw_value &gt; 1 ? 'bg-success-subtle text-success border border-success' : 'bg-light text-muted border')}" style="font-size: 10.5px;">
                                             <t t-if="record.phase_num.raw_value &gt; 1">✓</t>
                                             <t t-elif="record.phase_num.raw_value == 1">▶</t>
-                                            GĐ 1: Chuẩn bị
+                                            GĐ I: Chuẩn bị
                                         </span>
                                         <span t-attf-class="badge px-2 py-1 #{record.phase_num.raw_value == 2 ? 'bg-warning-subtle text-warning-emphasis border border-warning' : (record.phase_num.raw_value &gt; 2 ? 'bg-success-subtle text-success border border-success' : 'bg-light text-muted border')}" style="font-size: 10.5px;">
                                             <t t-if="record.phase_num.raw_value == 2">▶</t>
                                             <t t-elif="record.phase_num.raw_value &gt; 2">✓</t>
-                                            GĐ 2: Thực hiện
+                                            GĐ II: Thực hiện
                                         </span>
                                         <span t-attf-class="badge px-2 py-1 #{record.phase_num.raw_value == 3 ? 'bg-warning-subtle text-warning-emphasis border border-warning' : (record.phase_num.raw_value &gt; 3 ? 'bg-success-subtle text-success border border-success' : 'bg-light text-muted border')}" style="font-size: 10.5px;">
                                             <t t-if="record.phase_num.raw_value == 3">▶</t>
                                             <t t-elif="record.phase_num.raw_value &gt; 3">✓</t>
-                                            GĐ 3: Nghiệm thu
+                                            GĐ III: Nghiệm thu
                                         </span>
                                         <span t-attf-class="badge px-2 py-1 #{record.phase_num.raw_value == 4 ? 'bg-success-subtle text-success border border-success' : 'bg-light text-muted border'}" style="font-size: 10.5px;">
                                             <t t-if="record.phase_num.raw_value == 4">✓</t>
-                                            GĐ 4: Đóng DA
+                                            GĐ IV: Đóng DA
                                         </span>
                                     </div>
                                 </div>

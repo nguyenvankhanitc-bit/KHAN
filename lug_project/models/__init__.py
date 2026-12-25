@@ -2,6 +2,8 @@
 
 from . import project_type
 from . import project_phase
+from . import project_work_item
+from . import project_work_item_child_wizard
 from . import project_stage
 from . import project_stage_line
 from . import project_stage_task
@@ -13,5 +15,6 @@ from . import daily_task
 from . import hr_expense
 from . import project_dashboard
 from . import project_app_perm
+from . import project_list_tabs
 from . import project_perf_report
 from . import res_config_settings

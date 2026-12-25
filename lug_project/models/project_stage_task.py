@@ -1,9 +1,15 @@
 # -*- coding: utf-8 -*-
 
+import logging
 import re
 from datetime import date, timedelta
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
+
+_logger = logging.getLogger(__name__)
+
+# Dòng ký tên cuối tin Zalo (thay cho «QLCV Odoo» mặc định của daily.task.zalo).
+ZALO_FOOTER = "\n— Quản lý dự án Odoo"
 
 
 class ProjectStageTask(models.Model):
@@ -691,8 +697,46 @@ class ProjectStageTask(models.Model):
             "progress_pct": pct,
         }
 
+    def _lug_zalo_deadline_text(self):
+        """Nội dung tin Zalo nhắc hạn: dự án, giai đoạn, công việc, hạn + link mở app Dự án."""
+        self.ensure_one()
+        project = self.project_id or self.stage_id.project_id
+        lines = ["⏰ CÔNG VIỆC DỰ ÁN SẮP ĐẾN HẠN"]
+        if project:
+            lines.append("Dự án: [%s] %s" % (project.lug_code or "—", project._lug_project_title()))
+        if (self.stage_id.name or "").strip():
+            lines.append("Giai đoạn: %s" % self.stage_id.name.strip())
+        lines.append("Công việc: %s" % (self.name or ""))
+        if self.deadline:
+            days = (self.deadline - fields.Date.to_date(fields.Date.context_today(self))).days
+            when = "HÔM NAY" if days <= 0 else "ngày mai" if days == 1 else "%d ngày nữa" % days
+            lines.append("Hạn hoàn thành: %s (%s)" % (self.deadline.strftime("%d/%m/%Y"), when))
+        lines.append("Vui lòng nhanh chóng hoàn thành và xác nhận công việc.")
+        base = (self.env["ir.config_parameter"].sudo().get_param("web.base.url") or "").rstrip("/")
+        lines.append("🔗 Xem chi tiết: %s/odoo/du-an" % base)
+        return "\n".join(lines)
+
+    def _lug_zalo_notify(self, users, message):
+        """Nhắn Zalo qua server riêng, dùng chung ``daily.task.zalo`` của «Quản lý công việc»
+        (tham số ``daily_work_task.zalo_enabled`` / ``daily_work_task.zalo_url``).
+
+        SĐT lấy từ hồ sơ nhân viên của từng user; không có SĐT hoặc lỗi gửi thì bỏ qua,
+        không làm hỏng nghiệp vụ. Trả về số tin server đã nhận.
+        """
+        if not message:
+            return 0
+        Zalo = self.env["daily.task.zalo"]
+        sent = 0
+        for user in users:
+            try:
+                if Zalo.notify_user(user, message, ZALO_FOOTER):
+                    sent += 1
+            except Exception:
+                _logger.exception("lug_project: gửi Zalo cho user %s thất bại", user.id)
+        return sent
+
     def _send_deadline_reminder_notification(self, recipients, message_content):
-        """Gửi thông báo qua Odoo Discuss / Web Bus cho danh sách users liên quan."""
+        """Gửi thông báo qua Odoo Discuss / Web Bus / Zalo cho danh sách users liên quan."""
         if not recipients or not message_content:
             return
 
@@ -739,6 +783,14 @@ class ProjectStageTask(models.Model):
                         chat.sudo()._broadcast(user.partner_id.ids)
                 except Exception:
                     pass
+
+        # 3. Nhắn Zalo qua server riêng — cùng kênh với «Quản lý công việc»
+        try:
+            zalo_text = self._lug_zalo_deadline_text()
+        except Exception:
+            _logger.exception("lug_project: không dựng được tin Zalo nhắc hạn")
+            zalo_text = message_content
+        self._lug_zalo_notify(recipients, zalo_text)
 
     @api.model
     def _cron_check_deadline_reminders(self):

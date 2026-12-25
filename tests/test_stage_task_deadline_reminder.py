@@ -192,6 +192,81 @@ class TestStageTaskDeadlineReminder(unittest.TestCase):
 
         task_mock._send_deadline_reminder_notification.assert_not_called()
 
+    @staticmethod
+    def _zalo_task():
+        """Stage task giả với env giả; trả (task, Zalo giả)."""
+        from lug_project.models.project_stage_task import ProjectStageTask
+
+        task = ProjectStageTask()
+        task.ensure_one = MagicMock()
+        task.name = "Khảo sát mặt bằng"
+        task.deadline = date(2026, 11, 8)
+        task.project_id = MagicMock()
+        task.project_id.lug_code = "DA01"
+        task.project_id._lug_project_title.return_value = "Khai trương cửa hàng"
+        task.stage_id = MagicMock()
+        task.stage_id.name = "Chuẩn bị"
+        zalo = MagicMock()
+        icp = MagicMock()
+        icp.sudo().get_param.return_value = "https://erp.example.com/"
+        models_by_name = {"daily.task.zalo": zalo, "ir.config_parameter": icp}
+        task.env = MagicMock()
+        task.env.__getitem__.side_effect = models_by_name.__getitem__
+        task.env.__contains__.side_effect = models_by_name.__contains__
+        return task, zalo
+
+    def test_zalo_deadline_text(self):
+        """Tin Zalo có dự án, giai đoạn, công việc, hạn (còn mấy ngày) và link app Dự án."""
+        task, _zalo = self._zalo_task()
+        with patch("odoo.fields.Date.context_today", return_value="2026-11-07"):
+            text = task._lug_zalo_deadline_text()
+        self.assertEqual(
+            text,
+            "⏰ CÔNG VIỆC DỰ ÁN SẮP ĐẾN HẠN\n"
+            "Dự án: [DA01] Khai trương cửa hàng\n"
+            "Giai đoạn: Chuẩn bị\n"
+            "Công việc: Khảo sát mặt bằng\n"
+            "Hạn hoàn thành: 08/11/2026 (ngày mai)\n"
+            "Vui lòng nhanh chóng hoàn thành và xác nhận công việc.\n"
+            "🔗 Xem chi tiết: https://erp.example.com/odoo/du-an",
+        )
+
+    def test_reminder_sends_zalo_to_each_recipient(self):
+        """Nhắc hạn gửi thêm Zalo qua daily.task.zalo cho từng người nhận, ký tên Quản lý dự án."""
+        from lug_project.models.project_stage_task import ZALO_FOOTER
+
+        task, zalo = self._zalo_task()
+        pic, supervisor = MagicMock(), MagicMock()
+        with patch("odoo.fields.Date.context_today", return_value="2026-11-07"):
+            task._send_deadline_reminder_notification([pic, supervisor], "Tin Discuss")
+
+        self.assertEqual([call.args[0] for call in zalo.notify_user.call_args_list], [pic, supervisor])
+        for call in zalo.notify_user.call_args_list:
+            self.assertIn("Công việc: Khảo sát mặt bằng", call.args[1])
+            self.assertEqual(call.args[2], ZALO_FOOTER)
+
+    def test_zalo_failure_does_not_break_reminder(self):
+        """Lỗi gửi Zalo cho 1 người không chặn người còn lại và không ném lỗi ra ngoài."""
+        task, zalo = self._zalo_task()
+        pic, supervisor = MagicMock(), MagicMock()
+        zalo.notify_user.side_effect = [RuntimeError("server down"), True]
+
+        sent = task._lug_zalo_notify([pic, supervisor], "Nội dung")
+
+        self.assertEqual(sent, 1)
+        self.assertEqual(zalo.notify_user.call_count, 2)
+
+    def test_zalo_text_fallback_when_task_data_broken(self):
+        """Không dựng được tin chi tiết thì vẫn nhắn Zalo bằng nội dung thông báo gốc."""
+        task, zalo = self._zalo_task()
+        task.deadline = "khong-phai-ngay"
+        user = MagicMock()
+
+        task._send_deadline_reminder_notification([user], "Tin Discuss")
+
+        zalo.notify_user.assert_called_once()
+        self.assertEqual(zalo.notify_user.call_args.args[1], "Tin Discuss")
+
 
 if __name__ == "__main__":
     unittest.main()

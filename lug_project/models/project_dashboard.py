@@ -791,6 +791,9 @@ class ProjectProjectDashboard(models.Model):
                 dates = [today]
             win_start = min(dates)
             win_end = max(dates)
+            # Dự án / công việc chưa có ngày: hiện tối thiểu 30 ngày để vẫn nhìn thấy biểu đồ
+            if (win_end - win_start).days < 29:
+                win_end = win_start + timedelta(days=29)
         else:
             near = [today]
             near.extend(day for day in axis_dates if day and abs((day - today).days) <= 400)
@@ -1160,6 +1163,22 @@ class ProjectProjectDashboard(models.Model):
     _LUG_PHASE_TONES = ("purple", "orange", "blue", "teal", "pink", "amber")
 
     @api.model
+    def _lug_store_name(self, project):
+        """Tên cửa hàng = trường name (form Nhập dự án); bỏ giá trị mặc định "Dự án mới".
+
+        name là trường dịch: mỗi ngôn ngữ lưu riêng → lấy ngôn ngữ của user trước, rồi vi_VN, en_US.
+        """
+        content = (project.lug_content or "").strip()
+        langs = []
+        for lang in (self.env.context.get("lang"), self.env.user.lang, "vi_VN", "en_US"):
+            if lang and lang not in langs:
+                langs.append(lang)
+        for lang in langs:
+            name = (project.with_context(lang=lang).name or "").strip()
+            if name and name != "Dự án mới" and name != content:
+                return name
+        return "—"
+
     def _lug_fmt_date(self, value):
         if not value:
             return False
@@ -1256,6 +1275,31 @@ class ProjectProjectDashboard(models.Model):
             if due:
                 dates.append(due)
         return min(dates) if dates else False
+
+    @api.model
+    def _lug_project_timeleft_badge(self, project, today=None):
+        """Timeleft của cả dự án (ô dưới "Kế hoạch & Thời gian").
+
+        Đếm ngược tới hạn dự án; hết hạn thì dừng đếm (không cộng dồn ngày trễ).
+        """
+        today = today or fields.Date.context_today(self)
+        wf = project.lug_workflow_state or "progress"
+        deadline = self._lug_as_date(project.lug_deadline or project.date)
+        # Khớp với ô Timeleft trên form: chỉ dừng khi hoàn thành hoặc hết hạn.
+        if wf == "done":
+            return {"state": "done", "label": "Hoàn thành · dừng đếm"}
+        if not deadline:
+            return {"state": "none", "label": "Chưa đặt hạn"}
+        delta = (deadline - today).days
+        if delta < 0:
+            return {
+                "state": "late",
+                "label": "Đã hết hạn ngày %s · dừng đếm" % self._lug_fmt_date(deadline),
+            }
+        if delta == 0:
+            return {"state": "soon", "label": "Hết hạn hôm nay"}
+        label = "Còn %s ngày" % delta
+        return {"state": "soon" if delta <= 5 else "ok", "label": label}
 
     @api.model
     def _lug_deadline_badge(self, project, today=None):
@@ -1570,12 +1614,17 @@ class ProjectProjectDashboard(models.Model):
             "stt": project.lug_stt or 0,
             "code": project.lug_code or "—",
             "name": project._lug_project_title(),
+            "store_name": self._lug_store_name(project),
             "type": self._lug_type_chip(project.lug_type_id),
             "date_start": self._lug_fmt_date(project.date_start),
             "deadline": deadline.get("date"),
             "deadline_late": deadline.get("late"),
             "deadline_state": deadline.get("state"),
             "deadline_badge": deadline.get("label"),
+            "created": self._lug_fmt_date(project.create_date),
+            "plan_deadline": self._lug_fmt_date(project.lug_deadline),
+            "date_end": self._lug_fmt_date(project.date),
+            "project_timeleft": self._lug_project_timeleft_badge(project, today=today),
             "urgent": project.lug_priority == "high",
             "manager": manager,
             "assignees": assignees,
@@ -2205,6 +2254,7 @@ class ProjectProjectDashboard(models.Model):
                 "name": base["name"],
                 "type": base["type"],
                 "manager_name": (base["manager"] or {}).get("name") or "—",
+                "store_name": base["store_name"],
                 "status": base["status"],
                 "status_label": base["status_label"],
                 "deadline_badge": base["deadline_badge"] or "Chưa đặt hạn",

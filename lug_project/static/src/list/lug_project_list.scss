@@ -1831,3 +1831,524 @@
     }
     tbody tr.o_lug_plist_task_row:hover td { background: #f0fdf4; }
 }
+
+/* Danh sách dự án: Tạo mới + bộ lọc + Xuất Excel + Tìm kiếm cùng 1 hàng */
+.o_lug_plist_filters.o_lug_plist_filters--toolbar {
+    padding-top: 12px;
+    align-items: flex-end;
+
+    > .o_lug_plist_btn {
+        height: 34px;
+        padding: 0 14px;
+    }
+    select {
+        min-width: 118px;
+    }
+    > .o_lug_plist_search {
+        flex: 1 1 200px;
+        min-width: 180px;
+        height: 34px;
+        padding: 0 12px;
+    }
+    > .o_lug_plist_pager {
+        height: 34px;
+    }
+}
+
+/* Chi tiết dự án: 3 nút lọc công việc theo trạng thái */
+.o_lug_plist_wf.o_lug_plist_wf--filter {
+    gap: 8px;
+
+    .o_lug_plist_wf_btn {
+        --wf-bg: #f1f5f9;
+        --wf-bd: #cbd5e1;
+        --wf-fg: #475569;
+        --wf-on: #64748b;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--wf-bg);
+        border: 1px solid var(--wf-bd);
+        color: var(--wf-fg);
+        font-weight: 700;
+        transition: background 0.15s ease, box-shadow 0.15s ease;
+
+        &.is-in_progress {
+            --wf-bg: #fff7ed;
+            --wf-bd: #fdba74;
+            --wf-fg: #c2410c;
+            --wf-on: #f97316;
+        }
+        &.is-done {
+            --wf-bg: #f0fdf4;
+            --wf-bd: #86efac;
+            --wf-fg: #15803d;
+            --wf-on: #16a34a;
+        }
+
+        .o_lug_plist_wf_count {
+            min-width: 20px;
+            padding: 0 6px;
+            border-radius: 999px;
+            background: #fff;
+            border: 1px solid var(--wf-bd);
+            font-size: 11px;
+            line-height: 18px;
+            text-align: center;
+        }
+
+        &:hover {
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--wf-on) 18%, transparent);
+        }
+
+        &.is-active {
+            background: var(--wf-on);
+            border-color: var(--wf-on);
+            color: #fff;
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--wf-on) 25%, transparent);
+
+            .o_lug_plist_wf_count {
+                background: rgba(255, 255, 255, 0.25);
+                border-color: transparent;
+                color: #fff;
+            }
+        }
+    }
+}
+
+.o_lug_plist_task_pill.is-in_progress {
+    background: #ffedd5;
+    color: #c2410c;
+}
+
+/* Timeleft dự án: trạng thái đã dừng đếm (hoàn thành / đã hủy) */
+.o_lug_dash_dl {
+    &.is-done {
+        background: #dcfce7;
+        color: #15803d;
+        border: 1px solid #86efac;
+    }
+    &.is-stop {
+        background: #f1f5f9;
+        color: #475569;
+        border: 1px dashed #94a3b8;
+    }
+}
+
+/* Kế hoạch & Thời gian: lưới 2x2 + Timeleft cột phải (cao 2 hàng) */
+.o_lug_dash_plan_grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-rows: auto auto;
+    gap: 8px 10px;
+    margin: 6px 0 10px;
+
+    .o_lug_dash_plan_item {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 6px 10px;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        background: #f8fafc;
+        min-width: 0;
+
+        > span {
+            font-size: 11px;
+            color: #64748b;
+        }
+        > b {
+            font-size: 13px;
+            color: #0f172a;
+        }
+    }
+
+    .o_lug_dash_plan_tl {
+        grid-column: 3;
+        grid-row: 1 / span 2;
+        margin-top: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        min-width: 0;
+
+        .o_lug_dash_plan_tl_k {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            opacity: 0.8;
+        }
+        .o_lug_dash_plan_tl_v {
+            line-height: 1.35;
+        }
+    }
+}
+
+@media (max-width: 1400px) {
+    .o_lug_dash_plan_grid {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+
+        .o_lug_dash_plan_tl {
+            grid-column: 1 / span 2;
+            grid-row: 3;
+        }
+    }
+}
+
+/* Công việc cá nhân: nhóm theo dự án */
+.o_lug_people_table.o_lug_people_table--project {
+    .o_lug_people_proj_icon {
+        color: #7c3aed;
+    }
+    .o_lug_people_cost_total {
+        margin-left: auto;
+        font-size: 12px;
+        font-weight: 700;
+        color: #0f766e;
+    }
+    .o_lug_people_group button {
+        width: 100%;
+    }
+    .o_lug_people_sub {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin-top: 4px;
+        font-size: 11px;
+    }
+    .o_lug_people_link_cell a {
+        color: #2563eb;
+        white-space: nowrap;
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+    .o_lug_people_notes {
+        max-width: 280px;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+        color: #475569;
+    }
+    tr.o_lug_people_task.is-late td:nth-child(4) {
+        color: #b91c1c;
+        font-weight: 700;
+    }
+}
+
+/* Công việc cá nhân: kẻ khung giống bảng Công việc hằng ngày */
+.o_lug_people_table.o_lug_people_table--project {
+    border: 1px solid #86efac;
+
+    thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: #dcfce7;
+        color: #14532d;
+        font-weight: 700;
+        text-align: center;
+        vertical-align: middle;
+        border: 1px solid #86efac;
+        padding: 10px 8px;
+    }
+
+    tbody td {
+        border: 1px solid #d1d5db;
+        padding: 8px 10px;
+    }
+
+    td:nth-child(3),
+    td:nth-child(4),
+    td:nth-child(5),
+    td:nth-child(6) {
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    .o_lug_people_stt {
+        text-align: center;
+        font-weight: 700;
+        width: 56px;
+    }
+
+    .o_lug_people_group td {
+        border: 1px solid #c4b5fd;
+    }
+
+    tr.o_lug_people_phase_row td {
+        background: #faf9ff;
+        padding: 6px 10px;
+        text-align: left;
+        white-space: normal;
+    }
+}
+
+/* Công việc cá nhân: ô nhập trực tiếp (ngày dd/mm/yyyy, trạng thái, link, chi phí, ghi chú) */
+.o_lug_people_table.o_lug_people_table--project {
+    td.o_lug_pc_cell {
+        padding: 5px 6px;
+    }
+
+    .o_lug_pc_input {
+        width: 100%;
+        min-height: 32px;
+        padding: 4px 8px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background: #fff;
+        font-size: 13px;
+        color: #0f172a;
+
+        &:focus {
+            outline: none;
+            border-color: #22c55e;
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
+        }
+    }
+
+    .o_lug_pc_date {
+        position: relative;
+        display: flex;
+        align-items: center;
+        width: 132px;
+        margin: 0 auto;
+
+        .o_lug_pc_input {
+            padding-right: 30px;
+            text-align: center;
+        }
+        .o_lug_pc_native {
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+            pointer-events: none;
+        }
+        .o_lug_pc_cal {
+            position: absolute;
+            right: 2px;
+            top: 50%;
+            transform: translateY(-50%);
+            border: 0;
+            background: transparent;
+            color: #64748b;
+            padding: 4px 6px;
+
+            &:hover {
+                color: #16a34a;
+            }
+        }
+    }
+
+    .o_lug_pc_state {
+        min-width: 124px;
+        min-height: 32px;
+        padding: 4px 8px;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 12px;
+        border: 1px solid #cbd5e1;
+        background: #e2e8f0;
+        color: #475569;
+        cursor: pointer;
+
+        &.is-in_progress {
+            background: #ffedd5;
+            border-color: #fdba74;
+            color: #c2410c;
+        }
+        &.is-done {
+            background: #dcfce7;
+            border-color: #86efac;
+            color: #15803d;
+        }
+    }
+
+    .o_lug_pc_link {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 170px;
+
+        a {
+            color: #2563eb;
+            flex-shrink: 0;
+        }
+    }
+
+    .o_lug_pc_cost {
+        min-width: 110px;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .o_lug_pc_notes {
+        min-width: 200px;
+        resize: vertical;
+    }
+}
+
+/* Công việc cá nhân: lọc + tìm kiếm nhỏ + Việc của tôi cùng hàng */
+.o_lug_plist_filters.o_lug_ptab_filters {
+    padding-top: 12px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+
+    > .o_lug_ptab_search {
+        flex: 0 1 260px;
+        width: 260px;
+        min-width: 180px;
+        height: 34px;
+        padding: 0 10px;
+    }
+
+    > .o_lug_ptab_mine {
+        height: 34px;
+        padding: 0 14px;
+        white-space: nowrap;
+    }
+}
+
+/* Công việc cá nhân: ngày bắt đầu / kết thúc dự án trên dòng nhóm */
+.o_lug_people_table.o_lug_people_table--project .o_lug_people_group {
+    td.o_lug_people_gdate {
+        padding: 6px 10px;
+        text-align: center;
+        white-space: nowrap;
+        b {
+            color: #1e293b;
+            font-size: 13px;
+        }
+    }
+    .o_lug_people_gdate_lbl {
+        margin-right: 6px;
+        font-size: 12px;
+        color: #64748b;
+        i {
+            color: #7c3aed;
+        }
+    }
+    td.text-end {
+        padding: 6px 12px;
+        text-align: right;
+    }
+}
+
+.o_lug_people_table.o_lug_people_table--project .o_lug_pc_hint {
+    margin-top: 3px;
+    font-size: 11px;
+    color: #7c3aed;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.o_lug_people_table.o_lug_people_table--project .o_lug_pc_date.is-nocal .o_lug_pc_input {
+    padding-right: 8px;
+}
+
+/* Công việc cá nhân: cửa hàng + Timeleft dự án trên dòng nhóm */
+.o_lug_people_table.o_lug_people_table--project .o_lug_people_group {
+    .o_lug_people_store {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: #ede9fe;
+        color: #5b21b6;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+    td.text-end {
+        white-space: nowrap;
+    }
+    .o_lug_people_gtl {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        margin-right: 12px;
+        padding: 3px 10px;
+        border: 1px solid #86efac;
+        border-radius: 999px;
+        background: #dcfce7;
+        color: #15803d;
+        font-size: 12px;
+        font-weight: 700;
+        vertical-align: middle;
+        &.is-soon {
+            border-color: #fdba74;
+            background: #ffedd5;
+            color: #c2410c;
+        }
+        &.is-late {
+            border-color: #fca5a5;
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+        &.is-done {
+            border-color: #93c5fd;
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+        &.is-none {
+            border-color: #e2e8f0;
+            background: #f1f5f9;
+            color: #64748b;
+        }
+    }
+    .o_lug_people_cost_total {
+        vertical-align: middle;
+    }
+}
+
+/* Công việc cá nhân: cột Timeleft từng công việc */
+.o_lug_people_table.o_lug_people_table--project {
+    td.o_lug_people_tl_cell {
+        text-align: center;
+        white-space: nowrap;
+    }
+    .o_lug_people_rtl {
+        display: inline-block;
+        padding: 4px 10px;
+        border: 1px solid #86efac;
+        border-radius: 999px;
+        background: #dcfce7;
+        color: #15803d;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+        &.is-soon {
+            border-color: #fdba74;
+            background: #ffedd5;
+            color: #c2410c;
+        }
+        &.is-late {
+            border-color: #f87171;
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+        &.is-done {
+            border-color: #93c5fd;
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+        &.is-done-late {
+            border-color: #fca5a5;
+            background: #fef2f2;
+            color: #b91c1c;
+        }
+        &.is-none {
+            border-color: #e2e8f0;
+            background: #f8fafc;
+            color: #94a3b8;
+            font-weight: 600;
+        }
+    }
+}

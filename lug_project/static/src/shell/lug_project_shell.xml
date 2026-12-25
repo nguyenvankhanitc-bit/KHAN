@@ -215,7 +215,15 @@
                                             <h3>Gantt Chart</h3>
                                             <p>Tiến độ các dự án theo thời gian</p>
                                         </div>
-                                        <t t-call="lug_project.LugProjectFilter"/>
+                                        <div class="o_lps_gantt_head_actions">
+                                            <t t-call="lug_project.LugProjectFilter"/>
+                                            <button type="button" class="o_lps_gantt_close"
+                                                    title="Đóng Gantt Chart, về Danh sách dự án"
+                                                    aria-label="Đóng"
+                                                    t-on-click="() => this.setActive('list')">
+                                                <i class="fa fa-times"/>
+                                            </button>
+                                        </div>
                                     </header>
                                     <t t-if="!state.dashboard.gantt.length">
                                         <p class="o_lps_empty">Chưa có dự án để vẽ Gantt.</p>

@@ -134,85 +134,83 @@
         <field name="priority">1</field>
         <field name="arch" type="xml">
             <form string="Nhập dự án" class="o_lug_intake_form">
-                <header>
-                    <field name="lug_workflow_state" widget="statusbar"
-                           options="{'clickable': '1'}"
-                           statusbar_visible="todo,progress,done,closed"/>
-                </header>
+                <!-- Đã bỏ thanh trạng thái (Đang làm/Hoàn thành/Hủy) khỏi popup theo yêu cầu -->
                 <sheet>
                     <field name="user_id" invisible="1"/>
                     <field name="partner_id" invisible="1"/>
                     <field name="allow_milestones" invisible="1"/>
                     <div class="o_lug_summary">
                         <div class="o_lug_card">
-                            <h3>THÔNG TIN CHUNG</h3>
+                            <h3 class="o_lug_card_band"><i class="fa fa-info-circle"/> THÔNG TIN CHUNG</h3>
                             <div class="o_lug_kv">
-                                <span class="o_lug_k">Mã dự án</span>
+                                <span class="o_lug_k"><i class="fa fa-users"/>Mã dự án</span>
                                 <field name="lug_code" readonly="1" nolabel="1" placeholder="NB-23/10/2026-01"/>
                             </div>
                             <div class="o_lug_kv">
-                                <span class="o_lug_k">Tên dự án</span>
+                                <span class="o_lug_k"><i class="fa fa-user"/>Tên dự án</span>
                                 <field name="lug_content" nolabel="1"
                                        placeholder="vd: Cải tạo siêu thị Aeon Tân Phú"/>
                             </div>
                             <div class="o_lug_kv">
-                                <span class="o_lug_k">Cửa hàng</span>
+                                <span class="o_lug_k"><i class="fa fa-shopping-bag"/>Cửa hàng</span>
                                 <field name="name" string="Cửa hàng" nolabel="1" required="0" placeholder="Tên cửa hàng / cửa hàng"/>
                             </div>
                             <div class="o_lug_kv">
-                                <span class="o_lug_k">Loại dự án</span>
+                                <span class="o_lug_k"><i class="fa fa-clone"/>Loại dự án</span>
                                 <field name="lug_type_id" nolabel="1" placeholder="Chọn loại..."/>
                             </div>
                             <div class="o_lug_kv">
-                                <span class="o_lug_k">Người phụ trách</span>
+                                <span class="o_lug_k"><i class="fa fa-users"/>Người phụ trách</span>
                                 <field name="lug_pic_ids" widget="many2many_avatar_user" nolabel="1"
                                        options="{'no_create': True}"
                                        placeholder="Chọn một hoặc nhiều người phụ trách..."/>
                             </div>
                             <div class="o_lug_kv">
-                                <span class="o_lug_k">Nhóm phụ trách</span>
-                                <field name="lug_pic_pool_ids" widget="many2many_avatar_user" nolabel="1"
-                                       placeholder="Chọn nhóm người phụ trách..."/>
+                                <span class="o_lug_k"><i class="fa fa-expand"/>Diện tích</span>
+                                <field name="lug_area" nolabel="1" placeholder="vd: 120 m²"/>
                             </div>
                             <div class="o_lug_kv">
-                                <span class="o_lug_k">Nhân sự</span>
+                                <span class="o_lug_k"><i class="fa fa-file-text"/>Nhân sự</span>
                                 <field name="lug_staff_pool_ids" widget="many2many_avatar_user" nolabel="1"
                                        placeholder="Chọn nhân sự tham gia dự án..."/>
                             </div>
+                            <div class="o_lug_kv_sep"/>
                             <div class="o_lug_kv o_lug_kv_file">
-                                <span class="o_lug_k">File hợp đồng</span>
+                                <span class="o_lug_k"><i class="fa fa-paperclip"/>File hợp đồng</span>
                                 <field name="lug_contract_attachment_ids" widget="many2many_binary" nolabel="1"
+                                       string="Bấm để chọn file"
                                        options="{'accepted_file_extensions': '.pdf,.doc,.docx,.xls,.xlsx'}"/>
                             </div>
                             <div class="o_lug_kv o_lug_kv_file">
-                                <span class="o_lug_k">File đính kèm</span>
+                                <span class="o_lug_k"><i class="fa fa-paperclip"/>File đính kèm</span>
                                 <field name="lug_attachment_ids" widget="many2many_binary" nolabel="1"
+                                       string="Bấm để chọn file"
                                        options="{'accepted_file_extensions': '.pdf,.doc,.docx,.xls,.xlsx'}"/>
                             </div>
                         </div>
                         <div class="o_lug_summary_side">
                             <div class="o_lug_card">
-                                <h3>THỜI GIAN</h3>
+                                <h3 class="o_lug_card_band"><i class="fa fa-clock-o"/> THỜI GIAN</h3>
                                 <div class="o_lug_kv">
-                                    <span class="o_lug_k">Ngày bắt đầu</span>
+                                    <span class="o_lug_k"><i class="fa fa-calendar"/>Ngày bắt đầu</span>
                                     <field name="date_start" nolabel="1" placeholder="DD/MM/YYYY"/>
                                 </div>
                                 <div class="o_lug_kv">
-                                    <span class="o_lug_k">Deadline</span>
+                                    <span class="o_lug_k"><i class="fa fa-calendar"/>Deadline</span>
                                     <field name="lug_deadline" nolabel="1" placeholder="DD/MM/YYYY"/>
                                 </div>
                                 <div class="o_lug_kv">
-                                    <span class="o_lug_k">Ngày kết thúc</span>
+                                    <span class="o_lug_k"><i class="fa fa-calendar"/>Ngày kết thúc</span>
                                     <field name="date" nolabel="1" placeholder="DD/MM/YYYY"/>
                                 </div>
                                 <div class="o_lug_kv">
-                                    <span class="o_lug_k">Timeleft</span>
+                                    <span class="o_lug_k"><i class="fa fa-hourglass-half"/>Timeleft</span>
                                     <field name="lug_timeleft" widget="lug_timeleft" nolabel="1"/>
                                 </div>
                             </div>
                             <div class="o_lug_form_actions">
-                                <button string="Lưu" special="save" class="oe_highlight o_lug_btn_save"/>
-                                <button string="Hủy bỏ" special="cancel" class="o_lug_btn_cancel"/>
+                                <button string="Lưu" special="save" icon="fa-floppy-o" class="oe_highlight o_lug_btn_save"/>
+                                <button string="Hủy bỏ" special="cancel" icon="fa-undo" class="o_lug_btn_cancel"/>
                             </div>
                         </div>
                     </div>

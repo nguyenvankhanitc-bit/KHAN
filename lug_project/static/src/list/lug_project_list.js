@@ -21,6 +21,13 @@ const WORKFLOW_OPTIONS = [
     { key: "cancel", label: "Hủy" },
 ];
 
+/** Nút lọc công việc trong phần chi tiết dự án (theo trạng thái công việc). */
+const TASK_FILTER_OPTIONS = [
+    { key: "draft", label: "Chưa bắt đầu" },
+    { key: "in_progress", label: "Đang làm" },
+    { key: "done", label: "Hoàn thành" },
+];
+
 /** Lỗi server → câu hiển thị được cho người dùng. */
 function rpcErrorMessage(error, fallback) {
     return error?.data?.message || fallback;
@@ -34,10 +41,17 @@ export class LugProjectPeople extends Component {
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
+        this.notification = useService("notification");
+        this.taskStates = [
+            { key: "draft", label: "Chưa bắt đầu" },
+            { key: "in_progress", label: "Đang làm" },
+            { key: "done", label: "Hoàn thành" },
+        ];
         this.state = useState({
             loading: true,
             error: "",
             uid: 0,
+            only_me: false,
             people: [],
             projects: [],
             search: "",
@@ -114,6 +128,113 @@ export class LugProjectPeople extends Component {
             }
         }
         return groups;
+    }
+
+    /** Gom công việc theo dự án (mỗi công việc chỉ hiện 1 lần dù nhiều người cùng làm). */
+    get projectGroups() {
+        const byProject = new Map();
+        const groupOf = (project) => {
+            let g = byProject.get(project.id);
+            if (!g) {
+                g = { project, tasks: [], seen: new Set(), done: 0, late: 0, cost: 0 };
+                byProject.set(project.id, g);
+            }
+            return g;
+        };
+        for (const person of this.state.people) {
+            if (this.state.userId && person.id !== Number(this.state.userId)) {
+                continue;
+            }
+            for (const task of person.tasks) {
+                if (!this.matchTask(task, person)) {
+                    continue;
+                }
+                const g = groupOf(task.project);
+                if (g.seen.has(task.id)) {
+                    continue;
+                }
+                g.seen.add(task.id);
+                g.tasks.push(task);
+                g.done += task.state === "done" ? 1 : 0;
+                g.late += task.late ? 1 : 0;
+                g.cost += Number(task.cost) || 0;
+            }
+            for (const project of this.idleProjects(person)) {
+                groupOf(project);
+            }
+        }
+        // Trong mỗi dự án: nhóm tiếp theo giai đoạn La Mã (I, II, III...) đúng thứ tự.
+        const groups = [...byProject.values()];
+        for (const g of groups) {
+            const phases = new Map();
+            for (const task of g.tasks) {
+                const key = task.stage_index || 0;
+                if (!phases.has(key)) {
+                    phases.set(key, { key, label: task.stage, tone: task.stage_tone, tasks: [], done: 0 });
+                }
+                const ph = phases.get(key);
+                ph.tasks.push(task);
+                ph.done += task.state === "done" ? 1 : 0;
+            }
+            g.phases = [...phases.values()].sort((a, b) => a.key - b.key);
+        }
+        return groups;
+    }
+
+    formatCost(value) {
+        const num = Number(value) || 0;
+        return num ? num.toLocaleString("vi-VN") : "—";
+    }
+
+    /** Ô chi phí đang nhập: chỉ giữ chữ số, hiển thị dạng 1.000.000. */
+    costInputValue(value) {
+        const num = Number(value) || 0;
+        return num ? num.toLocaleString("vi-VN") : "";
+    }
+
+    onCostInput(ev) {
+        const digits = ev.target.value.split("").filter((ch) => ch >= "0" && ch <= "9").join("");
+        ev.target.value = digits ? Number(digits).toLocaleString("vi-VN") : "";
+    }
+
+    /** Lưu 1 ô của công việc ngay khi rời ô / chọn xong. */
+    async saveCell(task, field, value) {
+        try {
+            const fresh = await this.orm.call("project.project", "lug_people_save_task", [
+                task.id,
+                field,
+                value,
+            ]);
+            Object.assign(task, fresh);
+        } catch (error) {
+            this.notification.add(rpcErrorMessage(error, "Không lưu được công việc."), {
+                type: "danger",
+            });
+            // Hoàn lại giá trị cũ trên màn hình.
+            Object.assign(task, { _rev: (task._rev || 0) + 1 });
+        }
+    }
+
+    openDatePicker(ev) {
+        const native = ev.currentTarget.parentElement.querySelector(".o_lug_pc_native");
+        if (native && native.showPicker) {
+            native.showPicker();
+        }
+    }
+
+    /** yyyy-mm-dd (lịch trình duyệt) → dd/mm/yyyy rồi lưu. */
+    onNativeDate(task, field, ev) {
+        const iso = ev.target.value;
+        if (!iso) {
+            return;
+        }
+        const [y, m, d] = iso.split("-");
+        this.saveCell(task, field, `${d}/${m}/${y}`);
+    }
+
+    isoOf(text) {
+        const parts = (text || "").split("/");
+        return parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : "";
     }
 
     get isMine() {
@@ -237,6 +358,7 @@ export class LugProjectList extends Component {
         this.dialog = useService("dialog");
         this.notification = useService("notification");
         this.workflowOptions = WORKFLOW_OPTIONS;
+        this.taskFilterOptions = TASK_FILTER_OPTIONS;
         this.tabs = LIST_TABS;
         this.state = useState({
             tab: "projects",
@@ -248,6 +370,7 @@ export class LugProjectList extends Component {
             rows: [],
             expandedId: false,
             detailLoading: false,
+            taskFilter: {},
             details: {},
             selected: {},
             priority: "",
@@ -761,7 +884,7 @@ export class LugProjectList extends Component {
     }
 
     /** Gom công việc theo nhóm (giai đoạn): các giai đoạn cùng tên liền nhau gộp thành 1 nhóm. */
-    phaseGroups(detail) {
+    phaseGroups(detail, stateFilter = false) {
         const groups = [];
         for (const stage of (detail && detail.stages) || []) {
             const label = stage.phase_label || "";
@@ -771,13 +894,34 @@ export class LugProjectList extends Component {
                 groups.push(g);
             }
             for (const task of stage.tasks || []) {
+                if (stateFilter && (task.state || "draft") !== stateFilter) {
+                    continue;
+                }
                 g.tasks.push(task);
                 if (task.state === "done") {
                     g.done += 1;
                 }
             }
         }
-        return groups;
+        // Đang lọc: bỏ các nhóm không còn công việc nào khớp.
+        return stateFilter ? groups.filter((g) => g.tasks.length) : groups;
+    }
+
+    taskStateCount(detail, stateKey) {
+        let count = 0;
+        for (const stage of (detail && detail.stages) || []) {
+            for (const task of stage.tasks || []) {
+                if ((task.state || "draft") === stateKey) {
+                    count += 1;
+                }
+            }
+        }
+        return count;
+    }
+
+    toggleTaskFilter(projectId, stateKey) {
+        this.state.taskFilter[projectId] =
+            this.state.taskFilter[projectId] === stateKey ? false : stateKey;
     }
 
     async toggleTaskDone(projectId, taskId, isDone) {

@@ -968,7 +968,7 @@ export class LugProjectShell extends Component {
         return [
             { key: "staff", full: "staff_full", label: "Nhân sự thực hiện", cls: "is-doers" },
             { key: "pic", full: "pic_full", label: "Người phụ trách", cls: "is-pic" },
-            { key: "supervisor", full: "supervisor_full", label: "Người giám sát", cls: "is-super" },
+            // Cột "Người giám sát" đã ẩn theo yêu cầu
         ];
     }
 

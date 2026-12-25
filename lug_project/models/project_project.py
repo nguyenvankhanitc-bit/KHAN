@@ -119,6 +119,7 @@ class ProjectProject(models.Model):
     )
     lug_supply_date = fields.Date(string="Ngày cung cấp", tracking=True)
     lug_content = fields.Text(string="Nội dung dự án")
+    lug_area = fields.Char(string="Diện tích", tracking=True, help="Diện tích mặt bằng, vd: 120 m²")
     lug_pic_pool_ids = fields.Many2many(
         "res.users",
         "lug_project_pic_pool_rel",
@@ -548,7 +549,8 @@ class ProjectProject(models.Model):
                     if delta >= 0:
                         rec.lug_timeleft = "ok|%s ngày" % delta
                     else:
-                        rec.lug_timeleft = "late|%s ngày" % abs(delta)
+                        # Hết hạn: dừng đếm, không cộng dồn số ngày trễ.
+                        rec.lug_timeleft = "late|Hết hạn"
             docs = rec.lug_attachment_ids.filtered(
                 lambda att: (att.name or "").lower().endswith(_LUG_DOC_EXTS)
             )
@@ -619,6 +621,7 @@ class ProjectProject(models.Model):
                     "execution_date": task["execution_date"] or project.date_start,
                     "deadline": task["deadline"] or project.lug_deadline or project.date,
                     "notes": task["notes"],
+                    "lug_duration": task.get("duration") or False,
                 }
                 for line, stage in zip(lines, stages)
                 for index, task in enumerate(stage["tasks"], 1)
@@ -1122,6 +1125,9 @@ class ProjectProject(models.Model):
         if vals.get("active") is True:
             vals = dict(vals, lug_archived_date=False)
         res = super().write(vals)
+        if "date_start" in vals or "date" in vals:
+            # Deadline công việc theo mốc N (Ngày bắt đầu / kết thúc dự án).
+            self.sudo().stage_line_ids.task_ids._lug_apply_auto_deadline()
         if not self.env.context.get("lug_sync_lock"):
             sync_fields = {
                 "name",

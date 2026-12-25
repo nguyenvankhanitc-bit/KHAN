@@ -159,6 +159,10 @@
                                 <section class="o_lug_dash_col o_lug_dash_col--people">
                                     <h4>NHÂN SỰ</h4>
                                     <p>
+                                        <span>Cửa hàng:</span>
+                                        <b t-esc="row.store_name or '—'"/>
+                                    </p>
+                                    <p>
                                         <span>Trưởng DA:</span>
                                         <b t-esc="row.manager_name"/>
                                     </p>
@@ -175,7 +179,7 @@
                                     </p>
                                 </section>
                                 <section class="o_lug_dash_col o_lug_dash_col--plan">
-                                    <h4>KẾ HOẠCH &amp; DEADLINE</h4>
+                                    <h4>KẾ HOẠCH &amp; THỜI GIAN</h4>
                                     <p><span>Bắt đầu:</span> <b t-esc="row.date_start or '—'"/></p>
                                     <p><span>Deadline:</span> <b t-esc="row.deadline or '—'"/></p>
                                     <div t-att-class="'o_lug_dash_dl is-' + row.dl_state" t-esc="row.dl_badge"/>
@@ -349,9 +353,6 @@
                     <footer class="o_lpt_modal_foot o_lug_plist_detail_actions">
                         <button t-if="canWrite" type="button" class="o_lug_plist_btn o_lug_plist_btn--primary" t-on-click.stop="() => this.editProject(state.expandedId)">
                             <i class="fa fa-pencil"/> Sửa dự án
-                        </button>
-                        <button t-if="canWrite" type="button" class="o_lug_plist_btn o_lug_plist_btn--ghost" t-on-click.stop="() => this.addTask(state.expandedId)">
-                            + Thêm công việc
                         </button>
                         <button type="button" class="o_lug_plist_btn o_lug_plist_btn--ghost" t-on-click.stop="() => this.viewGanttFromModal(state.expandedId)">
                             <i class="fa fa-bar-chart"/> Xem Gantt Chart

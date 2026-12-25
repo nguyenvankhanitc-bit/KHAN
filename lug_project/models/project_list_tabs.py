@@ -1,7 +1,10 @@
 # -*- coding: utf-8 -*-
 """Dữ liệu cho 2 tab phụ của «Danh sách dự án»: Công việc cá nhân và Sơ đồ quy trình."""
 
+from datetime import datetime
+
 from odoo import api, fields, models
+from odoo.exceptions import AccessError, UserError
 
 from .lug_roman import lug_roman, lug_stage_label
 
@@ -29,11 +32,43 @@ class ProjectProjectListTabs(models.Model):
 
     def _lug_tab_project_ref(self):
         self.ensure_one()
-        return {"id": self.id, "code": self.lug_code or "—", "name": self._lug_project_title()}
+        return {
+            "id": self.id,
+            "code": self.lug_code or "—",
+            "name": self._lug_project_title(),
+            "date_start": self._lug_fmt_date(self.date_start),
+            "date_end": self._lug_fmt_date(self.date),
+            "store_name": self._lug_store_name(self),
+            "timeleft": self._lug_project_timeleft_badge(self),
+        }
 
     def _lug_sorted_stages(self):
         self.ensure_one()
         return self.stage_line_ids.sorted(lambda rec: (rec.sequence or 0, rec.id or 0))
+
+    @api.model
+    def _lug_people_row_timeleft(self, task, today):
+        """Timeleft từng công việc (tab Công việc cá nhân).
+
+        Còn > 3 ngày: xanh; còn 1–3 ngày: cam; đến hạn hôm nay / trễ: đỏ.
+        Hoàn thành → dừng đếm, tính theo Ngày hoàn thành so với Deadline.
+        """
+        deadline = task.deadline
+        if (task.state or "draft") == "done":
+            done = task.date_done or today
+            if deadline and done > deadline:
+                return {"state": "done-late", "label": "Xong · trễ %s ngày" % (done - deadline).days}
+            return {"state": "done", "label": "Hoàn thành · dừng đếm"}
+        if not deadline:
+            return {"state": "none", "label": "Chưa có deadline"}
+        delta = (deadline - today).days
+        if delta < 0:
+            return {"state": "late", "label": "Trễ deadline %s ngày" % abs(delta)}
+        if delta == 0:
+            return {"state": "late", "label": "Đến deadline hôm nay"}
+        if delta <= 3:
+            return {"state": "soon", "label": "Còn %s ngày đến deadline" % delta}
+        return {"state": "ok", "label": "Còn %s ngày" % delta}
 
     @api.model
     def _lug_tab_task(self, task, today):
@@ -44,9 +79,19 @@ class ProjectProjectListTabs(models.Model):
             "name": task.name or "—",
             "date_start": self._lug_fmt_date(task.execution_date),
             "deadline": self._lug_fmt_date(task.deadline),
+            "duration": task._lug_duration_text(),
+            "deadline_auto": not task.lug_deadline_manual,
+            "date_done": self._lug_fmt_date(task.date_done),
+            "cost": task.cost or 0,
+            "link": task.link or "",
+            "link_url": (
+                task.link if not task.link or "://" in task.link else "https://" + task.link.strip()
+            ),
+            "notes": task.notes or "",
             "state": state,
             "state_label": self._LUG_TASK_STATE_LABELS.get(state, state),
             "timeleft": self._lug_task_timeleft_meta(task, today=today),
+            "row_timeleft": self._lug_people_row_timeleft(task, today),
             "late": bool(state != "done" and task.deadline and task.deadline < today),
         }
 
@@ -59,6 +104,7 @@ class ProjectProjectListTabs(models.Model):
         projects = self._lug_tab_projects()
         today = fields.Date.context_today(self)
         people = {}
+        is_admin = self.env.user.has_group("base.group_system")
 
         def person_of(user, project_ref):
             person = people.get(user.id)
@@ -87,6 +133,10 @@ class ProjectProjectListTabs(models.Model):
                         project=ref,
                         stage=stage_name,
                         stage_tone=tone,
+                        stage_index=index,
+                    )
+                    payload["can_edit"] = is_admin or bool(
+                        self.env.user & (task.user_ids | task.supervisor_ids | task.staff_ids)
                     )
                     for user in task.user_ids | task.supervisor_ids | task.staff_ids:
                         roles = [
@@ -100,11 +150,64 @@ class ProjectProjectListTabs(models.Model):
                         ]
                         person_of(user, ref)["tasks"].append(dict(payload, role=", ".join(roles)))
 
+        # Chỉ Administrator xem công việc của mọi người; user khác chỉ thấy việc của chính mình.
+        only_me = not self.env.user.has_group("base.group_system")
+        if only_me:
+            mine = people.get(self.env.uid)
+            people = {self.env.uid: mine} if mine else {}
+            own_ids = {p["id"] for p in (mine or {}).get("projects", [])}
+            own_ids |= {t["project"]["id"] for t in (mine or {}).get("tasks", [])}
+            projects = projects.filtered(lambda rec: rec.id in own_ids)
         return {
             "uid": self.env.uid,
+            "only_me": only_me,
             "projects": [project._lug_tab_project_ref() for project in projects],
             "people": sorted(people.values(), key=lambda p: (not p["tasks"], p["name"].lower())),
         }
+
+    # Các ô sửa trực tiếp trên tab Công việc cá nhân.
+    _LUG_PEOPLE_EDITABLE = {
+        "execution_date": "date",
+        "deadline": "date",
+        "date_done": "date",
+        "state": "state",
+        "link": "char",
+        "cost": "number",
+        "notes": "char",
+    }
+
+    @api.model
+    def lug_people_save_task(self, task_id, field, value):
+        """Lưu 1 ô của công việc từ tab Công việc cá nhân; trả lại dữ liệu dòng mới."""
+        kind = self._LUG_PEOPLE_EDITABLE.get(field)
+        if not kind:
+            raise UserError("Không được sửa trường này.")
+        task = self.env["project.stage.task"].browse(int(task_id)).exists()
+        if not task:
+            raise UserError("Công việc không còn tồn tại.")
+        is_admin = self.env.user.has_group("base.group_system")
+        if not is_admin and not (self.env.user & (task.user_ids | task.supervisor_ids | task.staff_ids)):
+            raise AccessError("Bạn chỉ được sửa công việc của chính mình.")
+        if kind == "date":
+            text = (value or "").strip()
+            if not text:
+                value = False
+            else:
+                try:
+                    value = datetime.strptime(text, "%d/%m/%Y").date()
+                except ValueError:
+                    raise UserError("Ngày không hợp lệ, nhập theo dạng dd/mm/yyyy.") from None
+        elif kind == "number":
+            digits = "".join(ch for ch in str(value or "") if ch.isdigit())
+            value = float(digits) if digits else 0.0
+        elif kind == "state":
+            if value not in ("draft", "in_progress", "done"):
+                raise UserError("Trạng thái không hợp lệ.")
+        else:
+            value = (value or "").strip() or False
+        task.sudo().write({field: value})
+        today = fields.Date.context_today(self)
+        return self._lug_tab_task(task.sudo(), today)
 
     @api.model
     def get_lug_project_flow(self, project_id=False):

@@ -1,0 +1,277 @@
+// Form Nhập dự án theo mẫu: 2 thẻ có dải tiêu đề tím, nhãn có icon,
+// ô nhập viền bo góc, mũi tên chọn, icon lịch, Timeleft nền tím nhạt, vùng chọn file nét đứt.
+// (Selector lặp class để thắng phần CSS chèn từ lug_project_list_fields.js.)
+
+$lif-purple: #6d28d9;
+$lif-purple-2: #8b5cf6;
+$lif-line: #ddd6fe;
+$lif-ink: #1e293b;
+$lif-muted: #94a3b8;
+
+.o_form_view.o_lug_intake_form.o_lug_intake_form {
+    // ---- 2 thẻ tách rời ----
+    .o_lug_summary {
+        background: transparent !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        overflow: visible !important;
+        gap: 14px !important;
+        align-items: start;
+    }
+
+    .o_lug_card {
+        background: #fff;
+        border: 1px solid #e9e3fb !important;
+        border-radius: 14px;
+        box-shadow: 0 4px 14px rgba(76, 29, 149, 0.07);
+        padding: 0 1.1rem 1rem !important;
+        overflow: hidden;
+    }
+
+    .o_lug_summary_side {
+        gap: 0;
+    }
+
+    // ---- Dải tiêu đề tím ----
+    .o_lug_card h3.o_lug_card_band {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        margin: 0 -1.1rem 1rem !important;
+        padding: 0.8rem 1.1rem;
+        background: linear-gradient(90deg, $lif-purple 0%, $lif-purple-2 100%);
+        color: #fff !important;
+        font-size: 0.95rem !important;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+
+        .fa {
+            font-size: 1.15rem;
+        }
+    }
+
+    // ---- Dòng: icon + nhãn | ô nhập ----
+    .o_lug_kv {
+        grid-template-columns: 170px minmax(0, 1fr) !important;
+        margin-bottom: 0.6rem !important;
+    }
+
+    .o_lug_k {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        color: $lif-ink !important;
+        font-size: 0.86rem !important;
+        font-weight: 600 !important;
+
+        .fa {
+            width: 20px;
+            text-align: center;
+            color: #475569;
+            font-size: 1.05rem;
+        }
+    }
+
+    .o_lug_kv_sep {
+        height: 1px;
+        background: #ede9fe;
+        margin: 0.75rem 0 0.85rem;
+    }
+
+    // ---- Ô nhập có viền ----
+    .o_lug_kv:not(.o_lug_kv_file) > .o_field_widget {
+        position: relative;
+        min-height: 38px;
+        display: flex;
+        align-items: center;
+        border: 1px solid $lif-line;
+        border-radius: 9px;
+        background: #fff;
+        padding: 0 0.7rem;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+        &:focus-within {
+            border-color: $lif-purple-2;
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15);
+        }
+
+        input,
+        textarea,
+        .o_input {
+            border: 0 !important;
+            box-shadow: none !important;
+            background: transparent !important;
+            padding-left: 0 !important;
+        }
+
+        textarea {
+            height: 34px !important;
+            min-height: 34px !important;
+        }
+    }
+
+    // Ô chọn (many2one / nhiều người): mũi tên ▾ bên phải
+    .o_lug_kv > .o_field_many2one,
+    .o_lug_kv > .o_field_many2many_tags,
+    .o_lug_kv > .o_field_many2many_avatar_user {
+        padding-right: 2rem !important;
+
+        &::after {
+            content: "\f107";
+            font-family: FontAwesome;
+            position: absolute;
+            right: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #475569;
+            font-size: 1.1rem;
+            pointer-events: none;
+        }
+    }
+
+    // Ô ngày: icon lịch bên phải
+    .o_lug_kv > .o_field_date,
+    .o_lug_kv > .o_field_datetime {
+        padding-right: 2.6rem !important;
+
+        &::after {
+            content: "\f073";
+            font-family: FontAwesome;
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            width: 2.3rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-left: 1px solid $lif-line;
+            background: #f8f7fd;
+            border-radius: 0 9px 9px 0;
+            color: #475569;
+            pointer-events: none;
+        }
+    }
+
+    // Timeleft: nền tím nhạt + icon tự tính
+    .o_lug_kv > .o_field_lug_timeleft,
+    .o_lug_kv > [name="lug_timeleft"] {
+        background: #ede9fe !important;
+        border-color: #ede9fe !important;
+        color: $lif-purple;
+        font-weight: 700;
+        padding-right: 2.4rem !important;
+
+        &::after {
+            content: "\f021";
+            font-family: FontAwesome;
+            position: absolute;
+            right: 0.8rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: $lif-purple;
+            font-size: 1.05rem;
+            pointer-events: none;
+        }
+
+        .o_lug_tl,
+        span {
+            font-size: 0.9rem !important;
+        }
+    }
+
+    // ---- Vùng chọn file nét đứt ----
+    .o_lug_kv_file {
+        align-items: start !important;
+
+        .o_lug_k {
+            padding-top: 0.55rem;
+        }
+
+        > .o_field_widget {
+            border: 1.5px dashed #c4b5fd !important;
+            border-radius: 10px !important;
+            background: #faf9ff !important;
+            padding: 0.55rem 0.8rem !important;
+            min-height: 62px !important;
+        }
+
+        .o_attach,
+        .o_select_file_button,
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.55rem;
+            background: transparent !important;
+            border: 0 !important;
+            box-shadow: none !important;
+            color: $lif-ink !important;
+            font-weight: 700;
+            font-size: 0.86rem;
+            padding: 0.2rem 0 !important;
+
+            .fa,
+            .oi {
+                display: none;
+            }
+
+            &::before {
+                content: "\f0ee";
+                font-family: FontAwesome;
+                font-size: 1.5rem;
+                color: #475569;
+                font-weight: 400;
+            }
+
+            &::after {
+                content: "Hỗ trợ: PDF, DOC, XLS";
+                display: block;
+                font-size: 0.74rem;
+                font-weight: 500;
+                color: $lif-muted;
+                margin-left: 0.2rem;
+            }
+        }
+    }
+
+    // ---- Nút Lưu / Hủy bỏ ----
+    .o_lug_form_actions {
+        padding: 1.1rem 0 0 !important;
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            min-height: 40px;
+            padding: 0.4rem 1.2rem !important;
+            border-radius: 10px !important;
+        }
+    }
+
+    @media (max-width: 991.98px) {
+        .o_lug_kv {
+            grid-template-columns: 1fr !important;
+        }
+    }
+}
+
+// Popup Nhập / Sửa dự án: mở rộng gần toàn màn hình
+.modal:has(.o_form_view.o_lug_intake_form) {
+    .modal-dialog {
+        max-width: 86vw !important;
+        width: 86vw !important;
+        margin: 2vh auto !important;
+    }
+
+    .modal-content {
+        max-height: 96vh;
+    }
+
+    @media (max-width: 991.98px) {
+        .modal-dialog {
+            max-width: 100vw !important;
+            width: 100vw !important;
+            margin: 0 !important;
+        }
+    }
+}

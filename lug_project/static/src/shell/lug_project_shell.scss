@@ -2233,3 +2233,35 @@ body.o_lps_sidebar_resizing {
         }
     }
 }
+
+/* Gantt Chart: nút X đóng (về Danh sách dự án) */
+.o_lug_project_shell .o_lps_gantt_head_actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.o_lug_project_shell .o_lps_gantt_close {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    color: #64748b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+
+    &:hover {
+        background: #fee2e2;
+        border-color: #fca5a5;
+        color: #b91c1c;
+    }
+}
+
+/* Gantt: đã ẩn cột Người giám sát → lưới còn 3 cột người + lịch */
+.o_lug_project_shell .o_lps_dash[data-lps-dash="gantt-cal-v6"] .o_lps_gantt_board.o_lps_gantt_board {
+    grid-template-columns: 220px 156px 148px calc(var(--lps-gantt-days, 1) * var(--lps-gantt-px, 32px)) !important;
+}

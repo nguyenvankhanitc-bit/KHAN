@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Nhập dự án (custom Project)",
-    "version": "19.0.1.79.0",
+    "version": "19.0.1.105.0",
     "category": "Services/Project",
     "summary": "Bổ sung form nhập dự án trên app Project chuẩn Odoo",
     "description": """
@@ -47,6 +47,7 @@ Inherit app Project native — không tạo model dự án mới.
             "lug_project/static/src/scss/lug_project.scss",
             "lug_project/static/src/lug_roman.js",
             "lug_project/static/src/list/lug_project_list.scss",
+            "lug_project/static/src/scss/lug_intake_form.scss",
             "lug_project/static/src/list/lug_project_list.xml",
             "lug_project/static/src/list/lug_project_list.js",
             "lug_project/static/src/list/lug_project_list_fields.js",

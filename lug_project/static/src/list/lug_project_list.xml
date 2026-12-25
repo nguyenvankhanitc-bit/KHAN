@@ -45,10 +45,7 @@
             <LugProjectPeople t-if="state.tab === 'people'"/>
             <LugProjectFlow t-elif="state.tab === 'flow'"/>
             <t t-else="">
-                <header class="o_lug_plist_toolbar">
-                    <button t-if="!props.archived and canCreate" type="button" class="o_lug_plist_btn o_lug_plist_btn--primary" t-on-click="onNew">
-                        + Tạo mới
-                    </button>
+                <header t-if="props.overdue or props.archived" class="o_lug_plist_toolbar">
                     <span t-if="props.overdue" class="o_lug_plist_overdue_title">
                         Dự án trễ hạn
                         <small>Deadline đã qua, chưa hoàn thành</small>
@@ -57,37 +54,9 @@
                         Thùng rác
                         <small>Tự xóa vĩnh viễn sau 30 ngày</small>
                     </span>
-                    <button t-if="canExport"
-                            type="button"
-                            class="o_lug_plist_btn o_lug_plist_btn--export"
-                            t-att-disabled="state.exporting"
-                            t-on-click="exportExcel">
-                        <i class="fa fa-file-excel-o"/> Xuất Excel
-                    </button>
-                    <div class="o_lug_plist_search">
-                        <i class="fa fa-search"/>
-                        <input type="search"
-                               placeholder="Tìm mã, tên dự án, cửa hàng, trưởng DA..."
-                               t-att-value="state.search"
-                               t-on-input="onSearchInput"/>
-                    </div>
-                    <button type="button"
-                            t-att-class="'o_lug_plist_urgent_btn' + (state.priority === 'urgent' ? ' is-on' : '')"
-                            t-on-click="onUrgentOnly">
-                        Chỉ hiện dự án Gấp
-                    </button>
-                    <div class="o_lug_plist_pager">
-                        <span t-esc="pagerLabel"/>
-                        <button type="button" class="o_lug_plist_pg" t-att-disabled="!canPrev" t-on-click="prevPage">
-                            <i class="fa fa-angle-left"/>
-                        </button>
-                        <button type="button" class="o_lug_plist_pg" t-att-disabled="!canNext" t-on-click="nextPage">
-                            <i class="fa fa-angle-right"/>
-                        </button>
-                    </div>
                 </header>
 
-                <div class="o_lug_plist_filters">
+                <div class="o_lug_plist_filters o_lug_plist_filters--toolbar">
                     <label>
                         Độ ưu tiên
                         <select t-att-value="state.priority" t-on-change="(ev) => this.onFilterChange('priority', ev)">
@@ -152,6 +121,30 @@
                             <input type="date" t-att-value="state.dateTo" t-on-change="(ev) => this.onFilterChange('dateTo', ev)"/>
                         </label>
                     </t>
+                    <button t-if="canExport"
+                            type="button"
+                            class="o_lug_plist_btn o_lug_plist_btn--export"
+                            t-att-disabled="state.exporting"
+                            t-on-click="exportExcel">
+                        <i class="fa fa-file-excel-o"/> Xuất Excel
+                    </button>
+                    <div class="o_lug_plist_search">
+                        <i class="fa fa-search"/>
+                        <input type="search"
+                               placeholder="Tìm mã, tên dự án, cửa hàng, trưởng DA..."
+                               t-att-value="state.search"
+                               t-on-input="onSearchInput"/>
+                    </div>
+                    <!-- Phân trang chỉ hiện khi có nhiều hơn 1 trang (35 dự án / trang) -->
+                    <div t-if="canPrev or canNext" class="o_lug_plist_pager">
+                        <span t-esc="pagerLabel"/>
+                        <button type="button" class="o_lug_plist_pg" t-att-disabled="!canPrev" t-on-click="prevPage">
+                            <i class="fa fa-angle-left"/>
+                        </button>
+                        <button type="button" class="o_lug_plist_pg" t-att-disabled="!canNext" t-on-click="nextPage">
+                            <i class="fa fa-angle-right"/>
+                        </button>
+                    </div>
                 </div>
 
                 <t t-if="state.loading">
@@ -217,6 +210,10 @@
                                     <section class="o_lug_dash_col o_lug_dash_col--people">
                                         <h4>NHÂN SỰ</h4>
                                         <p>
+                                            <span>Cửa hàng:</span>
+                                            <b t-esc="row.store_name or '—'"/>
+                                        </p>
+                                        <p>
                                             <span>Trưởng DA:</span>
                                             <b t-esc="row.manager_name"/>
                                         </p>
@@ -248,10 +245,34 @@
                                         </p>
                                     </section>
                                     <section class="o_lug_dash_col o_lug_dash_col--plan">
-                                        <h4>KẾ HOẠCH &amp; DEADLINE</h4>
-                                        <p><span>Bắt đầu:</span> <b t-esc="row.date_start or '—'"/></p>
-                                        <p><span>Deadline:</span> <b t-esc="row.deadline or '—'"/></p>
-                                        <div t-att-class="'o_lug_dash_dl is-' + row.dl_state" t-esc="row.dl_badge"/>
+                                        <h4>KẾ HOẠCH &amp; THỜI GIAN</h4>
+                                        <!-- 2x2: Ngày tạo | Deadline / Ngày bắt đầu | Ngày kết thúc; Timeleft bên phải -->
+                                        <div class="o_lug_dash_plan_grid">
+                                            <div class="o_lug_dash_plan_item">
+                                                <span>Ngày tạo</span>
+                                                <b t-esc="row.created or '—'"/>
+                                            </div>
+                                            <div class="o_lug_dash_plan_item">
+                                                <span>Deadline</span>
+                                                <b t-esc="row.plan_deadline or '—'"/>
+                                            </div>
+                                            <div t-att-class="'o_lug_dash_dl o_lug_dash_plan_tl is-' + ((row.project_timeleft and row.project_timeleft.state) or row.dl_state)"
+                                                 title="Timeleft dự án: đếm ngược tới Deadline, hết hạn thì dừng đếm">
+                                                <span class="o_lug_dash_plan_tl_k">Timeleft</span>
+                                                <span class="o_lug_dash_plan_tl_v">
+                                                    <i class="fa fa-hourglass-half me-1"/>
+                                                    <t t-esc="(row.project_timeleft and row.project_timeleft.label) or row.dl_badge"/>
+                                                </span>
+                                            </div>
+                                            <div class="o_lug_dash_plan_item">
+                                                <span>Ngày bắt đầu</span>
+                                                <b t-esc="row.date_start or '—'"/>
+                                            </div>
+                                            <div class="o_lug_dash_plan_item">
+                                                <span>Ngày kết thúc</span>
+                                                <b t-esc="row.date_end or '—'"/>
+                                            </div>
+                                        </div>
                                         <div class="o_lug_dash_contracts_section mt-2">
                                             <span>File hợp đồng:</span>
                                             <t t-if="!row.contract_files or !row.contract_files.length">
@@ -310,12 +331,16 @@
                                             <section class="o_lug_plist_detail">
                                                 <header class="o_lug_plist_detail_head">
                                                     <h3>CHI TIẾT THÔNG TIN DỰ ÁN BAN ĐẦU</h3>
-                                                    <div t-if="canWrite" class="o_lug_plist_wf">
-                                                        <t t-foreach="workflowOptions" t-as="opt" t-key="opt.key">
+                                                    <!-- Lọc công việc theo trạng thái (bấm lại để bỏ lọc) -->
+                                                    <div class="o_lug_plist_wf o_lug_plist_wf--filter">
+                                                        <t t-foreach="taskFilterOptions" t-as="opt" t-key="opt.key">
                                                             <button type="button"
-                                                                    t-att-class="'o_lug_plist_wf_btn' + (state.details[row.id].workflow_state === opt.key ? ' is-active' : '')"
-                                                                    t-on-click.stop="() => this.setWorkflow(row.id, opt.key)"
-                                                                    t-esc="opt.label"/>
+                                                                    t-att-class="'o_lug_plist_wf_btn is-' + opt.key + (state.taskFilter[row.id] === opt.key ? ' is-active' : '')"
+                                                                    t-att-title="state.taskFilter[row.id] === opt.key ? 'Bấm để hiện tất cả công việc' : 'Lọc công việc ' + opt.label"
+                                                                    t-on-click.stop="() => this.toggleTaskFilter(row.id, opt.key)">
+                                                                <t t-esc="opt.label"/>
+                                                                <span class="o_lug_plist_wf_count" t-esc="taskStateCount(state.details[row.id], opt.key)"/>
+                                                            </button>
                                                         </t>
                                                     </div>
                                                 </header>
@@ -343,7 +368,7 @@
                                                                 </tr>
                                                             </thead>
                                                             <tbody>
-                                                                <t t-foreach="phaseGroups(state.details[row.id])" t-as="grp" t-key="grp.key">
+                                                                <t t-foreach="phaseGroups(state.details[row.id], state.taskFilter[row.id])" t-as="grp" t-key="grp.key">
                                                                     <tr class="o_lug_plist_group_row">
                                                                         <td colspan="8">
                                                                             <span t-att-class="'o_lug_plist_phase is-' + grp.tone" t-esc="grp.label"/>
@@ -384,6 +409,9 @@
                                                                         <td colspan="8" class="o_lug_plist_muted text-center py-2">Chưa có công việc trong nhóm này.</td>
                                                                     </tr>
                                                                 </t>
+                                                                <tr t-if="state.taskFilter[row.id] and state.details[row.id].stages.length and !phaseGroups(state.details[row.id], state.taskFilter[row.id]).length">
+                                                                    <td colspan="8" class="o_lug_plist_muted text-center py-3">Không có công việc ở trạng thái này.</td>
+                                                                </tr>
                                                                 <tr t-if="!state.details[row.id].stages.length">
                                                                     <td colspan="8" class="o_lug_plist_muted text-center py-3">Chưa có giai đoạn công việc. Bấm "Sửa dự án" để thêm giai đoạn.</td>
                                                                 </tr>
@@ -395,9 +423,6 @@
                                                 <footer class="o_lug_plist_detail_actions">
                                                     <button t-if="canWrite" type="button" class="o_lug_plist_btn o_lug_plist_btn--primary" t-on-click.stop="() => this.editProject(row.id)">
                                                         <i class="fa fa-pencil"/> Sửa dự án
-                                                    </button>
-                                                    <button t-if="canWrite" type="button" class="o_lug_plist_btn o_lug_plist_btn--ghost" t-on-click.stop="() => this.addTask(row.id)">
-                                                        + Thêm công việc
                                                     </button>
                                                     <button type="button" class="o_lug_plist_btn o_lug_plist_btn--ghost" t-on-click.stop="() => this.viewGantt(row.id)">
                                                         <i class="fa fa-bar-chart"/> Xem Gantt Chart
@@ -417,23 +442,9 @@
 
     <t t-name="lug_project.LugProjectPeople">
         <div class="o_lug_ptab">
-            <div class="o_lug_plist_toolbar">
-                <div class="o_lug_plist_search">
-                    <i class="fa fa-search"/>
-                    <input type="search"
-                           placeholder="Tìm nhân sự, công việc, dự án..."
-                           t-att-value="state.search"
-                           t-on-input="(ev) => this.onFilter('search', ev)"/>
-                </div>
-                <button type="button"
-                        t-att-class="'o_lug_ptab_mine' + (isMine ? ' is-on' : '')"
-                        t-att-aria-pressed="isMine ? 'true' : 'false'"
-                        t-on-click="toggleMine">
-                    Việc của tôi
-                </button>
-            </div>
-            <div class="o_lug_plist_filters">
-                <label>
+            <!-- Bộ lọc + tìm kiếm (nhỏ) + Việc của tôi cùng 1 hàng -->
+            <div class="o_lug_plist_filters o_lug_ptab_filters">
+                <label t-if="!state.only_me">
                     Nhân sự
                     <select t-on-change="(ev) => this.onFilter('userId', ev)">
                         <option value="" t-att-selected="!state.userId">Tất cả</option>
@@ -463,64 +474,159 @@
                         <option value="late">Trễ hạn</option>
                     </select>
                 </label>
+                <div class="o_lug_plist_search o_lug_ptab_search">
+                    <i class="fa fa-search"/>
+                    <input type="search"
+                           placeholder="Tìm công việc, dự án..."
+                           t-att-value="state.search"
+                           t-on-input="(ev) => this.onFilter('search', ev)"/>
+                </div>
+                <button type="button" t-if="!state.only_me"
+                        t-att-class="'o_lug_ptab_mine' + (isMine ? ' is-on' : '')"
+                        t-att-aria-pressed="isMine ? 'true' : 'false'"
+                        t-on-click="toggleMine">
+                    <i class="fa fa-user me-1"/>Việc của tôi
+                </button>
             </div>
             <div t-if="state.loading" class="o_lug_plist_loading">
                 <i class="fa fa-spinner fa-spin"/> Đang tải công việc...
             </div>
             <div t-elif="state.error" class="o_lug_plist_empty" t-esc="state.error"/>
             <t t-else="">
-                <t t-set="shown" t-value="groups"/>
+                <t t-set="shown" t-value="projectGroups"/>
                 <div t-if="!shown.length" class="o_lug_plist_empty">Không có công việc phù hợp.</div>
                 <div t-else="" class="o_lug_ptab_scroll">
-                    <table class="o_lug_people_table">
+                    <!-- Nhóm theo dự án -->
+                    <table class="o_lug_people_table o_lug_people_table--project">
                         <thead>
                             <tr>
                                 <th>STT</th>
-                                <th>Công việc</th>
-                                <th>Dự án</th>
-                                <th>Giai đoạn</th>
-                                <th>Vai trò</th>
-                                <th>Bắt đầu</th>
+                                <th>Tên công việc</th>
+                                <th>Ngày bắt đầu</th>
                                 <th>Deadline</th>
+                                <th>Ngày hoàn thành</th>
                                 <th>Trạng thái</th>
                                 <th>Timeleft</th>
+                                <th translate="no" class="notranslate">Link</th>
+                                <th class="text-end">Chi phí</th>
+                                <th>Ghi chú</th>
                             </tr>
                         </thead>
-                        <tbody t-foreach="shown" t-as="group" t-key="group.person.id">
+                        <tbody t-foreach="shown" t-as="group" t-key="group.project.id">
                             <tr class="o_lug_people_group">
-                                <td colspan="9">
+                                <td colspan="2">
                                     <button type="button"
-                                            t-att-aria-expanded="state.collapsed[group.person.id] ? 'false' : 'true'"
-                                            t-on-click="() => this.toggleGroup(group.person.id)">
-                                        <i t-att-class="'fa ' + (state.collapsed[group.person.id] ? 'fa-chevron-right' : 'fa-chevron-down')"/>
-                                        <img t-if="group.person.avatar_url" class="o_lug_plist_user_img" t-att-src="group.person.avatar_url" alt=""/>
-                                        <span t-else="" class="o_lug_plist_user_init" t-att-style="'background:' + group.person.color" t-esc="group.person.initial"/>
-                                        <b t-esc="group.person.name"/>
+                                            t-att-aria-expanded="state.collapsed[group.project.id] ? 'false' : 'true'"
+                                            t-on-click="() => this.toggleGroup(group.project.id)">
+                                        <i t-att-class="'fa ' + (state.collapsed[group.project.id] ? 'fa-chevron-right' : 'fa-chevron-down')"/>
+                                        <i class="fa fa-folder-open-o o_lug_people_proj_icon"/>
+                                        <b t-esc="group.project.name"/>
+                                        <span t-if="group.project.store_name and group.project.store_name !== '—'"
+                                              class="o_lug_people_store" title="Cửa hàng">
+                                            <i class="fa fa-shopping-bag"/> <t t-esc="group.project.store_name"/>
+                                        </span>
                                         <span class="o_lug_plist_muted"><t t-esc="group.done"/>/<t t-esc="group.tasks.length"/> việc hoàn thành</span>
                                         <span t-if="group.late" class="o_lug_plist_tl is-late"><t t-esc="group.late"/> việc trễ hạn</span>
                                     </button>
                                 </td>
+                                <td colspan="2" class="o_lug_people_gdate">
+                                    <span class="o_lug_people_gdate_lbl"><i class="fa fa-calendar-o"/> Ngày bắt đầu</span>
+                                    <b t-esc="group.project.date_start or '—'"/>
+                                </td>
+                                <td colspan="2" class="o_lug_people_gdate">
+                                    <span class="o_lug_people_gdate_lbl"><i class="fa fa-flag-checkered"/> Ngày kết thúc</span>
+                                    <b t-esc="group.project.date_end or '—'"/>
+                                </td>
+                                <td colspan="4" class="text-end">
+                                    <span t-if="group.project.timeleft"
+                                          t-att-class="'o_lug_people_gtl is-' + group.project.timeleft.state"
+                                          title="Timeleft dự án: đếm ngược tới hạn, hết hạn thì dừng đếm">
+                                        <i class="fa fa-hourglass-half"/> <t t-esc="group.project.timeleft.label"/>
+                                    </span>
+                                    <span t-if="group.cost" class="o_lug_people_cost_total">Tổng chi phí: <t t-esc="formatCost(group.cost)"/></span>
+                                </td>
                             </tr>
-                            <t t-if="!state.collapsed[group.person.id]">
-                                <tr t-foreach="group.tasks" t-as="task" t-key="task.id"
-                                    class="o_lug_people_task"
-                                    t-on-click="() => this.openTask(task.id)">
-                                    <td t-esc="task_index + 1"/>
-                                    <td><button type="button" class="o_lug_people_link" t-esc="task.name"/></td>
-                                    <td><span class="o_lug_plist_muted" t-esc="task.project.code"/><br/><t t-esc="task.project.name"/></td>
-                                    <td><span t-att-class="'o_lug_plist_phase is-' + task.stage_tone" t-esc="task.stage"/></td>
-                                    <td t-esc="task.role"/>
-                                    <td t-esc="task.date_start or '—'"/>
-                                    <td t-esc="task.deadline or '—'"/>
-                                    <td><span t-att-class="'o_lug_plist_task_pill is-' + task.state" t-esc="task.state_label"/></td>
-                                    <td><span t-att-class="'o_lug_plist_tl is-' + task.timeleft.state" t-esc="task.timeleft.label"/></td>
+                            <t t-if="!state.collapsed[group.project.id]">
+                              <t t-foreach="group.phases" t-as="phase" t-key="phase.key">
+                                <tr class="o_lug_people_phase_row">
+                                    <td colspan="10">
+                                        <span t-att-class="'o_lug_plist_phase is-' + phase.tone" t-esc="phase.label"/>
+                                        <span class="o_lug_plist_muted ms-2"><t t-esc="phase.done"/> / <t t-esc="phase.tasks.length"/> công việc</span>
+                                    </td>
                                 </tr>
+                                <tr t-foreach="phase.tasks" t-as="task" t-key="task.id + '_' + (task._rev or 0)"
+                                    t-att-class="'o_lug_people_task' + (task.late ? ' is-late' : '')">
+                                    <td class="o_lug_people_stt" t-esc="task.stt or (task_index + 1)"/>
+                                    <td>
+                                        <button type="button" class="o_lug_people_link" title="Mở chi tiết công việc"
+                                                t-on-click="() => this.openTask(task.id)" t-esc="task.name"/>
+                                    </td>
+                                    <t t-foreach="[['execution_date', task.date_start], ['deadline', task.deadline], ['date_done', task.date_done]]" t-as="dc" t-key="dc[0]">
+                                        <td class="o_lug_pc_cell">
+                                            <div t-if="task.can_edit" t-att-class="'o_lug_pc_date' + (dc[0] === 'execution_date' ? '' : ' is-nocal')">
+                                                <input type="text" class="o_lug_pc_input" placeholder="dd/mm/yyyy" maxlength="10"
+                                                       t-att-value="dc[1] or ''"
+                                                       t-on-change="(ev) => this.saveCell(task, dc[0], ev.target.value)"/>
+                                                <t t-if="dc[0] === 'execution_date'">
+                                                    <input type="date" class="o_lug_pc_native" tabindex="-1" aria-hidden="true"
+                                                           t-att-value="isoOf(dc[1])"
+                                                           t-on-change="(ev) => this.onNativeDate(task, dc[0], ev)"/>
+                                                    <button type="button" class="o_lug_pc_cal" title="Chọn ngày"
+                                                            t-on-click="(ev) => this.openDatePicker(ev)">
+                                                        <i class="fa fa-calendar"/>
+                                                    </button>
+                                                </t>
+                                            </div>
+                                            <t t-else="" t-esc="dc[1] or '—'"/>
+                                        </td>
+                                    </t>
+                                    <td class="o_lug_pc_cell">
+                                        <select t-if="task.can_edit"
+                                                t-att-class="'o_lug_pc_state is-' + task.state"
+                                                t-on-change="(ev) => this.saveCell(task, 'state', ev.target.value)">
+                                            <t t-foreach="taskStates" t-as="st" t-key="st.key">
+                                                <option t-att-value="st.key" t-att-selected="st.key === task.state" t-esc="st.label"/>
+                                            </t>
+                                        </select>
+                                        <span t-else="" t-att-class="'o_lug_plist_task_pill is-' + task.state" t-esc="task.state_label"/>
+                                    </td>
+                                    <td class="o_lug_pc_cell o_lug_people_tl_cell">
+                                        <span t-if="task.row_timeleft"
+                                              t-att-class="'o_lug_people_rtl is-' + task.row_timeleft.state"
+                                              t-esc="task.row_timeleft.label"/>
+                                    </td>
+                                    <td class="o_lug_pc_cell o_lug_people_link_cell">
+                                        <div t-if="task.can_edit" class="o_lug_pc_link">
+                                            <input type="url" class="o_lug_pc_input" placeholder="https://..."
+                                                   t-att-value="task.link or ''"
+                                                   t-on-change="(ev) => this.saveCell(task, 'link', ev.target.value)"/>
+                                            <a t-if="task.link_url" t-att-href="task.link_url" target="_blank" rel="noopener noreferrer"
+                                               t-att-title="task.link"><i class="fa fa-external-link"/></a>
+                                        </div>
+                                        <a t-elif="task.link_url" t-att-href="task.link_url" target="_blank" rel="noopener noreferrer"
+                                           t-att-title="task.link"><i class="fa fa-external-link me-1"/>Mở link</a>
+                                        <t t-else="">—</t>
+                                    </td>
+                                    <td class="o_lug_pc_cell text-end">
+                                        <input t-if="task.can_edit" type="text" inputmode="numeric"
+                                               class="o_lug_pc_input o_lug_pc_cost" placeholder="0"
+                                               t-att-value="costInputValue(task.cost)"
+                                               t-on-input="onCostInput"
+                                               t-on-change="(ev) => this.saveCell(task, 'cost', ev.target.value)"/>
+                                        <t t-else="" t-esc="formatCost(task.cost)"/>
+                                    </td>
+                                    <td class="o_lug_pc_cell o_lug_people_notes">
+                                        <textarea t-if="task.can_edit" class="o_lug_pc_input o_lug_pc_notes" rows="2"
+                                                  placeholder="Ghi chú..."
+                                                  t-att-value="task.notes or ''"
+                                                  t-on-change="(ev) => this.saveCell(task, 'notes', ev.target.value)"/>
+                                        <t t-else="" t-esc="task.notes or '—'"/>
+                                    </td>
+                                </tr>
+                              </t>
                                 <tr t-if="!group.tasks.length">
                                     <td/>
-                                    <td colspan="8" class="o_lug_plist_muted">
-                                        Chưa được giao công việc trong:
-                                        <t t-foreach="group.idleProjects" t-as="project" t-key="project.id"><t t-if="!project_first">, </t>[<t t-esc="project.code"/>] <t t-esc="project.name"/></t>
-                                    </td>
+                                    <td colspan="9" class="o_lug_plist_muted">Chưa được giao công việc trong dự án này.</td>
                                 </tr>
                             </t>
                         </tbody>

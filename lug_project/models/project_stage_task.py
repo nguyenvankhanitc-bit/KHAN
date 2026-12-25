@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+import re
 from datetime import date, timedelta
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
@@ -94,6 +95,53 @@ class ProjectStageTask(models.Model):
     )
     notes = fields.Text(string="Ghi chú")
     cost = fields.Float(string="Chi phí", default=0.0, digits=(16, 0))
+    date_done = fields.Date(
+        string="Ngày hoàn thành",
+        copy=False,
+        help="Tự điền ngày hôm nay khi công việc chuyển sang Hoàn thành (có thể sửa tay).",
+    )
+    link = fields.Char(string="Link", help="Đường dẫn tài liệu / kết quả công việc")
+    lug_duration = fields.Char(
+        string="Thời gian",
+        help="Mốc so với ngày bắt đầu dự án N, vd: N-7, N, N+1, N out +1, Mỗi ngày. "
+        "Deadline tự tính = Ngày bắt đầu dự án ± số ngày (N out = Ngày kết thúc dự án).",
+    )
+    lug_deadline_manual = fields.Boolean(
+        string="Deadline nhập tay",
+        copy=False,
+        help="Đã nhập Deadline tay thì không tự tính lại theo Thời gian.",
+    )
+
+    _LUG_DURATION_RE = re.compile(r"^\s*N\s*(out)?\s*(?:([+-])\s*(\d+))?\s*$", re.IGNORECASE)
+    _LUG_NOTES_DURATION_RE = re.compile(r"Thời gian:\s*([^\n]+)")
+
+    def _lug_duration_text(self):
+        self.ensure_one()
+        if (self.lug_duration or "").strip():
+            return self.lug_duration.strip()
+        match = self._LUG_NOTES_DURATION_RE.search(self.notes or "")
+        return match.group(1).strip() if match else ""
+
+    def _lug_auto_deadline(self):
+        """Deadline theo mốc N: N = Ngày bắt đầu dự án, "N out" = Ngày kết thúc dự án."""
+        self.ensure_one()
+        match = self._LUG_DURATION_RE.match(self._lug_duration_text())
+        project = self.project_id or self.stage_id.project_id
+        if not match or not project:
+            return None
+        base = project.date if match.group(1) else project.date_start
+        if not base:
+            return None
+        days = int(match.group(3) or 0)
+        return base + timedelta(days=-days if match.group(2) == "-" else days)
+
+    def _lug_apply_auto_deadline(self):
+        for rec in self:
+            if rec.lug_deadline_manual:
+                continue
+            new = rec._lug_auto_deadline()
+            if new and rec.deadline != new:
+                rec.with_context(lug_auto_deadline=True).write({"deadline": new})
 
     def init(self):
         """Migrate old Many2one columns to Many2many relation tables."""
@@ -502,7 +550,17 @@ class ProjectStageTask(models.Model):
                 vals["supervisor_ids"] = [(6, 0, [vals.pop("supervisor_id")])]
             elif "supervisor_id" in vals:
                 vals.pop("supervisor_id")
+        for vals in vals_list:
+            if vals.get("state") == "done" and not vals.get("date_done"):
+                vals["date_done"] = fields.Date.context_today(self)
+            if (
+                vals.get("deadline")
+                and "lug_deadline_manual" not in vals
+                and not self.env.context.get("lug_template_fill")
+            ):
+                vals["lug_deadline_manual"] = True
         records = super().create(vals_list)
+        records._lug_apply_auto_deadline()
         if not self.env.context.get("lug_sync_lock"):
             records._lug_sync_to_daily()
         return records
@@ -519,7 +577,25 @@ class ProjectStageTask(models.Model):
             vals["supervisor_ids"] = [(6, 0, [vals.pop("supervisor_id")])]
         elif "supervisor_id" in vals:
             vals.pop("supervisor_id")
+        auto_ctx = self.env.context.get("lug_auto_deadline")
+        if "deadline" in vals and not auto_ctx and "lug_deadline_manual" not in vals:
+            # Nhập tay → giữ nguyên; xoá trống → tự tính lại theo Thời gian.
+            vals["lug_deadline_manual"] = bool(vals["deadline"])
+        stamp_done = "state" in vals and "date_done" not in vals
+        newly_done = self.browse()
+        if stamp_done and vals["state"] == "done":
+            newly_done = self.filtered(lambda rec: rec.state != "done" or not rec.date_done)
+        elif stamp_done:
+            # Mở lại công việc → xoá ngày hoàn thành.
+            vals["date_done"] = False
         res = super().write(vals)
+        if newly_done:
+            # Chuyển sang Hoàn thành → Ngày hoàn thành = ngày hiện tại.
+            newly_done.with_context(lug_sync_lock=True).write(
+                {"date_done": fields.Date.context_today(self)}
+            )
+        if not auto_ctx and {"deadline", "lug_duration", "notes", "lug_deadline_manual", "stage_id"} & set(vals):
+            self._lug_apply_auto_deadline()
         if not self.env.context.get("lug_sync_lock"):
             sync_fields = {"name", "user_ids", "supervisor_ids", "deadline", "execution_date", "state", "stage_id"}
             if any(f in vals for f in sync_fields):

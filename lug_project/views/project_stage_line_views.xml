@@ -51,12 +51,15 @@
                             <field name="staff_ids" widget="many2many_avatar_user"
                                    options="{'no_create': True}"/>
                             <field name="execution_date"/>
-                            <field name="deadline"/>
+                            <field name="lug_duration" placeholder="vd: N-3, N, N+1"/>
+                            <field name="deadline" help="Tự tính = Ngày bắt đầu dự án ± Thời gian. Xoá trống để tự tính lại."/>
                         </group>
                         <group>
                             <field name="state" widget="radio" options="{'horizontal': true}"/>
                             <field name="timeleft" readonly="1"/>
                             <field name="cost"/>
+                            <field name="date_done"/>
+                            <field name="link" widget="url" placeholder="https://..."/>
                         </group>
                     </group>
                     <group>

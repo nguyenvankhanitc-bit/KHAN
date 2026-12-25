@@ -50,6 +50,7 @@ class LugProjectWorkItem(models.Model):
             "execution_date": self.date_start,
             "deadline": self.date_end,
             "notes": ("Thời gian: %s" % self.duration) if self.duration else False,
+            "duration": self.duration or False,
         }
 
     @api.model

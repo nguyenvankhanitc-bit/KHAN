@@ -77,7 +77,7 @@ class ProjectStageTask(models.Model):
         string="Người giám sát (hiển thị)",
         compute="_compute_assignee_display",
     )
-    execution_date = fields.Date(string="Ngày thực hiện")
+    execution_date = fields.Date(string="Ngày thực hiện", default=fields.Date.context_today)
     deadline = fields.Date(string="Ngày hết hạn")
     lug_notified_deadline = fields.Date(
         string="Deadline đã thông báo",
@@ -112,6 +112,21 @@ class ProjectStageTask(models.Model):
         help="Mốc so với ngày bắt đầu dự án N, vd: N-7, N, N+1, N out +1, Mỗi ngày. "
         "Deadline tự tính = Ngày bắt đầu dự án ± số ngày (N out = Ngày kết thúc dự án).",
     )
+    lug_work_name = fields.Char(
+        string="Tên công việc",
+        help="Tên công việc cụ thể do nhân sự tự ghi (khác Tên công việc giai đoạn).",
+    )
+    lug_result = fields.Float(
+        string="Kết quả",
+        digits=(16, 0),
+        help="Kết quả / doanh thu thực tế của công việc (VNĐ); cộng dồn lên Kết quả của dự án.",
+    )
+    lug_percent = fields.Integer(
+        string="% hoàn thành",
+        default=0,
+        help="Chưa bắt đầu = 0, Hoàn thành = 100, Đang làm nhập tay 1–99 (mặc định 50). "
+        "Nhập 100 → tự chuyển Hoàn thành.",
+    )
     lug_deadline_manual = fields.Boolean(
         string="Deadline nhập tay",
         copy=False,
@@ -127,6 +142,53 @@ class ProjectStageTask(models.Model):
             return self.lug_duration.strip()
         match = self._LUG_NOTES_DURATION_RE.search(self.notes or "")
         return match.group(1).strip() if match else ""
+
+    @api.model
+    def _lug_percent_vals(self, vals):
+        """Đồng bộ % hoàn thành ↔ trạng thái trên vals (create / write)."""
+        if "lug_percent" in vals:
+            try:
+                pct = int(round(float(vals["lug_percent"] or 0)))
+            except (TypeError, ValueError):
+                pct = 0
+            pct = max(0, min(100, pct))
+            vals["lug_percent"] = pct
+            if "state" not in vals:
+                if pct >= 100:
+                    vals["state"] = "done"
+                elif pct > 0:
+                    vals["state"] = "in_progress"
+                else:
+                    vals["state"] = "draft"
+        state = vals.get("state")
+        if state == "draft":
+            vals["lug_percent"] = 0
+        elif state == "done":
+            vals["lug_percent"] = 100
+        elif state == "in_progress" and not (1 <= int(vals.get("lug_percent") or 0) <= 99):
+            # Đang làm: giữ % đang có (1–99) của từng bản ghi, nếu không có → 50 (xử lý sau write).
+            vals.pop("lug_percent", None)
+        return vals
+
+    def _lug_percent_default_progress(self):
+        """Đang làm mà % đang là 0 hoặc 100 → mặc định 50."""
+        bad = self.filtered(lambda rec: rec.state == "in_progress" and not (1 <= (rec.lug_percent or 0) <= 99))
+        if bad:
+            bad.with_context(lug_sync_lock=True, lug_percent_lock=True).write({"lug_percent": 50})
+
+    def _lug_effective_percent(self):
+        self.ensure_one()
+        if self.state == "done":
+            return 100
+        if self.state == "in_progress":
+            return self.lug_percent if 1 <= (self.lug_percent or 0) <= 99 else 50
+        return 0
+
+    def _lug_notes_clean(self):
+        """Ghi chú không gồm dòng mốc "Thời gian: N-x" (đã có cột Deadline tự tính)."""
+        self.ensure_one()
+        text = self._LUG_NOTES_DURATION_RE.sub("", self.notes or "")
+        return "\n".join(line for line in text.splitlines() if line.strip()).strip()
 
     def _lug_auto_deadline(self):
         """Deadline theo mốc N: N = Ngày bắt đầu dự án, "N out" = Ngày kết thúc dự án."""
@@ -457,7 +519,9 @@ class ProjectStageTask(models.Model):
                         daily_vals["completion_percent"] = 100
                     elif daily_state == "in_progress":
                         daily_vals["date_done"] = False
-                        daily_vals["completion_percent"] = 50
+                        daily_vals["completion_percent"] = (
+                            task.lug_percent if 0 < (task.lug_percent or 0) < 100 else 50
+                        )
                     else:
                         daily_vals["date_done"] = False
                         daily_vals["completion_percent"] = 0
@@ -491,7 +555,9 @@ class ProjectStageTask(models.Model):
                         daily_vals["completion_percent"] = 100
                     elif daily_state == "in_progress":
                         daily_vals["date_done"] = False
-                        daily_vals["completion_percent"] = 50
+                        daily_vals["completion_percent"] = (
+                            task.lug_percent if 0 < (task.lug_percent or 0) < 100 else 50
+                        )
                     else:
                         daily_vals["date_done"] = False
                         daily_vals["completion_percent"] = 0
@@ -559,6 +625,7 @@ class ProjectStageTask(models.Model):
         for vals in vals_list:
             if vals.get("state") == "done" and not vals.get("date_done"):
                 vals["date_done"] = fields.Date.context_today(self)
+            self._lug_percent_vals(vals)
             if (
                 vals.get("deadline")
                 and "lug_deadline_manual" not in vals
@@ -566,6 +633,7 @@ class ProjectStageTask(models.Model):
             ):
                 vals["lug_deadline_manual"] = True
         records = super().create(vals_list)
+        records._lug_percent_default_progress()
         records._lug_apply_auto_deadline()
         if not self.env.context.get("lug_sync_lock"):
             records._lug_sync_to_daily()
@@ -583,6 +651,8 @@ class ProjectStageTask(models.Model):
             vals["supervisor_ids"] = [(6, 0, [vals.pop("supervisor_id")])]
         elif "supervisor_id" in vals:
             vals.pop("supervisor_id")
+        if not self.env.context.get("lug_percent_lock") and ("state" in vals or "lug_percent" in vals):
+            self._lug_percent_vals(vals)
         auto_ctx = self.env.context.get("lug_auto_deadline")
         if "deadline" in vals and not auto_ctx and "lug_deadline_manual" not in vals:
             # Nhập tay → giữ nguyên; xoá trống → tự tính lại theo Thời gian.
@@ -600,10 +670,12 @@ class ProjectStageTask(models.Model):
             newly_done.with_context(lug_sync_lock=True).write(
                 {"date_done": fields.Date.context_today(self)}
             )
+        if vals.get("state") == "in_progress" and not self.env.context.get("lug_percent_lock"):
+            self._lug_percent_default_progress()
         if not auto_ctx and {"deadline", "lug_duration", "notes", "lug_deadline_manual", "stage_id"} & set(vals):
             self._lug_apply_auto_deadline()
         if not self.env.context.get("lug_sync_lock"):
-            sync_fields = {"name", "user_ids", "supervisor_ids", "deadline", "execution_date", "state", "stage_id"}
+            sync_fields = {"name", "user_ids", "supervisor_ids", "deadline", "execution_date", "state", "stage_id", "lug_percent"}
             if any(f in vals for f in sync_fields):
                 self._lug_sync_to_daily()
         return res
@@ -628,6 +700,22 @@ class ProjectStageTask(models.Model):
             "view_mode": "form",
             "views": [(view.id, "form")],
             "target": "new",
+        }
+
+    def lug_set_result(self, value=0):
+        """Nhập Kết quả 1 công việc (bảng chi tiết theo giai đoạn) → trả lại khối Chi phí & Hiệu quả."""
+        self.ensure_one()
+        project = self.project_id or (self.stage_id and self.stage_id.project_id)
+        if project and hasattr(project, "_lug_check_list_write"):
+            project._lug_check_list_write()
+        else:
+            self.check_access_rights("write")
+            self.check_access_rule("write")
+        digits = "".join(ch for ch in str(value or "") if ch.isdigit())
+        self.sudo().write({"lug_result": float(digits) if digits else 0.0})
+        return {
+            "result": self.lug_result or 0,
+            "finance": self.env["project.project"]._lug_finance(project) if project else False,
         }
 
     def lug_toggle_done(self, is_done=None, new_state=None):

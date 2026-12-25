@@ -101,7 +101,7 @@ class ProjectProject(models.Model):
         "lug_project_pic_rel",
         "project_id",
         "user_id",
-        string="Người phụ trách",
+        string="Trưởng dự án",
         domain="[('share', '=', False)]",
         tracking=True,
     )
@@ -119,7 +119,59 @@ class ProjectProject(models.Model):
     )
     lug_supply_date = fields.Date(string="Ngày cung cấp", tracking=True)
     lug_content = fields.Text(string="Nội dung dự án")
+    lug_store_id = fields.Many2one(
+        "hr.store",
+        string="Cửa hàng",
+        tracking=True,
+        index=True,
+        help="Cửa hàng (danh mục Nhân viên > Cấu hình > Cửa hàng). Tên dự án/cửa hàng tự lấy theo cửa hàng này.",
+    )
     lug_area = fields.Char(string="Diện tích", tracking=True, help="Diện tích mặt bằng, vd: 120 m²")
+    lug_budget_cost = fields.Float(string="Chi phí", digits=(16, 0), tracking=True, help="Chi phí dự án (VNĐ)")
+    lug_target = fields.Float(string="Target", digits=(16, 0), tracking=True, help="Target / doanh số mục tiêu của dự án (VNĐ)")
+    lug_actual_revenue = fields.Float(
+        string="Doanh thu thực tế", digits=(16, 0), default=0.0, tracking=True,
+        help="Doanh thu thực tế đạt được của dự án (VNĐ)",
+    )
+    lug_target_result_percent = fields.Integer(
+        string="% đạt Target", compute="_compute_lug_target_result",
+        help="round(Doanh thu thực tế / Target × 100); Target = 0 → 0",
+    )
+    lug_target_diff = fields.Float(
+        string="Chênh lệch Target", digits=(16, 0), compute="_compute_lug_target_result",
+        help="Doanh thu thực tế − Target",
+    )
+
+    lug_total_cost = fields.Float(
+        string="Tổng chi phí", digits=(16, 0), compute="_compute_lug_profit",
+        help="Chi phí nhập ở form dự án; chưa nhập thì cộng chi phí các công việc.",
+    )
+    lug_profit = fields.Float(
+        string="Lợi nhuận", digits=(16, 0), compute="_compute_lug_profit",
+        help="Doanh thu thực tế − Tổng chi phí",
+    )
+    lug_profit_margin_percent = fields.Integer(
+        string="% biên lợi nhuận", compute="_compute_lug_profit",
+        help="round(Lợi nhuận / Doanh thu thực tế × 100); chưa có doanh thu → 0",
+    )
+
+    @api.depends("lug_actual_revenue", "lug_budget_cost", "stage_line_ids.task_ids.cost")
+    def _compute_lug_profit(self):
+        for rec in self:
+            cost = rec.lug_budget_cost or sum(rec.sudo().stage_line_ids.task_ids.mapped("cost")) or 0.0
+            revenue = rec.lug_actual_revenue or 0.0
+            profit = revenue - cost
+            rec.lug_total_cost = cost
+            rec.lug_profit = profit
+            rec.lug_profit_margin_percent = int(round(profit * 100.0 / revenue)) if revenue > 0 else 0
+
+    @api.depends("lug_actual_revenue", "lug_target")
+    def _compute_lug_target_result(self):
+        for rec in self:
+            revenue = rec.lug_actual_revenue or 0.0
+            target = rec.lug_target or 0.0
+            rec.lug_target_result_percent = int(round(revenue * 100.0 / target)) if target > 0 else 0
+            rec.lug_target_diff = revenue - target
     lug_pic_pool_ids = fields.Many2many(
         "res.users",
         "lug_project_pic_pool_rel",
@@ -419,15 +471,17 @@ class ProjectProject(models.Model):
 
     @api.depends(
         "stage_line_ids.task_ids.state",
+        "stage_line_ids.task_ids.lug_percent",
         "task_ids.lug_status",
         "task_ids.lug_progress",
     )
     def _compute_lug_progress_pct(self):
         for rec in self:
+            # Trung bình % hoàn thành của mọi công việc con (giai đoạn 0 việc tự bỏ qua).
             tasks = rec.stage_line_ids.task_ids
             if tasks:
-                done = len(tasks.filtered(lambda task: task.state == "done"))
-                rec.lug_progress_pct = max(0, min(100, int(round(100.0 * done / float(len(tasks))))))
+                total = sum(task._lug_effective_percent() for task in tasks)
+                rec.lug_progress_pct = max(0, min(100, int(round(total / float(len(tasks))))))
                 continue
             legacy = rec.task_ids
             if not legacy:
@@ -618,10 +672,13 @@ class ProjectProject(models.Model):
                     "sequence": index * 10,
                     "name": task["name"],
                     "user_ids": [(6, 0, task["users"].ids)],
-                    "execution_date": task["execution_date"] or project.date_start,
+                    # Ngày thực hiện = ngày tạo; Deadline = mốc N (Ngày bắt đầu dự án) nếu mẫu không ghi mốc khác.
+                    "execution_date": task["execution_date"] or fields.Date.context_today(self),
                     "deadline": task["deadline"] or project.lug_deadline or project.date,
                     "notes": task["notes"],
-                    "lug_duration": task.get("duration") or False,
+                    "lug_duration": task.get("duration") or (False if task["deadline"] else "N"),
+                    # Bấm Lưu dự án → công việc mẫu chuyển Hoàn thành (theo yêu cầu).
+                    "state": "done",
                 }
                 for line, stage in zip(lines, stages)
                 for index, task in enumerate(stage["tasks"], 1)
@@ -1063,10 +1120,25 @@ class ProjectProject(models.Model):
                 import logging
                 logging.getLogger(__name__).exception("Error syncing project %s to daily task: %s", project.id, e)
 
+    @api.onchange("lug_store_id")
+    def _onchange_lug_store_id(self):
+        for project in self:
+            if project.lug_store_id:
+                project.name = project.lug_store_id.name
+
+    def _lug_store_vals(self, vals):
+        """Chọn Cửa hàng → tên dự án (trường name, hiển thị là "Cửa hàng") = tên cửa hàng."""
+        if vals.get("lug_store_id"):
+            store = self.env["hr.store"].sudo().browse(vals["lug_store_id"]).exists()
+            if store and store.name:
+                vals["name"] = store.name
+        return vals
+
     @api.model_create_multi
     def create(self, vals_list):
         used_codes = set()
         for vals in vals_list:
+            self._lug_store_vals(vals)
             if not vals.get("lug_code"):
                 code = self._lug_generate_code(
                     type_id=vals.get("lug_type_id"),
@@ -1108,6 +1180,8 @@ class ProjectProject(models.Model):
         if self and ("lug_pic_ids" in vals or "lug_pic_id" in vals):
             vals = dict(vals)
             self._lug_apply_pic_vals(vals, project=self)
+        if vals.get("lug_store_id"):
+            vals = self._lug_store_vals(dict(vals))
         incoming_name = str(vals.get("name") or "").strip() if "name" in vals else None
         if "lug_content" in vals or incoming_name in ("", "Dự án mới"):
             vals = dict(vals)
@@ -1195,6 +1269,31 @@ class ProjectProject(models.Model):
     def lug_action_restore(self):
         self.write({"active": True})
         return True
+
+    def lug_action_purge(self):
+        """Xóa VĨNH VIỄN các dự án đã chọn trong Thùng rác (kèm timesheet). Chỉ Administrator."""
+        if not self._lug_can_delete_project():
+            raise AccessError("Chỉ tài khoản Administrator mới được xóa vĩnh viễn dự án.")
+        trash = self.with_context(active_test=False).sudo().exists().filtered(
+            lambda rec: not rec.active and not rec.is_template
+        )
+        count = len(trash)
+        trash._lug_unlink_with_timesheets()
+        return count
+
+    @api.model
+    def lug_purge_trash_filtered(self, **filters):
+        """Xóa vĩnh viễn TẤT CẢ dự án trong Thùng rác khớp bộ lọc đang chọn (mọi trang)."""
+        if not self._lug_can_delete_project():
+            raise AccessError("Chỉ tài khoản Administrator mới được xóa vĩnh viễn dự án.")
+        allowed = (
+            "search", "priority", "type_id", "status", "manager_id",
+            "date_preset", "date_field", "date_from", "date_to",
+        )
+        kwargs = {key: filters.get(key) for key in allowed if key in filters}
+        domain = self._lug_list_domain(archived=True, **kwargs)
+        trash = self.with_context(active_test=False).sudo().search(domain)
+        return trash.lug_action_purge()
 
     @api.model
     def _lug_trash_days(self):

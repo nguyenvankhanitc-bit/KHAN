@@ -42,6 +42,8 @@ export class LugProjectPeople extends Component {
         this.orm = useService("orm");
         this.action = useService("action");
         this.notification = useService("notification");
+        // Hằng JS (không phải chữ trong template) → Odoo không tự dịch "Link" thành "Liên kết".
+        this.linkHeader = "Link";
         this.taskStates = [
             { key: "draft", label: "Chưa bắt đầu" },
             { key: "in_progress", label: "Đang làm" },
@@ -80,13 +82,17 @@ export class LugProjectPeople extends Component {
         if (projectId && task.project.id !== Number(projectId)) {
             return false;
         }
-        if (status === "late" ? !task.late : status && task.state !== status) {
+        // Mặc định ẩn việc đã Hoàn thành; chỉ hiện khi lọc "Hoàn thành" hoặc "Tất cả".
+        if (!status && task.state === "done") {
+            return false;
+        }
+        if (status === "late" ? !task.late : status && status !== "all" && task.state !== status) {
             return false;
         }
         const query = search.trim().toLowerCase();
         return (
             !query ||
-            [person.name, task.name, task.project.code, task.project.name].some((text) =>
+            [person.name, task.name, task.work_name || "", task.project.code, task.project.name].some((text) =>
                 text.toLowerCase().includes(query)
             )
         );
@@ -96,7 +102,8 @@ export class LugProjectPeople extends Component {
     idleProjects(person) {
         const { projectId, status, search } = this.state;
         const inScope = (project) => !projectId || project.id === Number(projectId);
-        if (status || person.tasks.some((task) => inScope(task.project))) {
+        // Bộ lọc "Tất cả" vẫn liệt kê dự án chưa giao việc như khi không lọc.
+        if ((status && status !== "all") || person.tasks.some((task) => inScope(task.project))) {
             return [];
         }
         const query = search.trim().toLowerCase();
@@ -407,8 +414,10 @@ export class LugProjectList extends Component {
             expandedId: false,
             detailLoading: false,
             taskFilter: {},
+            phaseOpen: {},
             details: {},
             selected: {},
+            selectAllTrash: false,
             priority: "",
             typeId: "",
             status: "",
@@ -501,6 +510,47 @@ export class LugProjectList extends Component {
         return Boolean(this.state.selected[projectId]);
     }
 
+    formatMoney(value) {
+        return (Number(value) || 0).toLocaleString("vi-VN", { maximumFractionDigits: 0 });
+    }
+
+    onMoneyInput(ev) {
+        const digits = (ev.target.value || "").replace(/\D/g, "");
+        ev.target.value = digits ? Number(digits).toLocaleString("vi-VN") : "";
+    }
+
+    async saveFinance(row, field, value) {
+        try {
+            const finance = await this.orm.call("project.project", "lug_set_finance", [[row.id], field, value], this.permKwargs);
+            if (finance) {
+                row.finance = finance;
+            }
+        } catch (error) {
+            this.notification.add(
+                error?.data?.message || error?.message || "Không lưu được số liệu.",
+                { type: "danger" }
+            );
+            await this.reloadListSilently();
+        }
+    }
+
+    async saveTaskResult(projectId, task, value) {
+        try {
+            const res = await this.orm.call("project.stage.task", "lug_set_result", [[task.id], value], this.permKwargs);
+            task.result = res.result;
+            const row = this.state.rows.find((item) => item.id === projectId);
+            if (row && res.finance) {
+                row.finance = res.finance;
+            }
+        } catch (error) {
+            this.notification.add(
+                error?.data?.message || error?.message || "Không lưu được Kết quả.",
+                { type: "danger" }
+            );
+            await this.refreshDetailSilently(projectId);
+        }
+    }
+
     progressLabel(detail) {
         const pct = detail.progress_pct || 0;
         const done = detail.progress_done || 0;
@@ -536,10 +586,14 @@ export class LugProjectList extends Component {
                 index: lugRoman(index + 1),
                 name: name,
                 state: (steps[index] && steps[index].state) || "todo",
+                tone: (steps[index] && steps[index].tone) || "empty",
+                done: (steps[index] && steps[index].done) || 0,
+                total: (steps[index] && steps[index].total) || 0,
             })),
             type_tone: type.tone || "none",
             type_label: type.label || "",
             manager_name: row.manager && row.manager.name ? row.manager.name : "—",
+            leader_names: row.leader_names || (row.manager && row.manager.name) || "—",
             assignees: assignees,
             dl_state: row.deadline_state || "none",
             dl_badge: row.deadline_badge || "Chưa đặt hạn",
@@ -741,7 +795,7 @@ export class LugProjectList extends Component {
         }
         await this.action.doAction({
             type: "ir.actions.act_window",
-            name: "Nhập dự án mới",
+            name: "Thêm dự án",
             res_model: "project.project",
             views: [[false, "form"]],
             target: "new",
@@ -848,6 +902,73 @@ export class LugProjectList extends Component {
         });
     }
 
+    /** Thùng rác: đã chọn "tất cả dự án trong thùng rác" (mọi trang, theo bộ lọc). */
+    get trashSelectCount() {
+        return this.state.selectAllTrash ? this.state.total : this.selectedIds.length;
+    }
+
+    toggleTrashSelectAll(ev) {
+        this.toggleSelectAll(ev);
+        if (!this.allPageSelected) {
+            this.state.selectAllTrash = false;
+        }
+    }
+
+    toggleTrashRow(projectId, ev) {
+        this.toggleSelect(projectId, ev);
+        this.state.selectAllTrash = false;
+    }
+
+    selectAllTrash() {
+        for (const row of this.state.rows) {
+            this.state.selected[row.id] = true;
+        }
+        this.state.selectAllTrash = true;
+    }
+
+    clearTrashSelection() {
+        this.state.selected = {};
+        this.state.selectAllTrash = false;
+    }
+
+    purgeSelected() {
+        const count = this.trashSelectCount;
+        if (!count) {
+            return;
+        }
+        const all = this.state.selectAllTrash;
+        const ids = this.selectedIds;
+        this.dialog.add(ConfirmationDialog, {
+            title: "Xóa vĩnh viễn",
+            body: `Xóa vĩnh viễn ${count} dự án khỏi Thùng rác? Dự án, giai đoạn, công việc và timesheet liên quan sẽ bị xóa hẳn, KHÔNG thể khôi phục.`,
+            confirmLabel: `Xóa vĩnh viễn ${count} dự án`,
+            confirmClass: "btn-danger",
+            cancelLabel: "Hủy",
+            cancel: () => {},
+            confirm: async () => {
+                try {
+                    const done = all
+                        ? await this.orm.call("project.project", "lug_purge_trash_filtered", [], {
+                              ...this.filterParams,
+                              ...this.permKwargs,
+                          })
+                        : await this.orm.call("project.project", "lug_action_purge", [ids], this.permKwargs);
+                    this.clearTrashSelection();
+                    this.state.expandedId = false;
+                    this.state.offset = 0;
+                    this.notification.add(`Đã xóa vĩnh viễn ${done || 0} dự án.`, { type: "success" });
+                    await this.loadList();
+                } catch (error) {
+                    console.error(error);
+                    this.notification.add(
+                        error?.data?.message || error?.message || "Không xóa được dự án.",
+                        { type: "danger" }
+                    );
+                }
+            },
+        });
+    }
+
     async restoreProject(projectId, ev) {
         ev.stopPropagation();
         try {
@@ -922,12 +1043,21 @@ export class LugProjectList extends Component {
     /** Gom công việc theo nhóm (giai đoạn): các giai đoạn cùng tên liền nhau gộp thành 1 nhóm. */
     phaseGroups(detail, stateFilter = false) {
         const groups = [];
+        // Tỷ trọng GĐ = số việc của GĐ / tổng việc dự án; % đạt = tổng % việc của GĐ / tổng việc dự án.
+        let projectTotal = 0;
+        for (const stage of (detail && detail.stages) || []) {
+            projectTotal += (stage.tasks || []).length;
+        }
         for (const stage of (detail && detail.stages) || []) {
             const label = stage.phase_label || "";
             let g = groups.length ? groups[groups.length - 1] : null;
             if (!g || g.label !== label) {
-                g = { key: stage.id, label, tone: stage.phase_tone, tasks: [], done: 0 };
+                g = { key: stage.id, label, tone: stage.phase_tone, tasks: [], done: 0, count: 0, pctSum: 0 };
                 groups.push(g);
+            }
+            for (const task of stage.tasks || []) {
+                g.count += 1;
+                g.pctSum += Number(task.percent) || 0;
             }
             for (const task of stage.tasks || []) {
                 if (stateFilter && (task.state || "draft") !== stateFilter) {
@@ -939,8 +1069,21 @@ export class LugProjectList extends Component {
                 }
             }
         }
+        for (const g of groups) {
+            const weight = projectTotal ? (g.count * 100) / projectTotal : 0;
+            const reached = projectTotal ? g.pctSum / projectTotal : 0;
+            g.weightLabel = this.formatPhasePct(weight);
+            g.reachedLabel = this.formatPhasePct(reached);
+            g.reachedFull = g.count > 0 && reached >= weight - 0.0001;
+        }
         // Đang lọc: bỏ các nhóm không còn công việc nào khớp.
         return stateFilter ? groups.filter((g) => g.tasks.length) : groups;
+    }
+
+    formatPhasePct(value) {
+        const rounded = Math.round((Number(value) || 0) * 10) / 10;
+        const text = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1).replace(".", ",");
+        return `${text}%`;
     }
 
     taskStateCount(detail, stateKey) {
@@ -953,6 +1096,16 @@ export class LugProjectList extends Component {
             }
         }
         return count;
+    }
+
+    /** Mặc định thu gọn mọi hạng mục; chỉ mở khi người dùng bấm. */
+    isPhaseCollapsed(projectId, phaseKey) {
+        return !this.state.phaseOpen[`${projectId}:${phaseKey}`];
+    }
+
+    togglePhase(projectId, phaseKey) {
+        const key = `${projectId}:${phaseKey}`;
+        this.state.phaseOpen[key] = !this.state.phaseOpen[key];
     }
 
     toggleTaskFilter(projectId, stateKey) {
@@ -986,6 +1139,7 @@ export class LugProjectList extends Component {
         if (targetTask) {
             targetTask.state = isDone ? "done" : "draft";
             targetTask.state_label = isDone ? "Hoàn thành" : "Chưa bắt đầu";
+            targetTask.percent = isDone ? 100 : 0;
             if (isDone) {
                 targetTask.timeleft = { state: "done", label: "Hoàn thành", short: "Xong" };
             }
@@ -1001,14 +1155,7 @@ export class LugProjectList extends Component {
             }
             detail.progress_done = doneCount;
             detail.progress_total = totalCount;
-            const pct = totalCount > 0 ? Math.round((doneCount * 100) / totalCount) : 0;
-            detail.progress_pct = pct;
-
-            const row = this.state.rows.find((item) => item.id === projectId);
-            if (row) {
-                row.progress_pct = pct;
-                this.decorateRow(row);
-            }
+            // % tiến độ dự án = trung bình % hoàn thành các việc con → lấy số từ server ngay sau đây.
         }
 
         try {

@@ -1137,6 +1137,11 @@
         color: #b45309;
     }
 
+    &--dl.is-done {
+        background: #e0e7ff;
+        color: #4338ca;
+    }
+
     &--pct {
         background: #ede9fe;
         color: #5b21b6;
@@ -1480,32 +1485,83 @@
 }
 
 /* ---- Tab của "Danh sách dự án" ---- */
+/* Kiểu "segmented control": rãnh xám nhạt, tab đang chọn nổi lên nền trắng.
+   Mỗi tab một màu nhấn: Dự án tím, Công việc cá nhân xanh dương, Sơ đồ quy trình xanh ngọc. */
 .o_lug_plist_tabs {
     display: flex;
-    gap: 4px;
-    padding: 8px 16px 0;
+    align-items: center;
+    padding: 10px 16px;
     background: #fff;
     border-bottom: 1px solid var(--lpl-line);
     overflow-x: auto;
     flex-shrink: 0;
+}
 
-    button {
-        border: 0;
-        border-bottom: 3px solid transparent;
-        background: transparent;
-        padding: 8px 16px;
-        color: var(--lpl-muted);
-        font-size: 14px;
-        font-weight: 700;
-        white-space: nowrap;
+.o_lug_plist_tabs > .o_lug_plist_tab {
+    --tab-c: #7c3aed;
+    --tab-bg: #f5f3ff;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 2px;
+    padding: 6px 16px 6px 6px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: #6b7280;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 
-        &:hover {
-            color: var(--lpl-ink);
+    &--people {
+        --tab-c: #2563eb;
+        --tab-bg: #eff6ff;
+    }
+
+    &--flow {
+        --tab-c: #0d9488;
+        --tab-bg: #f0fdfa;
+    }
+
+    .o_lug_plist_tab_ico {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: #f1f2f5;
+        color: #9ca3af;
+        font-size: 12px;
+        transition: inherit;
+    }
+
+    &:hover {
+        background: #f6f7f9;
+        color: #1f2937;
+
+        .o_lug_plist_tab_ico {
+            color: var(--tab-c);
         }
+    }
 
-        &.is-active {
-            color: var(--lpl-purple-2);
-            border-bottom-color: var(--lpl-purple);
+    &:focus-visible {
+        outline: 2px solid var(--tab-c);
+        outline-offset: 2px;
+    }
+
+    &.is-active {
+        background: var(--tab-bg);
+        border-color: color-mix(in srgb, var(--tab-c) 22%, transparent);
+        color: var(--tab-c);
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 2px 8px color-mix(in srgb, var(--tab-c) 14%, transparent);
+
+        .o_lug_plist_tab_ico {
+            background: var(--tab-c);
+            color: #fff;
         }
     }
 }
@@ -2179,7 +2235,7 @@
         overflow-wrap: anywhere;
         color: #475569;
     }
-    tr.o_lug_people_task.is-late td:nth-child(4) {
+    tr.o_lug_people_task.is-late td:nth-child(5) {
         color: #b91c1c;
         font-weight: 700;
     }
@@ -2207,12 +2263,20 @@
         padding: 8px 10px;
     }
 
-    td:nth-child(3),
     td:nth-child(4),
     td:nth-child(5),
-    td:nth-child(6) {
+    td:nth-child(6),
+    td:nth-child(7) {
         text-align: center;
         white-space: nowrap;
+    }
+
+    .o_lug_people_wname {
+        min-width: 200px;
+
+        .o_lug_pc_input {
+            width: 100%;
+        }
     }
 
     .o_lug_people_stt {
@@ -2362,7 +2426,8 @@
 }
 
 /* Công việc cá nhân: ngày bắt đầu / kết thúc dự án trên dòng nhóm */
-.o_lug_people_table.o_lug_people_table--project .o_lug_people_group {
+.o_lug_people_table.o_lug_people_table--project .o_lug_people_group,
+.o_lug_pcard_head {
     td.o_lug_people_gdate {
         padding: 6px 10px;
         text-align: center;
@@ -2399,7 +2464,8 @@
 }
 
 /* Công việc cá nhân: cửa hàng + Timeleft dự án trên dòng nhóm */
-.o_lug_people_table.o_lug_people_table--project .o_lug_people_group {
+.o_lug_people_table.o_lug_people_table--project .o_lug_people_group,
+.o_lug_pcard_head {
     .o_lug_people_store {
         display: inline-flex;
         align-items: center;
@@ -2496,5 +2562,696 @@
             color: #94a3b8;
             font-weight: 600;
         }
+    }
+}
+
+.o_lug_people_table.o_lug_people_table--project .o_lug_people_group td.o_lug_people_gtl_cell {
+    padding: 6px 8px;
+    text-align: center;
+    white-space: nowrap;
+    .o_lug_people_gtl {
+        margin-right: 0;
+    }
+}
+
+/* Tên cửa hàng trên tiêu đề dòng dự án (Danh sách / Theo dõi dự án) */
+.o_lug_dash_store {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 8px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: #ede9fe;
+    color: #5b21b6;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Bảng công việc theo giai đoạn: tự co giãn cột theo nội dung, chữ dài tự xuống dòng */
+.o_lug_plist_phases .o_lug_plist_phases_table {
+    table-layout: auto;
+    width: 100%;
+
+    thead th:nth-child(n) {
+        width: auto;
+        white-space: nowrap;
+        text-align: center;
+    }
+    thead th:nth-child(2) { min-width: 240px; }
+    thead th:nth-child(3) { min-width: 160px; }
+    thead th:nth-child(8) { min-width: 160px; }
+
+    tbody td {
+        vertical-align: middle;
+    }
+    td.o_lug_pt_nowrap {
+        white-space: nowrap;
+        overflow-wrap: normal;
+        word-break: normal;
+        width: 1%;
+    }
+    td.o_lug_pt_nowrap .o_lug_plist_task_pill,
+    td.o_lug_pt_nowrap .o_lug_plist_tl {
+        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+    td.o_lug_pt_name,
+    td.o_lug_pt_notes {
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+        word-break: normal;
+    }
+    td.o_lug_pt_notes {
+        max-width: 320px;
+    }
+
+    tr.o_lug_plist_group_row--toggle {
+        cursor: pointer;
+        user-select: none;
+        &:hover td {
+            background: #ede9fe;
+        }
+        .o_lug_plist_group_caret {
+            width: 14px;
+            margin-right: 6px;
+            color: #6d28d9;
+            font-size: 12px;
+        }
+    }
+}
+
+.o_lug_people_table.o_lug_people_table--project td.o_lug_people_progress {
+    min-width: 96px;
+    text-align: center;
+    .o_lug_pc_input {
+        text-align: center;
+    }
+}
+
+/* % hoàn thành: Đang làm nhập 1–99; Chưa bắt đầu / Hoàn thành chỉ đọc */
+.o_lug_people_table.o_lug_people_table--project td.o_lug_people_progress {
+    .o_lug_pc_pct {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        .o_lug_pc_input {
+            width: 56px;
+            text-align: center;
+            font-weight: 700;
+            color: #c2410c;
+        }
+        span {
+            font-weight: 700;
+            color: #c2410c;
+        }
+    }
+    .o_lug_pc_pct_ro {
+        display: inline-block;
+        min-width: 56px;
+        padding: 4px 10px;
+        border-radius: 8px;
+        background: #f1f5f9;
+        color: #64748b;
+        font-weight: 700;
+        cursor: not-allowed;
+        &.is-done {
+            background: #dcfce7;
+            color: #15803d;
+        }
+    }
+}
+
+.o_lug_people_table.o_lug_people_table--project td.o_lug_people_progress .o_lug_pc_pct_ro {
+    cursor: default;
+    &.is-in_progress {
+        background: #ffedd5;
+        color: #c2410c;
+    }
+}
+
+/* Giai đoạn: % đã đạt / tỷ trọng tối đa trong tiến độ dự án */
+.o_lug_plist_phases_table tr.o_lug_plist_group_row .o_lug_plist_group_pct {
+    display: inline-block;
+    margin-left: 10px;
+    padding: 2px 10px;
+    border: 1px solid #fdba74;
+    border-radius: 999px;
+    background: #fff7ed;
+    color: #9a3412;
+    font-size: 12px;
+    white-space: nowrap;
+    b {
+        color: #c2410c;
+    }
+    &.is-full {
+        border-color: #86efac;
+        background: #dcfce7;
+        color: #166534;
+        b {
+            color: #15803d;
+        }
+    }
+}
+
+.o_lug_plist_phases_table tr.o_lug_plist_group_row td.o_lug_plist_group_pct_cell {
+    text-align: left;
+    white-space: nowrap;
+    .o_lug_plist_group_pct {
+        margin-left: 0;
+        min-width: 112px;
+        text-align: center;
+    }
+}
+
+/* Bảng giai đoạn: thêm cột % HOÀN THÀNH sau Tên công việc (cột 3) */
+.o_lug_plist_phases .o_lug_plist_phases_table {
+    thead th:nth-child(3) { min-width: 120px; }
+    thead th:nth-child(4) { min-width: 160px; }
+    thead th:nth-child(8) { min-width: 0; }
+    thead th:nth-child(9) { min-width: 160px; }
+
+    tr.o_lug_plist_group_row td.o_lug_plist_group_pct_cell {
+        text-align: center;
+    }
+    .o_lug_pt_pct {
+        display: inline-block;
+        min-width: 52px;
+        padding: 2px 8px;
+        border-radius: 8px;
+        background: #f1f5f9;
+        color: #64748b;
+        font-size: 12px;
+        font-weight: 700;
+        &.is-in_progress {
+            background: #ffedd5;
+            color: #c2410c;
+        }
+        &.is-done {
+            background: #dcfce7;
+            color: #15803d;
+        }
+    }
+}
+
+/* Khối CHI PHÍ & HIỆU QUẢ: giữa Kế hoạch & thời gian và Tiến độ dự án */
+.o_lug_dash_body {
+    grid-template-columns:
+        minmax(190px, 0.8fr)
+        minmax(300px, 1.15fr)
+        minmax(230px, 0.9fr)
+        minmax(320px, 1.3fr);
+}
+.o_lug_dash_col--finance {
+    border-right: 1px solid #e2e8f0;
+    min-width: 0;
+
+    h4 {
+        color: #4338ca;
+    }
+    .o_lug_fin_item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+        padding: 8px 12px;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        background: #f8fafc;
+        font-size: 12px;
+        color: #64748b;
+
+        b {
+            color: #0f172a;
+            font-size: 14px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+    }
+    .o_lug_fin_item--result {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 2px;
+        margin-bottom: 0;
+    }
+    .o_lug_fin_row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        span {
+            flex: 1 1 auto;
+        }
+    }
+    .o_lug_fin_pct {
+        padding: 1px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-style: normal;
+        font-weight: 800;
+        background: #f1f5f9;
+        color: #64748b;
+        &.is-ok {
+            background: #dcfce7;
+            color: #15803d;
+        }
+        &.is-mid {
+            background: #fef3c7;
+            color: #b45309;
+        }
+        &.is-low {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+    }
+    .o_lug_fin_profit {
+        font-size: 11px;
+        font-weight: 600;
+        &.is-pos {
+            color: #15803d;
+        }
+        &.is-neg {
+            color: #b91c1c;
+        }
+    }
+}
+@media (max-width: 1500px) {
+    .o_lug_dash_body {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .o_lug_dash_col--finance {
+        border-right: 0;
+    }
+}
+@media (max-width: 1100px) {
+    .o_lug_dash_body {
+        grid-template-columns: 1fr;
+    }
+    .o_lug_dash_col--finance {
+        border-top: 1px solid #e2e8f0;
+    }
+}
+
+/* Bảng giai đoạn: cột KẾT QUẢ cuối hàng */
+.o_lug_plist_phases .o_lug_plist_phases_table {
+    thead th:nth-child(10) {
+        min-width: 130px;
+    }
+    td.o_lug_pt_result {
+        text-align: right;
+        white-space: nowrap;
+        cursor: default;
+    }
+    .o_lug_pt_result_input {
+        width: 120px;
+        height: 30px;
+        padding: 0 8px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        text-align: right;
+        font-weight: 700;
+        color: #0f172a;
+        background: #fff;
+        &:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.18);
+        }
+    }
+}
+
+/* Chi phí & Hiệu quả: nhập Target / Doanh thu thực tế; Kết quả = Doanh thu − Target */
+.o_lug_dash_col--finance {
+    .o_lug_fin_edit {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+
+        input {
+            width: 130px;
+            height: 26px;
+            padding: 0 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            background: #fff;
+            color: #0f172a;
+            font-size: 13px;
+            font-weight: 800;
+            text-align: right;
+
+            &:focus {
+                outline: none;
+                border-color: #6366f1;
+                box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.18);
+            }
+        }
+        em {
+            font-style: normal;
+            font-weight: 800;
+            color: #0f172a;
+        }
+    }
+    .o_lug_fin_row b {
+        &.is-pos {
+            color: #15803d;
+        }
+        &.is-neg {
+            color: #b91c1c;
+        }
+    }
+    .o_lug_fin_pct.is-mid {
+        background: #ffedd5;
+        color: #c2410c;
+    }
+}
+
+/* Chi phí & Hiệu quả: 1 thẻ gọn theo mẫu (dòng phẳng, ô tiền có hậu tố đ, Lợi nhuận nổi bật) */
+.o_lug_dash_col--finance {
+    padding: 8px 12px;
+    border-right: 0;
+
+    .o_lug_fin_card {
+        height: 100%;
+        padding: 12px 16px 10px;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+
+        h4 {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin: 0 0 10px;
+            color: #1e1b4b;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.03em;
+
+            i {
+                color: #475569;
+            }
+        }
+    }
+    .o_lug_fin_line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        min-height: 34px;
+        font-size: 13px;
+        color: #475569;
+
+        > b {
+            color: #0f172a;
+            font-size: 14px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+    }
+    .o_lug_fin_money {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        width: 150px;
+        height: 30px;
+        margin: 0;
+        padding: 0 8px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background: #fff;
+        cursor: text;
+
+        &:focus-within {
+            border-color: #1d4ed8;
+            box-shadow: 0 0 0 1px #1d4ed8;
+        }
+        input {
+            flex: 1 1 auto;
+            width: 100%;
+            min-width: 0;
+            height: auto;
+            padding: 0;
+            border: 0;
+            box-shadow: none;
+            background: transparent;
+            color: #0f172a;
+            font-size: 13px;
+            font-weight: 500;
+            text-align: right;
+
+            &:focus {
+                outline: none;
+                border: 0;
+                box-shadow: none;
+            }
+        }
+        em {
+            font-style: normal;
+            color: #334155;
+        }
+    }
+    .o_lug_fin_line--profit {
+        margin-top: 6px;
+        padding-top: 8px;
+        border-top: 1px solid #e2e8f0;
+    }
+    .o_lug_fin_profit_val {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+
+        b {
+            font-size: 16px;
+            font-weight: 800;
+            white-space: nowrap;
+            &.is-pos {
+                color: #15803d;
+            }
+            &.is-neg {
+                color: #b91c1c;
+            }
+            &.is-empty {
+                color: #64748b;
+            }
+        }
+    }
+    .o_lug_fin_badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-style: normal;
+        font-weight: 700;
+        background: #f1f5f9;
+        color: #64748b;
+
+        &.is-ok {
+            background: #dcfce7;
+            color: #15803d;
+        }
+        &.is-low {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+    }
+}
+
+/* Ô giai đoạn: màu theo trạng thái công việc con */
+.o_lug_dash_pill.o_lug_dash_pill--tone {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+
+    .o_lug_dash_pill_cnt {
+        margin-left: 2px;
+        padding: 0 6px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.7);
+        font-size: 10px;
+        font-weight: 800;
+    }
+    &.is-empty {
+        border-style: dashed;
+        border-color: #e2e8f0;
+        background: #fff;
+        color: #cbd5e1;
+    }
+    &.is-todo {
+        border-color: #cbd5e1;
+        background: #f1f5f9;
+        color: #475569;
+    }
+    &.is-active {
+        border-color: #fb923c;
+        background: #ffedd5;
+        color: #c2410c;
+    }
+    &.is-done {
+        border-color: #86efac;
+        background: #dcfce7;
+        color: #15803d;
+    }
+}
+
+/* Thùng rác: chọn nhiều / chọn tất cả để xóa vĩnh viễn */
+.o_lug_trash_bulk {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    margin-left: auto;
+    font-size: 13px;
+}
+
+.o_lug_trash_all {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-weight: 700;
+    color: #334155;
+    cursor: pointer;
+}
+
+.o_lug_trash_all input,
+.o_lug_trash_chk {
+    width: 16px;
+    height: 16px;
+    accent-color: #dc2626;
+    cursor: pointer;
+}
+
+.o_lug_trash_chk {
+    margin-right: 4px;
+    flex-shrink: 0;
+}
+
+.o_lug_trash_cnt {
+    color: #475569;
+}
+
+.o_lug_trash_link {
+    border: 0;
+    background: transparent;
+    padding: 0 2px;
+    color: #7c3aed;
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+.o_lug_trash_purge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border: 1px solid #dc2626;
+    border-radius: 8px;
+    background: #dc2626;
+    color: #fff;
+    font-weight: 700;
+
+    &:hover:not(:disabled) {
+        background: #b91c1c;
+        border-color: #b91c1c;
+    }
+
+    &:disabled {
+        background: #fff;
+        color: #fca5a5;
+        border-color: #fecaca;
+        cursor: not-allowed;
+    }
+}
+
+/* Nút Sửa dự án / Xem Gantt Chart trên dòng tiêu đề dự án (cạnh nút Xóa) */
+.o_lug_plist_btn.o_lug_dash_head_btn {
+    padding: 4px 12px;
+    font-size: 12px;
+    line-height: 1.4;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+/* Công việc cá nhân: mỗi dự án là 1 card — thanh dự án nằm trên thanh tiêu đề cột */
+.o_lug_pcards {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.o_lug_pcard {
+    border: 1px solid #c4b5fd;
+    border-radius: 12px;
+    background: #fff;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+.o_lug_pcard_head {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 18px;
+    padding: 8px 14px;
+    background: #f5f3ff;
+    white-space: nowrap;
+    overflow-x: auto;
+
+    .o_lug_pcard_main {
+        flex: 0 1 auto;
+        min-width: 0;
+    }
+    .o_lug_pcard_main button {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 2px 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        text-align: left;
+        white-space: nowrap;
+        b {
+            color: #1e293b;
+        }
+    }
+    .o_lug_people_proj_icon {
+        color: #7c3aed;
+    }
+    .o_lug_people_gdate {
+        flex: 0 0 auto;
+        b {
+            color: #1e293b;
+            font-size: 13px;
+        }
+    }
+    .o_lug_people_gtl {
+        margin-right: 0;
+    }
+    .o_lug_pcard_cost {
+        margin-left: auto;
+        flex: 0 0 auto;
+    }
+    .o_lug_people_cost_total {
+        font-size: 12px;
+        font-weight: 700;
+        color: #0f766e;
+    }
+}
+.o_lug_pcard.is-collapsed .o_lug_pcard_head {
+    border-bottom: 0;
+}
+.o_lug_pcard_body {
+    overflow-x: auto;
+    border-top: 1px solid #c4b5fd;
+
+    .o_lug_people_table.o_lug_people_table--project {
+        border: 0;
+        margin: 0;
     }
 }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="lug_project.LugFormClose">
+        <button t-if="!inDialog" type="button" class="o_lug_form_close"
+                title="Đóng, quay lại màn trước" aria-label="Đóng"
+                t-on-click="close">
+            <i class="fa fa-times"/>
+        </button>
+    </t>
+</templates>

@@ -157,7 +157,8 @@ class ProjectProjectDashboard(models.Model):
         except (TypeError, ValueError):
             type_id = False
         period = (period or "month").strip()
-        if period not in ("month", "quarter", "year"):
+        # "m1".."m12" = Tháng 1..12 của năm hiện tại.
+        if period not in ("month", "quarter", "year") + tuple("m%d" % m for m in range(1, 13)):
             period = "month"
         domain = self._lug_base_domain()
         if type_id:
@@ -518,11 +519,64 @@ class ProjectProjectDashboard(models.Model):
             "gantt_today": gantt_today,
             "gantt_cal": gantt_cal,
             "progress": self._lug_progress_rows(projects),
+            "type_charts": self._lug_type_charts(projects),
             "status_pie": self._lug_status_pie(projects, today, done, overdue, total),
             "at_risk_tasks": at_risk_tasks,
             "heatmap": heatmap,
             "filter_projects": filter_projects,
             "filter_project_id": project_id or False,
+        }
+
+    # Thứ tự 4 biểu đồ Tổng quan (theo mã Loại dự án); loại khác xếp sau theo sequence.
+    _LUG_TYPE_CHART_ORDER = ("EVENT", "Khai_trương", "Out_Quầy", "BT")
+
+    @api.model
+    def _lug_type_charts(self, projects):
+        """Biểu đồ tròn theo Loại dự án: tỷ lệ công việc Hoàn thành / Đang làm / Chưa làm.
+
+        Mỗi biểu đồ kèm danh sách dự án của loại đó để chọn xem riêng 1 dự án.
+        """
+        types = self.env["lug.project.type"].search([], order="sequence, name")
+        order = {code: index for index, code in enumerate(self._LUG_TYPE_CHART_ORDER)}
+        types = types.sorted(lambda t: (order.get(t.code, 99), t.sequence or 0, t.id))
+        charts = []
+        for ptype in types:
+            rows = []
+            for project in projects.filtered(lambda rec: rec.lug_type_id == ptype):
+                lines = project.sudo().stage_line_ids.sorted(lambda rec: (rec.sequence or 0, rec.id or 0))
+                phases = []
+                for index, line in enumerate(lines, 1):
+                    phases.append(dict(
+                        self._lug_type_chart_counts(line.task_ids),
+                        key=line.id,
+                        name="%s. %s" % (
+                            lug_roman(index),
+                            (line.name or "").strip() or lug_stage_label(False, index),
+                        ),
+                    ))
+                rows.append(dict(
+                    self._lug_type_chart_counts(lines.task_ids),
+                    id=project.id,
+                    name=project._lug_project_title(),
+                    code=project.lug_code or "",
+                    store=self._lug_store_name(project) or "",
+                    phases=phases,
+                ))
+            charts.append({
+                "id": ptype.id,
+                "code": ptype.code or "",
+                "name": (ptype.name or "").upper(),
+                "projects": rows,
+            })
+        return charts
+
+    @api.model
+    def _lug_type_chart_counts(self, tasks):
+        """Số công việc Hoàn thành / Đang làm / Chưa làm (để cộng dồn theo số đầu việc)."""
+        return {
+            "done": len(tasks.filtered(lambda t: t.state == "done")),
+            "progress": len(tasks.filtered(lambda t: t.state == "in_progress")),
+            "todo": len(tasks.filtered(lambda t: (t.state or "draft") == "draft")),
         }
 
     @api.model
@@ -1163,11 +1217,70 @@ class ProjectProjectDashboard(models.Model):
     _LUG_PHASE_TONES = ("purple", "orange", "blue", "teal", "pink", "amber")
 
     @api.model
+    @api.model
+    def _lug_finance(self, project):
+        """Khối Chi phí & Hiệu quả.
+
+        Tổng chi phí = Chi phí nhập ở form dự án; chưa nhập thì cộng chi phí các công việc.
+        Kết quả = Doanh thu thực tế − Target; % đạt = round(Doanh thu / Target × 100) (Target 0 → 0).
+        Màu: < 50% đỏ, 50–99% cam, ≥ 100% xanh.
+        """
+        tasks = project.sudo().stage_line_ids.task_ids
+        cost = project.lug_budget_cost or 0.0
+        cost_source = "project"
+        if not cost:
+            cost = sum(tasks.mapped("cost")) or 0.0
+            cost_source = "tasks" if cost else "none"
+        target = project.lug_target or 0.0
+        revenue = project.lug_actual_revenue or 0.0
+        pct = project.lug_target_result_percent or 0
+        if not revenue:
+            tone = "none"
+        elif pct >= 100:
+            tone = "ok"
+        elif pct >= 50:
+            tone = "mid"
+        else:
+            tone = "low"
+        profit = revenue - cost
+        margin = int(round(profit * 100.0 / revenue)) if revenue > 0 else 0
+        return {
+            # Dòng "Lợi nhuận" = Doanh thu thực tế − Tổng chi phí; % = biên lợi nhuận trên doanh thu.
+            "profit_amount": profit if revenue else None,
+            "profit_margin": margin,
+            "profit_tone": "none" if not revenue else ("ok" if profit >= 0 else "low"),
+            "cost": cost,
+            "cost_source": cost_source,
+            "target": target,
+            "revenue": revenue,
+            "pct": pct,
+            "diff": project.lug_target_diff if revenue else None,
+            "tone": tone,
+            # Lợi nhuận = Doanh thu thực tế − Tổng chi phí (chỉ khi đã có doanh thu).
+            "profit": (revenue - cost) if revenue else None,
+            "task_result": sum(tasks.mapped("lug_result")) or 0.0,
+        }
+
+    _LUG_FINANCE_EDITABLE = ()  # Chi phí / Target / Doanh thu chỉ sửa ở form "Sửa dự án"
+
+    def lug_set_finance(self, field, value=0):
+        """Sửa Target / Doanh thu thực tế ngay trên khối Chi phí & Hiệu quả → trả lại khối mới."""
+        self.ensure_one()
+        if field not in self._LUG_FINANCE_EDITABLE:
+            raise UserError("Không được sửa trường này.")
+        if hasattr(self, "_lug_check_list_write"):
+            self._lug_check_list_write()
+        digits = "".join(ch for ch in str(value or "") if ch.isdigit())
+        self.sudo().write({field: float(digits) if digits else 0.0})
+        return self._lug_finance(self)
+
     def _lug_store_name(self, project):
         """Tên cửa hàng = trường name (form Nhập dự án); bỏ giá trị mặc định "Dự án mới".
 
         name là trường dịch: mỗi ngôn ngữ lưu riêng → lấy ngôn ngữ của user trước, rồi vi_VN, en_US.
         """
+        if project.lug_store_id:
+            return project.lug_store_id.sudo().name or "—"
         content = (project.lug_content or "").strip()
         langs = []
         for lang in (self.env.context.get("lang"), self.env.user.lang, "vi_VN", "en_US"):
@@ -1363,7 +1476,26 @@ class ProjectProjectDashboard(models.Model):
                 state = "done"
             else:
                 state = "active"
-            steps.append({"index": index + 1, "name": name, "state": state})
+            # Màu ô giai đoạn theo công việc con: empty (0 việc) / todo (chưa việc nào bắt đầu)
+            # / active (có việc đang làm hoặc đã xong một phần) / done (xong hết).
+            done_count = len(tasks.filtered(lambda task: task.state == "done"))
+            started = tasks.filtered(lambda task: task.state in ("in_progress", "done"))
+            if not tasks:
+                tone = "empty"
+            elif done_count == len(tasks):
+                tone = "done"
+            elif started:
+                tone = "active"
+            else:
+                tone = "todo"
+            steps.append({
+                "index": index + 1,
+                "name": name,
+                "state": state,
+                "tone": tone,
+                "done": done_count,
+                "total": len(tasks),
+            })
 
         current = 0
         for index, step in enumerate(steps):
@@ -1408,6 +1540,9 @@ class ProjectProjectDashboard(models.Model):
             return start, start + timedelta(days=6)
         if preset == "month":
             start = today.replace(day=1)
+            return start, start + relativedelta(months=1) - timedelta(days=1)
+        if len(preset) in (2, 3) and preset[0] == "m" and preset[1:].isdigit() and 1 <= int(preset[1:]) <= 12:
+            start = today.replace(month=int(preset[1:]), day=1)
             return start, start + relativedelta(months=1) - timedelta(days=1)
         if preset == "quarter":
             month = ((today.month - 1) // 3) * 3 + 1
@@ -1487,7 +1622,14 @@ class ProjectProjectDashboard(models.Model):
         except (TypeError, ValueError):
             manager_id = False
         if manager_id:
-            domain.append(("user_id", "=", manager_id))
+            # Trưởng dự án: người trong ô Trưởng dự án; dự án cũ chưa có thì theo người quản lý.
+            domain += [
+                "|",
+                ("lug_pic_ids", "in", [manager_id]),
+                "&",
+                ("lug_pic_ids", "=", False),
+                ("user_id", "=", manager_id),
+            ]
         start, end = self._lug_list_date_bounds(date_preset, date_from, date_to)
         field_name = "date_start" if date_field == "start" else "lug_deadline"
         if start:
@@ -1572,6 +1714,8 @@ class ProjectProjectDashboard(models.Model):
         else:
             manager = self._lug_user_chip(project.lug_pic_id or project.user_id)
         assignees = self._lug_assignee_chips(project)
+        # Trưởng dự án (gộp "Trưởng DA" + "Phụ trách"): mọi người trong ô Trưởng dự án của form.
+        leader_names = ", ".join(project.lug_pic_ids.mapped("name")) or (manager or {}).get("name") or ""
         progress_pct = max(0, min(100, int(project.lug_progress_pct or 0)))
         if wf in ("done", "closed", "cancel") or progress_pct >= 80:
             progress_tone = "high"
@@ -1615,6 +1759,9 @@ class ProjectProjectDashboard(models.Model):
             "code": project.lug_code or "—",
             "name": project._lug_project_title(),
             "store_name": self._lug_store_name(project),
+            "budget_cost": project.lug_budget_cost or 0,
+            "target": project.lug_target or 0,
+            "finance": self._lug_finance(project),
             "type": self._lug_type_chip(project.lug_type_id),
             "date_start": self._lug_fmt_date(project.date_start),
             "deadline": deadline.get("date"),
@@ -1627,6 +1774,7 @@ class ProjectProjectDashboard(models.Model):
             "project_timeleft": self._lug_project_timeleft_badge(project, today=today),
             "urgent": project.lug_priority == "high",
             "manager": manager,
+            "leader_names": leader_names,
             "assignees": assignees,
             "contract_files": contract_files,
             "phase": self._lug_phase_tracker(project),
@@ -1644,7 +1792,9 @@ class ProjectProjectDashboard(models.Model):
     @api.model
     def get_lug_project_list_meta(self):
         types = self.env["lug.project.type"].search([], order="sequence, name")
-        managers = self.search(_PROJECT_DOMAIN).mapped("user_id").filtered(lambda user: user)
+        projects = self.search(_PROJECT_DOMAIN)
+        # Bộ lọc Trưởng dự án: người trong ô Trưởng dự án + người quản lý của dự án cũ chưa có.
+        managers = (projects.mapped("lug_pic_ids") | projects.filtered(lambda p: not p.lug_pic_ids).mapped("user_id")).filtered(lambda user: user)
         return {
             "types": [{"id": rec.id, "name": rec.name} for rec in types],
             "managers": [
@@ -2328,6 +2478,8 @@ class ProjectProjectDashboard(models.Model):
                         "state_label": self._LUG_TASK_STATE_LABELS.get(state, state),
                         "timeleft": tl,
                         "notes": task.notes or "",
+                        "percent": task._lug_effective_percent(),
+                        "result": task.lug_result or 0,
                     }
                 )
             stages.append(

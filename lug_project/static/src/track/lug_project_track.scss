@@ -134,3 +134,50 @@
     flex-wrap: wrap;
     margin-top: 0 !important;
 }
+
+/* Dự án hoàn thành: nhóm theo Loại dự án, mặc định thu gọn */
+.o_lug_ptrack .o_lug_ptrack_group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 10px;
+    padding: 6px;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    background: #fff;
+
+    &.is-open {
+        background: #fafaff;
+        border-color: #ddd6fe;
+    }
+}
+
+.o_lug_ptrack .o_lug_ptrack_group_head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    text-align: left;
+    font-weight: 700;
+    color: #1e1b4b;
+    cursor: pointer;
+
+    &:hover {
+        background: #f5f3ff;
+    }
+
+    > .fa {
+        width: 14px;
+        color: #7c3aed;
+    }
+}
+
+.o_lug_ptrack .o_lug_ptrack_group_cnt {
+    color: #64748b;
+    font-size: 0.82rem;
+    font-weight: 600;
+}

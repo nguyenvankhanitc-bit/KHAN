@@ -13,9 +13,9 @@ from odoo.exceptions import AccessError, ValidationError
 
 GROUP_LIST = [
     ("kpi", "Tổng quan / Báo cáo KPI Dự án"),
-    ("intake", "Nhập dự án mới"),
+    ("intake", "Thêm dự án"),
     ("list", "Danh sách dự án"),
-    ("track", "Theo dõi dự án"),
+    ("track", "Dự án hoàn thành"),
     ("gantt", "Gantt Chart"),
     ("assign", "Phân công nhân sự"),
     ("overdue", "Dự án trễ hạn"),
@@ -334,3 +334,12 @@ class ProjectProjectAppPerm(models.Model):
     def lug_action_restore(self):
         self._lug_perm().check("archived", "write")
         return super().lug_action_restore()
+
+    def lug_action_purge(self):
+        self._lug_perm().check("archived", "write")
+        return super().lug_action_purge()
+
+    @api.model
+    def lug_purge_trash_filtered(self, **filters):
+        self._lug_perm().check("archived", "write")
+        return super().lug_purge_trash_filtered(**filters)

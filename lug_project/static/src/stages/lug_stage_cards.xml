@@ -34,7 +34,6 @@
                                     <col style="width: 48px;"/>
                                     <col style="width: 250px;"/>
                                     <col style="width: 145px;"/>
-                                    <col style="width: 145px;"/>
                                     <col style="width: 115px;"/>
                                     <col style="width: 110px;"/>
                                     <col style="width: 125px;"/>
@@ -48,7 +47,6 @@
                                         <th class="is-stt" title="STT">STT</th>
                                         <th class="is-name" title="Tên công việc giai đoạn">Tên công việc giai đoạn</th>
                                         <th class="is-user" title="Người phụ trách">Người phụ trách</th>
-                                        <th class="is-supervisor" title="Người giám sát">Người giám sát</th>
                                         <th class="is-execution-date" title="Ngày thực hiện">Ngày thực hiện</th>
                                         <th class="is-deadline" title="Deadline">Deadline</th>
                                         <th class="is-state" title="Trạng thái">Trạng thái</th>
@@ -64,7 +62,6 @@
                                             <td class="is-stt" t-esc="task.stt || '—'"/>
                                             <td class="is-name" t-esc="task.name"/>
                                             <td class="is-user" t-esc="task.userName"/>
-                                            <td class="is-supervisor" t-esc="task.supervisorName"/>
                                             <td class="is-execution-date" t-esc="task.executionDateLabel"/>
                                             <td class="is-deadline" t-esc="task.deadlineLabel"/>
                                             <td class="is-state">
@@ -83,12 +80,12 @@
                                         </tr>
                                     </t>
                                     <tr t-if="!card.tasks.length" class="o_lug_sc_empty">
-                                        <td t-att-colspan="canEdit ? 11 : 10">Chưa có công việc</td>
+                                        <td t-att-colspan="canEdit ? 10 : 9">Chưa có công việc</td>
                                     </tr>
                                 </tbody>
                                 <tfoot>
                                     <tr>
-                                        <td t-att-colspan="9"/>
+                                        <td t-att-colspan="8"/>
                                         <td class="is-cost o_lug_sc_total">
                                             Tổng: <t t-esc="card.totalCost"/>
                                         </td>

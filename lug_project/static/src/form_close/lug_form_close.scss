@@ -1,0 +1,37 @@
+/* Nút X đỏ thoát khỏi màn chi tiết dự án (góc phải trên). */
+.o_lug_intake_form .o_form_sheet {
+    position: relative;
+}
+
+.o_lug_form_close {
+    position: absolute;
+    top: -0.35rem;
+    right: -0.6rem;
+    z-index: 20;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    padding: 0;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: #dc2626;
+    color: #fff;
+    font-size: 1.05rem;
+    line-height: 1;
+    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.35);
+    cursor: pointer;
+    transition: background-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+
+    &:hover {
+        background: #b91c1c;
+        transform: scale(1.08);
+        box-shadow: 0 6px 16px rgba(185, 28, 28, 0.45);
+    }
+
+    &:focus-visible {
+        outline: 2px solid #fca5a5;
+        outline-offset: 2px;
+    }
+}

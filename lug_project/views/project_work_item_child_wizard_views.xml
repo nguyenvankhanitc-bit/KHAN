@@ -15,8 +15,6 @@
                     <list editable="bottom">
                         <field name="name" required="1" placeholder="Tên mục con..."/>
                         <field name="user_ids" widget="many2many_avatar_user" options="{'no_create': True}" width="220px"/>
-                        <field name="date_start" width="110px"/>
-                        <field name="date_end" width="110px"/>
                         <field name="duration" width="90px" placeholder="N-5"/>
                     </list>
                 </field>

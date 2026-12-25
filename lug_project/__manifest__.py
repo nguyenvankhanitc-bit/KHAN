@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Nhập dự án (custom Project)",
-    "version": "19.0.1.105.0",
+    "version": "19.0.1.157.0",
     "category": "Services/Project",
     "summary": "Bổ sung form nhập dự án trên app Project chuẩn Odoo",
     "description": """
@@ -21,6 +21,7 @@ Inherit app Project native — không tạo model dự án mới.
         "hr_expense",
         "mail",
         "lug_permission",
+        "hr_store",
     ],
     "data": [
         "security/ir.model.access.csv",
@@ -72,6 +73,10 @@ Inherit app Project native — không tạo model dự án mới.
             "lug_project/static/src/shell/lug_project_shell.xml",
             "lug_project/static/src/shell/lug_project_shell_boot.js",
             "lug_project/static/src/shell/lug_project_shell.js",
+            "lug_project/static/src/form_close/lug_form_close.scss",
+            "lug_project/static/src/form_close/lug_form_close.xml",
+            "lug_project/static/src/form_close/lug_form_close.js",
+            "lug_project/static/src/intake_form/lug_intake_form.js",
         ],
     },
     "post_init_hook": "post_init_hook",

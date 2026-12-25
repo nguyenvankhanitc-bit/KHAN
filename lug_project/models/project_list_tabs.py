@@ -58,7 +58,11 @@ class ProjectProjectListTabs(models.Model):
             done = task.date_done or today
             if deadline and done > deadline:
                 return {"state": "done-late", "label": "Xong · trễ %s ngày" % (done - deadline).days}
-            return {"state": "done", "label": "Hoàn thành · dừng đếm"}
+            if deadline and done < deadline:
+                return {"state": "done", "label": "Hoàn thành sớm %s ngày" % (deadline - done).days}
+            if deadline:
+                return {"state": "done", "label": "Hoàn thành đúng hạn"}
+            return {"state": "done", "label": "Hoàn thành"}
         if not deadline:
             return {"state": "none", "label": "Chưa có deadline"}
         delta = (deadline - today).days
@@ -84,10 +88,13 @@ class ProjectProjectListTabs(models.Model):
             "date_done": self._lug_fmt_date(task.date_done),
             "cost": task.cost or 0,
             "link": task.link or "",
+            "work_name": task.lug_work_name or "",
             "link_url": (
                 task.link if not task.link or "://" in task.link else "https://" + task.link.strip()
             ),
             "notes": task.notes or "",
+            "notes_clean": task._lug_notes_clean(),
+            "percent": task._lug_effective_percent(),
             "state": state,
             "state_label": self._LUG_TASK_STATE_LABELS.get(state, state),
             "timeleft": self._lug_task_timeleft_meta(task, today=today),
@@ -172,6 +179,7 @@ class ProjectProjectListTabs(models.Model):
         "date_done": "date",
         "state": "state",
         "link": "char",
+        "lug_work_name": "char",
         "cost": "number",
         "notes": "char",
     }
@@ -200,12 +208,25 @@ class ProjectProjectListTabs(models.Model):
         elif kind == "number":
             digits = "".join(ch for ch in str(value or "") if ch.isdigit())
             value = float(digits) if digits else 0.0
+        elif kind == "percent":
+            digits = "".join(ch for ch in str(value or "") if ch.isdigit())
+            value = max(0, min(100, int(digits))) if digits else 0
+            if task.state != "in_progress":
+                raise UserError("Chỉ nhập % hoàn thành khi công việc đang làm.")
+            if value < 1:
+                raise UserError("Công việc đang làm: nhập % từ 1 đến 99 (100% = Hoàn thành).")
         elif kind == "state":
             if value not in ("draft", "in_progress", "done"):
                 raise UserError("Trạng thái không hợp lệ.")
         else:
             value = (value or "").strip() or False
-        task.sudo().write({field: value})
+        vals = {field: value}
+        if field == "notes":
+            # Ghi chú hiển thị bỏ dòng "Thời gian: N-x" → giữ mốc đó ở trường Thời gian để Deadline vẫn tự tính.
+            duration = task._lug_duration_text()
+            if duration and not (task.lug_duration or "").strip():
+                vals["lug_duration"] = duration
+        task.sudo().write(vals)
         today = fields.Date.context_today(self)
         return self._lug_tab_task(task.sudo(), today)
 

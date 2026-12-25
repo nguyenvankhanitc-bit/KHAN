@@ -50,9 +50,11 @@ const NAV_SECTIONS = [
         label: "DỰ ÁN",
         emoji: "📁",
         items: [
-            { code: "intake", label: "Nhập dự án mới", icon: "fa-plus", cta: true },
+            // "Tổng quan" chuyển từ thanh trên xuống đây, nằm trên "Thêm dự án".
+            { code: "kpi", key: "overview", label: "Tổng quan", icon: "fa-pie-chart" },
+            { code: "intake", label: "Thêm dự án", icon: "fa-plus", cta: true },
             { code: "list", label: "Danh sách dự án", icon: "fa-folder-open-o", badgeKey: "list" },
-            { code: "track", label: "Theo dõi dự án", icon: "fa-eye" },
+            { code: "track", label: "Dự án hoàn thành", icon: "fa-check-circle-o" },
             { code: "gantt", label: "Gantt Chart", icon: "fa-align-left" },
             { code: "assign", label: "Phân công nhân sự", icon: "fa-users" },
             { code: "overdue", label: "Dự án trễ hạn", icon: "fa-exclamation-triangle", badgeKey: "overdue" },
@@ -65,10 +67,9 @@ const NAV_SECTIONS = [
         emoji: "📊",
         items: [
             { code: "report_all", label: "Báo cáo tổng thể", icon: "fa-bar-chart" },
-            { code: "people", label: "Báo cáo nhân sự", icon: "fa-user-circle" },
             { code: "perf", label: "Báo cáo hiệu suất", icon: "fa-line-chart" },
-            { code: "kpi", label: "Báo cáo KPI Dự án", icon: "fa-trophy" },
-            { code: "export_report", label: "Xuất báo cáo", icon: "fa-file-excel-o" },
+            // Cùng mở màn Tổng quan nhưng không tô sáng (đã tô ở mục "Tổng quan").
+            { code: "kpi", key: "kpi_report", label: "Báo cáo KPI Dự án", icon: "fa-trophy", noActive: true },
         ],
     },
     {
@@ -96,7 +97,6 @@ const NAV_SECTIONS = [
 const SHOW_SATACO_RAIL = false;
 
 const TOP_NAV = [
-    { code: "kpi", label: "Tổng quan" },
     { code: "list", label: "Dự án" },
     { code: "assign", label: "Nhiệm vụ" },
     { code: "report_all", label: "Báo cáo" },
@@ -131,7 +131,7 @@ function topNavActive(code, active) {
         return ["assign", "people"].includes(active);
     }
     if (code === "report_all") {
-        return ["report_all", "perf", "kpi"].includes(active);
+        return ["report_all", "perf"].includes(active);
     }
     return active === code;
 }
@@ -249,6 +249,9 @@ export class LugProjectShell extends Component {
         this.perfRef = useRef("perfChart");
         this.overviewScrollRef = useRef("overviewScroll");
         this.state = useState({
+            typeChartPick: {},
+            overviewProjectId: "",
+            typeGridLimit: 8,
             active: "kpi",
             showExportModal: false,
             query: "",
@@ -446,6 +449,211 @@ export class LugProjectShell extends Component {
                 iconClass: `fa ${kpi.icon || "fa-folder-open"}`,
             };
         });
+    }
+
+    /** 4 biểu đồ tròn theo Loại dự án: % công việc Hoàn thành / Đang làm / Chưa làm. */
+    get typeCharts() {
+        const subtitles = {
+            EVENT: "Tiến độ sự kiện",
+            "Khai_trương": "Tiến độ khai trương",
+            "Out_Quầy": "Tiến độ out quầy",
+            BT: "Tiến độ thi công, sửa chữa",
+        };
+        return (this.state.dashboard.type_charts || []).map((chart) => {
+            const pick = this.state.typeChartPick[chart.id] || "";
+            const rows = pick
+                ? chart.projects.filter((pj) => String(pj.id) === String(pick))
+                : chart.projects;
+            let done = 0;
+            let progress = 0;
+            let todo = 0;
+            for (const row of rows) {
+                done += row.done || 0;
+                progress += row.progress || 0;
+                todo += row.todo || 0;
+            }
+            const total = done + progress + todo;
+            const donePct = total ? Math.round((done * 100) / total) : 0;
+            const progressPct = total ? Math.round((progress * 100) / total) : 0;
+            const todoPct = total ? Math.max(0, 100 - donePct - progressPct) : 0;
+            const a = donePct;
+            const b = donePct + progressPct;
+            const donutStyle = total
+                ? `background: conic-gradient(#10b981 0 ${a}%, #f59e0b ${a}% ${b}%, #dbe1ec ${b}% 100%);`
+                : "background: #e5e7eb;";
+            return {
+                id: chart.id,
+                name: chart.name,
+                subtitle: subtitles[chart.code] || `Tiến độ ${String(chart.name || "").toLowerCase()}`,
+                projects: chart.projects.map((pj) => ({
+                    id: pj.id,
+                    name: pj.name,
+                    selected: String(pj.id) === String(pick),
+                })),
+                pick,
+                total,
+                donePct,
+                progressPct,
+                todoPct,
+                center: donePct,
+                donutStyle,
+            };
+        });
+    }
+
+    pickTypeChart(typeId, projectId) {
+        this.state.typeChartPick[typeId] = projectId || "";
+    }
+
+    /** % Hoàn thành / Đang làm / Chưa làm tính theo tổng số đầu việc (không lấy trung bình %). */
+    _ovDonut(rows) {
+        let done = 0;
+        let progress = 0;
+        let todo = 0;
+        for (const row of rows) {
+            done += row.done || 0;
+            progress += row.progress || 0;
+            todo += row.todo || 0;
+        }
+        const total = done + progress + todo;
+        const donePct = total ? Math.round((done * 100) / total) : 0;
+        const progressPct = total ? Math.round((progress * 100) / total) : 0;
+        const todoPct = total ? Math.max(0, 100 - donePct - progressPct) : 0;
+        const b = donePct + progressPct;
+        return {
+            done,
+            progress,
+            todo,
+            total,
+            donePct,
+            progressPct,
+            todoPct,
+            donutStyle: total
+                ? `background: conic-gradient(#10b981 0 ${donePct}%, #f59e0b ${donePct}% ${b}%, #dbe1ec ${b}% 100%);`
+                : "background: #e5e7eb;",
+        };
+    }
+
+    /** Loại DA đang chọn ở bộ lọc (kèm danh sách dự án của loại đó). */
+    get overviewTypeChart() {
+        const typeId = Number(this.state.overviewTypeId) || 0;
+        if (!typeId) {
+            return null;
+        }
+        return (this.state.dashboard.type_charts || []).find((chart) => chart.id === typeId) || null;
+    }
+
+    /** Bộ lọc thời gian: Tháng 1..12 (năm hiện tại), Quý này, Năm nay. "month" = tháng hiện tại. */
+    get overviewPeriodOptions() {
+        const now = new Date();
+        let pick = this.state.overviewPeriod || "month";
+        if (pick === "month") {
+            pick = `m${now.getMonth() + 1}`;
+        }
+        const options = [];
+        for (let m = 1; m <= 12; m++) {
+            options.push({ value: `m${m}`, label: `Tháng ${m}` });
+        }
+        options.push({ value: "quarter", label: "Quý này" });
+        options.push({ value: "year", label: `Năm ${now.getFullYear()}` });
+        return options.map((opt) => ({ ...opt, selected: opt.value === pick }));
+    }
+
+    get overviewTypeOptions() {
+        const typeId = Number(this.state.overviewTypeId) || 0;
+        return this.overviewTypes.map((ptype) => ({ ...ptype, selected: ptype.id === typeId }));
+    }
+
+    /** Dropdown "Dự án": chỉ các dự án thuộc Loại DA đang chọn (hoặc mọi loại). */
+    get overviewProjectOptions() {
+        const charts = this.overviewTypeChart
+            ? [this.overviewTypeChart]
+            : this.state.dashboard.type_charts || [];
+        const pick = String(this.state.overviewProjectId || "");
+        const options = [];
+        for (const chart of charts) {
+            for (const pj of chart.projects || []) {
+                options.push({
+                    id: pj.id,
+                    label: pj.code ? `[${pj.code}] ${pj.name}` : pj.name,
+                    selected: String(pj.id) === pick,
+                    project: pj,
+                    typeName: chart.name,
+                });
+            }
+        }
+        return options;
+    }
+
+    get overviewTypeBadge() {
+        const chart = this.overviewTypeChart;
+        return chart ? `${chart.name} · ${(chart.projects || []).length} dự án` : "";
+    }
+
+    /** all = lưới 4 loại; type = lưới từng dự án của 1 loại; project = chi tiết 1 dự án. */
+    get overviewMode() {
+        if (this.overviewProjectOptions.some((opt) => opt.selected)) {
+            return "project";
+        }
+        return this.overviewTypeChart ? "type" : "all";
+    }
+
+    _ovProjectCard(pj) {
+        return {
+            id: pj.id,
+            title: pj.code ? `${pj.code}: ${pj.name}` : pj.name,
+            store: pj.store || "",
+            ...this._ovDonut([pj]),
+        };
+    }
+
+    get overviewTypeGrid() {
+        const chart = this.overviewTypeChart;
+        if (!chart) {
+            return null;
+        }
+        const projects = chart.projects || [];
+        const cards = projects.map((pj) => this._ovProjectCard(pj));
+        const limit = this.state.typeGridLimit || 8;
+        const visible = cards.slice(0, limit);
+        return {
+            name: chart.name,
+            count: projects.length,
+            summary: this._ovDonut(projects),
+            cards: visible,
+            shown: visible.length,
+            more: Math.max(0, cards.length - visible.length),
+            canCollapse: cards.length > 8 && visible.length === cards.length,
+        };
+    }
+
+    get overviewProjectDetail() {
+        const opt = this.overviewProjectOptions.find((item) => item.selected);
+        if (!opt) {
+            return null;
+        }
+        const pj = opt.project;
+        return {
+            ...this._ovProjectCard(pj),
+            typeName: opt.typeName,
+            phases: (pj.phases || []).map((ph) => ({
+                key: ph.key,
+                name: ph.name,
+                ...this._ovDonut([ph]),
+            })),
+        };
+    }
+
+    onOverviewProjectChange(ev) {
+        this.state.overviewProjectId = ev.target.value || "";
+    }
+
+    showMoreTypeGrid() {
+        this.state.typeGridLimit = (this.state.typeGridLimit || 8) + 8;
+    }
+
+    collapseTypeGrid() {
+        this.state.typeGridLimit = 8;
     }
 
     get overviewStaff() {
@@ -1419,6 +1627,8 @@ export class LugProjectShell extends Component {
 
     async onOverviewTypeChange(ev) {
         this.state.overviewTypeId = Number(ev.target.value) || 0;
+        this.state.overviewProjectId = "";
+        this.state.typeGridLimit = 8;
         await this.loadShellData();
     }
 

@@ -90,7 +90,7 @@ export class LugStageCardsField extends X2ManyField {
             () => {
                 this._loadTemplate();
             },
-            () => [this._templateTypeId()]
+            () => [this._templateKey()]
         );
     }
 
@@ -114,12 +114,30 @@ export class LugStageCardsField extends X2ManyField {
         return record.resId ? false : many2oneId(record.data.lug_type_id);
     }
 
+    _dateArg(value) {
+        if (!value) {
+            return false;
+        }
+        return value.toISODate ? value.toISODate() : String(value).slice(0, 10);
+    }
+
+    /** Đổi Loại dự án / Ngày bắt đầu / Ngày kết thúc thì tải lại bản xem trước. */
+    _templateKey() {
+        const data = this.props.record.data;
+        return [this._templateTypeId(), this._dateArg(data.date_start), this._dateArg(data.date)].join("|");
+    }
+
     async _loadTemplate() {
         const typeId = this._templateTypeId();
+        const key = this._templateKey();
         const template = typeId
-            ? await this.orm.call("lug.project.work.item", "get_lug_template_stages", [typeId])
+            ? await this.orm.call("lug.project.work.item", "get_lug_template_stages", [
+                  typeId,
+                  this._dateArg(this.props.record.data.date_start),
+                  this._dateArg(this.props.record.data.date),
+              ])
             : [];
-        if (typeId === this._templateTypeId()) {
+        if (typeId === this._templateTypeId() && key === this._templateKey()) {
             this.state.template = template;
         }
     }
@@ -132,7 +150,7 @@ export class LugStageCardsField extends X2ManyField {
     _taskRow(task) {
         return {
             ...task,
-            deadlineLabel: formatDate(task.deadline),
+            deadlineLabel: task.deadline ? formatDate(task.deadline) : (task.deadline_hint || "—"),
             executionDateLabel: formatDate(task.execution_date),
             userName: task.user_display || "—",
             supervisorName: task.supervisor_display || "—",

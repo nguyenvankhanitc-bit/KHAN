@@ -133,9 +133,11 @@
         <field name="model">project.project</field>
         <field name="priority">1</field>
         <field name="arch" type="xml">
-            <form string="Nhập dự án" class="o_lug_intake_form">
+            <!-- js_class: dự án mới chỉ tạo khi bấm Lưu (không tự lưu khi rời form / bấm X / đổi tab) -->
+            <form string="Nhập dự án" class="o_lug_intake_form" js_class="lug_intake_form">
                 <!-- Đã bỏ thanh trạng thái (Đang làm/Hoàn thành/Hủy) khỏi popup theo yêu cầu -->
                 <sheet>
+                    <widget name="lug_form_close"/>
                     <field name="user_id" invisible="1"/>
                     <field name="partner_id" invisible="1"/>
                     <field name="allow_milestones" invisible="1"/>
@@ -151,42 +153,42 @@
                                 <field name="lug_content" nolabel="1"
                                        placeholder="vd: Cải tạo siêu thị Aeon Tân Phú"/>
                             </div>
+                            <!-- Bố cục nhập 2 cột: Cửa hàng | Loại dự án, Người phụ trách | Diện tích, Chi phí | Target, Doanh thu -->
+                            <div class="o_lug_kv_grid2">
                             <div class="o_lug_kv">
                                 <span class="o_lug_k"><i class="fa fa-shopping-bag"/>Cửa hàng</span>
-                                <field name="name" string="Cửa hàng" nolabel="1" required="0" placeholder="Tên cửa hàng / cửa hàng"/>
+                                <field name="lug_store_id" nolabel="1" placeholder="Chọn cửa hàng..."
+                                       options="{'no_create': True, 'no_open': True}"/>
+                                <field name="name" invisible="1" required="0"/>
                             </div>
                             <div class="o_lug_kv">
                                 <span class="o_lug_k"><i class="fa fa-clone"/>Loại dự án</span>
                                 <field name="lug_type_id" nolabel="1" placeholder="Chọn loại..."/>
                             </div>
                             <div class="o_lug_kv">
-                                <span class="o_lug_k"><i class="fa fa-users"/>Người phụ trách</span>
+                                <span class="o_lug_k"><i class="fa fa-users"/>Trưởng dự án</span>
                                 <field name="lug_pic_ids" widget="many2many_avatar_user" nolabel="1"
                                        options="{'no_create': True}"
-                                       placeholder="Chọn một hoặc nhiều người phụ trách..."/>
+                                       placeholder="Chọn trưởng dự án..."/>
                             </div>
                             <div class="o_lug_kv">
                                 <span class="o_lug_k"><i class="fa fa-expand"/>Diện tích</span>
                                 <field name="lug_area" nolabel="1" placeholder="vd: 120 m²"/>
                             </div>
                             <div class="o_lug_kv">
-                                <span class="o_lug_k"><i class="fa fa-file-text"/>Nhân sự</span>
-                                <field name="lug_staff_pool_ids" widget="many2many_avatar_user" nolabel="1"
-                                       placeholder="Chọn nhân sự tham gia dự án..."/>
+                                <span class="o_lug_k"><i class="fa fa-money"/>Chi phí</span>
+                                <field name="lug_budget_cost" nolabel="1" placeholder="vd: 10.000.000"/>
                             </div>
-                            <div class="o_lug_kv_sep"/>
-                            <div class="o_lug_kv o_lug_kv_file">
-                                <span class="o_lug_k"><i class="fa fa-paperclip"/>File hợp đồng</span>
-                                <field name="lug_contract_attachment_ids" widget="many2many_binary" nolabel="1"
-                                       string="Bấm để chọn file"
-                                       options="{'accepted_file_extensions': '.pdf,.doc,.docx,.xls,.xlsx'}"/>
+                            <div class="o_lug_kv">
+                                <span class="o_lug_k"><i class="fa fa-bullseye"/>Target</span>
+                                <field name="lug_target" nolabel="1" placeholder="vd: 50.000.000"/>
                             </div>
-                            <div class="o_lug_kv o_lug_kv_file">
-                                <span class="o_lug_k"><i class="fa fa-paperclip"/>File đính kèm</span>
-                                <field name="lug_attachment_ids" widget="many2many_binary" nolabel="1"
-                                       string="Bấm để chọn file"
-                                       options="{'accepted_file_extensions': '.pdf,.doc,.docx,.xls,.xlsx'}"/>
+                            <div class="o_lug_kv">
+                                <span class="o_lug_k"><i class="fa fa-line-chart"/>Doanh thu thực tế</span>
+                                <field name="lug_actual_revenue" nolabel="1" placeholder="vd: 120.000.000"/>
                             </div>
+                            </div>
+                            <!-- Đã bỏ ô Nhân sự khỏi form theo yêu cầu (dữ liệu cũ giữ nguyên) -->
                         </div>
                         <div class="o_lug_summary_side">
                             <div class="o_lug_card">
@@ -195,10 +197,8 @@
                                     <span class="o_lug_k"><i class="fa fa-calendar"/>Ngày bắt đầu</span>
                                     <field name="date_start" nolabel="1" placeholder="DD/MM/YYYY"/>
                                 </div>
-                                <div class="o_lug_kv">
-                                    <span class="o_lug_k"><i class="fa fa-calendar"/>Deadline</span>
-                                    <field name="lug_deadline" nolabel="1" placeholder="DD/MM/YYYY"/>
-                                </div>
+                                <!-- Đã bỏ ô Deadline khỏi form; giữ trường ẩn để Timeleft vẫn tính (Deadline cũ nếu có, không thì Ngày kết thúc) -->
+                                <field name="lug_deadline" invisible="1"/>
                                 <div class="o_lug_kv">
                                     <span class="o_lug_k"><i class="fa fa-calendar"/>Ngày kết thúc</span>
                                     <field name="date" nolabel="1" placeholder="DD/MM/YYYY"/>
@@ -206,6 +206,22 @@
                                 <div class="o_lug_kv">
                                     <span class="o_lug_k"><i class="fa fa-hourglass-half"/>Timeleft</span>
                                     <field name="lug_timeleft" widget="lug_timeleft" nolabel="1"/>
+                                </div>
+                            </div>
+                            <!-- File hợp đồng / File đính kèm chuyển sang cột phải, dưới THỜI GIAN; nút Lưu/Hủy nằm dưới cùng -->
+                            <div class="o_lug_card o_lug_card_files">
+                                <h3 class="o_lug_card_band"><i class="fa fa-paperclip"/> TÀI LIỆU</h3>
+                                <div class="o_lug_kv o_lug_kv_file">
+                                    <span class="o_lug_k"><i class="fa fa-paperclip"/>File hợp đồng</span>
+                                    <field name="lug_contract_attachment_ids" widget="many2many_binary" nolabel="1"
+                                           string="Bấm để chọn file"
+                                           options="{'accepted_file_extensions': '.pdf,.doc,.docx,.xls,.xlsx'}"/>
+                                </div>
+                                <div class="o_lug_kv o_lug_kv_file">
+                                    <span class="o_lug_k"><i class="fa fa-paperclip"/>File đính kèm</span>
+                                    <field name="lug_attachment_ids" widget="many2many_binary" nolabel="1"
+                                           string="Bấm để chọn file"
+                                           options="{'accepted_file_extensions': '.pdf,.doc,.docx,.xls,.xlsx'}"/>
                                 </div>
                             </div>
                             <div class="o_lug_form_actions">

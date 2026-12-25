@@ -10,8 +10,6 @@
                 <field name="stt" width="50px"/>
                 <field name="name"/>
                 <field name="user_ids" widget="many2many_avatar_user" options="{'no_create': True}" width="260px"/>
-                <field name="date_start" width="110px"/>
-                <field name="date_end" width="110px"/>
                 <field name="duration" width="90px"/>
                 <button name="action_lug_add_children" type="object" string="Mục con" icon="fa-plus"
                         class="btn btn-link btn-sm text-success" title="Thêm mục con cho hạng mục" invisible="not is_section"/>

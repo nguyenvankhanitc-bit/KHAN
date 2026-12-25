@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Danh mục Công việc dự án (Cấu hình): STT, tiêu đề, người phụ trách, ngày bắt đầu / kết thúc, thời gian."""
 
+from datetime import timedelta
+
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
@@ -78,9 +80,38 @@ class LugProjectWorkItem(models.Model):
         return stages
 
     @api.model
-    def get_lug_template_stages(self, type_id):
+    def _lug_preview_deadline(self, task, date_start, date_end):
+        """Deadline xem trước: Ngày kết thúc mẫu, không thì theo mốc Thời gian (mặc định N = Ngày bắt đầu dự án)."""
+        if task["deadline"]:
+            return task["deadline"]
+        Task = self.env["project.stage.task"]
+        match = Task._LUG_DURATION_RE.match(task.get("duration") or "N")
+        if not match:
+            return False
+        base = date_end if match.group(1) else date_start
+        if not base:
+            return False
+        days = int(match.group(3) or 0)
+        return base + timedelta(days=-days if match.group(2) == "-" else days)
+
+    @api.model
+    def _lug_preview_timeleft(self, deadline):
+        if not deadline:
+            return False
+        delta = (deadline - fields.Date.context_today(self)).days
+        return ("%s ngày" % delta) if delta >= 0 else ("Trễ %s ngày" % abs(delta))
+
+    @api.model
+    def get_lug_template_stages(self, type_id, date_start=False, date_end=False):
         """Xem trước giai đoạn mẫu trên form Nhập dự án, trước khi dự án được lưu."""
         project_type = self.env["lug.project.type"].browse(type_id or []).exists()
+        date_start = fields.Date.to_date(date_start) if date_start else False
+        date_end = fields.Date.to_date(date_end) if date_end else False
+        today = fields.Date.context_today(self)
+        stages = self._lug_template_stages(project_type)
+        for stage in stages:
+            for task in stage["tasks"]:
+                task["_deadline"] = self._lug_preview_deadline(task, date_start, date_end)
         return [
             {
                 "name": stage["name"] or "",
@@ -90,8 +121,10 @@ class LugProjectWorkItem(models.Model):
                         "stt": "%s.%s" % (stage_no, task_no),
                         "name": task["name"],
                         "user_display": ", ".join(task["users"].mapped("name")),
-                        "execution_date": fields.Date.to_string(task["execution_date"]) or False,
-                        "deadline": fields.Date.to_string(task["deadline"]) or False,
+                        "execution_date": fields.Date.to_string(task["execution_date"] or today),
+                        "deadline": fields.Date.to_string(task["_deadline"]) or False,
+                        "deadline_hint": False if task["_deadline"] else (task.get("duration") or "N"),
+                        "timeleft": self._lug_preview_timeleft(task["_deadline"]),
                         "state": "draft",
                         "notes": task["notes"],
                         "cost": 0,
@@ -99,5 +132,5 @@ class LugProjectWorkItem(models.Model):
                     for task_no, task in enumerate(stage["tasks"], 1)
                 ],
             }
-            for stage_no, stage in enumerate(self._lug_template_stages(project_type), 1)
+            for stage_no, stage in enumerate(stages, 1)
         ]

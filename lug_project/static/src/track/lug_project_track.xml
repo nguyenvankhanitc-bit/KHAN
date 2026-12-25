@@ -55,15 +55,7 @@
                         </t>
                     </select>
                 </label>
-                <label>
-                    Trạng thái
-                    <select t-att-value="state.status" t-on-change="(ev) => this.onFilterChange('status', ev)">
-                        <option value="">Tất cả</option>
-                        <t t-foreach="state.statuses" t-as="st" t-key="st.key">
-                            <option t-att-value="st.key" t-esc="st.label"/>
-                        </t>
-                    </select>
-                </label>
+                <!-- Mục "Dự án hoàn thành": trạng thái cố định = Hoàn thành nên bỏ bộ lọc Trạng thái -->
                 <label>
                     Trưởng DA
                     <select t-att-value="state.managerId" t-on-change="(ev) => this.onFilterChange('managerId', ev)">
@@ -111,12 +103,22 @@
             </t>
             <t t-elif="!state.rows.length">
                 <div class="o_lug_plist_empty">
-                    Không có dự án nào.
+                    Chưa có dự án hoàn thành.
                 </div>
             </t>
             <t t-else="">
                 <div class="o_lug_plist_board">
-                    <t t-foreach="state.rows" t-as="row" t-key="row.id">
+                  <t t-foreach="typeGroups" t-as="tg" t-key="tg.key">
+                    <section t-att-class="'o_lug_ptrack_group' + (tg.open ? ' is-open' : '')">
+                        <button type="button" class="o_lug_ptrack_group_head"
+                                t-att-aria-expanded="tg.open ? 'true' : 'false'"
+                                t-on-click="() => this.toggleTypeGroup(tg.key)">
+                            <i t-att-class="'fa ' + (tg.open ? 'fa-chevron-down' : 'fa-chevron-right')"/>
+                            <span t-att-class="'o_lug_dash_type is-' + tg.tone" t-esc="tg.label"/>
+                            <span class="o_lug_ptrack_group_cnt"><t t-esc="tg.rows.length"/> dự án hoàn thành</span>
+                        </button>
+                    <t t-if="tg.open">
+                    <t t-foreach="tg.rows" t-as="row" t-key="row.id">
                         <article t-att-class="'o_lug_dash_card is-open o_lug_ptrack_card' + (row.deadline_late ? ' is-late' : '')"
                                  t-att-data-project-id="row.id"
                                  t-on-click="() => this.openProjectModal(row.id)">
@@ -127,6 +129,9 @@
                                     <span t-if="row.type_tone !== 'none'"
                                           t-att-class="'o_lug_dash_type is-' + row.type_tone"
                                           t-esc="row.type_label"/>
+                                    <span t-if="row.store_name and row.store_name !== '—'" class="o_lug_dash_store" title="Cửa hàng">
+                                        <i class="fa fa-shopping-bag"/> <t t-esc="row.store_name"/>
+                                    </span>
                                     <span t-if="row.contract_files and row.contract_files.length" class="o_lug_dash_contracts ms-2">
                                         <t t-foreach="row.contract_files" t-as="cfile" t-key="cfile.id">
                                             <a t-att-href="cfile.download_url"
@@ -232,6 +237,9 @@
                             </div>
                         </article>
                     </t>
+                    </t>
+                    </section>
+                  </t>
                 </div>
             </t>
 

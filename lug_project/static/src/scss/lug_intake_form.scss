@@ -32,6 +32,15 @@ $lif-muted: #94a3b8;
         gap: 0;
     }
 
+    // Thẻ TÀI LIỆU (File hợp đồng / File đính kèm) ở cột phải, dưới THỜI GIAN
+    .o_lug_summary_side .o_lug_card.o_lug_card_files {
+        margin-top: 14px;
+
+        .o_lug_kv {
+            grid-template-columns: 130px minmax(0, 1fr) !important;
+        }
+    }
+
     // ---- Dải tiêu đề tím ----
     .o_lug_card h3.o_lug_card_band {
         display: flex;
@@ -54,6 +63,28 @@ $lif-muted: #94a3b8;
     .o_lug_kv {
         grid-template-columns: 170px minmax(0, 1fr) !important;
         margin-bottom: 0.6rem !important;
+    }
+
+    // ---- Khối nhập 2 cột (Cửa hàng ... Doanh thu thực tế) ----
+    .o_lug_kv_grid2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 1.2rem;
+
+        > .o_lug_kv {
+            grid-template-columns: 130px minmax(0, 1fr) !important;
+            min-width: 0;
+        }
+    }
+
+    @media (max-width: 1200px) {
+        .o_lug_kv_grid2 {
+            grid-template-columns: minmax(0, 1fr);
+
+            > .o_lug_kv {
+                grid-template-columns: 170px minmax(0, 1fr) !important;
+            }
+        }
     }
 
     .o_lug_k {
@@ -107,6 +138,37 @@ $lif-muted: #94a3b8;
         textarea {
             height: 34px !important;
             min-height: 34px !important;
+        }
+
+        // Phần nhập chiếm hết khung: bấm chỗ nào trong ô cũng vào được
+        > div,
+        > input,
+        > textarea,
+        > span {
+            flex: 1 1 auto;
+            min-width: 0;
+            width: 100%;
+        }
+        .o_field_many2one_selection,
+        .o_input_dropdown,
+        .o-autocomplete,
+        .o-autocomplete--input,
+        .o_field_many2many_selection {
+            flex: 1 1 auto;
+            width: 100%;
+            min-width: 0;
+        }
+        input,
+        textarea {
+            width: 100% !important;
+            min-height: 36px;
+            text-align: left !important;
+            text-indent: 0 !important;
+        }
+        textarea {
+            resize: none;
+            padding-top: 0.45rem !important;
+            line-height: 1.35;
         }
     }
 

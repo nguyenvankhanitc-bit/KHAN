@@ -42,6 +42,7 @@
                         <group>
                             <field name="name" string="Tên công việc giai đoạn"
                                    placeholder="Ví dụ: Khảo sát hiện trạng mặt bằng..."/>
+                            <field name="lug_work_name" placeholder="Nhập tên công việc cụ thể..."/>
                             <field name="partner_name" string="Đối tác"
                                    placeholder="Nhập tên đối tác / khách hàng..."/>
                             <field name="user_ids" widget="many2many_avatar_user"
@@ -59,7 +60,8 @@
                             <field name="timeleft" readonly="1"/>
                             <field name="cost"/>
                             <field name="date_done"/>
-                            <field name="link" widget="url" placeholder="https://..."/>
+                            <field name="lug_percent" readonly="1"/>
+                            <field name="link" placeholder="Nhập link..."/>
                         </group>
                     </group>
                     <group>

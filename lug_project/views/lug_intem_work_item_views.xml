@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_lug_intem_work_item_list" model="ir.ui.view">
+        <field name="name">lug.intem.work.item.list</field>
+        <field name="model">lug.intem.work.item</field>
+        <field name="arch" type="xml">
+            <list js_class="lug_cfg_list" string="Công việc in tem" class="o_lug_work_item_list o_lug_intem_list" editable="bottom">
+                <field name="stt" width="70px"/>
+                <field name="name"/>
+                <field name="mien" width="140px"/>
+                <field name="duration" width="110px"/>
+                <field name="user_ids" widget="many2many_avatar_user" options="{'no_create': True}"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lug_intem_work_item_form" model="ir.ui.view">
+        <field name="name">lug.intem.work.item.form</field>
+        <field name="model">lug.intem.work.item</field>
+        <field name="arch" type="xml">
+            <form string="Công việc in tem">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="stt"/>
+                            <field name="name"/>
+                            <field name="mien"/>
+                        </group>
+                        <group>
+                            <field name="duration"/>
+                            <field name="user_ids" widget="many2many_avatar_user" options="{'no_create': True}"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_lug_intem_work_item_search" model="ir.ui.view">
+        <field name="name">lug.intem.work.item.search</field>
+        <field name="model">lug.intem.work.item</field>
+        <field name="arch" type="xml">
+            <search string="Công việc in tem">
+                <field name="name"/>
+                <field name="mien"/>
+                <field name="user_ids"/>
+                <filter string="Đã lưu trữ" name="inactive" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter string="Miền" name="group_mien" context="{'group_by': 'mien'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lug_intem_work_item" model="ir.actions.act_window">
+        <field name="name">Công việc in tem</field>
+        <field name="res_model">lug.intem.work.item</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

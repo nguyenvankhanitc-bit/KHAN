@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="lug_project.LugGanttList">
+        <div class="o_lug_gl">
+            <div class="o_lug_gl_bar">
+                <div class="o_lug_gl_search">
+                    <i class="fa fa-search"/>
+                    <input type="text" placeholder="Tìm mã dự án, tên dự án, cửa hàng..." t-model="state.q"/>
+                </div>
+                <span class="o_lug_gl_hint"><i class="fa fa-hand-pointer-o"/> Bấm vào 1 dự án để xem biểu đồ Gantt</span>
+            </div>
+            <div t-if="state.loading" class="o_lug_gl_empty"><i class="fa fa-spinner fa-spin"/> Đang tải danh sách...</div>
+            <div t-elif="state.error" class="o_lug_gl_empty" t-esc="state.error"/>
+            <div t-elif="!rows.length" class="o_lug_gl_empty">Không có dự án nào.</div>
+            <div t-else="" class="o_lug_gl_wrap">
+                <table class="o_lug_gl_table">
+                    <thead>
+                        <tr>
+                            <th class="text-center" style="width: 50px">STT</th>
+                            <th style="width: 190px">Mã dự án</th>
+                            <th>Tên dự án</th>
+                            <th style="width: 120px">Cửa hàng</th>
+                            <th class="text-center" style="width: 105px">Bắt đầu</th>
+                            <th class="text-center" style="width: 105px">Kết thúc</th>
+                            <th class="text-center" style="width: 170px">Timeleft</th>
+                            <th style="width: 200px">Tiến độ công việc</th>
+                            <th class="text-center" style="width: 90px">Trễ hạn</th>
+                            <th class="text-center" style="width: 130px"/>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="rows" t-as="p" t-key="p.id" class="o_lug_gl_row" t-on-click="() => this.openPopup(p.id)">
+                            <td class="text-center" t-esc="p_index + 1"/>
+                            <td><b class="o_lug_gl_code" t-esc="p.code"/></td>
+                            <td class="o_lug_gl_name" t-esc="p.name"/>
+                            <td t-esc="p.store"/>
+                            <td class="text-center" t-esc="p.start"/>
+                            <td class="text-center" t-esc="p.end"/>
+                            <td class="text-center">
+                                <span t-if="p.timeleft" t-att-class="'o_lug_gl_tl is-' + p.timeleft.state" t-esc="p.timeleft.label"/>
+                            </td>
+                            <td>
+                                <div class="o_lug_gl_prog">
+                                    <div class="o_lug_gl_prog_bar"><span t-att-style="'width:' + p.pct + '%'"/></div>
+                                    <span class="o_lug_gl_prog_txt"><b t-esc="p.done"/> / <t t-esc="p.total"/> · <t t-esc="p.pct"/>%</span>
+                                </div>
+                            </td>
+                            <td class="text-center">
+                                <span t-if="p.late" class="o_lug_gl_late" t-esc="p.late"/>
+                                <span t-else="" class="text-muted">—</span>
+                            </td>
+                            <td class="text-center">
+                                <button type="button" class="o_lug_gl_btn" t-on-click.stop="() => this.openPopup(p.id)">
+                                    <i class="fa fa-bar-chart"/> Xem Gantt
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Popup biểu đồ Gantt của 1 dự án -->
+            <t t-if="state.popupId">
+                <div class="o_lug_gl_backdrop" t-on-click="closePopup"/>
+                <div class="o_lug_gl_popup" role="dialog" aria-modal="true">
+                    <header class="o_lug_gl_phead">
+                        <div class="o_lug_gl_ptitle">
+                            <i class="fa fa-align-left"/>
+                            <b t-esc="popupProject ? popupProject.code : ''"/>
+                            <span t-esc="popupProject ? popupProject.name : ''"/>
+                            <t t-if="popupProject">
+                                <span class="o_lug_gl_chip is-store"><i class="fa fa-shopping-bag"/> <t t-esc="popupProject.store"/></span>
+                                <span class="o_lug_gl_chip is-start"><i class="fa fa-calendar-o"/> Bắt đầu: <b t-esc="popupProject.start"/></span>
+                                <span class="o_lug_gl_chip is-end"><i class="fa fa-flag-o"/> Kết thúc: <b t-esc="popupProject.end"/></span>
+                            </t>
+                        </div>
+                        <button type="button" class="o_lug_gl_close" aria-label="Đóng" title="Đóng (Esc)" t-on-click="closePopup">
+                            <i class="fa fa-times"/>
+                        </button>
+                    </header>
+                    <div class="o_lug_gl_pbody">
+                        <LugGanttMatrix projectId="state.popupId"/>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>

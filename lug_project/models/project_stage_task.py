@@ -4,7 +4,7 @@ import logging
 import re
 from datetime import date, timedelta
 from odoo import api, fields, models
-from odoo.exceptions import ValidationError
+from odoo.exceptions import AccessError, ValidationError
 
 _logger = logging.getLogger(__name__)
 
@@ -112,6 +112,18 @@ class ProjectStageTask(models.Model):
         help="Mốc so với ngày bắt đầu dự án N, vd: N-7, N, N+1, N out +1, Mỗi ngày. "
         "Deadline tự tính = Ngày bắt đầu dự án ± số ngày (N out = Ngày kết thúc dự án).",
     )
+    lug_store_accountant = fields.Boolean(
+        string="Giao kế toán cửa hàng",
+        copy=False,
+        help="Người phụ trách tự lấy theo Kế toán của cửa hàng gắn với dự án.",
+    )
+    lug_intem_duration = fields.Boolean(
+        string="Định biên theo in tem",
+        copy=False,
+        help="Định biên tự lấy từ Công việc in tem theo Miền của cửa hàng gắn với dự án.",
+    )
+    # Popup "Công việc chi tiết": user hiện tại có được sửa công việc này không.
+    lug_popup_can_edit = fields.Boolean(compute="_compute_lug_popup_can_edit")
     lug_work_name = fields.Char(
         string="Tên công việc",
         help="Tên công việc cụ thể do nhân sự tự ghi (khác Tên công việc giai đoạn).",
@@ -639,7 +651,19 @@ class ProjectStageTask(models.Model):
             records._lug_sync_to_daily()
         return records
 
+    @api.depends_context("uid")
+    def _compute_lug_popup_can_edit(self):
+        # Quy tắc Lưu: chỉ Administrator / Quản lý dự án hoặc user được phân quyền Sửa (Danh sách dự án).
+        Perm = self.env["lug.project.app.perm"]
+        allowed = Perm.can_edit_project() or Perm.can_edit_project("people_tab")
+        for rec in self:
+            rec.lug_popup_can_edit = allowed
+
     def write(self, vals):
+        if self.env.context.get("lug_popup_guard") and not self.env.su:
+            blocked = self.filtered(lambda r: not r.lug_popup_can_edit)
+            if blocked:
+                raise AccessError("Bạn không có quyền chỉnh sửa công việc «%s»." % (blocked[:1].name or ""))
         if "deadline" in vals and "lug_notified_deadline" not in vals:
             vals["lug_notified_deadline"] = False
         vals = dict(vals)
@@ -700,6 +724,8 @@ class ProjectStageTask(models.Model):
             "view_mode": "form",
             "views": [(view.id, "form")],
             "target": "new",
+            # Lưu từ popup: máy chủ chặn nếu user không có quyền sửa (xem write()).
+            "context": {"lug_popup_guard": True},
         }
 
     def lug_set_result(self, value=0):

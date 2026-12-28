@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="lug_project.LugAssignBoard">
+        <section class="o_lug_ab">
+            <header class="o_lug_ab_head">
+                <h1><i class="fa fa-users"/> PHÂN CÔNG NHÂN SỰ / QUẢN LÝ TẢI CÔNG VIỆC</h1>
+            </header>
+
+            <div t-if="state.loading and !state.data" class="o_lug_ab_empty"><i class="fa fa-spinner fa-spin"/> Đang tải...</div>
+            <div t-elif="state.error" class="o_lug_ab_empty" t-esc="state.error"/>
+            <t t-else="">
+                <t t-set="k" t-value="kpi"/>
+                <!-- 1. KPI tóm tắt -->
+                <div class="o_lug_ab_kpis">
+                    <div class="o_lug_ab_kpi">
+                        <span>Tổng số dự án</span>
+                        <b><t t-esc="k.projects"/> dự án</b>
+                        <small><t t-esc="k.running"/> đang chạy</small>
+                    </div>
+                    <div class="o_lug_ab_kpi">
+                        <span>Nhân sự tham gia</span>
+                        <b><t t-esc="k.members"/> nhân sự</b>
+                        <small>Đã phân công · <t t-esc="k.tasks"/> công việc</small>
+                    </div>
+                    <div class="o_lug_ab_kpi is-late">
+                        <span>Công việc trễ hạn</span>
+                        <b><t t-esc="k.late"/> công việc</b>
+                        <small>Chưa hoàn thành và đã quá deadline</small>
+                    </div>
+                    <div t-att-class="'o_lug_ab_kpi' + (k.unassigned ? ' is-warn' : '')">
+                        <span>Chưa gán nhân sự</span>
+                        <b><t t-esc="k.unassigned"/> công việc</b>
+                        <small t-if="k.unassigned">Cần phân công người thực hiện</small>
+                        <small t-else="">Tất cả công việc đã có người</small>
+                    </div>
+                </div>
+
+                <!-- 2. Chế độ xem + bộ lọc -->
+                <div class="o_lug_ab_modes" role="tablist">
+                    <button type="button" t-att-class="state.mode === 'project' ? 'is-active' : ''" t-on-click="() => this.setMode('project')">
+                        <i class="fa fa-list"/> Xem theo Dự án
+                    </button>
+                    <button type="button" t-att-class="state.mode === 'person' ? 'is-active' : ''" t-on-click="() => this.setMode('person')">
+                        <i class="fa fa-users"/> Xem theo Nhân sự
+                    </button>
+                </div>
+                <div class="o_lug_ab_bar">
+                    <select class="o_lug_ab_select" t-on-change="(ev) => this.onFilter('projectId', ev)">
+                        <option value="0">Dự án: Tất cả</option>
+                        <t t-foreach="projects" t-as="p" t-key="p.id">
+                            <option t-att-value="p.id" t-att-selected="state.projectId === p.id">[<t t-esc="p.code"/>] <t t-esc="p.name"/></option>
+                        </t>
+                    </select>
+                    <select class="o_lug_ab_select" t-on-change="(ev) => this.onFilter('userId', ev)">
+                        <option value="0">Nhân sự: Tất cả</option>
+                        <t t-foreach="peopleOptions" t-as="u" t-key="u.id">
+                            <option t-att-value="u.id" t-att-selected="state.userId === u.id" t-esc="u.name"/>
+                        </t>
+                    </select>
+                    <select class="o_lug_ab_select" t-on-change="(ev) => this.onFilter('status', ev)">
+                        <option value="">Trạng thái: Tất cả</option>
+                        <t t-foreach="statuses" t-as="s" t-key="s.key">
+                            <option t-att-value="s.key" t-att-selected="state.status === s.key" t-esc="s.label"/>
+                        </t>
+                    </select>
+                    <button t-if="state.data.can_export" type="button" class="o_lug_ab_btn is-excel" t-att-disabled="state.exporting"
+                            t-on-click="exportExcel">
+                        <i t-att-class="'fa ' + (state.exporting ? 'fa-spinner fa-spin' : 'fa-file-excel-o')"/> Xuất Excel
+                    </button>
+                    <label class="o_lug_ab_search">
+                        <i class="fa fa-search"/>
+                        <input type="text" placeholder="Tìm dự án, nhân sự, công việc..." t-model="state.q"/>
+                        <button t-if="state.q" type="button" title="Xóa tìm kiếm" t-on-click="() => this.state.q = ''"><i class="fa fa-times"/></button>
+                    </label>
+                </div>
+
+                <!-- 3/4. Bảng cây -->
+                <div class="o_lug_ab_wrap">
+                    <table class="o_lug_ab_table">
+                        <thead>
+                            <tr>
+                                <th t-if="state.mode === 'project'">Dự án / Nhân sự / Công việc</th>
+                                <th t-else="">Nhân sự / Dự án / Công việc</th>
+                                <th style="width: 150px">Số lượng công việc</th>
+                                <th style="width: 260px">Người phụ trách / Vai trò</th>
+                                <th style="width: 110px">Hạn chót</th>
+                                <th style="width: 170px">Trạng thái</th>
+                                <th style="width: 180px">Tiến độ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="rows" t-as="r" t-key="r.key">
+                                <t t-call="lug_project.LugAssignRow"><t t-set="inPopup" t-value="false"/></t>
+                            </t>
+                            <tr t-if="!rows.length">
+                                <td colspan="6" class="o_lug_ab_empty">Không có dữ liệu phù hợp bộ lọc.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Thống kê số dự án mỗi nhân sự -->
+                <div t-if="!state.statsHidden and personStats.length" class="o_lug_ab_stats">
+                    <div class="o_lug_ab_stats_head">
+                        <span><i class="fa fa-info-circle"/> Thống kê số lượng dự án mỗi nhân sự phụ trách</span>
+                        <button type="button" title="Ẩn thống kê" t-on-click="() => this.state.statsHidden = true"><i class="fa fa-times"/></button>
+                    </div>
+                    <ul>
+                        <li t-foreach="personStats" t-as="ps" t-key="ps.id">
+                            <t t-esc="ps.name"/>: <b><t t-esc="ps.projects"/> dự án</b> (<t t-esc="ps.tasks"/> việc)
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Popup: nội dung 1 dự án / công việc của 1 nhân sự -->
+                <t t-set="pd" t-value="popupData"/>
+                <t t-if="pd">
+                    <div class="o_lug_ab_backdrop" t-on-click="closePopup"/>
+                    <div class="o_lug_ab_popup" role="dialog" aria-modal="true">
+                        <header class="o_lug_ab_phead">
+                            <div class="o_lug_ab_ptitle">
+                                <i t-att-class="'fa ' + (pd.kind === 'project' ? 'fa-folder-open' : 'fa-user')"/>
+                                <b t-esc="pd.title"/>
+                                <small t-if="pd.sub" t-esc="pd.sub"/>
+                            </div>
+                            <div class="o_lug_ab_psum">
+                                <span class="o_lug_ab_ptotal"><b t-esc="pd.agg.total"/> công việc · <b t-esc="pd.agg.pct + '%'"/> hoàn thành</span>
+                                <span t-foreach="pd.agg.badges" t-as="b" t-key="b.key" t-att-class="'o_lug_ab_badge is-' + b.key">
+                                    <i class="fa fa-circle"/> <t t-esc="b.label"/>: <t t-esc="b.value"/>
+                                </span>
+                            </div>
+                            <button type="button" class="o_lug_ab_pclose" aria-label="Đóng" title="Đóng (Esc)" t-on-click="closePopup"><i class="fa fa-times"/></button>
+                        </header>
+                        <div class="o_lug_ab_pbody">
+                            <table class="o_lug_ab_table">
+                                <thead>
+                                    <tr>
+                                        <th t-if="pd.kind === 'project'">Nhân sự / Công việc</th>
+                                        <th t-else="">Dự án / Công việc</th>
+                                        <th style="width: 150px">Số lượng công việc</th>
+                                        <th style="width: 260px">Người phụ trách / Vai trò</th>
+                                        <th style="width: 110px">Hạn chót</th>
+                                        <th style="width: 170px">Trạng thái</th>
+                                        <th style="width: 180px">Tiến độ</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="pd.rows" t-as="r" t-key="r.key">
+                                        <t t-call="lug_project.LugAssignRow"><t t-set="inPopup" t-value="true"/></t>
+                                    </t>
+                                    <tr t-if="!pd.rows.length"><td colspan="6" class="o_lug_ab_empty">Chưa có công việc.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </section>
+    </t>
+
+    <!-- 1 dòng của bảng cây (dùng cho bảng chính và popup); biến r, inPopup -->
+    <t t-name="lug_project.LugAssignRow">
+                            <tr
+                                t-att-class="'o_lug_ab_row is-l' + r.level + ' is-' + r.kind + (r.hasChildren ? ' is-branch' : '')"
+                                t-att-title="r.kind === 'task' ? 'Mở chi tiết công việc' : (r.kind === 'project' ? 'Xem nội dung dự án' : 'Xem công việc của nhân sự')"
+                                t-on-click="() => this.openRow(r)">
+                                <td class="o_lug_ab_name">
+                                    <span class="o_lug_ab_indent" t-att-style="'width:' + ((r.level - 1) * 22) + 'px'"/>
+                                    <i t-if="!inPopup" t-att-class="'fa o_lug_ab_rowico ' + (r.kind === 'project' ? 'fa-folder-open-o' : 'fa-user-o')"/>
+                                    <i t-elif="r.hasChildren" class="fa fa-caret-down o_lug_ab_caret"/>
+                                    <span t-elif="r.kind === 'task'" class="o_lug_ab_leaf">↳</span>
+                                    <span t-else="" class="o_lug_ab_caret_sp"/>
+                                    <span class="o_lug_ab_label" t-esc="r.label"/>
+                                    <small t-if="r.sub" class="o_lug_ab_sub">
+                                        <t t-if="r.kind === 'task'" t-esc="r.sub"/>
+                                        <t t-else="">(<t t-esc="r.sub"/>)</t>
+                                    </small>
+                                    <small t-if="r.stage" class="o_lug_ab_stage" t-esc="r.stage"/>
+                                </td>
+                                <td><b t-if="r.count" t-esc="r.count"/></td>
+                                <td class="o_lug_ab_owner" t-esc="r.owner"/>
+                                <td><b t-if="r.level === 1" t-esc="r.deadline"/><t t-else="" t-esc="r.deadline"/></td>
+                                <td>
+                                    <span t-if="r.kind === 'task'" t-att-class="'o_lug_ab_status is-' + r.statusKey">
+                                        <i class="fa fa-circle"/> <t t-esc="r.statusLabel"/>
+                                    </span>
+                                    <span t-elif="r.statusLabel" t-att-class="'o_lug_ab_wf is-' + r.workflow" t-esc="r.statusLabel"/>
+                                    <span t-else="" class="o_lug_ab_badges">
+                                        <span t-foreach="r.badges" t-as="b" t-key="b.key" t-att-class="'o_lug_ab_badge is-' + b.key"
+                                              t-att-title="b.label">
+                                            <i class="fa fa-circle"/> <t t-esc="b.value"/>
+                                        </span>
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="o_lug_ab_prog">
+                                        <div class="o_lug_ab_prog_bar">
+                                            <span t-att-class="r.kind === 'task' ? 'is-' + r.statusKey : (r.pct === 100 ? 'is-done' : 'is-run')"
+                                                  t-att-style="'width:' + r.pct + '%'"/>
+                                        </div>
+                                        <b t-esc="r.pct + '%'"/>
+                                    </div>
+                                </td>
+                            </tr>
+    </t>
+</templates>

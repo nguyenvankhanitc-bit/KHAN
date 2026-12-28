@@ -48,7 +48,8 @@ $lif-muted: #94a3b8;
         gap: 0.6rem;
         margin: 0 -1.1rem 1rem !important;
         padding: 0.8rem 1.1rem;
-        background: linear-gradient(90deg, $lif-purple 0%, $lif-purple-2 100%);
+        // Thanh tiêu đề THÔNG TIN CHUNG / THỜI GIAN / TÀI LIỆU: xanh lá
+        background: linear-gradient(90deg, #15803d 0%, #22c55e 100%);
         color: #fff !important;
         font-size: 0.95rem !important;
         font-weight: 800;
@@ -149,6 +150,15 @@ $lif-muted: #94a3b8;
             min-width: 0;
             width: 100%;
         }
+        // Khối nút phụ của ô text/số (thường rỗng) không được chiếm chỗ của ô nhập
+        > .o_field_input_buttons {
+            flex: 0 0 auto !important;
+            width: auto !important;
+            min-width: 0 !important;
+            &:empty {
+                display: none !important;
+            }
+        }
         .o_field_many2one_selection,
         .o_input_dropdown,
         .o-autocomplete,
@@ -194,7 +204,13 @@ $lif-muted: #94a3b8;
     // Ô ngày: icon lịch bên phải
     .o_lug_kv > .o_field_date,
     .o_lug_kv > .o_field_datetime {
-        padding-right: 2.6rem !important;
+        // Ô nhập kéo tới mép phải, nằm dưới icon lịch: bấm icon = bấm ô -> mở lịch
+        padding-right: 0 !important;
+
+        input {
+            padding-right: 2.8rem !important;
+            cursor: pointer;
+        }
 
         &::after {
             content: "\f073";
@@ -294,6 +310,12 @@ $lif-muted: #94a3b8;
                 margin-left: 0.2rem;
             }
         }
+    }
+
+    // Gợi ý "m²" ở ô Diện tích: đậm hơn để ô không trông như bị ẩn
+    div[name="lug_area"] input::placeholder {
+        color: #64748b !important;
+        opacity: 1;
     }
 
     // ---- Nút Lưu / Hủy bỏ ----

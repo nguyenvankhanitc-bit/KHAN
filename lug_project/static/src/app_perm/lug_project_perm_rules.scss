@@ -1,0 +1,159 @@
+// Nhóm quyền ma trận ứng dụng Dự án (theo mẫu Phân quyền Checklist NVBH)
+.o_lps_access_tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 2px solid #e2e8f0;
+    margin: 12px 12px 0;
+    button {
+        background: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        border-bottom: 0;
+        padding: 8px 16px;
+        border-radius: 8px 8px 0 0;
+        color: #475569;
+        font-weight: 600;
+        margin-bottom: -2px;
+        &.is-active {
+            background: #fff;
+            color: #2563eb;
+            border-top: 3px solid #2563eb;
+            border-bottom: 2px solid #fff;
+        }
+    }
+}
+
+.o_lpr {
+    padding: 16px 20px;
+    background: #fff;
+    border-radius: 0 10px 10px 10px;
+    margin: 0 12px 12px;
+    max-width: 1100px;
+
+    .o_lpr_loading { padding: 40px; text-align: center; color: #64748b; }
+    .o_lpr_head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        margin-bottom: 12px;
+        h2 { font-size: 20px; margin: 0; }
+        p { margin: 4px 0 0; font-size: 13px; color: #6b7280; }
+        .btn { white-space: nowrap; }
+    }
+    .o_lpr_search { width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; }
+    .o_lpr_listtitle { font-size: 15px; margin: 12px 0 8px; }
+    .o_lpr_grid {
+        width: 100%;
+        border-collapse: collapse;
+        th, td { border: 1px solid #e5e7eb; padding: 8px 10px; font-size: 13px; vertical-align: middle; }
+        thead th { background: #f1f5f9; text-align: center; font-weight: 700; }
+        tbody tr:hover { background: #f8fafc; }
+    }
+    .o_lpr_ico {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        margin-right: 8px;
+        border-radius: 50%;
+        background: #2563eb;
+        color: #fff;
+        font-size: 0.8rem;
+    }
+    .o_lpr_chip {
+        display: inline-block;
+        background: #eff6ff;
+        border: 1px solid #bfdbfe;
+        color: #1e3a8a;
+        border-radius: 12px;
+        padding: 1px 8px;
+        margin: 2px;
+        font-size: 12px;
+    }
+}
+
+.o_lpr_overlay {
+    position: fixed;
+    inset: calc(46px / 0.9) 0 0 0;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 1050;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+}
+.o_lpr_modal {
+    background: #fff;
+    border-radius: 12px;
+    width: 980px;
+    max-width: 100%;
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+
+    .o_lpr_mhead {
+        background: #2563eb;
+        color: #fff;
+        padding: 12px 16px;
+        font-weight: 600;
+        display: flex;
+        justify-content: space-between;
+        a { color: #fff; text-decoration: none; }
+    }
+    .o_lpr_mbody { padding: 14px 16px; overflow: auto; }
+    .o_lpr_box { background: #eff6ff; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; }
+    .o_lpr_name {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 8px;
+        font-weight: 600;
+        color: #1e3a8a;
+        span { white-space: nowrap; }
+        input { flex: 1; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 10px; font-weight: 400; }
+    }
+    .o_lpr_users input { width: 100%; border: 1px solid #d1d5db; border-radius: 6px; padding: 4px 8px; margin-top: 6px; background: #fff; }
+    .o_lpr_tag {
+        display: inline-block;
+        background: #dcfce7;
+        border: 1px solid #86efac;
+        border-radius: 12px;
+        padding: 1px 8px;
+        margin: 2px;
+        font-size: 13px;
+        a { color: #b91c1c; text-decoration: none; margin-left: 2px; }
+    }
+    .o_lpr_overlap {
+        margin-top: 8px;
+        padding: 8px 10px;
+        border: 1px solid #fcd34d;
+        background: #fffbeb;
+        border-radius: 8px;
+        color: #92400e;
+        font-size: 0.82rem;
+        .fa-exclamation-triangle { color: #d97706; }
+    }
+    .o_lpr_ovrow {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 6px;
+        padding-top: 6px;
+        border-top: 1px dashed #fde68a;
+    }
+    .o_lpr_table {
+        border-collapse: collapse;
+        width: 100%;
+        th, td { border: 1px solid #e5e7eb; padding: 6px 10px; text-align: center; vertical-align: middle; font-size: 13px; }
+        thead th { background: #f1f5f9; position: sticky; top: -14px; z-index: 1; }
+        td:first-child, th:first-child { text-align: left; }
+        .o_lpr_folder { background: #eef2ff; cursor: pointer; }
+        .o_lpr_leaf { padding-left: 28px; }
+        .o_lpr_other { margin-left: 4px; color: #d97706; cursor: help; }
+        input[type="checkbox"] { cursor: pointer; width: 16px; height: 16px; vertical-align: middle; }
+    }
+    .o_lpr_mfoot { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid #e5e7eb; }
+}

@@ -78,7 +78,7 @@ class ProjectProject(models.Model):
         "lug_project_ir_attachment_rel",
         "project_id",
         "attachment_id",
-        string="File đính kèm",
+        string="File bảng vẽ",
     )
     lug_contract_attachment_ids = fields.Many2many(
         "ir.attachment",
@@ -650,6 +650,8 @@ class ProjectProject(models.Model):
             stages = Item._lug_template_stages(project.lug_type_id)
             if not stages:
                 continue
+            # Theo cửa hàng: "KT cửa hàng" (VI. 6.3–6.5) → kế toán cửa hàng; "Theo in tem" (VII. 7.1–7.4) → Định biên theo miền.
+            Item._lug_apply_store_rules(stages, project.sudo().lug_store_id)
             if project.lug_pic_pool_ids:
                 # Người phụ trách công việc phải thuộc nhóm phụ trách của dự án.
                 users = self.env["res.users"].union(
@@ -677,10 +679,12 @@ class ProjectProject(models.Model):
                     "deadline": task["deadline"] or project.lug_deadline or project.date,
                     "notes": task["notes"],
                     "lug_duration": task.get("duration") or (False if task["deadline"] else "N"),
-                    # Bấm Lưu dự án → công việc mẫu chuyển Hoàn thành (theo yêu cầu).
-                    "state": "done",
+                    "lug_store_accountant": bool(task.get("store_accountant")),
+                    "lug_intem_duration": bool(task.get("intem_duration")),
+                    # Bấm Lưu dự án → chỉ công việc giai đoạn I (Booking) chuyển Hoàn thành; các giai đoạn khác Chưa bắt đầu.
+                    "state": "done" if stage_no == 1 else "draft",
                 }
-                for line, stage in zip(lines, stages)
+                for stage_no, (line, stage) in enumerate(zip(lines, stages), 1)
                 for index, task in enumerate(stage["tasks"], 1)
             ])
 
@@ -1126,6 +1130,42 @@ class ProjectProject(models.Model):
             if project.lug_store_id:
                 project.name = project.lug_store_id.name
 
+    def _lug_store_accountant_users(self):
+        """User của các Kế toán cửa hàng (hr.store.accountant_ids) gắn với dự án."""
+        self.ensure_one()
+        store = self.sudo().lug_store_id
+        return store.accountant_ids.mapped("user_id").filtered(lambda user: user and not user.share)
+
+    def _lug_apply_store_accountants(self):
+        """Đổi / gắn cửa hàng → công việc "Giao kế toán cửa hàng" lấy theo kế toán của cửa hàng mới;
+        công việc "Định biên theo in tem" lấy Định biên theo miền của cửa hàng mới."""
+        Intem = self.env["lug.intem.work.item"]
+        for project in self:
+            store = project.sudo().lug_store_id
+            for task in project.sudo().stage_line_ids.task_ids.filtered("lug_intem_duration"):
+                row = Intem._lug_row_for(store.mien, task.name)
+                vals = {}
+                duration = (row.duration or "").strip()
+                if duration and task.lug_duration != duration:
+                    vals.update(lug_duration=duration, lug_deadline_manual=False)
+                if row.user_ids and task.user_ids != row.user_ids:
+                    if project.lug_pic_pool_ids:
+                        project.with_context(lug_sync_lock=True).write(
+                            {"lug_pic_pool_ids": [(4, user.id) for user in row.user_ids]}
+                        )
+                    vals["user_ids"] = [(6, 0, row.user_ids.ids)]
+                if vals:
+                    task.write(vals)
+            tasks = project.sudo().stage_line_ids.task_ids.filtered("lug_store_accountant")
+            users = project._lug_store_accountant_users()
+            if not tasks or not users:
+                continue
+            if project.lug_pic_pool_ids:
+                project.with_context(lug_sync_lock=True).write(
+                    {"lug_pic_pool_ids": [(4, user.id) for user in users]}
+                )
+            tasks.write({"user_ids": [(6, 0, users.ids)]})
+
     def _lug_store_vals(self, vals):
         """Chọn Cửa hàng → tên dự án (trường name, hiển thị là "Cửa hàng") = tên cửa hàng."""
         if vals.get("lug_store_id"):
@@ -1199,6 +1239,8 @@ class ProjectProject(models.Model):
         if vals.get("active") is True:
             vals = dict(vals, lug_archived_date=False)
         res = super().write(vals)
+        if vals.get("lug_store_id"):
+            self._lug_apply_store_accountants()
         if "date_start" in vals or "date" in vals:
             # Deadline công việc theo mốc N (Ngày bắt đầu / kết thúc dự án).
             self.sudo().stage_line_ids.task_ids._lug_apply_auto_deadline()
@@ -1277,9 +1319,30 @@ class ProjectProject(models.Model):
         trash = self.with_context(active_test=False).sudo().exists().filtered(
             lambda rec: not rec.active and not rec.is_template
         )
+        # Dự án nội bộ của Odoo (Internal: chứa chấm công ngày nghỉ / ngày lễ của nhân viên) không được xóa,
+        # nếu không Odoo chặn cả lượt xóa ("không thể xóa bảng chấm công liên kết với ngày nghỉ chung").
+        protected = trash._lug_purge_protected()
+        trash -= protected
         count = len(trash)
         trash._lug_unlink_with_timesheets()
-        return count
+        return {
+            "count": count,
+            "skipped": [project.display_name for project in protected],
+        }
+
+    def _lug_purge_protected(self):
+        """Dự án không xóa vĩnh viễn được: dự án nội bộ của công ty, hoặc có chấm công ngày nghỉ / ngày lễ."""
+        internal = self.env["res.company"].sudo().search([]).mapped("internal_project_id")
+        protected = self & internal
+        rest = self - protected
+        if rest:
+            Line = self.env["account.analytic.line"].sudo()
+            leave_fields = [name for name in ("global_leave_id", "holiday_id") if name in Line._fields]
+            if leave_fields:
+                domain = [("project_id", "in", rest.ids)]
+                domain += ["|"] * (len(leave_fields) - 1) + [(name, "!=", False) for name in leave_fields]
+                protected |= Line.search(domain).mapped("project_id")
+        return protected
 
     @api.model
     def lug_purge_trash_filtered(self, **filters):
@@ -1342,7 +1405,8 @@ class ProjectProject(models.Model):
         extra = missing_date.filtered(
             lambda rec: rec.lug_archived_date and rec.lug_archived_date <= cutoff
         )
-        (stale | extra)._lug_unlink_with_timesheets()
+        purge = stale | extra
+        (purge - purge._lug_purge_protected())._lug_unlink_with_timesheets()
         return True
 
     def lug_toggle_priority(self):

@@ -4,7 +4,7 @@
 Nhóm: mỗi mục trên thanh bên của app Dự án.
 Quyền: Xem · Xem DA người khác · Chỉnh sửa · Xuất Excel.
 - Quản trị hệ thống / Quản lý dự án: đủ quyền, cấu hình được ma trận.
-- User chưa có dòng phân quyền: dùng như trước (đủ quyền theo nhóm Odoo sẵn có).
+- User chưa có dòng phân quyền / chưa thuộc nhóm quyền: không thấy mục nào.
 - User đã có dòng: đúng theo ô đã tích.
 """
 
@@ -31,7 +31,7 @@ GROUPS = tuple(k for k, _l in GROUP_LIST)
 PERMS = ("view", "others", "write", "export")
 PERM_LABELS = {"view": "Xem", "others": "Thêm", "write": "Chỉnh sửa", "export": "Xuất Excel"}
 LABELS = dict(GROUP_LIST)
-ACTS = {"view": "xem", "others": "thêm mới ở", "write": "chỉnh sửa", "export": "xuất Excel"}
+ACTS = {"view": "xem", "others": "thêm mới ở", "write": "chỉnh sửa", "export": "xuất Excel", "unlink": "xóa ở"}
 LIST_GROUPS = ("list", "track", "overdue", "archived")
 
 
@@ -86,8 +86,16 @@ class LugProjectAppPerm(models.Model):
         """{nhóm: {view, others=Thêm, write, export}, 'configured': bool, 'full': bool}.
         others=None → chưa cấu hình, được thêm mới."""
         user = user or self.env.user
+        from .project_perm_rule import TAB_GROUPS
+
         if self.env.su or self._is_full(user):
-            return {g: {p: True for p in PERMS} for g in GROUPS} | {"configured": True, "full": True}
+            return {g: {p: True for p in PERMS} | {"unlink": True} for g in GROUPS + TAB_GROUPS} | {
+                "configured": True, "full": True}
+        # Ưu tiên nhóm quyền ma trận (Cấu hình → Phân quyền → Nhóm quyền).
+        menus = self.env["lug.project.perm.rule"]._menu_rights(user)
+        if menus is not None:
+            return self.env["lug.project.perm.rule"]._group_map(menus) | {
+                "configured": True, "full": False, "menus": menus}
         lines = self.sudo().search([("active", "=", True), ("user_id", "=", user.id)], limit=1)
         if not lines and user.sudo().lug_group_ids:
             lines = self.sudo().search([
@@ -96,11 +104,19 @@ class LugProjectAppPerm(models.Model):
                 ("lug_group_ids", "in", user.sudo().lug_group_ids.ids),
             ])
         if not lines:
-            return {g: {"view": True, "others": None, "write": True, "export": True} for g in GROUPS} | {
-                "configured": False, "full": False}
-        return {
-            g: {p: any(line["perm_%s_%s" % (g, p)] for line in lines) for p in PERMS} for g in GROUPS
-        } | {"configured": True, "full": False}
+            # User chưa được phân quyền (không thuộc nhóm quyền nào, không có dòng phân quyền cũ):
+            # KHÔNG thấy mục nào của app Dự án — giống mẫu Phân quyền Checklist NVBH.
+            # Chỉ Administrator / Quản lý dự án và user được phân quyền mới xem được nội dung dự án.
+            none = {"view": False, "others": False, "write": False, "export": False, "unlink": False}
+            return {g: dict(none) for g in GROUPS + TAB_GROUPS} | {"configured": False, "full": False}
+        out = {}
+        for g in GROUPS:
+            flags = {p: any(line["perm_%s_%s" % (g, p)] for line in lines) for p in PERMS}
+            flags["unlink"] = flags["write"]  # phân quyền cũ: Chỉnh sửa gồm cả Xóa
+            out[g] = flags
+        for g in TAB_GROUPS:
+            out[g] = dict(out["list"])
+        return out | {"configured": True, "full": False}
 
     @api.model
     def get_client_map(self):
@@ -108,15 +124,29 @@ class LugProjectAppPerm(models.Model):
         return {
             "full": pmap["full"],
             "configured": pmap["configured"],
-            "groups": {g: {k: (v if v is not None else True) for k, v in pmap[g].items()} for g in GROUPS},
+            "groups": {
+                g: {k: (v if v is not None else True) for k, v in pmap[g].items()}
+                for g in GROUPS + ("people_tab", "flow_tab")
+            },
+            # Quyền theo từng mục thanh bên (chỉ có khi user thuộc nhóm quyền ma trận)
+            "menus": pmap.get("menus") or False,
         }
 
     @api.model
     def check(self, group, perm):
         val = self.get_map().get(group, {}).get(perm)
         if val is False:
-            raise AccessError("Bạn không có quyền %s «%s»." % (ACTS.get(perm, perm), LABELS.get(group, group)))
+            label = LABELS.get(group) or {
+                "people_tab": "Công việc cá nhân", "flow_tab": "Sơ đồ quy trình"}.get(group, group)
+            raise AccessError("Bạn không có quyền %s «%s»." % (ACTS.get(perm, perm), label))
         return val
+
+    @api.model
+    def can_edit_project(self, group="list"):
+        """Được bấm Lưu sửa dự án / công việc: Administrator, Quản lý dự án, hoặc user được phân quyền Sửa."""
+        if self.env.su or self.env.user.has_group("base.group_system"):
+            return True
+        return bool(self.get_map().get(group, {}).get("write"))
 
     @api.model
     def own_only(self, group):
@@ -328,7 +358,7 @@ class ProjectProjectAppPerm(models.Model):
         return super().lug_action_open_form()
 
     def lug_action_delete(self):
-        self._lug_check_list_write()
+        self._lug_perm().check(self._lug_list_perm_group(), "unlink")
         return super().lug_action_delete()
 
     def lug_action_restore(self):
@@ -336,10 +366,10 @@ class ProjectProjectAppPerm(models.Model):
         return super().lug_action_restore()
 
     def lug_action_purge(self):
-        self._lug_perm().check("archived", "write")
+        self._lug_perm().check("archived", "unlink")
         return super().lug_action_purge()
 
     @api.model
     def lug_purge_trash_filtered(self, **filters):
-        self._lug_perm().check("archived", "write")
+        self._lug_perm().check("archived", "unlink")
         return super().lug_purge_trash_filtered(**filters)

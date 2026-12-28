@@ -6,7 +6,7 @@
                 <div class="o_daa_header_left">
                     <h1>Phân quyền ứng dụng dự án</h1>
                     <p class="o_daa_subtitle">
-                        Nhóm theo phòng ban · Nhiều user trên 1 dòng (cùng quyền) · User chưa có dòng: dùng đủ quyền như trước ·
+                        Nhóm theo phòng ban · Nhiều user trên 1 dòng (cùng quyền) · User chưa được phân quyền: không thấy mục nào ·
                         Quản trị viên / Quản lý dự án luôn đủ quyền
                     </p>
                 </div>

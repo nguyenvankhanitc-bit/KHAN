@@ -10,11 +10,13 @@
                     <button type="button"
                             class="o_lps_topbar_burger"
                             t-on-click="toggleSidebar"
+                            t-att-aria-label="state.sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'"
                             t-att-title="state.sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'">
                         <i t-att-class="state.sidebarCollapsed ? 'fa fa-indent' : 'fa fa-bars'"/>
                     </button>
                     <button type="button"
                             class="o_lps_topbar_brand"
+                            aria-label="Về App Center"
                             title="Về App Center"
                             t-on-click="goHome">
                         <img class="o_lps_topbar_logo" t-att-src="state.companyLogoUrl" alt="SATACO"/>
@@ -110,148 +112,61 @@
                             </div>
                         </t>
                         <t t-elif="isHome">
-                            <div class="o_lps_scroll_controls" aria-label="Cuộn tổng quan">
-                                <button type="button" class="o_lps_scroll_btn" title="Cuộn lên" t-on-click="scrollOverviewUp">▲</button>
-                                <button type="button" class="o_lps_scroll_btn" title="Cuộn xuống" t-on-click="scrollOverviewDown">▼</button>
-                            </div>
                             <div class="o_lps_scroll"
                                  t-ref="overviewScroll"
                                  style="position:absolute;top:0;right:0;bottom:0;left:0;overflow-y:scroll;overflow-x:hidden;overscroll-behavior:contain;">
-                            <section class="o_lps_overview" data-lps-dash="overview-v1">
-                                <header class="o_lps_ov_top">
-                                    <div>
-                                        <h1>
-                                            <span class="o_lps_ov_title_ico"><i class="fa fa-pie-chart"/></span>
-                                            TỔNG QUAN QUẢN TRỊ DỰ ÁN
-                                        </h1>
-                                        <p>Cập nhật số liệu theo thời gian thực</p>
+                            <section class="o_lps_overview" data-lps-dash="overview-v3">
+                                <!-- Hàng 4 thẻ KPI (mỗi dự án đếm 1 lần; Tổng = mọi dự án đang có) -->
+                                <t t-set="okpi" t-value="overviewKpi"/>
+                                <div class="o_lps_okpi">
+                                    <div class="o_lps_okpi_card is-total">
+                                        <span class="o_lps_okpi_ico"><i class="fa fa-folder-open"/></span>
+                                        <div><b t-esc="okpi.total"/><small>Tổng số dự án</small></div>
                                     </div>
-                                    <div class="o_lps_ov_filters">
-                                        <select class="o_lps_ov_select" t-on-change="onOverviewPeriodChange">
-                                            <t t-foreach="overviewPeriodOptions" t-as="opt" t-key="opt.value">
-                                                <option t-att-value="opt.value" t-att-selected="opt.selected" t-esc="opt.label"/>
-                                            </t>
-                                        </select>
-                                        <div t-att-class="'o_lps_ov_typewrap' + (overviewTypeBadge ? ' is-on' : '')">
-                                            <select class="o_lps_ov_select" t-on-change="onOverviewTypeChange">
-                                                <option value="0">Tất cả loại DA</option>
-                                                <t t-foreach="overviewTypeOptions" t-as="ptype" t-key="ptype.id">
-                                                    <option t-att-value="ptype.id" t-att-selected="ptype.selected" t-esc="ptype.name"/>
-                                                </t>
-                                            </select>
-                                            <span t-if="overviewTypeBadge" class="o_lps_ov_badge" t-esc="overviewTypeBadge"/>
-                                        </div>
-                                        <select class="o_lps_ov_select o_lps_ov_select--project" t-on-change="onOverviewProjectChange">
-                                            <option value="" t-att-selected="overviewMode !== 'project'">Tất cả dự án</option>
-                                            <t t-foreach="overviewProjectOptions" t-as="opt" t-key="opt.id">
-                                                <option t-att-value="opt.id" t-att-selected="opt.selected" t-esc="opt.label"/>
-                                            </t>
-                                        </select>
+                                    <div class="o_lps_okpi_card is-done">
+                                        <span class="o_lps_okpi_ico"><i class="fa fa-check"/></span>
+                                        <div><b t-esc="okpi.done"/><small>Dự án hoàn thành</small></div>
                                     </div>
-                                </header>
-                                <!-- Chọn 1 Loại DA: lưới biểu đồ theo từng dự án của loại đó -->
-                                <section t-if="overviewMode === 'type'" class="o_lps_pg">
-                                    <t t-set="grid" t-value="overviewTypeGrid"/>
-                                    <h2 class="o_lps_pg_title">LOẠI DỰ ÁN: <t t-esc="grid.name"/> (<t t-esc="grid.count"/> DỰ ÁN ĐANG TRIỂN KHAI)</h2>
-                                    <div class="o_lps_pg_sum">
-                                        <span>
-                                            <b>Danh sách dự án <t t-esc="grid.name"/> (<t t-esc="grid.count"/> dự án)</b>
-                                            ·
-                                            <t t-if="grid.summary.total">
-                                                Tiến độ tổng quan: <b class="is-done"><t t-esc="grid.summary.donePct"/>%</b>
-                                                (<span class="is-done">Hoàn thành <t t-esc="grid.summary.donePct"/>%</span>
-                                                · <span class="is-progress">Đang làm <t t-esc="grid.summary.progressPct"/>%</span>
-                                                · <span class="is-todo">Chưa làm <t t-esc="grid.summary.todoPct"/>%</span>)
-                                                — <t t-esc="grid.summary.done"/>/<t t-esc="grid.summary.total"/> công việc
-                                            </t>
-                                            <t t-else="">Chưa có công việc</t>
-                                        </span>
-                                        <small>Hiển thị <t t-esc="grid.shown"/>/<t t-esc="grid.count"/> dự án</small>
+                                    <div class="o_lps_okpi_card is-running">
+                                        <span class="o_lps_okpi_ico"><i class="fa fa-play"/></span>
+                                        <div><b t-esc="okpi.running"/><small>Dự án đang triển khai</small></div>
                                     </div>
-                                    <t t-set="tot" t-value="grid.summary"/>
-                                    <t t-set="totTitle" t-value="'BIỂU ĐỒ TỔNG ' + grid.name"/>
-                                    <t t-set="totSub" t-value="'Tổng hợp ' + grid.count + ' dự án, tính theo số đầu việc'"/>
-                                    <t t-set="totProjects" t-value="grid.count"/>
-                                    <t t-call="lug_project.LugOvTotal"/>
-                                    <div class="o_lps_pg_grid">
-                                        <t t-foreach="grid.cards" t-as="card" t-key="card.id">
-                                            <t t-call="lug_project.LugOvProjectCard"/>
-                                        </t>
-                                        <div t-if="!grid.cards.length" class="o_lps_tc_empty">Loại dự án này chưa có dự án nào.</div>
+                                    <div class="o_lps_okpi_card is-late">
+                                        <span class="o_lps_okpi_ico"><i class="fa fa-exclamation"/></span>
+                                        <div><b t-esc="okpi.late"/><small>Dự án trễ hạn</small></div>
                                     </div>
-                                    <div t-if="grid.more or grid.canCollapse" class="o_lps_pg_more">
-                                        <button t-if="grid.more" type="button" t-on-click="showMoreTypeGrid">
-                                            Xem thêm <t t-esc="grid.more"/> dự án <i class="fa fa-angle-down"/>
-                                        </button>
-                                        <button t-else="" type="button" t-on-click="collapseTypeGrid">
-                                            Thu gọn <i class="fa fa-angle-up"/>
-                                        </button>
-                                    </div>
-                                </section>
-                                <!-- Chọn 1 Dự án: biểu đồ của dự án + từng giai đoạn -->
-                                <section t-elif="overviewMode === 'project'" class="o_lps_pg">
-                                    <t t-set="pd" t-value="overviewProjectDetail"/>
-                                    <h2 class="o_lps_pg_title">
-                                        DỰ ÁN: <t t-esc="pd.title"/>
-                                        <span t-if="pd.store" class="o_lps_pg_store" t-esc="pd.store"/>
-                                    </h2>
-                                    <div class="o_lps_pg_sum">
-                                        <span>
-                                            <b>Loại dự án: <t t-esc="pd.typeName"/></b> ·
-                                            <t t-if="pd.total">
-                                                Tiến độ dự án: <b class="is-done"><t t-esc="pd.donePct"/>%</b>
-                                                — <t t-esc="pd.done"/>/<t t-esc="pd.total"/> công việc hoàn thành
-                                            </t>
-                                            <t t-else="">Chưa có công việc</t>
-                                        </span>
-                                        <button type="button" class="o_lps_pg_open" t-on-click="() => this.openProject(pd.id)">
-                                            <i class="fa fa-external-link"/> Mở chi tiết dự án
-                                        </button>
-                                    </div>
-                                    <t t-set="tot" t-value="pd"/>
-                                    <t t-set="totTitle" t-value="'BIỂU ĐỒ TỔNG DỰ ÁN'"/>
-                                    <t t-set="totSub" t-value="'Tổng hợp ' + pd.phases.length + ' giai đoạn, tính theo số đầu việc'"/>
-                                    <t t-set="totProjects" t-value="0"/>
-                                    <t t-call="lug_project.LugOvTotal"/>
-                                    <h3 t-if="pd.phases.length" class="o_lps_pg_sub">Tiến độ theo giai đoạn</h3>
-                                    <div class="o_lps_pg_grid">
-                                        <t t-foreach="pd.phases" t-as="ph" t-key="ph.key">
-                                            <article class="o_lps_pc_card is-phase">
-                                                <h3 t-att-title="ph.name" t-esc="ph.name"/>
-                                                <t t-set="dn" t-value="ph"/>
-                                                <t t-set="dnLabel" t-value="'Tiến độ giai đoạn'"/>
-                                                <t t-call="lug_project.LugOvDonut"/>
-                                            </article>
-                                        </t>
-                                    </div>
-                                </section>
-                                <!-- Mặc định: 4 biểu đồ tròn theo Loại dự án -->
-                                <div t-else="" class="o_lps_ov_charts o_lps_ov_typecharts">
+                                </div>
+                                <!-- Lưới 2x2: 4 biểu đồ tròn theo Loại dự án, đếm SỐ LƯỢNG DỰ ÁN -->
+                                <div class="o_lps_ov_charts o_lps_ov_typecharts is-projects is-v3">
                                     <t t-foreach="typeCharts" t-as="tc" t-key="tc.id">
                                         <article class="o_lps_tc_card">
-                                            <header>
+                                            <header class="o_lps_tc_band">
+                                                <i t-att-class="'fa ' + tc.icon + ' o_lps_tc_ico'"/>
                                                 <h2>BIỂU ĐỒ <t t-esc="tc.name"/></h2>
-                                                <select class="o_lps_tc_pick" t-att-title="tc.subtitle"
+                                                <small class="o_lps_tc_sub" t-esc="tc.subtitle"/>
+                                                <select class="o_lps_tc_month" title="Lọc dự án theo tháng bắt đầu"
                                                         t-on-change="(ev) => this.pickTypeChart(tc.id, ev.target.value)">
-                                                    <option value="" t-att-selected="!tc.pick" t-esc="tc.subtitle"/>
-                                                    <t t-foreach="tc.projects" t-as="pj" t-key="pj.id">
-                                                        <option t-att-value="pj.id" t-att-selected="pj.selected" t-esc="pj.name"/>
+                                                    <option value="" t-att-selected="!tc.pick" t-esc="tc.allLabel"/>
+                                                    <t t-foreach="tc.months" t-as="mo" t-key="mo.key">
+                                                        <option t-att-value="mo.key" t-att-selected="mo.selected" t-esc="mo.label"/>
                                                     </t>
                                                 </select>
                                             </header>
-                                            <div class="o_lps_tc_body">
-                                                <div class="o_lps_tc_donut" t-att-style="tc.donutStyle">
-                                                    <div class="o_lps_tc_hole">
-                                                        <b><t t-esc="tc.center"/>%</b>
-                                                        <small t-if="!tc.total">Chưa có công việc</small>
+                                            <div class="o_lps_tc_split">
+                                                <div class="o_lps_tc_left">
+                                                    <div class="o_lps_tc_donut" t-att-style="tc.donutStyle">
+                                                        <div class="o_lps_tc_hole">
+                                                            <b t-esc="tc.total"/>
+                                                            <em>DỰ ÁN</em>
+                                                        </div>
                                                     </div>
                                                 </div>
+                                                <ul class="o_lps_tc_vlegend">
+                                                    <li><i class="is-done"/><span>Hoàn thành</span><b><t t-esc="tc.done"/> (<t t-esc="tc.donePct"/>%)</b></li>
+                                                    <li><i class="is-progress"/><span>Đang chạy</span><b><t t-esc="tc.running"/> (<t t-esc="tc.runningPct"/>%)</b></li>
+                                                    <li><i class="is-todo"/><span>Chưa chạy</span><b><t t-esc="tc.todo"/> (<t t-esc="tc.todoPct"/>%)</b></li>
+                                                </ul>
                                             </div>
-                                            <footer class="o_lps_tc_legend">
-                                                <span><i class="is-done"/>Hoàn thành (<t t-esc="tc.donePct"/>%)</span>
-                                                <span><i class="is-progress"/>Đang làm (<t t-esc="tc.progressPct"/>%)</span>
-                                                <span><i class="is-todo"/>Chưa làm (<t t-esc="tc.todoPct"/>%)</span>
-                                            </footer>
                                         </article>
                                     </t>
                                     <div t-if="!typeCharts.length" class="o_lps_tc_empty">Chưa có Loại dự án.</div>
@@ -279,12 +194,8 @@
                                             </button>
                                         </div>
                                     </header>
-                                    <t t-if="!state.dashboard.gantt.length">
-                                        <p class="o_lps_empty">Chưa có dự án để vẽ Gantt.</p>
-                                    </t>
-                                    <div t-else="" class="o_lps_gantt_wrap is-lg">
-                                        <t t-call="lug_project.LugGanttBoard"/>
-                                    </div>
+                                    <!-- Danh sách dự án; bấm 1 dự án → popup Gantt ma trận Hạng mục / Công việc / Ngày -->
+                                    <LugGanttList projectId="state.filterProjectId || 0"/>
                                 </article>
                             </section>
                             </div>
@@ -298,6 +209,16 @@
                                         <p>Tỷ lệ công việc theo trạng thái của từng dự án</p>
                                     </div>
                                     <div class="o_lps_report_filters">
+                                        <label class="o_lps_report_search" title="Tìm theo mã / tên dự án">
+                                            <i class="fa fa-search"/>
+                                            <input type="text" placeholder="Tìm tên dự án..."
+                                                   t-att-value="state.report.q"
+                                                   t-on-input="(ev) => this.state.report.q = ev.target.value"/>
+                                            <button t-if="state.report.q" type="button" class="o_lps_report_search_x" title="Xóa tìm kiếm"
+                                                    t-on-click="() => this.state.report.q = ''">
+                                                <i class="fa fa-times"/>
+                                            </button>
+                                        </label>
                                         <select class="o_lps_ov_select" t-on-change="onReportTypeChange">
                                             <option value="0">Tất cả loại DA</option>
                                             <t t-foreach="state.report.types" t-as="ptype" t-key="ptype.id">
@@ -321,54 +242,12 @@
                                     <p class="o_lps_empty">Đang tải báo cáo...</p>
                                 </t>
                                 <t t-else="">
-                                    <div class="o_lps_report_summary">
-                                        <article class="o_lps_report_card is-summary">
-                                            <h2>Dự án theo trạng thái</h2>
-                                            <div class="o_lps_report_pie">
-                                                <canvas data-lps-report-chart="status"/>
-                                                <div class="o_lps_report_center">
-                                                    <strong t-esc="state.report.project_count"/>
-                                                    <small>dự án</small>
-                                                </div>
-                                            </div>
-                                            <ul class="o_lps_report_legend">
-                                                <t t-foreach="reportLegend(state.report.status_segments)" t-as="seg" t-key="seg.key">
-                                                    <li>
-                                                        <i t-att-style="'background:' + seg.color"/>
-                                                        <span t-esc="seg.label"/>
-                                                        <b t-esc="seg.value"/>
-                                                        <em><t t-esc="seg.pct"/>%</em>
-                                                    </li>
-                                                </t>
-                                            </ul>
-                                        </article>
-                                        <article class="o_lps_report_card is-summary">
-                                            <h2>Tổng công việc tất cả dự án</h2>
-                                            <div class="o_lps_report_pie">
-                                                <canvas data-lps-report-chart="tasks"/>
-                                                <div class="o_lps_report_center">
-                                                    <strong t-esc="state.report.task_total"/>
-                                                    <small>công việc</small>
-                                                </div>
-                                            </div>
-                                            <ul class="o_lps_report_legend">
-                                                <t t-foreach="reportLegend(state.report.task_segments)" t-as="seg" t-key="seg.key">
-                                                    <li>
-                                                        <i t-att-style="'background:' + seg.color"/>
-                                                        <span t-esc="seg.label"/>
-                                                        <b t-esc="seg.value"/>
-                                                        <em><t t-esc="seg.pct"/>%</em>
-                                                    </li>
-                                                </t>
-                                            </ul>
-                                        </article>
-                                    </div>
-
+                                    <!-- Đã bỏ 2 biểu đồ tổng (Dự án theo trạng thái / Tổng công việc): chỉ liệt kê biểu đồ từng dự án theo bộ lọc -->
                                     <h3 class="o_lps_report_section">Chi tiết từng dự án</h3>
-                                    <p t-if="!state.report.rows.length" class="o_lps_empty">Không có dự án phù hợp.</p>
+                                    <p t-if="!reportShownCount" class="o_lps_empty">Không có dự án phù hợp.</p>
                                     <div class="o_lps_report_grid">
                                         <t t-foreach="state.report.rows" t-as="row" t-key="row.id">
-                                            <article class="o_lps_report_card">
+                                            <article t-att-class="'o_lps_report_card' + (reportMatch(row) ? '' : ' d-none')">
                                                 <header class="o_lps_report_card_head">
                                                     <button type="button" class="o_lps_report_title"
                                                             title="Mở dự án"
@@ -378,6 +257,11 @@
                                                     </button>
                                                     <span t-att-class="'o_lps_report_status is-' + row.status" t-esc="row.status_label"/>
                                                 </header>
+                                                <div class="o_lps_report_dates">
+                                                    <span class="is-store" title="Cửa hàng"><i class="fa fa-shopping-bag"/> <b t-esc="row.store_name or '—'"/></span>
+                                                    <span class="is-start"><i class="fa fa-calendar-o"/> Bắt đầu: <b t-esc="row.date_start or '—'"/></span>
+                                                    <span class="is-end"><i class="fa fa-flag-o"/> Kết thúc: <b t-esc="row.date_end or '—'"/></span>
+                                                </div>
                                                 <div class="o_lps_report_pie">
                                                     <canvas t-att-data-lps-report-chart="'p' + row.id"/>
                                                     <div class="o_lps_report_center">
@@ -625,7 +509,20 @@
                         </t>
                         <t t-elif="isAccess">
                             <div class="o_lps_scroll">
-                            <LugProjectAppPerm t-if="state.appPerm.full" onSaved.bind="loadShellData"/>
+                            <t t-if="state.appPerm.full">
+                                <div class="o_lps_access_tabs">
+                                    <button type="button" t-att-class="state.accessTab === 'rules' ? 'is-active' : ''"
+                                            t-on-click="() => this.state.accessTab = 'rules'">
+                                        <i class="fa fa-shield"/> Nhóm quyền (ma trận)
+                                    </button>
+                                    <button type="button" t-att-class="state.accessTab === 'users' ? 'is-active' : ''"
+                                            t-on-click="() => this.state.accessTab = 'users'">
+                                        <i class="fa fa-user"/> Phân quyền theo user (cũ)
+                                    </button>
+                                </div>
+                                <LugProjectPermRules t-if="state.accessTab === 'rules'" onSaved.bind="loadShellData"/>
+                                <LugProjectAppPerm t-else="" onSaved.bind="loadShellData"/>
+                            </t>
                             <p t-if="!state.appPerm.full" class="o_lps_empty">
                                 Chỉ Quản trị viên / Quản lý dự án mới được cấu hình phân quyền ứng dụng.
                             </p>
@@ -638,6 +535,12 @@
                                 <button type="button" class="btn btn-primary" t-on-click="() => this.setActive('list')">
                                     Về danh sách
                                 </button>
+                            </div>
+                        </t>
+                        <t t-elif="isAssign">
+                            <div class="o_lps_scroll">
+                                <!-- Phân công nhân sự: bảng cây Theo Dự án / Theo Nhân sự (thay Kanban công việc mặc định) -->
+                                <LugAssignBoard/>
                             </div>
                         </t>
                         <div t-elif="isProjectList" class="o_lps_view_host o_lps_view_host--plist">

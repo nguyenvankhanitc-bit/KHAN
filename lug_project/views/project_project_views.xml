@@ -119,7 +119,7 @@
                         <separator string="Hợp đồng &amp; Phụ lục"/>
                         <field name="lug_contract_attachment_ids" widget="many2many_binary" nolabel="1"
                                options="{'accepted_file_extensions': '.pdf,.doc,.docx,.xls,.xlsx'}"/>
-                        <separator string="File đính kèm khác"/>
+                        <separator string="File bảng vẽ"/>
                         <field name="lug_attachment_ids" widget="many2many_binary" nolabel="1"/>
                     </page>
                 </notebook>
@@ -173,7 +173,7 @@
                             </div>
                             <div class="o_lug_kv">
                                 <span class="o_lug_k"><i class="fa fa-expand"/>Diện tích</span>
-                                <field name="lug_area" nolabel="1" placeholder="vd: 120 m²"/>
+                                <field name="lug_area" nolabel="1" placeholder="m²"/>
                             </div>
                             <div class="o_lug_kv">
                                 <span class="o_lug_k"><i class="fa fa-money"/>Chi phí</span>
@@ -195,20 +195,20 @@
                                 <h3 class="o_lug_card_band"><i class="fa fa-clock-o"/> THỜI GIAN</h3>
                                 <div class="o_lug_kv">
                                     <span class="o_lug_k"><i class="fa fa-calendar"/>Ngày bắt đầu</span>
-                                    <field name="date_start" nolabel="1" placeholder="DD/MM/YYYY"/>
+                                    <field name="date_start" nolabel="1" placeholder="DD/MM/YYYY" options="{'numeric': True}"/>
                                 </div>
                                 <!-- Đã bỏ ô Deadline khỏi form; giữ trường ẩn để Timeleft vẫn tính (Deadline cũ nếu có, không thì Ngày kết thúc) -->
                                 <field name="lug_deadline" invisible="1"/>
                                 <div class="o_lug_kv">
                                     <span class="o_lug_k"><i class="fa fa-calendar"/>Ngày kết thúc</span>
-                                    <field name="date" nolabel="1" placeholder="DD/MM/YYYY"/>
+                                    <field name="date" nolabel="1" placeholder="DD/MM/YYYY" options="{'numeric': True}"/>
                                 </div>
                                 <div class="o_lug_kv">
                                     <span class="o_lug_k"><i class="fa fa-hourglass-half"/>Timeleft</span>
                                     <field name="lug_timeleft" widget="lug_timeleft" nolabel="1"/>
                                 </div>
                             </div>
-                            <!-- File hợp đồng / File đính kèm chuyển sang cột phải, dưới THỜI GIAN; nút Lưu/Hủy nằm dưới cùng -->
+                            <!-- File hợp đồng / File bảng vẽ chuyển sang cột phải, dưới THỜI GIAN; nút Lưu/Hủy nằm dưới cùng -->
                             <div class="o_lug_card o_lug_card_files">
                                 <h3 class="o_lug_card_band"><i class="fa fa-paperclip"/> TÀI LIỆU</h3>
                                 <div class="o_lug_kv o_lug_kv_file">
@@ -218,7 +218,7 @@
                                            options="{'accepted_file_extensions': '.pdf,.doc,.docx,.xls,.xlsx'}"/>
                                 </div>
                                 <div class="o_lug_kv o_lug_kv_file">
-                                    <span class="o_lug_k"><i class="fa fa-paperclip"/>File đính kèm</span>
+                                    <span class="o_lug_k"><i class="fa fa-paperclip"/>File bảng vẽ</span>
                                     <field name="lug_attachment_ids" widget="many2many_binary" nolabel="1"
                                            string="Bấm để chọn file"
                                            options="{'accepted_file_extensions': '.pdf,.doc,.docx,.xls,.xlsx'}"/>

@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- Danh sách Cấu hình: thêm nút Nhập Excel / Xuất Excel cạnh nút Mới -->
+    <t t-name="lug_project.LugCfgListView" t-inherit="web.ListView" t-inherit-mode="primary">
+        <xpath expr="//t[@t-set-slot='control-panel-always-buttons']" position="inside">
+            <t t-if="lugIo.enabled">
+                <button t-if="lugIo.create or lugIo.write" type="button" class="btn btn-secondary o_lug_io_btn"
+                        title="Nhập dữ liệu từ file Excel" t-on-click="onLugImport">
+                    <i class="fa fa-upload me-1"/>Nhập Excel
+                </button>
+                <button t-if="lugIo.export" type="button" class="btn btn-secondary o_lug_io_btn"
+                        title="Xuất toàn bộ danh sách ra file Excel" t-on-click="() => this.onLugExport(false)">
+                    <i class="fa fa-download me-1"/>Xuất Excel
+                </button>
+            </t>
+        </xpath>
+    </t>
+
+    <t t-name="lug_project.LugCfgImportDialog">
+        <Dialog title="'Nhập Excel — ' + props.title" size="'xl'" contentClass="'o_lug_io_dialog'">
+            <!-- Thanh bước -->
+            <ol class="o_lug_io_steps">
+                <li t-att-class="state.step === 'pick' ? 'is-active' : 'is-done'"><b>1</b>Chọn file</li>
+                <li t-att-class="state.step === 'preview' ? 'is-active' : (state.step === 'done' ? 'is-done' : '')"><b>2</b>Kiểm tra dữ liệu</li>
+                <li t-att-class="state.step === 'done' ? 'is-active' : ''"><b>3</b>Hoàn tất</li>
+            </ol>
+
+            <div t-if="state.error" class="alert alert-danger o_lug_io_alert"><i class="fa fa-exclamation-triangle me-2"/><t t-esc="state.error"/></div>
+
+            <!-- Bước 1 -->
+            <t t-if="state.step === 'pick'">
+                <div t-att-class="'o_lug_io_drop' + (state.drag ? ' is-drag' : '') + (state.fileName ? ' has-file' : '')"
+                     t-on-click="pickFile" t-on-dragover="onDragOver" t-on-dragleave="() => this.state.drag = false" t-on-drop="onDrop">
+                    <input type="file" class="d-none" accept=".xlsx" t-ref="file" t-on-change="onFileChange"/>
+                    <i t-att-class="'fa ' + (state.fileName ? 'fa-file-excel-o' : 'fa-cloud-upload')"/>
+                    <t t-if="state.fileName">
+                        <b t-esc="state.fileName"/>
+                        <small>Bấm để chọn file khác</small>
+                    </t>
+                    <t t-else="">
+                        <b>Kéo thả file Excel vào đây hoặc bấm để chọn</b>
+                        <small>Chỉ nhận file .xlsx, tối đa 10 MB</small>
+                    </t>
+                </div>
+                <div class="o_lug_io_tpl">
+                    <i class="fa fa-info-circle"/>
+                    <span>Chưa có file? Tải <a href="#" t-on-click.prevent="downloadTemplate">file mẫu</a> (kèm sheet Hướng dẫn), hoặc bấm <b>Xuất Excel</b> để lấy danh sách hiện tại, sửa rồi nhập lại.</span>
+                </div>
+                <div class="o_lug_io_modes">
+                    <t t-foreach="modes" t-as="m" t-key="m.key">
+                        <label t-att-class="'o_lug_io_mode' + (state.mode === m.key ? ' is-on' : '') + (m.disabled ? ' is-off' : '') + (m.warn ? ' is-warn' : '')"
+                               t-att-title="m.disabled ? 'Bạn chưa được phân quyền cho cách nhập này' : ''">
+                            <input type="radio" name="lug_io_mode" t-att-checked="state.mode === m.key" t-att-disabled="m.disabled"
+                                   t-on-change="() => this.setMode(m.key)"/>
+                            <span>
+                                <b t-esc="m.label"/>
+                                <small t-esc="m.desc"/>
+                            </span>
+                        </label>
+                    </t>
+                </div>
+            </t>
+
+            <!-- Bước 2 -->
+            <t t-if="state.step === 'preview' and state.preview">
+                <t t-set="sum" t-value="state.preview.summary"/>
+                <div class="o_lug_io_sum">
+                    <div class="is-create"><b t-esc="sum.create"/><small>Thêm mới</small></div>
+                    <div class="is-update"><b t-esc="sum.update"/><small>Cập nhật</small></div>
+                    <div class="is-same"><b t-esc="sum.same + sum.skip"/><small>Không đổi / bỏ qua</small></div>
+                    <div class="is-error"><b t-esc="sum.error"/><small>Lỗi (sẽ bỏ qua)</small></div>
+                    <div t-if="state.mode === 'replace'" class="is-archive"><b t-esc="sum.archive"/><small>Sẽ lưu trữ</small></div>
+                </div>
+                <div t-if="state.preview.missing_rights.length" class="alert alert-warning o_lug_io_alert">
+                    <i class="fa fa-lock me-2"/>Bạn không có quyền <b t-esc="state.preview.missing_rights.join(', ')"/> nên chưa nhập được file này.
+                </div>
+                <div t-if="sum.archive and state.mode === 'replace'" class="alert alert-warning o_lug_io_alert">
+                    <i class="fa fa-archive me-2"/><b t-esc="sum.archive"/> dòng không có trong file sẽ được lưu trữ:
+                    <t t-foreach="state.preview.archive" t-as="a" t-key="a.id"><span class="o_lug_io_tag"><t t-if="a.stt"><t t-esc="a.stt"/>. </t><t t-esc="a.name"/></span></t>
+                </div>
+                <div class="o_lug_io_chips">
+                    <t t-foreach="chips" t-as="c" t-key="c.key">
+                        <button type="button" t-att-class="'o_lug_io_chip is-' + c.key + (state.filter === c.key ? ' is-on' : '')"
+                                t-on-click="() => this.state.filter = c.key">
+                            <t t-esc="c.label"/> <b t-esc="c.count"/>
+                        </button>
+                    </t>
+                </div>
+                <div class="o_lug_io_table">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th class="text-center">Dòng</th>
+                                <th>STT</th>
+                                <th>Tiêu đề công việc</th>
+                                <th t-if="props.resModel === 'lug.intem.work.item'">Miền</th>
+                                <th>Kết quả</th>
+                                <th>Chi tiết</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="rows" t-as="r" t-key="r.line" t-att-class="'is-' + r.action + (r.is_section ? ' is-section' : '')">
+                                <td class="text-center text-muted" t-esc="r.line"/>
+                                <td t-esc="r.stt"/>
+                                <td class="o_lug_io_name"><t t-esc="r.name or '—'"/><span t-if="r.is_section" class="o_lug_io_sect">Nhóm</span></td>
+                                <td t-if="props.resModel === 'lug.intem.work.item'" t-esc="r.mien"/>
+                                <td><span t-att-class="'o_lug_io_badge is-' + r.action" t-esc="actionLabels[r.action]"/></td>
+                                <td class="o_lug_io_msg">
+                                    <t t-if="r.msgs.length"><t t-foreach="r.msgs" t-as="msg" t-key="msg_index"><div class="text-danger" t-esc="msg"/></t></t>
+                                    <t t-elif="r.changes.length">Thay đổi: <t t-esc="r.changes.join(', ')"/></t>
+                                </td>
+                            </tr>
+                            <tr t-if="!rows.length"><td colspan="6" class="text-center text-muted py-3">Không có dòng nào.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+
+            <!-- Bước 3 -->
+            <t t-if="state.step === 'done' and state.result">
+                <div class="o_lug_io_done">
+                    <i class="fa fa-check-circle"/>
+                    <h3>Nhập dữ liệu thành công</h3>
+                    <p>
+                        Thêm mới <b t-esc="state.result.created"/> · Cập nhật <b t-esc="state.result.updated"/>
+                        <t t-if="state.result.archived"> · Lưu trữ <b t-esc="state.result.archived"/></t>
+                        <t t-if="state.result.errors"> · Bỏ qua <b t-esc="state.result.errors"/> dòng lỗi</t>
+                    </p>
+                </div>
+            </t>
+
+            <t t-set-slot="footer">
+                <t t-if="state.step === 'pick'">
+                    <button type="button" class="btn btn-primary" t-att-disabled="!state.fileData or state.busy" t-on-click="check">
+                        <i t-att-class="'fa me-1 ' + (state.busy ? 'fa-spinner fa-spin' : 'fa-search')"/>Kiểm tra file
+                    </button>
+                    <button type="button" class="btn btn-secondary" t-on-click="props.close">Hủy</button>
+                </t>
+                <t t-if="state.step === 'preview'">
+                    <button type="button" class="btn btn-primary" t-att-disabled="!canApply" t-on-click="apply">
+                        <i t-att-class="'fa me-1 ' + (state.busy ? 'fa-spinner fa-spin' : 'fa-check')"/>Nhập <t t-esc="applyCount"/> thay đổi
+                    </button>
+                    <button type="button" class="btn btn-secondary" t-on-click="back"><i class="fa fa-arrow-left me-1"/>Chọn file khác</button>
+                    <button type="button" class="btn btn-link" t-on-click="props.close">Hủy</button>
+                </t>
+                <t t-if="state.step === 'done'">
+                    <button type="button" class="btn btn-primary" t-on-click="props.close">Đóng</button>
+                </t>
+            </t>
+        </Dialog>
+    </t>
+</templates>

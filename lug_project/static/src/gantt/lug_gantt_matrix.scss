@@ -1,0 +1,328 @@
+// Gantt dạng bảng ma trận: Hạng mục / Công việc / Ngày — chữ "x" màu theo trạng thái
+.o_lug_gm {
+    --gm-c1: 320px;
+    --gm-c2: 180px;
+    --gm-c3: 110px;
+    --gm-day: 34px;
+    --gm-done: #16a34a;
+    --gm-draft: #6b7280;
+    --gm-late: #dc2626;
+    --gm-doing: #eab308;
+    --gm-line: #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+}
+
+.o_lug_gm_bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.o_lug_gm_legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: 0;
+    padding: 6px 12px;
+    list-style: none;
+    background: #f8fafc;
+    border: 1px solid var(--gm-line);
+    border-radius: 8px;
+    font-size: 13px;
+    color: #334155;
+
+    li b {
+        font-size: 15px;
+        margin-right: 4px;
+    }
+    .is-done b { color: var(--gm-done); }
+    .is-draft b { color: var(--gm-draft); }
+    .is-late b { color: var(--gm-late); }
+    .is-in_progress b { color: var(--gm-doing); }
+}
+.o_lug_gm_actions {
+    display: flex;
+    gap: 8px;
+}
+.o_lug_gm_btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border: 1px solid #c4b5fd;
+    border-radius: 8px;
+    background: #fff;
+    color: #6d28d9;
+    font-weight: 600;
+    font-size: 13px;
+
+    &:hover:not(:disabled) {
+        background: #f5f3ff;
+    }
+    &:disabled {
+        opacity: 0.5;
+    }
+}
+.o_lug_gm_empty {
+    padding: 24px;
+    text-align: center;
+    color: #64748b;
+}
+
+.o_lug_gm_wrap {
+    overflow: auto;
+    max-height: calc(100vh - 230px);
+    border: 1px solid var(--gm-line);
+    border-radius: 10px;
+    background: #fff;
+    overscroll-behavior: contain;
+}
+.o_lug_gm_table {
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    width: max-content;
+    font-size: 12.5px;
+
+    th,
+    td {
+        border-right: 1px solid var(--gm-line);
+        border-bottom: 1px solid var(--gm-line);
+        padding: 0;
+        height: 34px;
+        background: #fff;
+    }
+
+    // Tiêu đề cố định khi cuộn dọc
+    thead th {
+        position: sticky;
+        z-index: 3;
+        background: #f8fafc;
+        color: #334155;
+        font-weight: 700;
+        text-align: center;
+    }
+    thead tr.o_lug_gm_months th {
+        top: 0;
+    }
+    thead tr.o_lug_gm_days th {
+        top: 34px;
+    }
+
+    // 3 cột trái cố định khi cuộn ngang
+    .o_lug_gm_c1,
+    .o_lug_gm_c2,
+    .o_lug_gm_c3 {
+        position: sticky;
+        z-index: 2;
+    }
+    .o_lug_gm_c1 {
+        left: 0;
+        width: var(--gm-c1);
+        min-width: var(--gm-c1);
+        max-width: var(--gm-c1);
+        text-align: left;
+        padding: 0 10px;
+    }
+    .o_lug_gm_c2 {
+        left: var(--gm-c1);
+        width: var(--gm-c2);
+        min-width: var(--gm-c2);
+        max-width: var(--gm-c2);
+        padding: 0 10px;
+        color: #475569;
+    }
+    .o_lug_gm_c3 {
+        left: calc(var(--gm-c1) + var(--gm-c2));
+        width: var(--gm-c3);
+        min-width: var(--gm-c3);
+        max-width: var(--gm-c3);
+        text-align: center;
+        box-shadow: 4px 0 6px -4px rgba(15, 23, 42, 0.18);
+    }
+    thead .o_lug_gm_c1,
+    thead .o_lug_gm_c2,
+    thead .o_lug_gm_c3 {
+        z-index: 4;
+        text-align: left;
+    }
+    thead .o_lug_gm_c3 {
+        text-align: center;
+    }
+
+    .o_lug_gm_month {
+        background: #eef2ff;
+        color: #3730a3;
+    }
+    .o_lug_gm_day,
+    .o_lug_gm_cell {
+        width: var(--gm-day);
+        min-width: var(--gm-day);
+        max-width: var(--gm-day);
+        text-align: center;
+    }
+    .o_lug_gm_day {
+        line-height: 1.05;
+
+        b {
+            display: block;
+            font-size: 12px;
+        }
+        small {
+            font-size: 9.5px;
+            font-weight: 600;
+            color: #94a3b8;
+        }
+    }
+
+    // Cuối tuần + hôm nay
+    .is-weekend {
+        background: #f1f5f9;
+    }
+    th.is-sunday {
+        color: #dc2626;
+    }
+    .o_lug_gm_cell.is-weekend {
+        background: #f8fafc;
+    }
+    th.is-today {
+        background: #fef08a;
+        color: #854d0e;
+
+        small {
+            color: #854d0e;
+        }
+    }
+    .o_lug_gm_cell.is-today {
+        background: #fefce8;
+        box-shadow: inset 1px 0 0 #facc15, inset -1px 0 0 #facc15;
+    }
+
+    // Ô "x"
+    .o_lug_gm_cell.has-x {
+        font-weight: 800;
+        font-size: 13px;
+        cursor: default;
+
+        &.is-done { color: var(--gm-done); background: #f0fdf4; }
+        &.is-draft { color: var(--gm-draft); background: #f9fafb; }
+        &.is-late { color: var(--gm-late); background: #fef2f2; }
+        &.is-in_progress { color: var(--gm-doing); background: #fefce8; }
+    }
+    tr.is-task:hover td {
+        filter: brightness(0.97);
+    }
+}
+
+// Dòng dự án / giai đoạn / công việc
+.o_lug_gm_row.is-project td {
+    background: #ede9fe;
+    font-weight: 800;
+}
+.o_lug_gm_row.is-stage td {
+    background: #f5f3ff;
+    font-weight: 700;
+    color: #4c1d95;
+}
+.o_lug_gm_row.is-stage .o_lug_gm_cell.is-weekend {
+    background: #eeeafc;
+}
+.o_lug_gm_toggle,
+.o_lug_gm_task {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    > span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+.o_lug_gm_task {
+    padding-left: 22px;
+    color: #1e293b;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    &:hover {
+        color: #6d28d9;
+        text-decoration: underline;
+    }
+}
+.o_lug_gm_stt {
+    flex: 0 0 auto;
+    color: #64748b;
+    font-weight: 700;
+}
+.o_lug_gm_count {
+    flex: 0 0 auto;
+    margin-left: auto;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid #c4b5fd;
+    font-style: normal;
+    font-size: 11px;
+    line-height: 18px;
+    color: #5b21b6;
+
+    &.is-late {
+        margin-left: 4px;
+        border-color: #fca5a5;
+        color: #b91c1c;
+    }
+}
+.o_lug_gm_muted {
+    color: #64748b;
+    font-weight: 500;
+}
+.o_lug_gm_ellipsis {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.o_lug_gm_stage_pct {
+    font-size: 12px;
+}
+.o_lug_gm_badge {
+    display: inline-block;
+    padding: 1px 10px;
+    border-radius: 999px;
+    border: 1px solid;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+
+    &.is-done { color: #15803d; background: #dcfce7; border-color: #86efac; }
+    &.is-draft { color: #4b5563; background: #f3f4f6; border-color: #d1d5db; }
+    &.is-late { color: #b91c1c; background: #fee2e2; border-color: #fca5a5; }
+    &.is-in_progress { color: #a16207; background: #fef9c3; border-color: #fde047; }
+}
+
+// Nút Xuất Excel (màu xanh lá Excel)
+.o_lug_gm_btn.is-excel {
+    border-color: #16a34a;
+    background: #16a34a;
+    color: #fff;
+
+    &:hover:not(:disabled) {
+        background: #15803d;
+    }
+}

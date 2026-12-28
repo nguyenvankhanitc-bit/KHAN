@@ -1,6 +1,6 @@
 /** @odoo-module **/
 
-import { Component, onWillStart, useState } from "@odoo/owl";
+import { Component, onWillStart, useExternalListener, useState } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 import { debounce } from "@web/core/utils/timing";
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
@@ -23,6 +23,8 @@ const WORKFLOW_OPTIONS = [
 
 /** Nút lọc công việc trong phần chi tiết dự án (theo trạng thái công việc). */
 const TASK_FILTER_OPTIONS = [
+    // Trễ hạn: chưa hoàn thành và đã quá deadline (theo Timeleft của công việc)
+    { key: "late", label: "Trễ hạn" },
     { key: "draft", label: "Chưa bắt đầu" },
     { key: "in_progress", label: "Đang làm" },
     { key: "done", label: "Hoàn thành" },
@@ -36,7 +38,17 @@ function rpcErrorMessage(error, fallback) {
 /** Tab "Công việc cá nhân": công việc dự án gom theo từng nhân sự. */
 export class LugProjectPeople extends Component {
     static template = "lug_project.LugProjectPeople";
-    static props = {};
+    // projectId: nhúng bảng công việc của 1 dự án (trong popup tab Dự án), hiện cả việc đã hoàn thành.
+    // onGantt(projectId): nút "Xem Gantt Chart"; onDirty(n): báo số thay đổi chưa lưu cho popup Dự án.
+    static props = {
+        projectId: { type: Number, optional: true },
+        onGantt: { type: Function, optional: true },
+        onDirty: { type: Function, optional: true },
+    };
+    // Getter: LugProjectFlow khai báo phía dưới file.
+    static get components() {
+        return { LugProjectFlow };
+    }
 
     setup() {
         this.orm = useService("orm");
@@ -58,9 +70,27 @@ export class LugProjectPeople extends Component {
             projects: [],
             search: "",
             userId: "",
-            projectId: "",
-            status: "",
+            projectId: this.props.projectId ? String(this.props.projectId) : "",
+            status: this.props.projectId ? "all" : "",
             collapsed: {},
+            // Dự án đang mở popup ở tab Công việc cá nhân (false = không mở)
+            popupId: false,
+            // Tab trong popup: "tasks" (Công việc cá nhân) | "flow" (Sơ đồ quy trình)
+            popupTab: "tasks",
+            // Chế độ Chỉnh sửa: editId = dự án đang sửa; drafts = {taskId: {field: value}} chờ bấm Lưu
+            editId: false,
+            drafts: {},
+            saving: false,
+        });
+        this.dialog = useService("dialog");
+        useExternalListener(window, "keydown", (ev) => {
+            if (ev.key !== "Escape" || !this.state.popupId) {
+                return;
+            }
+            if (document.querySelector(".modal.show, .o_dialog")) {
+                return;
+            }
+            this.closeGroupPopup();
         });
         onWillStart(() => this.load());
     }
@@ -205,7 +235,83 @@ export class LugProjectPeople extends Component {
     }
 
     /** Lưu 1 ô của công việc ngay khi rời ô / chọn xong. */
-    async saveCell(task, field, value) {
+    /** Chỉ ghi nhớ thay đổi; bấm Lưu mới ghi vào hệ thống. */
+    saveCell(task, field, value) {
+        this.state.drafts[task.id] = { ...(this.state.drafts[task.id] || {}), [field]: value };
+        this.props.onDirty?.(this.pendingCount);
+    }
+
+    get pendingCount() {
+        return Object.values(this.state.drafts).reduce((n, d) => n + Object.keys(d).length, 0);
+    }
+
+    _findTask(taskId) {
+        for (const person of this.state.people) {
+            const task = person.tasks.find((t) => t.id === taskId);
+            if (task) {
+                return task;
+            }
+        }
+        return null;
+    }
+
+    startEdit(projectId) {
+        this.state.drafts = {};
+        this.state.editId = projectId;
+    }
+
+    cancelEdit() {
+        // Vẽ lại các dòng đã sửa để ô nhập trở về giá trị cũ.
+        for (const taskId of Object.keys(this.state.drafts)) {
+            for (const person of this.state.people) {
+                for (const task of person.tasks) {
+                    if (task.id === Number(taskId)) {
+                        task._rev = (task._rev || 0) + 1;
+                    }
+                }
+            }
+        }
+        this.state.drafts = {};
+        this.state.editId = false;
+        this.props.onDirty?.(0);
+    }
+
+    /** Bấm Lưu: ghi lần lượt mọi thay đổi (trạng thái trước để % / ngày hoàn thành tính đúng). */
+    async saveEdits() {
+        const order = ["state", "execution_date", "deadline", "date_done", "lug_work_name", "link", "cost", "notes"];
+        const entries = Object.entries(this.state.drafts);
+        this.state.saving = true;
+        let ok = 0;
+        let failed = 0;
+        try {
+            for (const [taskId, fields] of entries) {
+                const task = this._findTask(Number(taskId));
+                const keys = Object.keys(fields).sort((a, b) => order.indexOf(a) - order.indexOf(b));
+                for (const field of keys) {
+                    if (task && (await this.writeCell(task, field, fields[field]))) {
+                        ok += 1;
+                    } else {
+                        failed += 1;
+                    }
+                }
+            }
+        } finally {
+            this.state.saving = false;
+        }
+        this.state.drafts = {};
+        this.state.editId = false;
+        this.props.onDirty?.(0);
+        // Cùng 1 công việc có thể nằm ở nhiều nhân sự → tải lại để mọi chỗ hiện giá trị mới.
+        await this.load();
+        if (ok) {
+            this.notification.add(`Đã lưu ${ok} thay đổi.`, { type: "success" });
+        }
+        if (failed) {
+            this.notification.add(`${failed} thay đổi không lưu được.`, { type: "warning" });
+        }
+    }
+
+    async writeCell(task, field, value) {
         try {
             const fresh = await this.orm.call("project.project", "lug_people_save_task", [
                 task.id,
@@ -213,12 +319,14 @@ export class LugProjectPeople extends Component {
                 value,
             ]);
             Object.assign(task, fresh);
+            return true;
         } catch (error) {
             this.notification.add(rpcErrorMessage(error, "Không lưu được công việc."), {
                 type: "danger",
             });
             // Hoàn lại giá trị cũ trên màn hình.
             Object.assign(task, { _rev: (task._rev || 0) + 1 });
+            return false;
         }
     }
 
@@ -236,6 +344,10 @@ export class LugProjectPeople extends Component {
             return;
         }
         const [y, m, d] = iso.split("-");
+        const text = ev.target.parentElement.querySelector('input[type="text"]');
+        if (text) {
+            text.value = `${d}/${m}/${y}`;
+        }
         this.saveCell(task, field, `${d}/${m}/${y}`);
     }
 
@@ -256,8 +368,34 @@ export class LugProjectPeople extends Component {
         this.state[field] = ev.target.value;
     }
 
-    toggleGroup(personId) {
-        this.state.collapsed[personId] = !this.state.collapsed[personId];
+    /** Bấm thanh dự án → mở popup công việc của dự án đó; bấm lại / X / nền mờ / Esc → đóng. */
+    toggleGroup(projectId) {
+        if (this.state.popupId === projectId) {
+            this.closeGroupPopup();
+            return;
+        }
+        this.cancelEdit();
+        this.state.popupId = projectId;
+        this.state.popupTab = "tasks";
+    }
+
+    closeGroupPopup() {
+        if (this.pendingCount) {
+            this.dialog.add(ConfirmationDialog, {
+                title: "Chưa lưu thay đổi",
+                body: `Có ${this.pendingCount} thay đổi chưa lưu. Đóng và bỏ các thay đổi này?`,
+                confirmLabel: "Bỏ thay đổi",
+                cancelLabel: "Quay lại",
+                confirm: () => {
+                    this.cancelEdit();
+                    this.state.popupId = false;
+                },
+                cancel: () => {},
+            });
+            return;
+        }
+        this.cancelEdit();
+        this.state.popupId = false;
     }
 
     async openTask(taskId) {
@@ -269,7 +407,8 @@ export class LugProjectPeople extends Component {
 /** Tab "Sơ đồ quy trình": các giai đoạn của 1 dự án nối tiếp nhau, kèm công việc. */
 export class LugProjectFlow extends Component {
     static template = "lug_project.LugProjectFlow";
-    static props = {};
+    // projectId: nhúng sơ đồ 1 dự án (trong popup Công việc cá nhân), không có danh sách/popup riêng.
+    static props = { projectId: { type: Number, optional: true } };
 
     setup() {
         this.orm = useService("orm");
@@ -291,8 +430,18 @@ export class LugProjectFlow extends Component {
             late: "fa-exclamation-circle",
         };
         // collapsed: {stageId: true} — giữ nguyên khi tải lại sơ đồ hoặc đổi dự án.
-        this.state = useState({ loading: true, error: "", projects: [], flow: false, collapsed: {} });
-        onWillStart(() => this.load());
+        // popupId: dự án đang mở popup sơ đồ (false = không mở).
+        this.state = useState({ loading: true, error: "", projects: [], flow: false, collapsed: {}, popupId: false });
+        useExternalListener(window, "keydown", (ev) => {
+            if (ev.key !== "Escape" || !this.state.popupId) {
+                return;
+            }
+            if (document.querySelector(".modal.show, .o_dialog")) {
+                return;
+            }
+            this.closeFlowPopup();
+        });
+        onWillStart(() => this.load(this.props.projectId || false));
     }
 
     /** Màu + biểu tượng cho trạng thái dự án, dùng chung bảng màu trạng thái của sơ đồ. */
@@ -358,8 +507,20 @@ export class LugProjectFlow extends Component {
         }
     }
 
-    onProjectChange(ev) {
-        this.load(Number(ev.target.value));
+    /** Bấm thanh dự án → mở popup sơ đồ của dự án đó (tải sơ đồ nếu chưa có). */
+    toggleFlow(projectId) {
+        if (this.state.popupId === projectId) {
+            this.closeFlowPopup();
+            return;
+        }
+        this.state.popupId = projectId;
+        if (!this.state.flow || this.state.flow.id !== projectId) {
+            this.load(projectId);
+        }
+    }
+
+    closeFlowPopup() {
+        this.state.popupId = false;
     }
 
     async openTask(taskId) {
@@ -402,7 +563,9 @@ export class LugProjectList extends Component {
         this.notification = useService("notification");
         this.workflowOptions = WORKFLOW_OPTIONS;
         this.taskFilterOptions = TASK_FILTER_OPTIONS;
-        this.tabs = LIST_TABS;
+        // Ẩn tab không có quyền Xem (ma trận phân quyền).
+        this.tabs = LIST_TABS.filter((tab) => this.props.perm?.[tab.key] !== false);
+        useExternalListener(window, "keydown", (ev) => this._onPopupKeydown(ev));
         this.state = useState({
             tab: "projects",
             loading: true,
@@ -412,6 +575,10 @@ export class LugProjectList extends Component {
             total: 0,
             rows: [],
             expandedId: false,
+            // Tab trong popup dự án: "info" | "people" | "flow"
+            popupTab: "info",
+            // Số thay đổi chưa lưu ở tab Công việc cá nhân trong popup
+            peopleDirty: 0,
             detailLoading: false,
             taskFilter: {},
             phaseOpen: {},
@@ -715,12 +882,61 @@ export class LugProjectList extends Component {
         }
     }
 
+    /** Đóng popup chi tiết dự án (bấm nền mờ, nút X hoặc phím Esc). */
+    closeProjectPopup() {
+        this._guardPeopleDirty(() => {
+            this.state.expandedId = false;
+        });
+    }
+
+    setPopupTab(tab) {
+        if (this.state.popupTab === tab) {
+            return;
+        }
+        this._guardPeopleDirty(() => {
+            this.state.popupTab = tab;
+        });
+    }
+
+    /** Còn thay đổi chưa lưu ở tab Công việc cá nhân → hỏi trước khi rời. */
+    _guardPeopleDirty(proceed) {
+        const count = this.state.peopleDirty;
+        if (!count) {
+            proceed();
+            return;
+        }
+        this.dialog.add(ConfirmationDialog, {
+            title: "Chưa lưu thay đổi",
+            body: `Có ${count} thay đổi chưa lưu ở tab Công việc cá nhân. Rời đi và bỏ các thay đổi này?`,
+            confirmLabel: "Bỏ thay đổi",
+            cancelLabel: "Quay lại",
+            confirm: () => {
+                this.state.peopleDirty = 0;
+                proceed();
+            },
+            cancel: () => {},
+        });
+    }
+
+    _onPopupKeydown(ev) {
+        if (ev.key !== "Escape" || !this.state.expandedId) {
+            return;
+        }
+        // Đang mở hộp thoại Odoo (xác nhận, thêm công việc...) thì để hộp thoại đó xử lý Esc.
+        if (document.querySelector(".modal.show, .o_dialog")) {
+            return;
+        }
+        this.closeProjectPopup();
+    }
+
     async toggleRow(projectId) {
         if (this.state.expandedId === projectId) {
-            this.state.expandedId = false;
+            this.closeProjectPopup();
             return;
         }
         this.state.expandedId = projectId;
+        this.state.popupTab = "info";
+        this.state.peopleDirty = 0;
         if (!this.state.details[projectId]) {
             await this.loadDetail(projectId);
         }
@@ -956,7 +1172,15 @@ export class LugProjectList extends Component {
                     this.clearTrashSelection();
                     this.state.expandedId = false;
                     this.state.offset = 0;
-                    this.notification.add(`Đã xóa vĩnh viễn ${done || 0} dự án.`, { type: "success" });
+                    const doneCount = typeof done === "object" && done ? done.count : done;
+                    const skipped = (typeof done === "object" && done && done.skipped) || [];
+                    this.notification.add(`Đã xóa vĩnh viễn ${doneCount || 0} dự án.`, { type: "success" });
+                    if (skipped.length) {
+                        this.notification.add(
+                            `Giữ lại ${skipped.length} dự án nội bộ (chứa chấm công ngày nghỉ / ngày lễ): ${skipped.join(", ")}.`,
+                            { type: "warning", sticky: true }
+                        );
+                    }
                     await this.loadList();
                 } catch (error) {
                     console.error(error);
@@ -1060,7 +1284,7 @@ export class LugProjectList extends Component {
                 g.pctSum += Number(task.percent) || 0;
             }
             for (const task of stage.tasks || []) {
-                if (stateFilter && (task.state || "draft") !== stateFilter) {
+                if (stateFilter && !this.taskMatchesFilter(task, stateFilter)) {
                     continue;
                 }
                 g.tasks.push(task);
@@ -1090,7 +1314,7 @@ export class LugProjectList extends Component {
         let count = 0;
         for (const stage of (detail && detail.stages) || []) {
             for (const task of stage.tasks || []) {
-                if ((task.state || "draft") === stateKey) {
+                if (this.taskMatchesFilter(task, stateKey)) {
                     count += 1;
                 }
             }
@@ -1108,9 +1332,23 @@ export class LugProjectList extends Component {
         this.state.phaseOpen[key] = !this.state.phaseOpen[key];
     }
 
+    /** Công việc khớp nút lọc: "late" = chưa xong và quá deadline; còn lại so theo trạng thái. */
+    taskMatchesFilter(task, key) {
+        if (key === "late") {
+            return task.state !== "done" && task.timeleft?.state === "late";
+        }
+        return (task.state || "draft") === key;
+    }
+
     toggleTaskFilter(projectId, stateKey) {
-        this.state.taskFilter[projectId] =
-            this.state.taskFilter[projectId] === stateKey ? false : stateKey;
+        const next = this.state.taskFilter[projectId] === stateKey ? false : stateKey;
+        this.state.taskFilter[projectId] = next;
+        // Lọc Trễ hạn: mở sẵn mọi hạng mục để thấy ngay toàn bộ công việc trễ.
+        if (next === "late") {
+            for (const g of this.phaseGroups(this.state.details[projectId], "late")) {
+                this.state.phaseOpen[`${projectId}:${g.key}`] = true;
+            }
+        }
     }
 
     async toggleTaskDone(projectId, taskId, isDone) {

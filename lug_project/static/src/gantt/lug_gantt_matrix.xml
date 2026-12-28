@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="lug_project.LugGanttMatrix">
+        <div class="o_lug_gm">
+            <!-- Chú thích 4 màu "x" + Mở rộng / Thu gọn tất cả -->
+            <div class="o_lug_gm_bar">
+                <ul class="o_lug_gm_legend" aria-label="Chú thích trạng thái">
+                    <li t-foreach="legend" t-as="lg" t-key="lg.key" t-att-class="'is-' + lg.key">
+                        <b>x</b> <t t-esc="lg.label"/>
+                    </li>
+                </ul>
+                <div class="o_lug_gm_actions">
+                    <button type="button" class="o_lug_gm_btn is-excel" t-att-disabled="state.exporting or !rows.length"
+                            title="Xuất bảng Gantt hiện tại ra file Excel" t-on-click="exportExcel">
+                        <i t-att-class="'fa ' + (state.exporting ? 'fa-spinner fa-spin' : 'fa-file-excel-o')"/> Xuất Excel
+                    </button>
+                    <button type="button" class="o_lug_gm_btn" t-on-click="expandAll">
+                        <i class="fa fa-expand"/> Mở rộng tất cả
+                    </button>
+                    <button type="button" class="o_lug_gm_btn" t-att-disabled="allCollapsed" t-on-click="collapseAll">
+                        <i class="fa fa-compress"/> Thu gọn tất cả
+                    </button>
+                </div>
+            </div>
+            <div t-if="state.loading and !state.data" class="o_lug_gm_empty">
+                <i class="fa fa-spinner fa-spin"/> Đang tải Gantt Chart...
+            </div>
+            <div t-elif="state.error" class="o_lug_gm_empty" t-esc="state.error"/>
+            <div t-elif="!rows.length" class="o_lug_gm_empty">Chưa có công việc để hiển thị.</div>
+            <div t-else="" class="o_lug_gm_wrap">
+                <t t-set="dayList" t-value="days"/>
+                <table class="o_lug_gm_table">
+                    <thead>
+                        <tr class="o_lug_gm_months">
+                            <th rowspan="2" class="o_lug_gm_c1">Hạng mục / Công việc</th>
+                            <th rowspan="2" class="o_lug_gm_c2">Người phụ trách</th>
+                            <th rowspan="2" class="o_lug_gm_c3">Trạng thái</th>
+                            <th t-foreach="months" t-as="mon" t-key="mon.key" t-att-colspan="mon.span" class="o_lug_gm_month">
+                                <t t-esc="mon.label"/>
+                            </th>
+                        </tr>
+                        <tr class="o_lug_gm_days">
+                            <th t-foreach="dayList" t-as="day" t-key="day.iso"
+                                t-att-class="'o_lug_gm_day' + (day.weekend ? ' is-weekend' : '') + (day.sunday ? ' is-sunday' : '') + (day.today ? ' is-today' : '')"
+                                t-att-title="day.label + (day.today ? ' (hôm nay)' : '')">
+                                <b t-esc="day.day"/>
+                                <small t-esc="day.today ? 'HN' : day.wd"/>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="rows" t-as="row" t-key="row.key">
+                            <tr t-if="row.type === 'project'" class="o_lug_gm_row is-project">
+                                <td class="o_lug_gm_c1">
+                                    <button type="button" class="o_lug_gm_toggle" t-on-click="() => this.toggle(row.key)">
+                                        <i t-att-class="'fa ' + (state.collapsed[row.key] ? 'fa-chevron-right' : 'fa-chevron-down')"/>
+                                        <i class="fa fa-folder-open-o"/>
+                                        <span>[<t t-esc="row.project.code"/>] <t t-esc="row.project.name"/></span>
+                                        <em class="o_lug_gm_count"><t t-esc="row.done"/>/<t t-esc="row.total"/></em>
+                                    </button>
+                                </td>
+                                <td class="o_lug_gm_c2 o_lug_gm_muted" t-esc="row.project.store_name or ''"/>
+                                <td class="o_lug_gm_c3"/>
+                                <td t-foreach="dayList" t-as="day" t-key="day.iso"
+                                    t-att-class="'o_lug_gm_cell' + (day.weekend ? ' is-weekend' : '') + (day.today ? ' is-today' : '')"/>
+                            </tr>
+                            <tr t-elif="row.type === 'stage'" class="o_lug_gm_row is-stage">
+                                <td class="o_lug_gm_c1">
+                                    <button type="button" class="o_lug_gm_toggle" t-on-click="() => this.toggle(row.key)"
+                                            t-att-aria-expanded="state.collapsed[row.key] ? 'false' : 'true'">
+                                        <i t-att-class="'fa ' + (state.collapsed[row.key] ? 'fa-chevron-right' : 'fa-chevron-down')"/>
+                                        <span t-esc="row.stage.label"/>
+                                        <em class="o_lug_gm_count"><t t-esc="row.stage.done"/>/<t t-esc="row.stage.total"/></em>
+                                        <em t-if="row.stage.late" class="o_lug_gm_count is-late"><t t-esc="row.stage.late"/> trễ</em>
+                                    </button>
+                                </td>
+                                <td class="o_lug_gm_c2 o_lug_gm_muted"><t t-esc="row.stage.total"/> công việc</td>
+                                <td class="o_lug_gm_c3 o_lug_gm_stage_pct" t-esc="stageStatus(row.stage)"/>
+                                <td t-foreach="dayList" t-as="day" t-key="day.iso"
+                                    t-att-class="'o_lug_gm_cell' + (day.weekend ? ' is-weekend' : '') + (day.today ? ' is-today' : '')"/>
+                            </tr>
+                            <tr t-else="" class="o_lug_gm_row is-task">
+                                <td class="o_lug_gm_c1">
+                                    <button type="button" class="o_lug_gm_task" t-att-title="row.task.name"
+                                            t-on-click="() => this.openTask(row.task.id)">
+                                        <span class="o_lug_gm_stt" t-esc="row.task.stt"/>
+                                        <t t-esc="row.task.name"/>
+                                    </button>
+                                </td>
+                                <td class="o_lug_gm_c2" t-att-title="row.task.users"><span class="o_lug_gm_ellipsis" t-esc="row.task.users"/></td>
+                                <td class="o_lug_gm_c3">
+                                    <span t-att-class="'o_lug_gm_badge is-' + row.task.status" t-esc="row.task.status_label"/>
+                                </td>
+                                <t t-foreach="dayList" t-as="day" t-key="day.iso">
+                                    <td t-if="row.marks[day.iso]"
+                                        t-att-class="'o_lug_gm_cell has-x is-' + row.task.status + (day.weekend ? ' is-weekend' : '') + (day.today ? ' is-today' : '')"
+                                        t-att-title="tip(row.task, day)">x</td>
+                                    <td t-else="" t-att-class="'o_lug_gm_cell' + (day.weekend ? ' is-weekend' : '') + (day.today ? ' is-today' : '')"/>
+                                </t>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </t>
+</templates>

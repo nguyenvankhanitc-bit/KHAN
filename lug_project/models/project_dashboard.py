@@ -519,7 +519,10 @@ class ProjectProjectDashboard(models.Model):
             "gantt_today": gantt_today,
             "gantt_cal": gantt_cal,
             "progress": self._lug_progress_rows(projects),
-            "type_charts": self._lug_type_charts(projects),
+            # 4 biểu đồ Tổng quan đếm SỐ DỰ ÁN: lấy mọi dự án đang có (khớp Danh sách dự án), không lọc theo kỳ.
+            "type_charts": self._lug_type_charts(gantt_all),
+            # Hàng 4 thẻ KPI Tổng quan: cùng nguồn với 4 biểu đồ (mọi dự án đang có, kể cả chưa phân loại)
+            "overview_kpi": self._lug_overview_kpi(gantt_all, today),
             "status_pie": self._lug_status_pie(projects, today, done, overdue, total),
             "at_risk_tasks": at_risk_tasks,
             "heatmap": heatmap,
@@ -554,8 +557,16 @@ class ProjectProjectDashboard(models.Model):
                             (line.name or "").strip() or lug_stage_label(False, index),
                         ),
                     ))
+                counts = self._lug_type_chart_counts(lines.task_ids)
+                month_day = project.date_start or project.lug_deadline or project.date or (
+                    project.create_date and project.create_date.date())
                 rows.append(dict(
-                    self._lug_type_chart_counts(lines.task_ids),
+                    counts,
+                    # Tháng của dự án (theo Ngày bắt đầu) cho dropdown "Tháng" trên từng biểu đồ
+                    month=month_day.strftime("%Y-%m") if month_day else "",
+                    # Trạng thái dự án (biểu đồ đếm số dự án) + tiến độ công việc của dự án
+                    run_state=self._lug_project_run_state(project, counts),
+                    pct=self._lug_project_task_pct(counts),
                     id=project.id,
                     name=project._lug_project_title(),
                     code=project.lug_code or "",
@@ -569,6 +580,44 @@ class ProjectProjectDashboard(models.Model):
                 "projects": rows,
             })
         return charts
+
+    @api.model
+    def _lug_overview_kpi(self, projects, today):
+        """Tổng số / Hoàn thành / Đang triển khai / Trễ hạn — mỗi dự án đếm đúng 1 lần.
+        Tổng = mọi dự án đang có (= tổng 4 loại + dự án chưa phân loại), khớp Danh sách dự án."""
+        done = running = late = 0
+        for project in projects:
+            lines = project.sudo().stage_line_ids
+            state = self._lug_project_run_state(project, self._lug_type_chart_counts(lines.task_ids))
+            if state == "done":
+                done += 1
+            elif state == "running":
+                running += 1
+            deadline = project.lug_deadline or project.date
+            if state != "done" and deadline and deadline < today:
+                late += 1
+        return {"total": len(projects), "done": done, "running": running, "late": late}
+
+    @api.model
+    def _lug_project_task_pct(self, counts):
+        """% tiến độ công việc của dự án: Hoàn thành = 100%, Đang làm = 50%, Chưa làm = 0% (trung bình theo đầu việc)."""
+        total = counts["done"] + counts["progress"] + counts["todo"]
+        if not total:
+            return 0
+        return int(round((counts["done"] + 0.5 * counts["progress"]) * 100.0 / total))
+
+    @api.model
+    def _lug_project_run_state(self, project, counts):
+        """Trạng thái dự án cho biểu đồ Tổng quan.
+        - done    (Hoàn thành): dự án ở trạng thái Hoàn thành, hoặc mọi công việc đã Hoàn thành (tiến độ 100%).
+        - running (Đang chạy) : đã có công việc Hoàn thành / Đang làm (tiến độ > 0% và < 100%).
+        - todo    (Chưa chạy) : chưa có công việc nào bắt đầu (tiến độ 0%), kể cả dự án chưa có công việc."""
+        total = counts["done"] + counts["progress"] + counts["todo"]
+        if (project.lug_workflow_state or "") == "done" or (total and counts["done"] == total):
+            return "done"
+        if counts["done"] or counts["progress"]:
+            return "running"
+        return "todo"
 
     @api.model
     def _lug_type_chart_counts(self, tasks):
@@ -2405,6 +2454,8 @@ class ProjectProjectDashboard(models.Model):
                 "type": base["type"],
                 "manager_name": (base["manager"] or {}).get("name") or "—",
                 "store_name": base["store_name"],
+                "date_start": self._lug_fmt_date(project.date_start) if project.date_start else "",
+                "date_end": self._lug_fmt_date(project.date) if project.date else "",
                 "status": base["status"],
                 "status_label": base["status_label"],
                 "deadline_badge": base["deadline_badge"] or "Chưa đặt hạn",

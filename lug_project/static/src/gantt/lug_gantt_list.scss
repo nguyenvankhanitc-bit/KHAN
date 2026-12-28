@@ -1,0 +1,77 @@
+// Gantt Chart: danh sách dự án + popup biểu đồ
+.o_lug_gl {
+    .o_lug_gl_bar { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+    .o_lug_gl_search {
+        display: flex; align-items: center; gap: 8px; flex: 0 1 420px;
+        border: 1px solid #d1d5db; border-radius: 8px; padding: 6px 10px; background: #fff;
+        i { color: #94a3b8; }
+        input { border: 0; outline: none; flex: 1; font-size: 13px; background: transparent; }
+    }
+    .o_lug_gl_hint { color: #64748b; font-size: 12px; }
+    .o_lug_gl_empty { padding: 32px; text-align: center; color: #64748b; }
+    .o_lug_gl_wrap { overflow-x: auto; border: 1px solid #e5e7eb; border-radius: 10px; }
+    .o_lug_gl_table {
+        width: 100%; border-collapse: collapse; font-size: 13px;
+        th { background: #ede9fe; color: #3b0764; font-weight: 700; padding: 9px 10px; border-bottom: 1px solid #ddd6fe; white-space: nowrap; }
+        td { padding: 9px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    }
+    .o_lug_gl_row { cursor: pointer; &:hover td { background: #f5f3ff; } }
+    .o_lug_gl_code { color: #4c1d95; white-space: nowrap; }
+    .o_lug_gl_name { font-weight: 600; color: #111827; }
+    .o_lug_gl_tl {
+        display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+        background: #f1f5f9; color: #475569;
+        &.is-done { background: #dcfce7; color: #166534; }
+        &.is-late { background: #fee2e2; color: #b91c1c; }
+        &.is-ok, &.is-progress, &.is-safe { background: #dcfce7; color: #166534; }
+        &.is-warn, &.is-soon { background: #fef3c7; color: #92400e; }
+    }
+    .o_lug_gl_prog { display: flex; align-items: center; gap: 8px; }
+    .o_lug_gl_prog_bar {
+        flex: 1; height: 8px; border-radius: 999px; background: #e5e7eb; overflow: hidden;
+        span { display: block; height: 100%; background: linear-gradient(90deg, #22c55e, #16a34a); }
+    }
+    .o_lug_gl_prog_txt { white-space: nowrap; font-size: 12px; color: #334155; }
+    .o_lug_gl_late {
+        display: inline-block; min-width: 26px; padding: 1px 8px; border-radius: 999px;
+        background: #fee2e2; color: #b91c1c; font-weight: 700;
+    }
+    .o_lug_gl_btn {
+        border: 1px solid #c4b5fd; background: #fff; color: #5b21b6; border-radius: 8px;
+        padding: 4px 10px; font-weight: 600; font-size: 12px; white-space: nowrap;
+        &:hover { background: #f5f3ff; }
+    }
+}
+
+// Popup nằm dưới thanh menu Odoo, như popup dự án
+.o_lug_gl_backdrop {
+    position: fixed; top: calc(46px / 0.9); left: 0; right: 0; bottom: 0;
+    background: rgba(15, 23, 42, 0.45); z-index: 1040;
+}
+.o_lug_gl_popup {
+    position: fixed; top: calc(52px / 0.9); left: 8px; right: 8px; bottom: 8px; z-index: 1041;
+    background: #fff; border-radius: 12px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.35);
+    display: flex; flex-direction: column; overflow: hidden;
+
+    .o_lug_gl_phead {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        padding: 10px 16px; border-bottom: 1px solid #e5e7eb; background: #faf5ff;
+    }
+    .o_lug_gl_ptitle {
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; font-size: 14px;
+        > i { color: #6d28d9; }
+        > b { color: #4c1d95; }
+        > span:not(.o_lug_gl_chip) { font-weight: 700; text-transform: uppercase; color: #111827; }
+    }
+    .o_lug_gl_chip {
+        display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; font-size: 12px;
+        &.is-store { background: #ede9fe; color: #5b21b6; }
+        &.is-start { background: #e0f2fe; color: #075985; }
+        &.is-end { background: #fef3c7; color: #92400e; }
+    }
+    .o_lug_gl_close {
+        width: 32px; height: 32px; border-radius: 50%; border: 1px solid #e5e7eb; background: #fff; flex: none;
+        &:hover { background: #fee2e2; color: #b91c1c; }
+    }
+    .o_lug_gl_pbody { flex: 1; min-height: 0; overflow: auto; padding: 12px 16px; }
+}

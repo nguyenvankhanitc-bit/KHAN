@@ -1,0 +1,185 @@
+/* Nhập / Xuất Excel — Cấu hình Công việc dự án Event / Công việc in tem */
+.o_lug_io_btn {
+    white-space: nowrap;
+    .fa { color: #7c3aed; }
+}
+
+.o_lug_io_dialog {
+    .modal-body { padding: 1rem 1.25rem; }
+
+    .o_lug_io_steps {
+        display: flex;
+        gap: 0.5rem;
+        list-style: none;
+        margin: 0 0 1rem;
+        padding: 0;
+        li {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            border-radius: 0.6rem;
+            background: #f3f4f6;
+            color: #6b7280;
+            font-weight: 600;
+            b {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 1.5rem;
+                height: 1.5rem;
+                border-radius: 50%;
+                background: #d1d5db;
+                color: #fff;
+                font-size: 0.8rem;
+            }
+            &.is-active { background: #ede9fe; color: #4c1d95; b { background: #7c3aed; } }
+            &.is-done { background: #ecfdf5; color: #047857; b { background: #10b981; } }
+        }
+    }
+    .o_lug_io_alert { margin-bottom: 0.75rem; padding: 0.55rem 0.8rem; }
+
+    .o_lug_io_drop {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 1.6rem 1rem;
+        border: 2px dashed #c4b5fd;
+        border-radius: 0.9rem;
+        background: #faf8ff;
+        cursor: pointer;
+        text-align: center;
+        transition: background 0.15s, border-color 0.15s;
+        .fa { font-size: 2.2rem; color: #7c3aed; }
+        b { color: #1e1b4b; }
+        small { color: #6b7280; }
+        &:hover, &.is-drag { background: #f1ecff; border-color: #7c3aed; }
+        &.has-file { border-style: solid; border-color: #10b981; background: #f0fdf4; .fa { color: #16a34a; } }
+    }
+    .o_lug_io_tpl {
+        display: flex;
+        gap: 0.5rem;
+        align-items: baseline;
+        margin: 0.75rem 0 1rem;
+        color: #475569;
+        .fa { color: #7c3aed; }
+        a { font-weight: 700; color: #6d28d9; }
+    }
+    .o_lug_io_modes {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.75rem;
+    }
+    .o_lug_io_mode {
+        display: flex;
+        gap: 0.6rem;
+        align-items: flex-start;
+        padding: 0.75rem 0.85rem;
+        border: 1px solid #e5e7eb;
+        border-radius: 0.75rem;
+        cursor: pointer;
+        input { margin-top: 0.2rem; accent-color: #7c3aed; }
+        b { display: block; color: #1e1b4b; }
+        small { display: block; margin-top: 0.2rem; color: #6b7280; line-height: 1.35; }
+        &.is-on { border-color: #7c3aed; background: #f5f3ff; box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.15); }
+        &.is-warn.is-on { border-color: #f59e0b; background: #fffbeb; box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.15); }
+        &.is-off { opacity: 0.5; cursor: not-allowed; }
+    }
+
+    .o_lug_io_sum {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+        gap: 0.6rem;
+        margin-bottom: 0.75rem;
+        > div {
+            padding: 0.6rem 0.8rem;
+            border-radius: 0.75rem;
+            b { display: block; font-size: 1.4rem; font-weight: 800; line-height: 1.1; }
+            small { color: #475569; }
+        }
+        .is-create { background: #e6f8ef; b { color: #15803d; } }
+        .is-update { background: #eff6ff; b { color: #1d4ed8; } }
+        .is-same { background: #f3f4f6; b { color: #4b5563; } }
+        .is-error { background: #feecec; b { color: #b91c1c; } }
+        .is-archive { background: #fff3e2; b { color: #c2410c; } }
+    }
+    .o_lug_io_tag {
+        display: inline-block;
+        margin: 0.15rem 0.25rem 0 0;
+        padding: 0 0.45rem;
+        border-radius: 999px;
+        background: #fff;
+        border: 1px solid #fcd34d;
+        font-size: 0.8rem;
+    }
+    .o_lug_io_chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        margin-bottom: 0.5rem;
+    }
+    .o_lug_io_chip {
+        padding: 0.2rem 0.7rem;
+        border: 1px solid #e5e7eb;
+        border-radius: 999px;
+        background: #fff;
+        color: #334155;
+        font-size: 0.82rem;
+        b { margin-left: 0.25rem; }
+        &.is-on { border-color: #7c3aed; background: #7c3aed; color: #fff; }
+        &.is-error:not(.is-on) { border-color: #fecaca; color: #b91c1c; }
+    }
+    .o_lug_io_table {
+        max-height: 48vh;
+        overflow: auto;
+        border: 1px solid #eef0f5;
+        border-radius: 0.6rem;
+        table { margin: 0; }
+        thead th {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            background: #5b21b6;
+            color: #fff;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        tr.is-section td { background: #f5f3ff; font-weight: 700; }
+        tr.is-error td { background: #fff5f5; }
+        td { vertical-align: top; }
+    }
+    .o_lug_io_name { min-width: 18rem; }
+    .o_lug_io_msg { min-width: 14rem; color: #475569; font-size: 0.85rem; }
+    .o_lug_io_sect {
+        margin-left: 0.4rem;
+        padding: 0 0.4rem;
+        border-radius: 0.3rem;
+        background: #ddd6fe;
+        color: #4c1d95;
+        font-size: 0.72rem;
+    }
+    .o_lug_io_badge {
+        display: inline-block;
+        padding: 0.05rem 0.55rem;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        white-space: nowrap;
+        &.is-create { background: #dcfce7; color: #15803d; }
+        &.is-update { background: #dbeafe; color: #1d4ed8; }
+        &.is-same, &.is-skip { background: #f3f4f6; color: #4b5563; }
+        &.is-error { background: #fee2e2; color: #b91c1c; }
+    }
+    .o_lug_io_done {
+        padding: 2rem 1rem;
+        text-align: center;
+        .fa { font-size: 3rem; color: #10b981; }
+        h3 { margin: 0.6rem 0 0.3rem; color: #1e1b4b; }
+        p { color: #475569; }
+    }
+}
+@media (max-width: 768px) {
+    .o_lug_io_dialog .o_lug_io_modes { grid-template-columns: 1fr; }
+}

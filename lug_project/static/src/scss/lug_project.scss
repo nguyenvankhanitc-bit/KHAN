@@ -1,6 +1,6 @@
 /* lps-ui: edge-ruler-v5 sidebar-dwd */
 .o_dialog .o_lug_project_intake {
-    min-width: 720px;
+    min-width: unquote("min(720px, calc(100vw - 32px))");
 }
 
 .o_lug_project_intake .o_notebook {
@@ -388,6 +388,34 @@
         }
     }
 
+    /* Bảng vừa khung (kể cả khi nằm trong trang Dự án có sidebar): cột Tiêu đề co giãn,
+       chữ dài tự xuống dòng, không còn thanh cuộn ngang. */
+    table-layout: fixed !important;
+    width: 100% !important;
+
+    /* Tiêu đề công việc hẹp lại (~45% bảng), Người phụ trách / Định biên rộng ra phần còn lại. */
+    > thead > tr > th[data-name="name"] {
+        width: 45% !important;
+    }
+    > thead > tr > th[data-name="user_ids"] {
+        width: auto !important;
+    }
+    > thead > tr > th[data-name="duration"] {
+        width: 10% !important;
+    }
+    > thead > tr > th[data-name="lug_store_accountant"],
+    > thead > tr > th[data-name="lug_intem_duration"] {
+        width: 100px !important;
+    }
+    /* Cột nút "Mục con": đủ rộng, không bị cắt. */
+    > thead > tr > th.o_list_button {
+        width: 110px !important;
+    }
+    > tbody > tr > td.o_list_button {
+        white-space: nowrap;
+        overflow: visible;
+    }
+
     /* Tiêu đề dài thì xuống dòng thay vì bị cắt. */
     .o_data_cell[name="name"] {
         overflow: visible !important;
@@ -403,9 +431,13 @@
         text-align: center;
     }
 
-    /* Dòng tiêu đề nhóm (decoration-bf). */
+    /* Dòng tiêu đề nhóm La Mã (I, II, III...; decoration-bf): nền tím nhạt, chữ tím đậm. */
     > tbody > tr.o_data_row.fw-bold > td {
-        background-color: #f1f5f9;
+        background-color: #ede9fe !important;
+        color: #4c1d95 !important;
         box-shadow: none;
+    }
+    > tbody > tr.o_data_row.fw-bold > td.o_data_cell[name="stt"] {
+        background-color: #ddd6fe !important;
     }
 }

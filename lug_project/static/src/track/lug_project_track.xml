@@ -28,10 +28,10 @@
                 </button>
                 <div class="o_lug_plist_pager">
                     <span t-esc="pagerLabel"/>
-                    <button type="button" class="o_lug_plist_pg" t-att-disabled="!canPrev" t-on-click="prevPage">
+                    <button type="button" class="o_lug_plist_pg" aria-label="Trang trước" title="Trang trước" t-att-disabled="!canPrev" t-on-click="prevPage">
                         <i class="fa fa-angle-left"/>
                     </button>
-                    <button type="button" class="o_lug_plist_pg" t-att-disabled="!canNext" t-on-click="nextPage">
+                    <button type="button" class="o_lug_plist_pg" aria-label="Trang sau" title="Trang sau" t-att-disabled="!canNext" t-on-click="nextPage">
                         <i class="fa fa-angle-right"/>
                     </button>
                 </div>

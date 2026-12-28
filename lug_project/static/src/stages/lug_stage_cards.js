@@ -9,7 +9,8 @@ import { useService } from "@web/core/utils/hooks";
 import { X2ManyField, x2ManyField } from "@web/views/fields/x2many/x2many_field";
 import { lugRoman } from "../lug_roman";
 
-const HEADER_COLORS = ["#7c3aed", "#2563eb", "#059669", "#d97706", "#db2777", "#0891b2"];
+// Thanh tiêu đề mọi giai đoạn dùng chung màu xanh lá (theo yêu cầu)
+const HEADER_COLORS = ["linear-gradient(90deg, #15803d 0%, #22c55e 100%)"];
 
 const DEFAULT_STAGE_NAMES = new Set([
     "CHUẨN BỊ & KHẢO SÁT",
@@ -124,7 +125,12 @@ export class LugStageCardsField extends X2ManyField {
     /** Đổi Loại dự án / Ngày bắt đầu / Ngày kết thúc thì tải lại bản xem trước. */
     _templateKey() {
         const data = this.props.record.data;
-        return [this._templateTypeId(), this._dateArg(data.date_start), this._dateArg(data.date)].join("|");
+        return [
+            this._templateTypeId(),
+            this._dateArg(data.date_start),
+            this._dateArg(data.date),
+            many2oneId(data.lug_store_id) || "",
+        ].join("|");
     }
 
     async _loadTemplate() {
@@ -135,6 +141,7 @@ export class LugStageCardsField extends X2ManyField {
                   typeId,
                   this._dateArg(this.props.record.data.date_start),
                   this._dateArg(this.props.record.data.date),
+                  many2oneId(this.props.record.data.lug_store_id) || false,
               ])
             : [];
         if (typeId === this._templateTypeId() && key === this._templateKey()) {

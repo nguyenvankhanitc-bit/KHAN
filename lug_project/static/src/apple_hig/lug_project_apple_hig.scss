@@ -1,0 +1,786 @@
+/* ==========================================================================
+ * LUG Project (Quản lý Dự án) — Apple Human Interface Guidelines (HIG) Layer
+ * Scoped strictly to lug_project containers so other Odoo modules are
+ * completely unaffected.
+ *
+ * Contrast ratios (WCAG AA >= 4.5:1) verified via apple-design/scripts/contrast.mjs:
+ *  - #1d1d1f on #ffffff (--lp-label):              16.83:1
+ *  - rgba(60, 60, 67, 0.73) on #ffffff:             4.88:1
+ *  - rgba(60, 60, 67, 0.73) on #f2f2f7:             4.59:1
+ *  - rgba(60, 60, 67, 0.76) on #ffffff (hint):      5.31:1
+ *  - #ffffff on #0071ec (--lp-accent-fill):         4.59:1
+ *  - #0062ce on #ffffff (--lp-accent-text):         5.77:1
+ *  - #ffffff on #de332a (--lp-red-fill):            4.55:1
+ *  - #ffffff on #15803d (--lp-green-fill):          5.02:1
+ *  - #ffffff on #b45309 (--lp-orange-fill):         5.02:1
+ *  - #c81e1e on #fdecec (--lp-red-text on soft):    5.02:1
+ *  - #15803d on #eaf9ee (--lp-green-text on soft):  4.61:1
+ *  - #b45309 on #fff4e5 (--lp-orange-text on soft): 4.62:1
+ *  - #3c3c43 on #efeff4 (--lp-gray-text on soft):   9.55:1
+ * ========================================================================== */
+
+.o_lug_project_shell,
+.o_lug_plist,
+.o_lug_intake_form,
+.o_lug_project_intake,
+.o_lug_ab,
+.o_lug_gm,
+.o_lug_gl,
+.o_lpr,
+.o_lps_app_perm,
+.o_lug_export_modal_backdrop,
+.o_lug_task_board,
+.o_lug_stage_cards,
+.o_lug_ptrack {
+    /* Semantic Surfaces (Apple iOS/macOS grouped hierarchy — color.md) */
+    --lp-bg: #ffffff;
+    --lp-bg-grouped: #f2f2f7;
+    --lp-bg-cell: #ffffff;
+    --lp-bg-elevated: #f2f2f7;
+    --lp-sidebar-bg: rgba(246, 246, 249, 0.92);
+
+    /* Semantic Labels */
+    --lp-label: #1d1d1f;
+    --lp-label-2: rgba(60, 60, 67, 0.73);
+    --lp-placeholder: rgba(60, 60, 67, 0.76);
+    --lp-label-3: rgba(60, 60, 67, 0.36);
+    --lp-separator: rgba(60, 60, 67, 0.16);
+    --lp-separator-strong: rgba(60, 60, 67, 0.28);
+
+    /* Semantic Fills */
+    --lp-fill: rgba(120, 120, 128, 0.18);
+    --lp-fill-2: rgba(120, 120, 128, 0.10);
+    --lp-segment-track: rgba(118, 118, 128, 0.12);
+    --lp-segment-selected: #ffffff;
+
+    /* System Accent & Status Colors (WCAG AA >= 4.5:1) */
+    --lp-accent: #007aff;
+    --lp-accent-fill: #0071ec;
+    --lp-accent-text: #0062ce;
+    --lp-accent-soft: rgba(0, 113, 236, 0.10);
+
+    --lp-red: #ff3b30;
+    --lp-red-fill: #de332a;
+    --lp-red-soft: #fdecec;
+    --lp-red-text: #c81e1e;
+
+    --lp-green: #34c759;
+    --lp-green-fill: #15803d;
+    --lp-green-soft: #eaf9ee;
+    --lp-green-text: #15803d;
+
+    --lp-orange: #ff9500;
+    --lp-orange-fill: #b45309;
+    --lp-orange-soft: #fff4e5;
+    --lp-orange-text: #b45309;
+
+    --lp-gray: #8e8e93;
+    --lp-gray-soft: #efeff4;
+    --lp-gray-text: #3c3c43;
+
+    /* Liquid Glass (Functional Layer Only: Topbar, Sticky Headers) */
+    --lp-glass-bg: rgba(255, 255, 255, 0.78);
+    --lp-glass-border: rgba(60, 60, 67, 0.14);
+    --lp-glass-highlight: rgba(255, 255, 255, 0.85);
+
+    /* Typography — Apple System Font Stack (typography.md) */
+    --lp-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+    /* Radii, Shadows & Motion */
+    --lp-radius-sm: 8px;
+    --lp-radius-md: 12px;
+    --lp-radius-lg: 16px;
+    --lp-radius-pill: 999px;
+    --lp-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 0 0 0.5px rgba(60, 60, 67, 0.10);
+    --lp-shadow-elevated: 0 4px 16px rgba(0, 0, 0, 0.08), 0 0 0 0.5px rgba(60, 60, 67, 0.12);
+    --lp-ease: cubic-bezier(0.32, 0.72, 0, 1);
+
+    /* Map legacy tokens cleanly to Apple HIG tokens */
+    --lps-purple: var(--lp-accent-fill);
+    --lps-purple-2: var(--lp-accent-text);
+    --lps-blue: var(--lp-accent-fill);
+    --lps-bg: var(--lp-bg-grouped);
+    --lps-line: var(--lp-separator);
+    --lps-ink: var(--lp-label);
+    --lps-muted: var(--lp-label-2);
+
+    --lpl-bg: var(--lp-bg-grouped);
+    --lpl-bg-row: var(--lp-bg-cell);
+    --lpl-bg-row-alt: #f8f8fa;
+    --lpl-bg-panel: var(--lp-bg-cell);
+    --lpl-line: var(--lp-separator);
+    --lpl-ink: var(--lp-label);
+    --lpl-muted: var(--lp-label-2);
+    --lpl-purple: var(--lp-accent-fill);
+    --lpl-purple-2: var(--lp-accent-text);
+    --lpl-code: var(--lp-accent-text);
+    --lpl-green: var(--lp-green-fill);
+    --lpl-blue: var(--lp-accent-fill);
+    --lpl-red: var(--lp-red-fill);
+
+    font-family: var(--lp-font);
+    color: var(--lp-label);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+
+    /* Global Accessible Keyboard Focus Ring (accessibility.md > Speech) */
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible,
+    [tabindex]:focus-visible {
+        outline: 2px solid var(--lp-accent) !important;
+        outline-offset: 2px;
+        border-radius: var(--lp-radius-sm);
+    }
+}
+
+/* ==========================================================================
+ * 1. App Shell — Liquid Glass Topbar & Calm macOS Sidebar
+ * ========================================================================== */
+.o_action_manager > .o_lug_project_shell.o_action,
+.o_lug_project_shell {
+    background: var(--lp-bg-grouped);
+    color: var(--lp-label);
+    font-family: var(--lp-font);
+
+    /* Functional Layer: Liquid Glass Topbar (liquid-glass.md, toolbars.md) */
+    .o_lps_topbar {
+        background: var(--lp-glass-bg);
+        -webkit-backdrop-filter: blur(24px) saturate(180%);
+        backdrop-filter: blur(24px) saturate(180%);
+        color: var(--lp-label);
+        border-bottom: 1px solid var(--lp-glass-border);
+        box-shadow: inset 0 1px 0 var(--lp-glass-highlight);
+    }
+
+    .o_lps_topbar_burger {
+        background: var(--lp-fill-2);
+        color: var(--lp-label);
+        border-radius: var(--lp-radius-sm);
+        transition: background 0.15s var(--lp-ease), transform 0.12s var(--lp-ease);
+
+        &:hover {
+            background: var(--lp-fill);
+            color: var(--lp-label);
+        }
+
+        &:active {
+            transform: scale(0.95);
+        }
+    }
+
+    .o_lps_topbar_brand {
+        color: var(--lp-label);
+        letter-spacing: -0.01em;
+        transition: background 0.15s var(--lp-ease);
+
+        &:hover {
+            background: var(--lp-fill-2);
+        }
+    }
+
+    .o_lps_topbar_logo {
+        border: 0.5px solid var(--lp-separator);
+    }
+
+    .o_lps_topbar_org {
+        strong {
+            font-size: 0.875rem; /* 14px */
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            color: var(--lp-label);
+        }
+
+        small {
+            font-size: 0.75rem; /* 12px — raised from 0.66rem */
+            font-weight: 500;
+            color: var(--lp-label-2);
+        }
+    }
+
+    .o_lps_topbar_module {
+        background: var(--lp-accent-soft);
+        color: var(--lp-accent-text);
+        font-size: 0.75rem; /* 12px */
+        font-weight: 700;
+        letter-spacing: 0.02em;
+    }
+
+    .o_lps_topbar_link {
+        color: var(--lp-label-2);
+        font-size: 0.8125rem; /* 13px macOS default */
+        font-weight: 600;
+        border-radius: var(--lp-radius-sm);
+        transition: background 0.15s var(--lp-ease), color 0.15s var(--lp-ease);
+
+        &:hover {
+            background: var(--lp-fill-2);
+            color: var(--lp-label);
+        }
+
+        &.is-active {
+            background: var(--lp-accent-soft);
+            color: var(--lp-accent-text);
+            box-shadow: none;
+        }
+    }
+
+    /* Fix 2.28:1 contrast failure on #22c55e avatar -> #15803d (5.02:1) */
+    .o_lps_topbar_avatar {
+        background: var(--lp-green-fill);
+        color: #ffffff;
+        font-size: 0.8125rem;
+    }
+
+    .o_lps_topbar_username {
+        color: var(--lp-label);
+        font-size: 0.8125rem; /* 13px */
+        font-weight: 600;
+    }
+
+    .o_lps_topbar_login,
+    .o_lps_topbar_role,
+    .o_lps_topbar_company {
+        font-size: 0.75rem; /* 12px — raised from 0.66–0.68rem */
+        font-weight: 500;
+        color: var(--lp-label-2);
+    }
+
+    /* Calm macOS Sidebar (sidebars.md) */
+    .o_lps_rail {
+        background: var(--lp-sidebar-bg);
+        color: var(--lp-label);
+        border-right: 1px solid var(--lp-separator);
+    }
+
+    .o_lps_rail_brand {
+        color: var(--lp-label);
+
+        span {
+            font-size: 0.8125rem; /* 13px */
+            font-weight: 700;
+            letter-spacing: -0.01em;
+
+            small {
+                font-size: 0.72rem; /* ~11.5px — raised from 0.58rem (9.28px) */
+                font-weight: 500;
+                color: var(--lp-label-2);
+                opacity: 1;
+            }
+        }
+    }
+
+    .o_lps_rail_item {
+        color: var(--lp-label);
+        font-size: 0.8125rem; /* 13px */
+        font-weight: 500;
+        min-height: 36px;
+        border-radius: var(--lp-radius-sm);
+        transition: background 0.15s var(--lp-ease), color 0.15s var(--lp-ease);
+
+        i {
+            color: var(--lp-label-2);
+        }
+
+        &:hover {
+            background: var(--lp-fill-2);
+            color: var(--lp-label);
+        }
+
+        &.is-active {
+            background: var(--lp-accent-soft);
+            color: var(--lp-accent-text);
+            font-weight: 600;
+
+            i {
+                color: var(--lp-accent-text);
+            }
+        }
+    }
+
+    /* Fix 3.76:1 badge (#ef4444) -> #de332a (4.55:1) and raise font size */
+    .o_lps_rail_badge,
+    .o_lps_badge {
+        background: var(--lp-red-fill);
+        color: #ffffff;
+        font-size: 0.75rem; /* 12px */
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Content Canvas */
+    &.is-plist-mode .o_lps_content,
+    .o_lps_content {
+        background: var(--lp-bg-grouped);
+    }
+
+    /* Dashboard Cards & Typography Floor */
+    .o_lps_card {
+        background: var(--lp-bg-cell);
+        border: 0.5px solid var(--lp-separator);
+        border-radius: var(--lp-radius-md);
+        box-shadow: var(--lp-shadow-card);
+    }
+
+    .o_lps_card_head {
+        border-bottom: 0.5px solid var(--lp-separator);
+
+        h3,
+        strong {
+            color: var(--lp-label);
+            letter-spacing: -0.01em;
+        }
+    }
+
+    /* Fix sub-minimum font sizes and #94a3b8 (2.56:1) contrast in Dashboard */
+    .o_lps_dash {
+        p,
+        small,
+        em {
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    .o_lps_kpi p,
+    .o_lps_pc_card small,
+    .o_lps_tc_legend.o_lps_pc_legend,
+    .o_lps_gantt_days em,
+    .o_lps_pt em {
+        font-size: 0.75rem; /* 12px — raised from 0.56–0.70rem */
+    }
+
+    .o_lps_pc_donut small,
+    .o_lps_donut_center small {
+        font-size: 0.72rem; /* ~11.5px — raised from 0.56rem (8.96px) */
+        color: var(--lp-label-2);
+    }
+
+    .o_lps_gantt_name_row em,
+    .o_lps_card small {
+        font-size: 0.75rem;
+        color: var(--lp-label-2);
+    }
+
+    .o_lps_gantt_toggle {
+        font-size: 11px;
+        min-width: 22px;
+        min-height: 22px;
+        color: var(--lp-label);
+        border-color: var(--lp-separator-strong);
+    }
+}
+
+/* Responsive bottom grid on narrow viewports (layout.md > Adaptability) */
+@media (max-width: 960px) {
+    .o_lps_widget_grid--bottom {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+/* ==========================================================================
+ * 2. Project List, Flow, People & Track Views
+ * ========================================================================== */
+.o_lug_plist,
+.o_lug_ptrack {
+    background: var(--lp-bg-grouped);
+    color: var(--lp-label);
+    font-family: var(--lp-font);
+
+    .o_lug_plist_toolbar {
+        background: var(--lp-bg-cell);
+        border-bottom: 1px solid var(--lp-separator);
+        padding: 12px 16px;
+        gap: 10px;
+    }
+
+    .o_lug_plist_btn {
+        min-height: 34px;
+        border-radius: var(--lp-radius-sm);
+        font-size: 0.8125rem; /* 13px */
+        font-weight: 600;
+        transition: background 0.15s var(--lp-ease), transform 0.12s var(--lp-ease), border-color 0.15s var(--lp-ease);
+
+        &:active {
+            transform: scale(0.97);
+        }
+
+        &--primary {
+            background: var(--lp-accent-fill);
+            color: #ffffff;
+            box-shadow: 0 1px 2px rgba(0, 113, 236, 0.25);
+
+            &:hover {
+                background: var(--lp-accent-text);
+            }
+        }
+
+        &--ghost {
+            background: var(--lp-bg-cell);
+            color: var(--lp-label);
+            border: 1px solid var(--lp-separator-strong);
+
+            &:hover {
+                background: var(--lp-fill-2);
+            }
+        }
+
+        &--export {
+            background: var(--lp-bg-cell);
+            color: var(--lp-red-text);
+            border: 1px solid var(--lp-red-fill);
+
+            &:hover {
+                background: var(--lp-red-soft);
+            }
+        }
+    }
+
+    /* Search field — Fix #94a3b8 (2.56:1) placeholder & icon contrast */
+    .o_lug_plist_search {
+        background: var(--lp-fill-2);
+        border: 1px solid transparent;
+        border-radius: var(--lp-radius-sm);
+        box-shadow: none;
+        min-height: 36px;
+        color: var(--lp-label-2);
+        transition: background 0.15s var(--lp-ease), border-color 0.15s var(--lp-ease);
+
+        &:focus-within {
+            background: var(--lp-bg-cell);
+            border-color: var(--lp-accent);
+            box-shadow: 0 0 0 3px var(--lp-accent-soft);
+        }
+
+        i {
+            color: var(--lp-label-2);
+        }
+
+        input {
+            color: var(--lp-label);
+            font-size: 0.875rem;
+
+            &::placeholder {
+                color: var(--lp-placeholder);
+            }
+        }
+    }
+
+    .o_lug_plist_pg {
+        min-width: 32px;
+        min-height: 32px;
+        border-radius: var(--lp-radius-sm);
+        border-color: var(--lp-separator-strong);
+        color: var(--lp-label);
+        transition: background 0.14s var(--lp-ease);
+
+        &:hover:not(:disabled) {
+            background: var(--lp-fill-2);
+        }
+    }
+
+    .o_lug_plist_muted {
+        color: var(--lp-label-2);
+    }
+
+    /* Calm Grouped Table (lists-and-tables.md) */
+    .o_lug_plist_table {
+        border-radius: var(--lp-radius-md);
+        box-shadow: var(--lp-shadow-card);
+        border: 0.5px solid var(--lp-separator);
+
+        thead th {
+            background: #f5f5f7;
+            color: var(--lp-gray-text);
+            font-size: 12px; /* Raised from 10px */
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            border-bottom: 1px solid var(--lp-separator-strong);
+        }
+
+        tbody td {
+            border-bottom: 0.5px solid var(--lp-separator);
+            color: var(--lp-label);
+        }
+
+        tbody tr:hover td {
+            background: rgba(0, 122, 255, 0.04);
+        }
+    }
+
+    /* Raise 10px badges/captions across list/flow/people to >= 11px */
+    .o_lug_dash_phases_cap,
+    .o_lug_plist_badge,
+    .o_lug_ptab_cnt {
+        font-size: 11px;
+    }
+
+    .o_lug_ptrack_hint {
+        color: var(--lp-label-2);
+    }
+}
+
+/* ==========================================================================
+ * 3. Intake Form — Fix 2.28:1 Green Gradient Band & Responsive Width
+ * ========================================================================== */
+.o_dialog .o_lug_project_intake {
+    min-width: unquote("min(720px, calc(100vw - 32px))");
+}
+
+.o_form_view.o_lug_intake_form.o_lug_intake_form {
+    font-family: var(--lp-font);
+    color: var(--lp-label);
+
+    .o_lug_card {
+        background: var(--lp-bg-cell);
+        border: 0.5px solid var(--lp-separator) !important;
+        border-radius: var(--lp-radius-md);
+        box-shadow: var(--lp-shadow-card);
+    }
+
+    /* Replace low-contrast #22c55e (2.28:1) gradient with calm elevated header (16.83:1) */
+    .o_lug_card h3.o_lug_card_band {
+        background: #f5f5f7;
+        color: var(--lp-label) !important;
+        border-bottom: 1px solid var(--lp-separator);
+        border-top: 3px solid var(--lp-accent-fill);
+        font-size: 0.9375rem !important; /* 15px */
+        font-weight: 700;
+        letter-spacing: -0.01em;
+
+        .fa {
+            color: var(--lp-accent-text);
+        }
+    }
+
+    .o_lug_k {
+        color: var(--lp-label) !important;
+        font-size: 0.8125rem !important; /* 13px */
+        font-weight: 600 !important;
+
+        .fa {
+            color: var(--lp-label-2);
+        }
+    }
+
+    .o_lug_kv_sep {
+        background: var(--lp-separator);
+    }
+
+    .o_lug_kv:not(.o_lug_kv_file) > .o_field_widget {
+        border-color: var(--lp-separator-strong);
+        border-radius: var(--lp-radius-sm);
+        transition: border-color 0.15s var(--lp-ease), box-shadow 0.15s var(--lp-ease);
+
+        &:focus-within {
+            border-color: var(--lp-accent);
+            box-shadow: 0 0 0 3px var(--lp-accent-soft);
+        }
+
+        input::placeholder,
+        textarea::placeholder {
+            color: var(--lp-placeholder);
+        }
+    }
+}
+
+/* ==========================================================================
+ * 4. Report, Assign Board, Gantt Matrix/List, Permissions, Phases & Stages
+ * ========================================================================== */
+.o_lps_report {
+    font-family: var(--lp-font);
+
+    .o_lps_report_card {
+        background: var(--lp-bg-cell);
+        border: 0.5px solid var(--lp-separator);
+        border-radius: var(--lp-radius-md);
+        box-shadow: var(--lp-shadow-card);
+    }
+
+    .o_lps_report_meta,
+    .o_lps_report_dates,
+    .o_lps_perf_empty {
+        color: var(--lp-label-2);
+    }
+
+    .o_lps_report_card small {
+        font-size: 0.75rem; /* 12px — raised from 0.70rem */
+    }
+}
+
+.o_lug_ab {
+    font-family: var(--lp-font);
+
+    .o_lug_ab_head,
+    .o_lug_ab_popup {
+        border-radius: var(--lp-radius-md);
+        box-shadow: var(--lp-shadow-elevated);
+    }
+
+    .o_lug_ab_empty,
+    .o_lug_ab_owner,
+    .o_lug_ab_label {
+        color: var(--lp-label-2);
+    }
+
+    .o_lug_ab_pclose {
+        min-width: 30px;
+        min-height: 30px;
+        border-radius: var(--lp-radius-sm);
+    }
+}
+
+.o_lug_gm,
+.o_lug_gl {
+    font-family: var(--lp-font);
+
+    .o_lug_gm_muted,
+    .o_lug_gl_hint,
+    .o_lug_gl_empty {
+        color: var(--lp-label-2);
+    }
+
+    /* Fix 9.5px & #94a3b8 (2.56:1) in Gantt Matrix day headers */
+    .o_lug_gm_day small {
+        font-size: 11px;
+        color: var(--lp-label-2);
+    }
+
+    .o_lug_gl_close {
+        min-width: 30px;
+        min-height: 30px;
+        border-radius: var(--lp-radius-sm);
+    }
+}
+
+.o_lps_app_perm,
+.o_lpr {
+    font-family: var(--lp-font);
+
+    .o_lps_lug_hint,
+    .o_lpr_loading,
+    .o_lpr_other {
+        color: var(--lp-label-2);
+    }
+
+    .o_lps_lug_tag em,
+    .o_lps_perm_head_label {
+        font-size: 11px; /* Raised from 10px */
+    }
+}
+
+.o_lug_export_modal_backdrop {
+    font-family: var(--lp-font);
+
+    .o_lug_export_modal_dialog {
+        border-radius: var(--lp-radius-lg);
+        box-shadow: var(--lp-shadow-elevated);
+    }
+
+    .o_lug_export_search_icon,
+    .o_lug_export_search_input::placeholder {
+        color: var(--lp-placeholder);
+    }
+}
+
+.o_lug_task_board,
+.o_lug_stage_cards {
+    font-family: var(--lp-font);
+
+    .o_lug_tb_empty,
+    .o_lug_sc_empty,
+    .o_lug_sc_time {
+        color: var(--lp-label-2);
+    }
+
+    .o_lug_sc_card {
+        border-radius: var(--lp-radius-md);
+        border: 0.5px solid var(--lp-separator);
+        box-shadow: var(--lp-shadow-card);
+    }
+}
+
+/* ==========================================================================
+ * 5. Touch Targets on Mobile / Coarse Pointer (accessibility.md > Mobility)
+ * ========================================================================== */
+@media (pointer: coarse) {
+    .o_lug_project_shell .o_lps_topbar_burger,
+    .o_lug_project_shell .o_lps_rail_item,
+    .o_lug_plist .o_lug_plist_btn,
+    .o_lug_plist .o_lug_plist_pg,
+    .o_lug_ptrack .o_lug_plist_pg,
+    .o_lug_ab .o_lug_ab_pclose,
+    .o_lug_gl .o_lug_gl_close {
+        min-height: 44px;
+        min-width: 44px;
+    }
+}
+
+/* ==========================================================================
+ * 6. Accessibility Media Queries (accessibility.md, liquid-glass.md)
+ * ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+    .o_lug_project_shell,
+    .o_lug_plist,
+    .o_lug_intake_form,
+    .o_lug_ab,
+    .o_lug_gm,
+    .o_lug_gl,
+    .o_lpr,
+    .o_lps_app_perm,
+    .o_lug_export_modal_backdrop,
+    .o_lug_task_board,
+    .o_lug_stage_cards,
+    .o_lug_ptrack {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .o_lug_project_shell .o_lps_topbar {
+        background: var(--lp-bg);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+
+    .o_lug_project_shell .o_lps_rail {
+        background: var(--lp-bg-grouped);
+    }
+}
+
+@media (prefers-contrast: more) {
+    .o_lug_project_shell,
+    .o_lug_plist,
+    .o_lug_intake_form,
+    .o_lug_project_intake,
+    .o_lug_ab,
+    .o_lug_gm,
+    .o_lug_gl,
+    .o_lpr,
+    .o_lps_app_perm,
+    .o_lug_export_modal_backdrop,
+    .o_lug_task_board,
+    .o_lug_stage_cards,
+    .o_lug_ptrack {
+        --lp-label: #000000;
+        --lp-label-2: #3c3c43;
+        --lp-placeholder: #3c3c43;
+        --lp-separator: rgba(0, 0, 0, 0.35);
+        --lp-separator-strong: rgba(0, 0, 0, 0.55);
+        --lp-glass-bg: #ffffff;
+    }
+
+    .o_lug_project_shell .o_lps_topbar {
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}

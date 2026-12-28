@@ -20,7 +20,11 @@ import { View, getDefaultConfig } from "@web/views/view";
 import { LugProjectTrack } from "../track/lug_project_track";
 import { LugProjectList } from "../list/lug_project_list";
 import { LugProjectAppPerm } from "../app_perm/lug_project_app_perm";
+import { LugProjectPermRules } from "../app_perm/lug_project_perm_rules";
 import { LugProjectExportModal } from "../export_modal/lug_project_export_modal";
+import { LugGanttMatrix } from "../gantt/lug_gantt_matrix";
+import { LugGanttList } from "../gantt/lug_gantt_list";
+import { LugAssignBoard } from "../assign/lug_assign_board";
 
 const SIDEBAR_WIDTH_KEY = "lug_project_sidebar_width";
 const SIDEBAR_COLLAPSED_KEY = "lug_project_sidebar_collapsed";
@@ -78,7 +82,8 @@ const NAV_SECTIONS = [
         emoji: "⚙️",
         items: [
             { code: "cfg_phase", label: "Giai đoạn", icon: "fa-sitemap" },
-            { code: "cfg_work_item", label: "Công việc dự án", icon: "fa-list-ol" },
+            { code: "cfg_work_item", label: "Công việc dự án Event", icon: "fa-list-ol" },
+            { code: "cfg_intem", label: "Công việc in tem", icon: "fa-print" },
             { code: "archived", label: "Thùng rác", icon: "fa-trash", badgeKey: "archived" },
             { code: "types", label: "Loại dự án", icon: "fa-tags" },
             { code: "cfg_status", label: "Trạng thái", icon: "fa-flag-o" },
@@ -86,12 +91,7 @@ const NAV_SECTIONS = [
             { code: "cfg_access", label: "Phân quyền", icon: "fa-lock" },
         ],
     },
-    {
-        key: "utils",
-        label: "TIỆN ÍCH",
-        emoji: "📚",
-        items: [{ code: "contacts", label: "Danh bạ", icon: "fa-address-book-o" }],
-    },
+    // Đã bỏ nhóm "TIỆN ÍCH" (Danh bạ) theo yêu cầu.
 ];
 /** Match daily_work: topbar + one left menu (no SATACO app rail). */
 const SHOW_SATACO_RAIL = false;
@@ -105,7 +105,7 @@ const TOP_NAV = [
 
 const NAV_ITEMS = NAV_SECTIONS.flatMap((section) => section.items);
 
-const CONFIG_CODES = ["cfg_phase", "cfg_work_item", "types", "cfg_status", "cfg_priority"];
+const CONFIG_CODES = ["cfg_phase", "cfg_work_item", "cfg_intem", "types", "cfg_status", "cfg_priority"];
 /** Codes rendered inside the shell (others open a separate action / notification). */
 const IN_SHELL_CODES = [
     "kpi", "intake", "list", "track", "gantt", "assign", "overdue", "milestones",
@@ -125,7 +125,7 @@ function topNavActive(code, active) {
         return ["list", "intake", "track", "gantt", "overdue", "milestones", "templates"].includes(active);
     }
     if (code === "cfg_phase") {
-        return ["cfg_phase", "cfg_work_item", "archived", "types", "cfg_status", "cfg_priority", "cfg_access"].includes(active);
+        return ["cfg_phase", "cfg_work_item", "cfg_intem", "archived", "types", "cfg_status", "cfg_priority", "cfg_access"].includes(active);
     }
     if (code === "assign") {
         return ["assign", "people"].includes(active);
@@ -224,7 +224,7 @@ function emptyDashboard() {
 
 export class LugProjectShell extends Component {
     static template = "lug_project.LugProjectShell";
-    static components = { View, LugProjectList, LugProjectTrack, LugProjectAppPerm, LugProjectExportModal };
+    static components = { View, LugProjectList, LugProjectTrack, LugProjectAppPerm, LugProjectPermRules, LugProjectExportModal, LugGanttMatrix, LugGanttList, LugAssignBoard };
     static props = { ...standardActionServiceProps, "*": true };
     // Must match action_lug_project_shell path (same as workspace: /odoo/du-an).
     static path = "du-an";
@@ -296,6 +296,8 @@ export class LugProjectShell extends Component {
                 pickRole: "user",
             },
             appPerm: { full: false, configured: false, groups: {} },
+            // Trang Phân quyền: "rules" = Nhóm quyền (ma trận) | "users" = Phân quyền theo user (cũ)
+            accessTab: "rules",
             report: {
                 loading: false,
                 seq: 0,
@@ -308,6 +310,8 @@ export class LugProjectShell extends Component {
                 task_total: 0,
                 typeId: 0,
                 status: "",
+                // Ô kính lúp: lọc thẻ dự án theo mã / tên (chỉ ẩn thẻ, biểu đồ giữ nguyên)
+                q: "",
             },
             perfReport: {
                 loading: false,
@@ -334,6 +338,11 @@ export class LugProjectShell extends Component {
             },
         });
         this.reportCharts = [];
+        // Mở từ menu Cấu hình / đường dẫn cũ: vào thẳng mục được yêu cầu (vd. Công việc dự án).
+        const startCode = this.props.action?.context?.lug_shell_active;
+        if (["cfg_work_item", "cfg_intem", "cfg_phase", "types"].includes(startCode)) {
+            this.state.active = startCode;
+        }
         useSubEnv({ config: getDefaultConfig() });
         onMounted(() => {
             document.body.classList.add("o_lug_shell_active");
@@ -452,50 +461,62 @@ export class LugProjectShell extends Component {
     }
 
     /** 4 biểu đồ tròn theo Loại dự án: % công việc Hoàn thành / Đang làm / Chưa làm. */
+    /** Hàng 4 thẻ KPI Tổng quan (máy chủ đếm, mỗi dự án 1 lần). */
+    get overviewKpi() {
+        return this.state.dashboard.overview_kpi || { total: 0, done: 0, running: 0, late: 0 };
+    }
+
+    /** 4 biểu đồ Tổng quan theo Loại dự án — đếm SỐ LƯỢNG DỰ ÁN theo 3 trạng thái
+     *  (run_state do máy chủ tính: Hoàn thành / Đang chạy / Chưa chạy). Dropdown "Tháng" lọc theo tháng bắt đầu. */
     get typeCharts() {
-        const subtitles = {
-            EVENT: "Tiến độ sự kiện",
-            "Khai_trương": "Tiến độ khai trương",
-            "Out_Quầy": "Tiến độ out quầy",
-            BT: "Tiến độ thi công, sửa chữa",
+        const meta = {
+            EVENT: { sub: "Trạng thái dự án Sự kiện", icon: "fa-calendar" },
+            "Khai_trương": { sub: "Trạng thái dự án Khai trương", icon: "fa-building" },
+            "Out_Quầy": { sub: "Trạng thái dự án Out quầy", icon: "fa-archive" },
+            BT: { sub: "Trạng thái dự án Thi công, sửa chữa", icon: "fa-wrench" },
         };
+        const pctOf = (n, total) => (total ? Math.round((n * 100) / total) : 0);
         return (this.state.dashboard.type_charts || []).map((chart) => {
             const pick = this.state.typeChartPick[chart.id] || "";
-            const rows = pick
-                ? chart.projects.filter((pj) => String(pj.id) === String(pick))
-                : chart.projects;
-            let done = 0;
-            let progress = 0;
-            let todo = 0;
-            for (const row of rows) {
-                done += row.done || 0;
-                progress += row.progress || 0;
-                todo += row.todo || 0;
-            }
-            const total = done + progress + todo;
-            const donePct = total ? Math.round((done * 100) / total) : 0;
-            const progressPct = total ? Math.round((progress * 100) / total) : 0;
-            const todoPct = total ? Math.max(0, 100 - donePct - progressPct) : 0;
+            const rows = pick ? chart.projects.filter((pj) => pj.month === pick) : chart.projects;
+            const total = rows.length;
+            const done = rows.filter((r) => r.run_state === "done").length;
+            const running = rows.filter((r) => r.run_state === "running").length;
+            const todo = total - done - running;
+            const donePct = pctOf(done, total);
+            const runningPct = pctOf(running, total);
+            const todoPct = total ? Math.max(0, 100 - donePct - runningPct) : 0;
             const a = donePct;
-            const b = donePct + progressPct;
+            const b = donePct + runningPct;
             const donutStyle = total
-                ? `background: conic-gradient(#10b981 0 ${a}%, #f59e0b ${a}% ${b}%, #dbe1ec ${b}% 100%);`
+                ? `background: conic-gradient(#10b981 0 ${a}%, #f59e0b ${a}% ${b}%, #d1d5db ${b}% 100%);`
                 : "background: #e5e7eb;";
+            const monthCount = {};
+            for (const pj of chart.projects) {
+                if (pj.month) {
+                    monthCount[pj.month] = (monthCount[pj.month] || 0) + 1;
+                }
+            }
+            const months = Object.keys(monthCount).sort().map((key) => {
+                const [y, m] = key.split("-");
+                return { key, label: `Tháng ${m}/${y}: ${monthCount[key]} dự án`, selected: key === pick };
+            });
+            const m = meta[chart.code] || {};
             return {
                 id: chart.id,
                 name: chart.name,
-                subtitle: subtitles[chart.code] || `Tiến độ ${String(chart.name || "").toLowerCase()}`,
-                projects: chart.projects.map((pj) => ({
-                    id: pj.id,
-                    name: pj.name,
-                    selected: String(pj.id) === String(pick),
-                })),
+                subtitle: m.sub || `Trạng thái dự án ${String(chart.name || "").toLowerCase()}`,
+                icon: m.icon || "fa-folder",
+                allLabel: `Tháng: ${chart.projects.length} dự án`,
+                months,
                 pick,
                 total,
+                done,
+                running,
+                todo,
                 donePct,
-                progressPct,
+                runningPct,
                 todoPct,
-                center: donePct,
                 donutStyle,
             };
         });
@@ -682,6 +703,10 @@ export class LugProjectShell extends Component {
 
     get isGantt() {
         return this.state.active === "gantt";
+    }
+
+    get isAssign() {
+        return this.state.active === "assign";
     }
 
     get isAccess() {
@@ -953,6 +978,19 @@ export class LugProjectShell extends Component {
         await this.loadProjectReport();
     }
 
+    reportMatch(row) {
+        const q = (this.state.report.q || "").trim().toLowerCase();
+        if (!q) {
+            return true;
+        }
+        return [row.code, row.name, row.display_name, row.store_name]
+            .some((v) => (v || "").toString().toLowerCase().includes(q));
+    }
+
+    get reportShownCount() {
+        return this.state.report.rows.filter((row) => this.reportMatch(row)).length;
+    }
+
     async onReportStatusChange(ev) {
         this.state.report.status = ev.target.value || "";
         await this.loadProjectReport();
@@ -1001,10 +1039,6 @@ export class LugProjectShell extends Component {
         if (!root) {
             return;
         }
-        const statusCanvas = root.querySelector("canvas[data-lps-report-chart='status']");
-        const taskCanvas = root.querySelector("canvas[data-lps-report-chart='tasks']");
-        this.reportCharts.push(this._reportDoughnut(statusCanvas, report.status_segments, "62%"));
-        this.reportCharts.push(this._reportDoughnut(taskCanvas, report.task_segments, "62%"));
         for (const row of report.rows) {
             const canvas = root.querySelector(`canvas[data-lps-report-chart='p${row.id}']`);
             this.reportCharts.push(this._reportDoughnut(canvas, row.segments));
@@ -1028,6 +1062,14 @@ export class LugProjectShell extends Component {
     hasPerm(code, perm = "view") {
         if (code === "cfg_access") {
             return Boolean(this.state.appPerm.full);
+        }
+        // User thuộc nhóm quyền ma trận: xét đúng từng mục thanh bên.
+        const menu = this.state.appPerm.menus?.[code];
+        if (menu) {
+            const op = { view: "read", others: "create" }[perm] || perm;
+            return op === "read"
+                ? Object.values(menu).some(Boolean)
+                : Boolean(menu[op]);
         }
         const group = this.state.appPerm.groups?.[permGroupOf(code)];
         return group ? group[perm] !== false : true;
@@ -1055,6 +1097,9 @@ export class LugProjectShell extends Component {
             write: this.hasPerm(code, "write"),
             export: this.hasPerm(code, "export"),
             create: this.hasPerm("intake", "others") || this.hasPerm(code, "others"),
+            // Tab Công việc cá nhân / Sơ đồ quy trình (ma trận phân quyền)
+            people: this.hasPerm("people_tab"),
+            flow: this.hasPerm("flow_tab"),
         };
     }
 
@@ -1371,6 +1416,10 @@ export class LugProjectShell extends Component {
                 type: "list",
                 domain: [["project_id.is_template", "=", false]],
             },
+            cfg_phase: { resModel: "lug.project.phase", type: "list", context: { lug_in_shell: true } },
+            cfg_work_item: { resModel: "lug.project.work.item", type: "list", context: { lug_in_shell: true } },
+            cfg_intem: { resModel: "lug.intem.work.item", type: "list", context: { lug_in_shell: true } },
+            types: { resModel: "lug.project.type", type: "list", context: { lug_in_shell: true } },
         };
         const base = map[this.state.active] || map.list;
         return {
@@ -2101,18 +2150,7 @@ body.o_lug_shell_active .o_action_manager { flex: 1 1 auto !important; min-heigh
             await this.openContacts();
             return;
         }
-        if (code === "types") {
-            await this.action.doAction("lug_project.action_lug_project_type");
-            return;
-        }
-        if (code === "cfg_phase") {
-            await this.action.doAction("lug_project.action_lug_project_phase");
-            return;
-        }
-        if (code === "cfg_work_item") {
-            await this.action.doAction("lug_project.action_lug_project_work_item");
-            return;
-        }
+        // Giai đoạn / Công việc dự án / Loại dự án: mở ngay trong khung, giữ thanh sidebar (xem viewProps).
         const cfgNotes = {
             cfg_status: "Trạng thái công việc: Chưa bắt đầu, Đang thực hiện, Chờ duyệt, Hoàn thành, Hủy.",
             cfg_priority: "Mức độ ưu tiên nằm trên từng dự án (Cao / Trung bình / Thấp).",

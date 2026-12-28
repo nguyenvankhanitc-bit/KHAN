@@ -2735,3 +2735,277 @@ body.o_lps_sidebar_resizing {
         align-items: flex-start;
     }
 }
+
+/* v1.223: Tổng quan đếm SỐ LƯỢNG DỰ ÁN (Hoàn thành / Đang chạy / Chưa chạy) */
+.o_lps_ov_charts.o_lps_ov_typecharts.is-projects {
+    .o_lps_tc_card header {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+    }
+    .o_lps_tc_htext {
+        display: flex;
+        align-items: baseline;
+        gap: 0.75rem;
+        flex: 1;
+        min-width: 0;
+        flex-wrap: wrap;
+    }
+    .o_lps_tc_sub {
+        color: #64748b;
+        font-size: 0.8rem;
+    }
+    .o_lps_tc_total {
+        flex: none;
+        padding: 0.15rem 0.7rem;
+        border: 1px solid #e2e8f0;
+        border-radius: 999px;
+        background: #f8fafc;
+        font-size: 0.78rem;
+        color: #334155;
+        b { color: #1e1b4b; }
+    }
+    .o_lps_tc_pick {
+        max-width: 2.2rem;
+        color: transparent;
+        option { color: #334155; }
+    }
+    .o_lps_tc_hole {
+        em {
+            margin-top: 0.2rem;
+            font-style: normal;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            color: #475569;
+        }
+    }
+    .o_lps_tc_legend {
+        i.is-todo { background: #d1d5db; }
+        b { color: #1e1b4b; }
+    }
+    .o_lps_tc_foot {
+        margin-top: 0.8rem;
+        padding-top: 0.65rem;
+        border-top: 1px solid #eef0f5;
+        p {
+            margin: 0.4rem 0 0;
+            font-size: 0.78rem;
+            color: #475569;
+            &.is-empty { margin: 0; color: #94a3b8; }
+        }
+    }
+    .o_lps_tc_bar {
+        height: 5px;
+        border-radius: 999px;
+        background: #e5e7eb;
+        overflow: hidden;
+        span {
+            display: block;
+            height: 100%;
+            border-radius: 999px;
+            background: #6d28d9;
+        }
+    }
+}
+
+/* v1.224: Tổng quan = hàng 4 KPI + lưới 2x2 biểu đồ (header dải tím, thân 2 cột) */
+.o_lps_overview[data-lps-dash="overview-v3"] {
+    .o_lps_okpi {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+    .o_lps_okpi_card {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 1rem 1.1rem;
+        border-radius: 1rem;
+        overflow: hidden;
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+        &::after {
+            content: "";
+            position: absolute;
+            right: -1.5rem;
+            top: -1.5rem;
+            width: 5.5rem;
+            height: 5.5rem;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.45);
+        }
+        b { display: block; font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
+        small { display: block; margin-top: 0.15rem; font-size: 0.8rem; color: #334155; }
+        .o_lps_okpi_ico {
+            flex: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 2.6rem;
+            height: 2.6rem;
+            border-radius: 50%;
+            color: #fff;
+            font-size: 1.05rem;
+        }
+        &.is-total { background: #f1ecff; b { color: #4c1d95; } .o_lps_okpi_ico { background: #7c3aed; } }
+        &.is-done { background: #e6f8ef; b { color: #15803d; } .o_lps_okpi_ico { background: #16a34a; } }
+        &.is-running { background: #fff3e2; b { color: #c2410c; } .o_lps_okpi_ico { background: #f59e0b; } }
+        &.is-late { background: #feecec; b { color: #b91c1c; } .o_lps_okpi_ico { background: #dc2626; } }
+    }
+
+    .o_lps_ov_typecharts.is-v3 {
+        .o_lps_tc_card {
+            padding: 0;
+            overflow: hidden;
+        }
+        .o_lps_tc_band {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.6rem 0.9rem;
+            background: linear-gradient(90deg, #4c1d95 0%, #7c3aed 38%, #c4b5fd 72%, #f5f3ff 100%);
+            color: #fff;
+            h2 {
+                margin: 0;
+                padding: 0;
+                font-size: 0.92rem;
+                font-weight: 800;
+                color: #fff;
+                white-space: nowrap;
+                &::before { display: none; }
+            }
+            .o_lps_tc_ico { font-size: 1rem; }
+            .o_lps_tc_sub {
+                flex: 1;
+                min-width: 0;
+                padding-left: 0.6rem;
+                border-left: 1px solid rgba(255, 255, 255, 0.6);
+                color: rgba(255, 255, 255, 0.92);
+                font-size: 0.78rem;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+        }
+        .o_lps_tc_month {
+            flex: none;
+            max-width: 13rem;
+            padding: 0.25rem 1.7rem 0.25rem 0.75rem;
+            border: 1px solid #ddd6fe;
+            border-radius: 999px;
+            background: #fff
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234c1d95' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+                no-repeat right 0.55rem center;
+            appearance: none;
+            color: #1e1b4b;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            &:focus { outline: none; border-color: #a78bfa; }
+        }
+        .o_lps_tc_split {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            align-items: center;
+            padding: 1.2rem 1.4rem;
+            min-height: 11.5rem;
+        }
+        .o_lps_tc_left {
+            display: flex;
+            justify-content: center;
+            padding-right: 1rem;
+            border-right: 1px solid #eef0f5;
+        }
+        .o_lps_tc_hole {
+            b { font-size: 2.2rem; }
+            em {
+                margin-top: 0.2rem;
+                font-style: normal;
+                font-size: 0.85rem;
+                font-weight: 800;
+                color: #1e1b4b;
+            }
+        }
+        .o_lps_tc_vlegend {
+            list-style: none;
+            margin: 0;
+            padding: 0 0 0 1.6rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            li {
+                display: grid;
+                grid-template-columns: 0.8rem minmax(0, 1fr) auto;
+                align-items: center;
+                gap: 0.7rem;
+                font-size: 0.86rem;
+                color: #334155;
+            }
+            span { font-weight: 600; }
+            b { font-weight: 600; color: #1e1b4b; }
+            i {
+                width: 0.8rem;
+                height: 0.8rem;
+                border-radius: 50%;
+                &.is-done { background: #10b981; }
+                &.is-progress { background: #f59e0b; }
+                &.is-todo { background: #d1d5db; }
+            }
+        }
+    }
+}
+@media (max-width: 1100px) {
+    .o_lps_overview[data-lps-dash="overview-v3"] .o_lps_okpi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+    .o_lps_overview[data-lps-dash="overview-v3"] .o_lps_ov_typecharts.is-v3 .o_lps_tc_split { grid-template-columns: 1fr; gap: 1rem; }
+    .o_lps_overview[data-lps-dash="overview-v3"] .o_lps_ov_typecharts.is-v3 .o_lps_tc_left { border-right: 0; padding-right: 0; }
+}
+
+/* v1.225: 4 biểu đồ Tổng quan lớn hơn */
+.o_lps_overview[data-lps-dash="overview-v3"] .o_lps_ov_typecharts.is-v3 {
+    gap: 1.25rem;
+    .o_lps_tc_split {
+        min-height: 18rem;
+        padding: 1.75rem 2rem;
+    }
+    .o_lps_tc_donut {
+        width: 14rem;
+        height: 14rem;
+    }
+    .o_lps_tc_hole {
+        inset: 1.9rem;
+        b { font-size: 3.2rem; }
+        em { font-size: 1rem; }
+    }
+    .o_lps_tc_vlegend {
+        gap: 1.5rem;
+        padding-left: 2.2rem;
+        li { font-size: 1rem; grid-template-columns: 0.95rem minmax(0, 1fr) auto; }
+        i { width: 0.95rem; height: 0.95rem; }
+    }
+}
+
+/* v1.226: 4 biểu đồ vừa 1 màn hình ở zoom trình duyệt 90% (KPI + 2 hàng biểu đồ không phải cuộn) */
+.o_lps_overview[data-lps-dash="overview-v3"] .o_lps_ov_typecharts.is-v3 {
+    gap: 1rem;
+    .o_lps_tc_split {
+        min-height: 0;
+        padding: 1rem 1.6rem;
+    }
+    .o_lps_tc_donut {
+        width: 10.5rem;
+        height: 10.5rem;
+    }
+    .o_lps_tc_hole {
+        inset: 1.45rem;
+        b { font-size: 2.5rem; }
+        em { font-size: 0.9rem; }
+    }
+    .o_lps_tc_vlegend {
+        gap: 1.05rem;
+        padding-left: 1.8rem;
+        li { font-size: 0.92rem; }
+    }
+}

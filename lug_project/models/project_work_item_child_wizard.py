@@ -138,4 +138,4 @@ class LugProjectWorkItemChildLine(models.TransientModel):
     )
     date_start = fields.Date(string="Ngày bắt đầu")
     date_end = fields.Date(string="Ngày kết thúc")
-    duration = fields.Char(string="Thời gian", help="vd: N-7, N, N+1, Mỗi ngày")
+    duration = fields.Char(string="Định biên", help="vd: N-7, N, N+1, Mỗi ngày")

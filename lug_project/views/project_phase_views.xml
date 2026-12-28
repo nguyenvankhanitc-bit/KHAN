@@ -4,7 +4,7 @@
         <field name="name">lug.project.phase.list</field>
         <field name="model">lug.project.phase</field>
         <field name="arch" type="xml">
-            <list editable="bottom">
+            <list js_class="lug_cfg_list" editable="bottom">
                 <field name="sequence" widget="handle"/>
                 <field name="code" string="Mã"/>
                 <field name="name"/>

@@ -4,6 +4,8 @@ access_lug_project_type_manager,lug.project.type.manager,model_lug_project_type,
 access_lug_project_phase_user,lug.project.phase.user,model_lug_project_phase,project.group_project_user,1,0,0,0
 access_lug_project_phase_manager,lug.project.phase.manager,model_lug_project_phase,project.group_project_manager,1,1,1,1
 access_lug_project_work_item_user,lug.project.work.item.user,model_lug_project_work_item,project.group_project_user,1,0,0,0
+access_lug_intem_work_item_user,lug.intem.work.item.user,model_lug_intem_work_item,project.group_project_user,1,0,0,0
+access_lug_intem_work_item_manager,lug.intem.work.item.manager,model_lug_intem_work_item,project.group_project_manager,1,1,1,1
 access_lug_project_work_item_manager,lug.project.work.item.manager,model_lug_project_work_item,project.group_project_manager,1,1,1,1
 access_lug_pwi_child_wizard_manager,lug.project.work.item.child.wizard.manager,model_lug_project_work_item_child_wizard,project.group_project_manager,1,1,1,1
 access_lug_pwi_child_line_manager,lug.project.work.item.child.line.manager,model_lug_project_work_item_child_line,project.group_project_manager,1,1,1,1
@@ -17,3 +19,5 @@ access_lug_project_app_perm_user,lug.project.app.perm.user,model_lug_project_app
 access_lug_project_manager_perf_user,lug.project.manager.perf.user,model_lug_project_manager_perf,base.group_user,1,0,0,0
 access_lug_project_manager_perf_manager,lug.project.manager.perf.manager,model_lug_project_manager_perf,project.group_project_manager,1,1,1,1
 access_lug_project_app_perm_manager,lug.project.app.perm.manager,model_lug_project_app_perm,project.group_project_manager,1,1,1,1
+access_lug_project_perm_rule_user,lug.project.perm.rule.user,model_lug_project_perm_rule,base.group_user,1,0,0,0
+access_lug_project_perm_rule_manager,lug.project.perm.rule.manager,model_lug_project_perm_rule,project.group_project_manager,1,1,1,1

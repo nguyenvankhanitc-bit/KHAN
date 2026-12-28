@@ -14,6 +14,7 @@
                 </div>
                 <input class="o_lpr_search" placeholder="Tìm kiếm nhóm quyền hoặc user..." t-model="state.q"/>
                 <h4 class="o_lpr_listtitle">Danh sách nhóm quyền</h4>
+                <div class="o_lpr_grid_wrap">
                 <table class="o_lpr_grid">
                     <thead><tr>
                         <th style="width: 50px">STT</th>
@@ -46,6 +47,7 @@
                         <tr t-if="!list.length"><td colspan="6" class="text-center text-muted">Chưa có nhóm quyền nào.</td></tr>
                     </tbody>
                 </table>
+                </div>
 
                 <datalist id="lpr_users"><option t-foreach="state.perm.users" t-as="u" t-key="u.id" t-att-value="u.name"/></datalist>
                 <datalist id="lpr_groups"><option t-foreach="state.perm.groups" t-as="g" t-key="g.name" t-att-value="g.name"/></datalist>

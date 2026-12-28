@@ -359,3 +359,15 @@ $lif-muted: #94a3b8;
         }
     }
 }
+
+/* v1.240: điện thoại — form Thêm dự án: nhãn nằm trên ô nhập (ô Cửa hàng / Loại dự án / Trưởng dự án không còn bị bóp) */
+@media (max-width: 767.98px) {
+    .o_form_view.o_lug_intake_form.o_lug_intake_form {
+        .o_lug_kv_grid2 > .o_lug_kv,
+        .o_lug_summary_side .o_lug_card.o_lug_card_files .o_lug_kv,
+        .o_lug_kv {
+            grid-template-columns: minmax(0, 1fr) !important;
+            row-gap: 4px;
+        }
+    }
+}

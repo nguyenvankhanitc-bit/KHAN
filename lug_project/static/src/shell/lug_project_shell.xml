@@ -83,7 +83,7 @@
                          t-on-click="closeMobileMenu"
                          aria-hidden="true"/>
 
-                    <aside t-att-class="sidebarClass" t-att-style="sidebarStyle" t-att-aria-hidden="state.isMobile and !state.mobileMenuOpen ? 'true' : 'false'">
+                    <aside t-att-class="sidebarClass" t-att-style="sidebarStyle" t-att-inert="state.isMobile and !state.mobileMenuOpen ? '' : false">
                         <div t-if="state.isMobile" class="o_lps_mobile_drawer_head">
                             <span class="o_lps_mobile_drawer_title">Quản lý Dự án</span>
                             <button type="button"

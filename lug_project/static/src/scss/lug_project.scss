@@ -441,3 +441,21 @@
         background-color: #ddd6fe !important;
     }
 }
+
+/* v1.240: điện thoại — bảng Công việc dự án Event / in tem giữ độ rộng tối thiểu và cuộn ngang,
+   tránh cột Tiêu đề bị ép còn vài px (chữ xếp dọc từng ký tự). */
+@media (max-width: 899px) {
+    .o_lug_work_item_list .o_list_table {
+        width: 860px !important;
+        min-width: 860px !important;
+    }
+    .o_lug_work_item_list.o_lug_intem_list .o_list_table {
+        width: 680px !important;
+        min-width: 680px !important;
+    }
+    .o_lug_work_item_list .o_list_renderer,
+    .o_list_renderer:has(> .o_list_table.o_lug_work_item_list) {
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+    }
+}

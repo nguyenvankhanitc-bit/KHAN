@@ -157,3 +157,11 @@
     }
     .o_lpr_mfoot { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid #e5e7eb; }
 }
+
+/* v1.240: điện thoại — bảng nhóm quyền cuộn ngang thay vì bị bóp cột */
+.o_lpr .o_lpr_grid_wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+@media (max-width: 899px) {
+    .o_lpr { padding: 12px; margin: 0 6px 10px; }
+    .o_lpr .o_lpr_grid { min-width: 760px; }
+    .o_lpr .o_lpr_head { flex-wrap: wrap; gap: 10px; }
+}

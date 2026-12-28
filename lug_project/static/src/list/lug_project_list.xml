@@ -493,19 +493,19 @@
                                                                     </tr>
                                                                     <t t-if="grpOpen" t-foreach="grp.tasks" t-as="task" t-key="task.id">
                                                                         <tr class="o_lug_plist_task_row" t-on-click="() => this.openTask(task.id)" style="cursor: pointer;">
-                                                                            <td class="text-center o_lug_pt_nowrap" t-esc="task.stt"/>
-                                                                            <td class="fw-semibold text-primary o_lug_pt_name">
+                                                                            <td class="text-center o_lug_pt_nowrap o_lug_pt_stt" data-label="STT" t-esc="task.stt"/>
+                                                                            <td class="fw-semibold text-primary o_lug_pt_name" data-label="Công việc" t-att-data-stt="task.stt">
                                                                                 <t t-esc="task.name"/>
                                                                             </td>
-                                                                            <td class="text-center o_lug_pt_nowrap">
+                                                                            <td class="text-center o_lug_pt_nowrap" data-label="% hoàn thành">
                                                                                 <span t-att-class="'o_lug_pt_pct is-' + (task.state or 'draft')"><t t-esc="task.percent or 0"/>%</span>
                                                                             </td>
-                                                                            <td><i class="fa fa-user o_lug_plist_task_user"/> <t t-esc="task.assignees"/></td>
-                                                                            <td class="text-center o_lug_pt_nowrap" t-esc="task.deadline or '—'"/>
-                                                                            <td class="text-center o_lug_pt_nowrap">
+                                                                            <td data-label="Phụ trách"><i class="fa fa-user o_lug_plist_task_user"/> <t t-esc="task.assignees"/></td>
+                                                                            <td class="text-center o_lug_pt_nowrap" data-label="Deadline" t-esc="task.deadline or '—'"/>
+                                                                            <td class="text-center o_lug_pt_nowrap" data-label="Trạng thái">
                                                                                 <span t-att-class="'o_lug_plist_task_pill is-' + task.state" t-esc="task.state_label"/>
                                                                             </td>
-                                                                            <td class="text-center o_lug_plist_check_cell" t-on-click.stop="() => {}">
+                                                                            <td class="text-center o_lug_plist_check_cell" data-label="Hoàn thành" t-on-click.stop="() => {}">
                                                                                 <input type="checkbox"
                                                                                        class="form-check-input o_lug_plist_task_check"
                                                                                        t-att-checked="task.state === 'done'"
@@ -514,15 +514,15 @@
                                                                                        t-on-click.stop="() => {}"
                                                                                        t-on-change="(ev) => this.toggleTaskDone(row.id, task.id, ev.target.checked)"/>
                                                                             </td>
-                                                                            <td class="text-center o_lug_pt_nowrap">
+                                                                            <td class="text-center o_lug_pt_nowrap" data-label="Timeleft">
                                                                                 <span t-att-class="'o_lug_plist_tl is-' + (task.timeleft.state or 'none')">
                                                                                     <i t-if="task.timeleft.state === 'ok'" class="fa fa-hourglass-half"/>
                                                                                     <i t-elif="task.timeleft.state === 'late'" class="fa fa-exclamation-triangle"/>
                                                                                     <t t-esc="task.timeleft.short or task.timeleft.label"/>
                                                                                 </span>
                                                                             </td>
-                                                                            <td class="o_lug_pt_notes" t-esc="task.notes or '—'"/>
-                                                                            <td class="o_lug_pt_result" t-on-click.stop="() => {}">
+                                                                            <td class="o_lug_pt_notes" data-label="Ghi chú" t-esc="task.notes or '—'"/>
+                                                                            <td class="o_lug_pt_result" data-label="Kết quả" t-on-click.stop="() => {}">
                                                                                 <input t-if="canWrite" type="text" inputmode="numeric"
                                                                                        class="o_lug_pt_result_input" placeholder="0"
                                                                                        t-att-value="task.result ? formatMoney(task.result) : ''"
@@ -919,20 +919,20 @@
                         </tr>
                         <tr t-foreach="phase.tasks" t-as="task" t-key="task.id + '_' + (task._rev or 0)"
                             t-att-class="'o_lug_people_task' + (task.late ? ' is-late' : '')">
-                            <td class="o_lug_people_stt" t-esc="task.stt or (task_index + 1)"/>
-                            <td>
+                            <td class="o_lug_people_stt" data-label="STT" t-esc="task.stt or (task_index + 1)"/>
+                            <td class="o_lug_people_tname" data-label="Công việc giai đoạn" t-att-data-stt="task.stt or (task_index + 1)">
                                 <button type="button" class="o_lug_people_link" title="Mở chi tiết công việc"
                                         t-on-click="() => this.openTask(task.id)" t-esc="task.name"/>
                             </td>
-                            <td class="o_lug_pc_cell o_lug_people_wname">
+                            <td class="o_lug_pc_cell o_lug_people_wname" data-label="Tên công việc">
                                 <input t-if="task.can_edit and task.state !== 'done'" type="text" class="o_lug_pc_input"
                                        placeholder="Nhập tên công việc..."
                                        t-att-value="task.work_name or ''"
                                        t-on-change="(ev) => this.saveCell(task, 'lug_work_name', ev.target.value)"/>
                                 <t t-else="" t-esc="task.work_name or '—'"/>
                             </td>
-                            <t t-foreach="[['execution_date', task.date_start], ['deadline', task.deadline], ['date_done', task.date_done]]" t-as="dc" t-key="dc[0]">
-                                <td class="o_lug_pc_cell">
+                            <t t-foreach="[['execution_date', task.date_start, 'Ngày bắt đầu'], ['deadline', task.deadline, 'Deadline'], ['date_done', task.date_done, 'Ngày hoàn thành']]" t-as="dc" t-key="dc[0]">
+                                <td class="o_lug_pc_cell" t-att-data-label="dc[2]">
                                     <div t-if="task.can_edit and task.state !== 'done' and dc[0] === 'execution_date'" t-att-class="'o_lug_pc_date' + (dc[0] === 'execution_date' ? '' : ' is-nocal')">
                                         <input type="text" class="o_lug_pc_input" placeholder="dd/mm/yyyy" maxlength="10"
                                                t-att-value="dc[1] or ''"
@@ -950,7 +950,7 @@
                                     <t t-else="" t-esc="dc[1] or '—'"/>
                                 </td>
                             </t>
-                            <td class="o_lug_pc_cell">
+                            <td class="o_lug_pc_cell" data-label="Trạng thái">
                                 <select t-if="false"
                                         t-att-class="'o_lug_pc_state is-' + task.state"
                                         t-on-change="(ev) => this.saveCell(task, 'state', ev.target.value)">
@@ -960,18 +960,18 @@
                                 </select>
                                 <span t-else="" t-att-class="'o_lug_plist_task_pill is-' + task.state" t-esc="task.state_label"/>
                             </td>
-                            <td class="o_lug_pc_cell o_lug_people_tl_cell">
+                            <td class="o_lug_pc_cell o_lug_people_tl_cell" data-label="Timeleft">
                                 <span t-if="task.row_timeleft"
                                       t-att-class="'o_lug_people_rtl is-' + task.row_timeleft.state"
                                       t-esc="task.row_timeleft.label"/>
                             </td>
-                            <td class="o_lug_pc_cell o_lug_people_progress">
+                            <td class="o_lug_pc_cell o_lug_people_progress" data-label="% hoàn thành">
                                 <span t-att-class="'o_lug_pc_pct_ro is-' + task.state"
                                       title="Tự tính theo trạng thái: Chưa bắt đầu 0%, Đang làm 50%, Hoàn thành 100%">
                                     <t t-esc="task.percent"/>%
                                 </span>
                             </td>
-                            <td class="o_lug_pc_cell o_lug_people_link_cell">
+                            <td class="o_lug_pc_cell o_lug_people_link_cell" t-att-data-label="linkHeader">
                                 <div t-if="task.can_edit and task.state !== 'done'" class="o_lug_pc_link">
                                     <input type="text" class="o_lug_pc_input" placeholder="Nhập link..."
                                            t-att-value="task.link or ''"
@@ -983,7 +983,7 @@
                                    t-att-title="task.link"><i class="fa fa-external-link me-1"/>Mở link</a>
                                 <t t-else="">—</t>
                             </td>
-                            <td class="o_lug_pc_cell text-end">
+                            <td class="o_lug_pc_cell text-end" data-label="Chi phí">
                                 <input t-if="task.can_edit and task.state !== 'done'" type="text" inputmode="numeric"
                                        class="o_lug_pc_input o_lug_pc_cost" placeholder="0"
                                        t-att-value="costInputValue(task.cost)"
@@ -991,7 +991,7 @@
                                        t-on-change="(ev) => this.saveCell(task, 'cost', ev.target.value)"/>
                                 <t t-else="" t-esc="formatCost(task.cost)"/>
                             </td>
-                            <td class="o_lug_pc_cell o_lug_people_notes">
+                            <td class="o_lug_pc_cell o_lug_people_notes" data-label="Ghi chú">
                                 <textarea t-if="task.can_edit and task.state !== 'done'" class="o_lug_pc_input o_lug_pc_notes" rows="2"
                                           placeholder="Ghi chú..."
                                           t-att-value="task.notes_clean or ''"

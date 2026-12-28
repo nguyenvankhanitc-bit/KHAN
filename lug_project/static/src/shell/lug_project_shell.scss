@@ -3009,3 +3009,38 @@ body.o_lps_sidebar_resizing {
         li { font-size: 0.92rem; }
     }
 }
+
+/* v1.228: 4 biểu đồ lớn hơn chút, vẫn vừa 1 màn hình ở zoom 90% */
+.o_lps_overview[data-lps-dash="overview-v3"] .o_lps_ov_typecharts.is-v3 {
+    .o_lps_tc_split { padding: 1.6rem 1.8rem; }
+    .o_lps_tc_donut { width: 12.5rem; height: 12.5rem; }
+    .o_lps_tc_hole {
+        inset: 1.7rem;
+        b { font-size: 2.9rem; }
+        em { font-size: 0.95rem; }
+    }
+    .o_lps_tc_vlegend {
+        gap: 1.3rem;
+        li { font-size: 0.98rem; }
+    }
+}
+
+/* v1.231: ô chọn Tháng / Năm tiếng Việt trong Báo cáo hiệu suất */
+.o_lps_perf_month {
+    .o_lps_perf_msel { width: 7.2rem; }
+    .o_lps_perf_ysel { width: 7.4rem; }
+}
+
+/* v1.232: dải tiêu đề 4 biểu đồ — bỏ nền tím, nền trắng + chữ xanh đậm, kẻ mảnh phía dưới */
+.o_lps_overview[data-lps-dash="overview-v3"] .o_lps_ov_typecharts.is-v3 .o_lps_tc_band {
+    background: #fff;
+    color: #1e1b4b;
+    border-bottom: 1px solid #eef0f5;
+    h2 { color: #1e1b4b; }
+    .o_lps_tc_ico { color: #1e3a8a; }
+    .o_lps_tc_sub {
+        color: #64748b;
+        border-left-color: #d1d5db;
+    }
+    .o_lps_tc_month { border-color: #e5e7eb; }
+}

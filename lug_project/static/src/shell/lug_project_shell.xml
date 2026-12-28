@@ -307,9 +307,18 @@
                                         <div class="o_dpr_staff_actions">
                                             <label class="o_lps_perf_month">
                                                 <span>Tháng</span>
-                                                <input type="month" class="form-control form-control-sm"
-                                                    t-att-value="projPerfMonthValue"
-                                                    t-on-change="onProjPerfMonthChange"/>
+                                                <select class="form-select form-select-sm o_lps_perf_msel" title="Chọn tháng"
+                                                    t-on-change="(ev) => this.onProjPerfPick('month', ev)">
+                                                    <option value="" t-att-selected="!state.projPerf.month">—</option><t t-foreach="lugMonthOptions" t-as="mo" t-key="mo.value">
+                                                        <option t-att-value="mo.value" t-att-selected="state.projPerf.month === mo.value" t-esc="mo.label"/>
+                                                    </t>
+                                                </select>
+                                                <select class="form-select form-select-sm o_lps_perf_ysel" title="Chọn năm"
+                                                    t-on-change="(ev) => this.onProjPerfPick('year', ev)">
+                                                    <option value="" t-att-selected="!state.projPerf.month">—</option><t t-foreach="lugYearOptions(state.projPerf.year)" t-as="yo" t-key="yo">
+                                                        <option t-att-value="yo" t-att-selected="state.projPerf.year === yo">Năm <t t-esc="yo"/></option>
+                                                    </t>
+                                                </select>
                                             </label>
                                             <button type="button"
                                                 t-attf-class="btn btn-sm {{ projPerfMonthValue ? 'btn-light' : 'btn-primary' }}"
@@ -409,9 +418,18 @@
                                         <div class="o_dpr_staff_actions">
                                             <label class="o_lps_perf_month">
                                                 <span>Tháng</span>
-                                                <input type="month" class="form-control form-control-sm"
-                                                    t-att-value="perfMonthValue"
-                                                    t-on-change="onPerfMonthChange"/>
+                                                <select class="form-select form-select-sm o_lps_perf_msel" title="Chọn tháng"
+                                                    t-on-change="(ev) => this.onPerfPick('month', ev)">
+                                                    <t t-foreach="lugMonthOptions" t-as="mo" t-key="mo.value">
+                                                        <option t-att-value="mo.value" t-att-selected="state.perfReport.month === mo.value" t-esc="mo.label"/>
+                                                    </t>
+                                                </select>
+                                                <select class="form-select form-select-sm o_lps_perf_ysel" title="Chọn năm"
+                                                    t-on-change="(ev) => this.onPerfPick('year', ev)">
+                                                    <t t-foreach="lugYearOptions(state.perfReport.year)" t-as="yo" t-key="yo">
+                                                        <option t-att-value="yo" t-att-selected="state.perfReport.year === yo">Năm <t t-esc="yo"/></option>
+                                                    </t>
+                                                </select>
                                             </label>
                                             <span t-if="perfDirtyCount" class="o_dpr_perf_pending">
                                                 <t t-esc="perfDirtyCount"/> thay đổi chưa lưu

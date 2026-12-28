@@ -72,8 +72,6 @@ const NAV_SECTIONS = [
         items: [
             { code: "report_all", label: "Báo cáo tổng thể", icon: "fa-bar-chart" },
             { code: "perf", label: "Báo cáo hiệu suất", icon: "fa-line-chart" },
-            // Cùng mở màn Tổng quan nhưng không tô sáng (đã tô ở mục "Tổng quan").
-            { code: "kpi", key: "kpi_report", label: "Báo cáo KPI Dự án", icon: "fa-trophy", noActive: true },
         ],
     },
     {
@@ -764,6 +762,54 @@ export class LugProjectShell extends Component {
         const [year, month] = String(ev.target.value || "").split("-").map(Number);
         Object.assign(this.state.projPerf, { year: year || 0, month: month || 0 });
         await this.loadProjPerfReport();
+    }
+
+    /** Ô chọn Tháng / Năm tiếng Việt (thay ô chọn tháng của trình duyệt, vốn hiện theo ngôn ngữ trình duyệt). */
+    get lugMonthOptions() {
+        return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((m) => ({ value: m, label: `Tháng ${m}` }));
+    }
+
+    lugYearOptions(selected) {
+        const now = new Date().getFullYear();
+        const years = [];
+        for (let y = now + 1; y >= now - 4; y--) {
+            years.push(y);
+        }
+        if (selected && !years.includes(selected)) {
+            years.push(selected);
+            years.sort((a, b) => b - a);
+        }
+        return years;
+    }
+
+    _lugPickValue(current, part, ev) {
+        const today = new Date();
+        let year = current.year || today.getFullYear();
+        let month = current.month || today.getMonth() + 1;
+        const val = Number(ev.target.value) || 0;
+        if (part === "year") {
+            year = val || year;
+        } else {
+            month = val || month;
+        }
+        return `${year}-${String(month).padStart(2, "0")}`;
+    }
+
+    async onProjPerfPick(part, ev) {
+        if (!ev.target.value) {
+            return this.onProjPerfAllTime();
+        }
+        await this.onProjPerfMonthChange({ target: { value: this._lugPickValue(this.state.projPerf, part, ev) } });
+    }
+
+    async onPerfPick(part, ev) {
+        const p = this.state.perfReport;
+        const before = part === "year" ? p.year : p.month;
+        const fake = { target: { value: this._lugPickValue(p, part, ev) } };
+        await this.onPerfMonthChange(fake);
+        if ((part === "year" ? p.year : p.month) === before) {
+            ev.target.value = String(before || "");  // đã hủy (còn thay đổi chưa lưu) → trả ô chọn về giá trị cũ
+        }
     }
 
     async onProjPerfAllTime() {

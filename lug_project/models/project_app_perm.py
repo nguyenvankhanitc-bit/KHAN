@@ -12,7 +12,7 @@ from odoo import api, fields, models
 from odoo.exceptions import AccessError, ValidationError
 
 GROUP_LIST = [
-    ("kpi", "Tổng quan / Báo cáo KPI Dự án"),
+    ("kpi", "Tổng quan"),
     ("intake", "Thêm dự án"),
     ("list", "Danh sách dự án"),
     ("track", "Dự án hoàn thành"),

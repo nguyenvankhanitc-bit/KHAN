@@ -18,7 +18,7 @@ FOLDERS = [
     ("config", "Cấu hình"),
 ]
 MENUS = [
-    ("kpi", "Tổng quan / Báo cáo KPI Dự án", "project"),
+    ("kpi", "Tổng quan", "project"),
     ("intake", "Thêm dự án", "project"),
     ("list", "Danh sách dự án", "project"),
     ("people_tab", "Danh sách dự án › Công việc cá nhân", "project"),

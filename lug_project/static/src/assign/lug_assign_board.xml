@@ -99,19 +99,6 @@
                     </table>
                 </div>
 
-                <!-- Thống kê số dự án mỗi nhân sự -->
-                <div t-if="!state.statsHidden and personStats.length" class="o_lug_ab_stats">
-                    <div class="o_lug_ab_stats_head">
-                        <span><i class="fa fa-info-circle"/> Thống kê số lượng dự án mỗi nhân sự phụ trách</span>
-                        <button type="button" title="Ẩn thống kê" t-on-click="() => this.state.statsHidden = true"><i class="fa fa-times"/></button>
-                    </div>
-                    <ul>
-                        <li t-foreach="personStats" t-as="ps" t-key="ps.id">
-                            <t t-esc="ps.name"/>: <b><t t-esc="ps.projects"/> dự án</b> (<t t-esc="ps.tasks"/> việc)
-                        </li>
-                    </ul>
-                </div>
-
                 <!-- Popup: nội dung 1 dự án / công việc của 1 nhân sự -->
                 <t t-set="pd" t-value="popupData"/>
                 <t t-if="pd">

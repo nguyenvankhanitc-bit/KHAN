@@ -10,24 +10,30 @@
                     <button type="button"
                             class="o_lps_topbar_burger"
                             t-on-click="toggleSidebar"
-                            t-att-aria-label="state.sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'"
-                            t-att-title="state.sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'">
-                        <i t-att-class="state.sidebarCollapsed ? 'fa fa-indent' : 'fa fa-bars'"/>
+                            t-att-aria-expanded="state.isMobile ? (state.mobileMenuOpen ? 'true' : 'false') : (state.sidebarCollapsed ? 'false' : 'true')"
+                            t-att-aria-label="state.isMobile ? (state.mobileMenuOpen ? 'Đóng menu' : 'Mở menu') : (state.sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên')"
+                            t-att-title="state.isMobile ? (state.mobileMenuOpen ? 'Đóng menu' : 'Mở menu') : (state.sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên')">
+                        <i t-att-class="state.isMobile ? (state.mobileMenuOpen ? 'fa fa-times' : 'fa fa-bars') : (state.sidebarCollapsed ? 'fa fa-indent' : 'fa fa-bars')"/>
                     </button>
                     <button type="button"
                             class="o_lps_topbar_brand"
                             aria-label="Về App Center"
                             title="Về App Center"
                             t-on-click="goHome">
-                        <img class="o_lps_topbar_logo" t-att-src="state.companyLogoUrl" alt="SATACO"/>
-                        <span class="o_lps_topbar_org">
-                            <strong t-esc="state.companyName"/>
-                            <small t-if="state.companyAddress" t-esc="state.companyAddress"/>
-                        </span>
+                        <img class="o_lps_topbar_logo" t-att-src="state.companyLogoUrl" alt="Logo công ty"/>
                     </button>
+                    <!-- v1.238: tiêu đề trang giống Checklist Audit (icon + tên mục đang mở + dòng phụ) -->
+                    <t t-set="tb" t-value="topbarTitle"/>
+                    <div class="o_lps_topbar_title">
+                        <i t-att-class="'fa ' + tb.icon"/>
+                        <div>
+                            <h1 t-esc="tb.label"/>
+                            <p>Quản lý dự án · <t t-esc="state.companyName"/></p>
+                        </div>
+                    </div>
                     <!-- Đã bỏ menu Dự án / Nhiệm vụ / Báo cáo / Cấu hình trên thanh tím: dùng menu bên trái. -->
                 </header>
-                <div class="o_lps_body" style="display:flex;flex-direction:row;flex:1;min-height:0;height:100%;align-items:stretch;">
+                <div class="o_lps_body" style="display:flex;flex-direction:row;flex:1;min-height:0;height:100%;align-items:stretch;position:relative;">
                     <aside t-if="showSatacoRail" t-att-class="railClass" t-att-style="railStyle">
                         <button type="button" class="o_lps_rail_brand" title="Trang chủ" t-on-click="goHome">
                             <img t-att-src="state.companyLogoUrl" alt="SATACO"/>
@@ -72,7 +78,21 @@
                         </div>
                     </aside>
 
-                    <aside t-att-class="sidebarClass" t-att-style="sidebarStyle">
+                    <div t-if="state.isMobile and state.mobileMenuOpen"
+                         class="o_lps_mobile_backdrop"
+                         t-on-click="closeMobileMenu"
+                         aria-hidden="true"/>
+
+                    <aside t-att-class="sidebarClass" t-att-style="sidebarStyle" t-att-aria-hidden="state.isMobile and !state.mobileMenuOpen ? 'true' : 'false'">
+                        <div t-if="state.isMobile" class="o_lps_mobile_drawer_head">
+                            <span class="o_lps_mobile_drawer_title">Quản lý Dự án</span>
+                            <button type="button"
+                                    class="o_lps_mobile_drawer_close"
+                                    aria-label="Đóng menu"
+                                    t-on-click="closeMobileMenu">
+                                <i class="fa fa-times"/>
+                            </button>
+                        </div>
                         <div class="o_lps_side_scroll">
                             <t t-foreach="visibleNavSections" t-as="section" t-key="section.key">
                                 <div class="o_lps_side_section">
@@ -162,9 +182,9 @@
                                                     </div>
                                                 </div>
                                                 <ul class="o_lps_tc_vlegend">
-                                                    <li><i class="is-done"/><span>Hoàn thành</span><b><t t-esc="tc.done"/> (<t t-esc="tc.donePct"/>%)</b></li>
-                                                    <li><i class="is-progress"/><span>Đang chạy</span><b><t t-esc="tc.running"/> (<t t-esc="tc.runningPct"/>%)</b></li>
-                                                    <li><i class="is-todo"/><span>Chưa chạy</span><b><t t-esc="tc.todo"/> (<t t-esc="tc.todoPct"/>%)</b></li>
+                                                    <li><i class="is-done"/><span>Hoàn thành</span><b t-esc="tc.done"/></li>
+                                                    <li><i class="is-progress"/><span>Đang chạy</span><b t-esc="tc.running"/></li>
+                                                    <li><i class="is-todo"/><span>Chưa chạy</span><b t-esc="tc.todo"/></li>
                                                 </ul>
                                             </div>
                                         </article>

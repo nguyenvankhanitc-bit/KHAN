@@ -3044,3 +3044,105 @@ body.o_lps_sidebar_resizing {
     }
     .o_lps_tc_month { border-color: #e5e7eb; }
 }
+
+/* v1.236: "Thêm dự án" trên thanh bên — bỏ nền tím, giống các mục khác; icon dấu + màu tím */
+.o_lug_project_shell .o_lps_side_item.is-cta {
+    background: transparent;
+    color: #334155;
+    font-weight: 700;
+    > i.fa { color: #7c3aed; }
+    &:hover { background: #f8fafc; color: #334155; }
+    &.active { background: #ede9fe; color: #5b21b6; }
+}
+
+/* v1.238: thanh trên cùng giống Checklist Audit — nền trắng, logo lớn + vạch ngăn, icon tím + tiêu đề trang */
+.o_action_manager > .o_lug_project_shell.o_action .o_lps_shell > .o_lps_topbar,
+.o_lug_project_shell .o_lps_shell > .o_lps_topbar {
+    min-height: 76px !important;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 20px;
+    background: #fff !important;
+    background-image: none !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    color: #1e1b4b;
+    border-bottom: 1px solid #e5e7eb;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+
+    .o_lps_topbar_burger {
+        width: 40px;
+        height: 40px;
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        background: #fff;
+        color: #5b21b6;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+        &:hover { background: #f5f3ff; color: #5b21b6; }
+    }
+    .o_lps_topbar_brand {
+        flex: none;
+        padding: 0 18px 0 0;
+        margin: 0;
+        border: 0;
+        border-right: 1px solid #cfd9ec;
+        border-radius: 0;
+        background: transparent;
+        &:hover { background: transparent; opacity: 0.85; }
+    }
+    .o_lps_topbar_logo {
+        height: 58px;
+        max-width: 220px;
+        width: auto;
+        object-fit: contain;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+        mix-blend-mode: multiply;
+    }
+    .o_lps_topbar_title {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+        > i { font-size: 30px; color: #7c4dff; }
+        h1 {
+            margin: 0;
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: #1e1b4b;
+            line-height: 1.2;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        p {
+            margin: 2px 0 0;
+            font-size: 0.85rem;
+            color: #64748b;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    }
+}
+@media (max-width: 767px) {
+    .o_lug_project_shell .o_lps_shell > .o_lps_topbar {
+        min-height: 56px !important;
+        padding: 6px 10px;
+        .o_lps_topbar_logo { height: 34px; max-width: 110px; }
+        .o_lps_topbar_title > i { font-size: 22px; }
+        .o_lps_topbar_title h1 { font-size: 1rem; }
+        .o_lps_topbar_title p { display: none; }
+    }
+}
+.o_lug_project_shell .o_lps_shell > .o_lps_topbar {
+    .o_lps_topbar_brand,
+    .o_lps_topbar_brand:hover { background: transparent !important; box-shadow: none !important; }
+    .o_lps_topbar_logo { background: transparent !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; }
+}

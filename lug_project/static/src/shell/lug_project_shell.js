@@ -32,6 +32,7 @@ const SIDEBAR_WIDTH_DEFAULT = 250;
 const SIDEBAR_WIDTH_MIN = 200;
 const SIDEBAR_WIDTH_MAX = 420;
 const SIDEBAR_WIDTH_COLLAPSED = 72;
+const MOBILE_BREAKPOINT = 900;
 const RAIL_WIDTH_KEY = "lug_project_rail_width";
 const RAIL_COLLAPSED_KEY = "lug_project_rail_collapsed";
 const RAIL_WIDTH_DEFAULT = 196;
@@ -258,6 +259,8 @@ export class LugProjectShell extends Component {
             sidebarCollapsed: readStoredSidebarCollapsed(),
             sidebarWidth: readStoredSidebarWidth(),
             sidebarResizing: false,
+            isMobile: typeof window !== "undefined" && window.innerWidth < MOBILE_BREAKPOINT,
+            mobileMenuOpen: false,
             railWidth: readStoredRailWidth(),
             railCollapsed: readStoredRailCollapsed(),
             railResizing: false,
@@ -351,9 +354,32 @@ export class LugProjectShell extends Component {
             this._fixShellFlexLayout();
             this._injectOverviewScrollCss();
             this._lockOverviewScrollPane();
+            this._onViewportResize = () => {
+                const mobile = window.innerWidth < MOBILE_BREAKPOINT;
+                if (this.state.isMobile !== mobile) {
+                    this.state.isMobile = mobile;
+                    if (!mobile) {
+                        this.state.mobileMenuOpen = false;
+                    }
+                    this._lockOverviewScrollPane();
+                }
+            };
+            this._onKeyDown = (ev) => {
+                if (ev.key === "Escape" && this.state.mobileMenuOpen) {
+                    this.state.mobileMenuOpen = false;
+                }
+            };
+            window.addEventListener("resize", this._onViewportResize, { passive: true });
+            window.addEventListener("keydown", this._onKeyDown);
         });
         onWillUnmount(() => {
             document.body.classList.remove("o_lug_shell_active");
+            if (this._onViewportResize) {
+                window.removeEventListener("resize", this._onViewportResize);
+            }
+            if (this._onKeyDown) {
+                window.removeEventListener("keydown", this._onKeyDown);
+            }
         });
         onWillStart(async () => {
             try {
@@ -421,7 +447,12 @@ export class LugProjectShell extends Component {
 
     get sidebarClass() {
         let cls = "o_lps_sidebar";
-        if (this.state.sidebarCollapsed) {
+        if (this.state.isMobile) {
+            cls += " is-mobile";
+            if (this.state.mobileMenuOpen) {
+                cls += " is-mobile-open";
+            }
+        } else if (this.state.sidebarCollapsed) {
             cls += " collapsed";
         }
         if (this.state.sidebarResizing) {
@@ -431,6 +462,9 @@ export class LugProjectShell extends Component {
     }
 
     get sidebarStyle() {
+        if (this.state.isMobile) {
+            return "";
+        }
         const width = this.state.sidebarCollapsed
             ? SIDEBAR_WIDTH_COLLAPSED
             : this.state.sidebarWidth;
@@ -466,6 +500,13 @@ export class LugProjectShell extends Component {
 
     /** 4 biểu đồ Tổng quan theo Loại dự án — đếm SỐ LƯỢNG DỰ ÁN theo 3 trạng thái
      *  (run_state do máy chủ tính: Hoàn thành / Đang chạy / Chưa chạy). Dropdown "Tháng" lọc theo tháng bắt đầu. */
+    /** Tiêu đề thanh trên cùng: mục thanh bên đang mở. */
+    get topbarTitle() {
+        const item = NAV_ITEMS.find((it) => it.code === this.state.active && !it.cta)
+            || NAV_ITEMS.find((it) => it.code === this.state.active);
+        return item ? { label: item.label, icon: item.icon } : { label: "Dự án", icon: "fa-folder-open" };
+    }
+
     get typeCharts() {
         const meta = {
             EVENT: { sub: "Trạng thái dự án Sự kiện", icon: "fa-calendar" },
@@ -1167,7 +1208,12 @@ export class LugProjectShell extends Component {
 
     get shellClass() {
         let cls = "o_lug_project_shell o_action";
-        if (this.state.sidebarCollapsed) {
+        if (this.state.isMobile) {
+            cls += " is-mobile";
+            if (this.state.mobileMenuOpen) {
+                cls += " is-mobile-menu-open";
+            }
+        } else if (this.state.sidebarCollapsed) {
             cls += " is-collapsed";
         }
         if (this.state.railCollapsed) {
@@ -1886,26 +1932,32 @@ body.o_lug_shell_active .o_action_manager { flex: 1 1 auto !important; min-heigh
 .o_lug_project_shell .o_lps_scroll {
   position: absolute !important;
   top: 0 !important; right: 0 !important; bottom: 0 !important; left: 0 !important;
-  overflow-y: scroll !important;
+  overflow-y: auto !important;
   overflow-x: hidden !important;
   overscroll-behavior: contain !important;
-  padding-right: 4px !important;
-  scrollbar-gutter: stable both-edges;
-  scrollbar-width: auto !important;
-  scrollbar-color: #4c1d95 #c4b5fd !important;
+  -webkit-overflow-scrolling: touch !important;
 }
-.o_lug_project_shell .o_lps_scroll::-webkit-scrollbar { width: 18px !important; background: #c4b5fd !important; }
-.o_lug_project_shell .o_lps_scroll::-webkit-scrollbar-track {
-  background: #c4b5fd !important;
-  border-left: 1px solid #7c3aed !important;
+@media (min-width: 900px) and (pointer: fine) {
+  .o_lug_project_shell .o_lps_scroll {
+    overflow-y: scroll !important;
+    padding-right: 4px !important;
+    scrollbar-gutter: stable both-edges;
+    scrollbar-width: auto !important;
+    scrollbar-color: #4c1d95 #c4b5fd !important;
+  }
+  .o_lug_project_shell .o_lps_scroll::-webkit-scrollbar { width: 14px !important; background: #e2e8f0 !important; }
+  .o_lug_project_shell .o_lps_scroll::-webkit-scrollbar-track {
+    background: #f1f5f9 !important;
+    border-left: 1px solid #e2e8f0 !important;
+  }
+  .o_lug_project_shell .o_lps_scroll::-webkit-scrollbar-thumb {
+    background: #94a3b8 !important;
+    border-radius: 7px !important;
+    border: 3px solid #f1f5f9 !important;
+    min-height: 48px !important;
+  }
+  .o_lug_project_shell .o_lps_scroll::-webkit-scrollbar-thumb:hover { background: #64748b !important; }
 }
-.o_lug_project_shell .o_lps_scroll::-webkit-scrollbar-thumb {
-  background: #4c1d95 !important;
-  border-radius: 9px !important;
-  border: 3px solid #c4b5fd !important;
-  min-height: 48px !important;
-}
-.o_lug_project_shell .o_lps_scroll::-webkit-scrollbar-thumb:hover { background: #2e1065 !important; }
 .o_lug_project_shell .o_lps_overview { padding-bottom: 72px !important; box-sizing: border-box !important; }
 .o_lug_project_shell .o_lps_scroll_spacer { height: 48px; width: 100%; }
 .o_lug_project_shell .o_lps_scroll_controls {
@@ -1922,16 +1974,16 @@ body.o_lug_shell_active .o_action_manager { flex: 1 1 auto !important; min-heigh
   height: 36px !important;
   border: 0 !important;
   border-radius: 10px !important;
-  background: #4c1d95 !important;
+  background: #0071ec !important;
   color: #fff !important;
   font-size: 14px !important;
   font-weight: 700 !important;
   line-height: 36px !important;
   text-align: center !important;
-  box-shadow: 0 8px 18px rgba(76, 29, 149, 0.35) !important;
+  box-shadow: 0 8px 18px rgba(0, 113, 236, 0.28) !important;
   cursor: pointer !important;
 }
-.o_lug_project_shell .o_lps_scroll_btn:hover { background: #2e1065 !important; }
+.o_lug_project_shell .o_lps_scroll_btn:hover { background: #0062ce !important; }
 `;
     }
 
@@ -1943,19 +1995,25 @@ body.o_lug_shell_active .o_action_manager { flex: 1 1 auto !important; min-heigh
         if (!el) {
             return;
         }
+        const isMobile = this.state.isMobile || window.innerWidth < MOBILE_BREAKPOINT;
         el.style.setProperty("position", "absolute", "important");
         el.style.setProperty("top", "0", "important");
         el.style.setProperty("right", "0", "important");
         el.style.setProperty("bottom", "0", "important");
         el.style.setProperty("left", "0", "important");
-        el.style.setProperty("overflow-y", "scroll", "important");
+        el.style.setProperty("overflow-y", isMobile ? "auto" : "scroll", "important");
         el.style.setProperty("overflow-x", "hidden", "important");
 
         const overview = el.querySelector(".o_lps_overview");
         if (overview) {
-            const need = Math.max(overview.scrollHeight, el.clientHeight + 220);
-            overview.style.setProperty("min-height", `${need}px`, "important");
-            overview.style.setProperty("padding-bottom", "72px", "important");
+            if (isMobile) {
+                overview.style.removeProperty("min-height");
+                overview.style.setProperty("padding-bottom", "calc(96px + env(safe-area-inset-bottom, 0px))", "important");
+            } else {
+                const need = Math.max(overview.scrollHeight, el.clientHeight + 220);
+                overview.style.setProperty("min-height", `${need}px`, "important");
+                overview.style.setProperty("padding-bottom", "72px", "important");
+            }
         }
     }
 
@@ -2175,6 +2233,7 @@ body.o_lug_shell_active .o_action_manager { flex: 1 1 auto !important; min-heigh
     }
 
     async setActive(code) {
+        this.closeMobileMenu();
         if (code === "export_report") {
             if (!this.hasPerm("export_report", "export") && !this.hasPerm("export_report", "view")) {
                 this.notification.add("Bạn không có quyền xuất báo cáo.", { type: "warning" });
@@ -2446,7 +2505,17 @@ body.o_lug_shell_active .o_action_manager { flex: 1 1 auto !important; min-heigh
         ev.stopPropagation();
     }
 
+    closeMobileMenu() {
+        if (this.state.mobileMenuOpen) {
+            this.state.mobileMenuOpen = false;
+        }
+    }
+
     toggleSidebar() {
+        if (this.state.isMobile) {
+            this.state.mobileMenuOpen = !this.state.mobileMenuOpen;
+            return;
+        }
         this.state.sidebarCollapsed = !this.state.sidebarCollapsed;
         try {
             window.localStorage.setItem(

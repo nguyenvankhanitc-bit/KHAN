@@ -708,6 +708,8 @@
 @media (pointer: coarse) {
     .o_lug_project_shell .o_lps_topbar_burger,
     .o_lug_project_shell .o_lps_rail_item,
+    .o_lug_project_shell .o_lps_side_item,
+    .o_lug_project_shell .o_lps_mobile_drawer_close,
     .o_lug_plist .o_lug_plist_btn,
     .o_lug_plist .o_lug_plist_pg,
     .o_lug_ptrack .o_lug_plist_pg,
@@ -715,6 +717,608 @@
     .o_lug_gl .o_lug_gl_close {
         min-height: 44px;
         min-width: 44px;
+    }
+}
+
+/* ==========================================================================
+ * 5b. Mobile Adaptive Layout — Compact Size Class (< 900px)
+ * Follows Apple HIG:
+ *  - layout.md > Adaptability > Size classes (compact width < 900px)
+ *  - sidebars.md > Platform considerations > Mobile (slide-over drawer)
+ *  - toolbars.md & liquid-glass.md (Liquid Glass translucent top bar)
+ *  - accessibility.md > Mobility (44x44pt touch targets, >= 11px type floor)
+ *  - typography.md > Specifications (iOS Dynamic Type hierarchy)
+ * ========================================================================== */
+.o_lug_project_shell {
+    .o_lps_body {
+        position: relative;
+    }
+
+    .o_lps_mobile_backdrop {
+        position: absolute;
+        inset: 0;
+        z-index: 110;
+        background: rgba(0, 0, 0, 0.35);
+        -webkit-backdrop-filter: blur(2px);
+        backdrop-filter: blur(2px);
+        animation: lpFadeIn 0.22s var(--lp-ease) both;
+    }
+
+    .o_lps_mobile_drawer_head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 12px 10px 16px;
+        border-bottom: 0.5px solid var(--lp-separator);
+        flex-shrink: 0;
+    }
+
+    .o_lps_mobile_drawer_title {
+        font-size: 1.0625rem; /* 17px iOS Headline */
+        font-weight: 700;
+        letter-spacing: -0.015em;
+        color: var(--lp-label);
+    }
+
+    .o_lps_mobile_drawer_close {
+        width: 44px;
+        height: 44px;
+        border: 0;
+        border-radius: var(--lp-radius-pill);
+        background: var(--lp-fill-2);
+        color: var(--lp-label);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: background 0.15s var(--lp-ease), transform 0.12s var(--lp-ease);
+
+        &:active {
+            background: var(--lp-fill);
+            transform: scale(0.94);
+        }
+    }
+}
+
+@keyframes lpFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@media (max-width: 899px) {
+    .o_action_manager > .o_lug_project_shell.o_action,
+    .o_lug_project_shell {
+        background: var(--lp-bg-grouped) !important;
+
+        /* 1. Liquid Glass Topbar (56px compact, 44x44 touch target) */
+        .o_lps_shell > .o_lps_topbar {
+            min-height: 56px !important;
+            max-height: 56px !important;
+            padding: 6px 12px !important;
+            gap: 10px !important;
+            background: rgba(255, 255, 255, 0.86) !important;
+            -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+            backdrop-filter: blur(20px) saturate(180%) !important;
+            border-bottom: 0.5px solid var(--lp-separator) !important;
+            box-shadow: inset 0 1px 0 var(--lp-glass-highlight) !important;
+
+            .o_lps_topbar_burger {
+                width: 44px !important;
+                height: 44px !important;
+                min-width: 44px !important;
+                min-height: 44px !important;
+                border: 0.5px solid var(--lp-separator) !important;
+                border-radius: 11px !important;
+                background: var(--lp-fill-2) !important;
+                color: var(--lp-accent-text) !important;
+                box-shadow: none !important;
+                font-size: 1.05rem;
+
+                &:active {
+                    background: var(--lp-fill) !important;
+                    transform: scale(0.94);
+                }
+            }
+
+            .o_lps_topbar_brand {
+                padding: 0 10px 0 0 !important;
+                border-right: 0.5px solid var(--lp-separator) !important;
+            }
+
+            .o_lps_topbar_logo {
+                height: 28px !important;
+                max-width: 84px !important;
+            }
+
+            .o_lps_topbar_title {
+                gap: 8px !important;
+                flex: 1 1 auto;
+                min-width: 0;
+
+                > i {
+                    font-size: 18px !important;
+                    color: var(--lp-accent-text) !important;
+                    flex-shrink: 0;
+                }
+
+                h1 {
+                    font-size: 1.0625rem !important; /* 17px iOS Headline */
+                    font-weight: 600 !important;
+                    letter-spacing: -0.015em;
+                    color: var(--lp-label) !important;
+                    line-height: 1.25;
+                }
+
+                p {
+                    display: none !important;
+                }
+            }
+        }
+
+        /* 2. Slide-Over Navigation Drawer (replaces fixed side-by-side column) */
+        .o_lps_sidebar,
+        .o_lps_sidebar.is-mobile {
+            position: absolute !important;
+            top: 0 !important;
+            left: 0 !important;
+            bottom: 0 !important;
+            width: unquote("min(304px, 84vw)") !important;
+            max-width: 84vw !important;
+            z-index: 120 !important;
+            display: flex !important;
+            flex-direction: column !important;
+            padding: 0 !important;
+            background: rgba(242, 242, 247, 0.96) !important;
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            backdrop-filter: blur(24px) saturate(180%);
+            border-right: 0.5px solid var(--lp-separator) !important;
+            border-radius: 0 20px 20px 0;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+            transform: translateX(-105%);
+            visibility: hidden;
+            pointer-events: none;
+            transition: transform 0.32s var(--lp-ease), visibility 0.32s var(--lp-ease);
+            overflow: hidden !important;
+
+            &.is-mobile-open {
+                transform: translateX(0);
+                visibility: visible;
+                pointer-events: auto;
+            }
+
+            .o_lps_ruler {
+                display: none !important;
+            }
+
+            .o_lps_side_scroll {
+                flex: 1 1 auto;
+                min-height: 0;
+                overflow-y: auto !important;
+                -webkit-overflow-scrolling: touch;
+                padding: 8px 12px calc(92px + env(safe-area-inset-bottom, 0px)) !important;
+            }
+
+            .o_lps_side_section {
+                margin-bottom: 14px;
+            }
+
+            /* Clean iOS Inset Grouped Section Header (removes heavy 2px black border) */
+            .o_lps_side_label {
+                background: transparent !important;
+                border: 0 !important;
+                border-radius: 0 !important;
+                padding: 8px 12px 6px !important;
+                margin: 0 !important;
+                font-size: 0.75rem !important; /* 12px Caption 1 */
+                font-weight: 600 !important;
+                letter-spacing: 0.04em !important;
+                color: var(--lp-label-2) !important;
+                text-transform: uppercase;
+            }
+
+            /* iOS Grouped List Rows (44pt touch height) */
+            .o_lps_side_item {
+                min-height: 44px !important;
+                padding: 10px 12px !important;
+                gap: 12px !important;
+                border-radius: 10px !important;
+                font-size: 0.9375rem !important; /* 15px iOS Subhead */
+                font-weight: 500 !important;
+                color: var(--lp-label) !important;
+                background: var(--lp-bg-cell);
+                margin-bottom: 2px;
+                transition: background 0.15s var(--lp-ease);
+
+                > i.fa {
+                    width: 20px;
+                    font-size: 1rem;
+                    text-align: center;
+                }
+
+                &:active {
+                    background: var(--lp-fill-2) !important;
+                }
+
+                &.active,
+                &.is-kpi {
+                    background: var(--lp-accent-soft) !important;
+                    color: var(--lp-accent-text) !important;
+                    font-weight: 600 !important;
+
+                    > i.fa {
+                        color: var(--lp-accent-text) !important;
+                    }
+                }
+
+                &.is-cta {
+                    background: var(--lp-bg-cell) !important;
+                    color: var(--lp-accent-text) !important;
+                    font-weight: 600 !important;
+
+                    > i.fa {
+                        color: var(--lp-accent-text) !important;
+                    }
+                }
+            }
+
+            .o_lps_side_count {
+                font-size: 0.75rem !important;
+                font-weight: 700 !important;
+                font-variant-numeric: tabular-nums;
+                min-width: 22px;
+                height: 22px;
+                line-height: 22px;
+                padding: 0 7px;
+                background: var(--lp-red-fill) !important;
+                color: #ffffff !important;
+
+                &.indigo {
+                    background: var(--lp-accent-soft) !important;
+                    color: var(--lp-accent-text) !important;
+                }
+            }
+        }
+
+        /* 3. Clean Native Mobile Scroll (no 18px desktop scrollbar eating width) */
+        .o_lps_scroll {
+            overflow-y: auto !important;
+            overflow-x: hidden !important;
+            padding-right: 0 !important;
+            scrollbar-gutter: auto !important;
+            scrollbar-width: thin !important;
+
+            &::-webkit-scrollbar {
+                width: 4px !important;
+                background: transparent !important;
+            }
+
+            &::-webkit-scrollbar-thumb {
+                background: rgba(60, 60, 67, 0.25) !important;
+                border-radius: 999px !important;
+                border: 0 !important;
+            }
+        }
+
+        /* 4. Overview Dashboard (overview-v3) — Apple Grouped Cards */
+        .o_lps_overview[data-lps-dash="overview-v3"] {
+            padding: 12px 14px calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+
+            .o_lps_okpi {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 10px !important;
+                margin-bottom: 14px !important;
+            }
+
+            .o_lps_okpi_card {
+                background: var(--lp-bg-cell) !important;
+                border: 0.5px solid var(--lp-separator) !important;
+                border-radius: 14px !important;
+                box-shadow: var(--lp-shadow-card) !important;
+                padding: 12px !important;
+                gap: 10px !important;
+                align-items: center !important;
+
+                &::after {
+                    display: none !important;
+                }
+
+                > div {
+                    min-width: 0;
+                    flex: 1 1 auto;
+                }
+
+                .o_lps_okpi_ico {
+                    width: 36px !important;
+                    height: 36px !important;
+                    border-radius: 10px !important;
+                    font-size: 0.95rem !important;
+                    flex-shrink: 0;
+                }
+
+                b {
+                    font-size: 1.375rem !important; /* 22px iOS Title 2 */
+                    font-weight: 700 !important;
+                    letter-spacing: -0.015em;
+                    font-variant-numeric: tabular-nums;
+                    line-height: 1.15 !important;
+                }
+
+                small {
+                    font-size: 0.75rem !important; /* 12px Caption 1 */
+                    font-weight: 500 !important;
+                    color: var(--lp-label-2) !important;
+                    line-height: 1.25 !important;
+                    margin-top: 2px !important;
+                    white-space: normal !important;
+                }
+
+                &.is-total {
+                    b { color: var(--lp-accent-text) !important; }
+                    .o_lps_okpi_ico { background: var(--lp-accent-soft) !important; color: var(--lp-accent-text) !important; }
+                }
+
+                &.is-done {
+                    b { color: var(--lp-green-text) !important; }
+                    .o_lps_okpi_ico { background: var(--lp-green-soft) !important; color: var(--lp-green-text) !important; }
+                }
+
+                &.is-running {
+                    b { color: var(--lp-orange-text) !important; }
+                    .o_lps_okpi_ico { background: var(--lp-orange-soft) !important; color: var(--lp-orange-text) !important; }
+                }
+
+                &.is-late {
+                    b { color: var(--lp-red-text) !important; }
+                    .o_lps_okpi_ico { background: var(--lp-red-soft) !important; color: var(--lp-red-text) !important; }
+                }
+            }
+
+            /* Type Chart Cards */
+            .o_lps_ov_typecharts.is-v3 {
+                grid-template-columns: 1fr !important;
+                gap: 12px !important;
+
+                .o_lps_tc_card {
+                    background: var(--lp-bg-cell) !important;
+                    border: 0.5px solid var(--lp-separator) !important;
+                    border-radius: 16px !important;
+                    box-shadow: var(--lp-shadow-card) !important;
+                }
+
+                .o_lps_tc_band {
+                    display: flex !important;
+                    flex-wrap: wrap !important;
+                    align-items: center !important;
+                    gap: 6px 8px !important;
+                    padding: 12px 14px !important;
+                    background: var(--lp-bg-cell) !important;
+                    border-bottom: 0.5px solid var(--lp-separator) !important;
+
+                    .o_lps_tc_ico {
+                        font-size: 0.95rem !important;
+                        color: var(--lp-accent-text) !important;
+                    }
+
+                    h2 {
+                        font-size: 0.9375rem !important; /* 15px */
+                        font-weight: 700 !important;
+                        letter-spacing: -0.01em;
+                        color: var(--lp-label) !important;
+                        white-space: normal !important;
+                        flex: 1 1 auto;
+                        min-width: 0;
+                    }
+
+                    .o_lps_tc_sub {
+                        flex: 1 1 100% !important;
+                        border-left: 0 !important;
+                        padding-left: 0 !important;
+                        font-size: 0.75rem !important; /* 12px */
+                        color: var(--lp-label-2) !important;
+                        white-space: normal !important;
+                        line-height: 1.3;
+                    }
+
+                    .o_lps_tc_month {
+                        flex: 1 1 100% !important;
+                        width: 100% !important;
+                        max-width: 100% !important;
+                        min-height: 38px !important;
+                        margin-top: 2px;
+                        padding: 6px 32px 6px 12px !important;
+                        border: 0.5px solid var(--lp-separator-strong) !important;
+                        border-radius: 10px !important;
+                        background-color: var(--lp-fill-2) !important;
+                        color: var(--lp-label) !important;
+                        font-size: 0.8125rem !important; /* 13px */
+                        font-weight: 600 !important;
+                    }
+                }
+
+                .o_lps_tc_split {
+                    display: grid !important;
+                    grid-template-columns: auto minmax(0, 1fr) !important;
+                    align-items: center !important;
+                    gap: 14px !important;
+                    padding: 16px 14px !important;
+                    min-height: 0 !important;
+                }
+
+                .o_lps_tc_left {
+                    border-right: 0 !important;
+                    padding-right: 0 !important;
+                    justify-content: center !important;
+                }
+
+                .o_lps_tc_donut {
+                    width: 124px !important;
+                    height: 124px !important;
+                }
+
+                .o_lps_tc_hole {
+                    inset: 18px !important;
+
+                    b {
+                        font-size: 1.75rem !important; /* 28px Title 1 */
+                        font-weight: 700 !important;
+                        font-variant-numeric: tabular-nums;
+                        color: var(--lp-label) !important;
+                        line-height: 1.1;
+                    }
+
+                    em {
+                        font-size: 0.6875rem !important; /* 11px Caption 2 floor */
+                        font-weight: 600 !important;
+                        letter-spacing: 0.04em;
+                        color: var(--lp-label-2) !important;
+                    }
+                }
+
+                .o_lps_tc_vlegend {
+                    padding-left: 0 !important;
+                    gap: 10px !important;
+
+                    li {
+                        display: grid !important;
+                        grid-template-columns: 10px minmax(0, 1fr) auto !important;
+                        align-items: center !important;
+                        gap: 8px !important;
+                        font-size: 0.875rem !important; /* 14px */
+                        color: var(--lp-label) !important;
+                    }
+
+                    i {
+                        width: 10px !important;
+                        height: 10px !important;
+                    }
+
+                    span {
+                        font-weight: 500 !important;
+                        white-space: nowrap;
+                        overflow: hidden;
+                        text-overflow: ellipsis;
+                    }
+
+                    b {
+                        font-weight: 700 !important;
+                        font-variant-numeric: tabular-nums;
+                        color: var(--lp-label) !important;
+                    }
+                }
+            }
+        }
+
+        /* 5. Report & Performance Views on Mobile */
+        .o_lps_report {
+            padding: 12px 14px calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+
+            .o_lps_report_head {
+                margin: -12px -14px 12px !important;
+                padding: 12px 14px !important;
+                background: rgba(242, 242, 247, 0.92) !important;
+                -webkit-backdrop-filter: blur(16px);
+                backdrop-filter: blur(16px);
+                gap: 10px !important;
+
+                h1 {
+                    font-size: 1.0625rem !important;
+                }
+            }
+
+            .o_lps_report_filters {
+                width: 100%;
+                gap: 8px !important;
+            }
+
+            .o_lps_report_search {
+                min-width: 0 !important;
+                width: 100% !important;
+                flex: 1 1 100%;
+                min-height: 44px;
+                border-radius: 10px;
+            }
+
+            .o_lps_ov_select {
+                flex: 1 1 calc(50% - 4px);
+                min-height: 40px;
+                border-radius: 10px;
+            }
+
+            .o_lps_report_grid {
+                grid-template-columns: 1fr !important;
+                gap: 12px !important;
+            }
+        }
+
+        .o_lps_perf {
+            padding: 12px 14px calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+
+            .o_dpr_staff_head {
+                flex-direction: column !important;
+                align-items: stretch !important;
+                gap: 10px !important;
+            }
+
+            .o_dpr_staff_actions {
+                flex-wrap: wrap !important;
+                gap: 8px !important;
+            }
+
+            .o_lps_perf_table_wrap {
+                overflow-x: auto !important;
+                -webkit-overflow-scrolling: touch;
+            }
+        }
+
+        /* 6. Project List Toolbar & Table on Mobile */
+        .o_lug_plist {
+            padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+
+            .o_lug_plist_toolbar {
+                padding: 10px 12px !important;
+                gap: 8px !important;
+            }
+
+            .o_lug_plist_search {
+                flex: 1 1 100% !important;
+                min-height: 44px !important;
+                order: -1;
+            }
+
+            .o_lug_plist_btn {
+                min-height: 40px !important;
+                padding: 8px 12px !important;
+                font-size: 0.8125rem !important;
+            }
+
+            .o_lug_plist_pager {
+                margin-left: auto;
+            }
+        }
+
+        /* 7. Scroll spacer clearance for bottom tab bar */
+        .o_lps_scroll_spacer {
+            height: calc(72px + env(safe-area-inset-bottom, 0px)) !important;
+        }
+    }
+}
+
+/* Very narrow phones (< 350px): stack donut and legend vertically */
+@media (max-width: 349px) {
+    .o_lug_project_shell .o_lps_overview[data-lps-dash="overview-v3"] {
+        .o_lps_okpi {
+            grid-template-columns: 1fr !important;
+        }
+
+        .o_lps_ov_typecharts.is-v3 .o_lps_tc_split {
+            grid-template-columns: 1fr !important;
+            justify-items: center;
+        }
+
+        .o_lps_ov_typecharts.is-v3 .o_lps_tc_vlegend {
+            width: 100%;
+        }
     }
 }
 
@@ -752,8 +1356,11 @@
         backdrop-filter: none;
     }
 
-    .o_lug_project_shell .o_lps_rail {
-        background: var(--lp-bg-grouped);
+    .o_lug_project_shell .o_lps_rail,
+    .o_lug_project_shell .o_lps_sidebar.is-mobile {
+        background: var(--lp-bg-grouped) !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
     }
 }
 

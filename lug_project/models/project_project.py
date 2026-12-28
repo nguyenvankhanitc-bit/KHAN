@@ -1,10 +1,13 @@
 # -*- coding: utf-8 -*-
 
+import logging
 from datetime import timedelta
 
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import html2plaintext
+
+_logger = logging.getLogger(__name__)
 
 _LUG_DOC_EXTS = (".pdf", ".doc", ".docx", ".xls", ".xlsx")
 
@@ -1323,11 +1326,11 @@ class ProjectProject(models.Model):
         # nếu không Odoo chặn cả lượt xóa ("không thể xóa bảng chấm công liên kết với ngày nghỉ chung").
         protected = trash._lug_purge_protected()
         trash -= protected
-        count = len(trash)
-        trash._lug_unlink_with_timesheets()
+        count, failed = trash._lug_unlink_with_timesheets()
         return {
             "count": count,
             "skipped": [project.display_name for project in protected],
+            "failed": failed,
         }
 
     def _lug_purge_protected(self):
@@ -1367,16 +1370,38 @@ class ProjectProject(models.Model):
             return 30
 
     def _lug_unlink_with_timesheets(self):
+        """Xóa vĩnh viễn từng dự án (kèm timesheet + Cập nhật dự án của Odoo).
+
+        Mỗi dự án xóa trong 1 savepoint riêng: dự án nào vướng dữ liệu khác (khóa ngoại RESTRICT…)
+        thì bỏ qua và báo lại, các dự án còn lại vẫn được xóa. Trả về (số đã xóa, [lý do bỏ qua]).
+        """
         AnalyticLine = self.env["account.analytic.line"].sudo()
-        for project in self:
-            task_ids = project.with_context(active_test=False).task_ids.ids
-            domain = [("project_id", "=", project.id)]
-            if task_ids:
-                domain = ["|", ("task_id", "in", task_ids)] + domain
-            timesheets = AnalyticLine.search(domain)
-            if timesheets:
-                timesheets.unlink()
-        self.unlink()
+        Update = self.env["project.update"].sudo() if "project.update" in self.env else None
+        done, failed = 0, []
+        for project in self.sudo():
+            name = project.display_name
+            try:
+                with self.env.cr.savepoint():
+                    task_ids = project.with_context(active_test=False).task_ids.ids
+                    domain = [("project_id", "=", project.id)]
+                    if task_ids:
+                        domain = ["|", ("task_id", "in", task_ids)] + domain
+                    timesheets = AnalyticLine.search(domain)
+                    if timesheets:
+                        timesheets.unlink()
+                    if Update is not None:
+                        updates = Update.with_context(active_test=False).search([("project_id", "=", project.id)])
+                        if updates:
+                            updates.unlink()
+                    project.unlink()
+                    self.env.flush_all()
+                done += 1
+            except Exception as error:  # noqa: BLE001 — báo lại, không chặn cả lượt xóa
+                self.env.invalidate_all()
+                reason = " ".join(str(getattr(error, "args", [error])[0] if getattr(error, "args", None) else error).split())
+                _logger.warning("Thung rac: khong xoa duoc du an %s: %s", name, reason)
+                failed.append("%s — %s" % (name, reason[:180]))
+        return done, failed
 
     @api.model
     def _lug_purge_trashed_projects(self):

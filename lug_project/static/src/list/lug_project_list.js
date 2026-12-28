@@ -1181,6 +1181,13 @@ export class LugProjectList extends Component {
                             { type: "warning", sticky: true }
                         );
                     }
+                    const failed = (typeof done === "object" && done && done.failed) || [];
+                    if (failed.length) {
+                        this.notification.add(
+                            `Không xóa được ${failed.length} dự án (đang liên kết dữ liệu khác): ${failed.join("; ")}`,
+                            { type: "warning", sticky: true }
+                        );
+                    }
                     await this.loadList();
                 } catch (error) {
                     console.error(error);

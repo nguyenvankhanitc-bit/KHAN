@@ -331,6 +331,7 @@ class LugProjectCfgIo(models.AbstractModel):
         seen_keys, seen_ids, out = set(), set(), []
         for line, raw in rows:
             msgs = []
+            notes = []
             name = _text(raw.get("name"))
             vals = {}
             if not name:
@@ -374,6 +375,8 @@ class LugProjectCfgIo(models.AbstractModel):
                 if "users" in present:
                     vals["user_ids"] = self._parse_users(raw.get("users"), uindex, msgs)
 
+            # Mã (ID) chỉ là gợi ý: file xuất từ hệ thống khác (vd local → production) có mã không tồn tại ở đây
+            # → khớp tiếp theo STT + Tiêu đề (+ Miền); không khớp thì là dòng mới.
             rec = None
             rid = _text(raw.get("id"))
             if rid:
@@ -381,9 +384,11 @@ class LugProjectCfgIo(models.AbstractModel):
                     rec = by_id.get(int(float(rid)))
                 except ValueError:
                     rec = None
+                if rec and name and _fold(rec.name) != _fold(name) and _fold(rec.stt) != _fold(vals.get("stt") or ""):
+                    rec = None  # mã trùng tình cờ với một dòng khác hẳn → không dùng
                 if not rec:
-                    msgs.append("Mã (ID) %s không tồn tại — xoá ô Mã nếu là dòng mới." % rid)
-            if rec is None and not rid and name:
+                    notes.append("Mã (ID) %s không có trên hệ thống này — khớp theo STT + Tiêu đề." % rid)
+            if rec is None and name:
                 rec = by_key.get(key_of(vals.get("stt") or "", name, vals.get("mien") or ""))
             k = key_of(vals.get("stt") or "", name, vals.get("mien") or "")
             if rec and rec.id in seen_ids or (not rec and name and k in seen_keys):
@@ -415,7 +420,7 @@ class LugProjectCfgIo(models.AbstractModel):
             else:
                 action = "create"
             out.append({
-                "line": line, "action": action, "msgs": msgs, "vals": vals,
+                "line": line, "action": action, "msgs": msgs, "notes": notes, "vals": vals,
                 "rec_id": rec.id if rec else False, "changes": changes,
                 "name": name, "stt": _text(vals.get("stt")) if vals.get("stt") is not False else "",
                 "is_section": bool(vals.get("is_section")), "mien": vals.get("mien") or "",
@@ -454,7 +459,8 @@ class LugProjectCfgIo(models.AbstractModel):
             "summary": summary,
             "missing_rights": missing,
             "rows": [{
-                "line": r["line"], "action": r["action"], "msgs": r["msgs"], "name": r["name"], "stt": r["stt"],
+                "line": r["line"], "action": r["action"], "msgs": r["msgs"], "notes": r["notes"],
+                "name": r["name"], "stt": r["stt"],
                 "is_section": r["is_section"], "mien": r["mien"],
                 "changes": [FIELD_LABELS.get(f, f) for f in r["changes"]],
             } for r in out],

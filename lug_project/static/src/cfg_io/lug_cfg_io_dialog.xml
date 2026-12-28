@@ -109,6 +109,7 @@
                                 <td class="o_lug_io_msg">
                                     <t t-if="r.msgs.length"><t t-foreach="r.msgs" t-as="msg" t-key="msg_index"><div class="text-danger" t-esc="msg"/></t></t>
                                     <t t-elif="r.changes.length">Thay đổi: <t t-esc="r.changes.join(', ')"/></t>
+                                    <t t-if="!r.msgs.length"><t t-foreach="r.notes" t-as="nt" t-key="nt_index"><div class="o_lug_io_note" t-esc="nt"/></t></t>
                                 </td>
                             </tr>
                             <tr t-if="!rows.length"><td colspan="6" class="text-center text-muted py-3">Không có dòng nào.</td></tr>

@@ -183,3 +183,8 @@
 @media (max-width: 768px) {
     .o_lug_io_dialog .o_lug_io_modes { grid-template-columns: 1fr; }
 }
+
+.o_lug_io_dialog .o_lug_io_note {
+    color: #94a3b8;
+    font-size: 0.8rem;
+}

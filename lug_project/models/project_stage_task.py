@@ -4,7 +4,7 @@ import logging
 import re
 from datetime import date, timedelta
 from odoo import api, fields, models
-from odoo.exceptions import AccessError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 
 _logger = logging.getLogger(__name__)
 
@@ -124,6 +124,8 @@ class ProjectStageTask(models.Model):
     )
     # Popup "Công việc chi tiết": user hiện tại có được sửa công việc này không.
     lug_popup_can_edit = fields.Boolean(compute="_compute_lug_popup_can_edit")
+    # Công việc đã Hoàn thành chỉ Administrator / Quản lý dự án mới mở lại & sửa được.
+    lug_can_reopen = fields.Boolean(compute="_compute_lug_can_reopen")
     lug_work_name = fields.Char(
         string="Tên công việc",
         help="Tên công việc cụ thể do nhân sự tự ghi (khác Tên công việc giai đoạn).",
@@ -144,6 +146,9 @@ class ProjectStageTask(models.Model):
         copy=False,
         help="Đã nhập Deadline tay thì không tự tính lại theo Thời gian.",
     )
+
+    # Được ghi cả khi công việc đã Hoàn thành: Kết quả (doanh thu nhập sau khi xong) và cờ nhắc hạn của hệ thống.
+    _LUG_DONE_FREE_FIELDS = frozenset({"lug_result", "lug_notified_deadline"})
 
     _LUG_DURATION_RE = re.compile(r"^\s*N\s*(out)?\s*(?:([+-])\s*(\d+))?\s*$", re.IGNORECASE)
     _LUG_NOTES_DURATION_RE = re.compile(r"Thời gian:\s*([^\n]+)")
@@ -652,6 +657,25 @@ class ProjectStageTask(models.Model):
         return records
 
     @api.depends_context("uid")
+    def _compute_lug_can_reopen(self):
+        full = self.env.su or self.env["lug.project.app.perm"]._is_full()
+        for rec in self:
+            rec.lug_can_reopen = full
+
+    def _lug_check_done_lock(self, vals=None):
+        """Chặn sửa công việc đã Hoàn thành (trừ Administrator / Quản lý dự án, ghi nội bộ của hệ thống)."""
+        if self.env.su or any(self.env.context.get(k) for k in ("lug_sync_lock", "lug_auto_deadline", "lug_percent_lock")):
+            return
+        if vals is not None and not (set(vals) - self._LUG_DONE_FREE_FIELDS):
+            return
+        done_recs = self.filtered(lambda r: r.state == "done")
+        if done_recs and not self.env["lug.project.app.perm"]._is_full():
+            raise UserError(
+                "Công việc «%s» đã Hoàn thành nên không sửa được. "
+                "Chỉ Administrator / Quản lý dự án mới mở lại được." % (done_recs[:1].name or "")
+            )
+
+    @api.depends_context("uid")
     def _compute_lug_popup_can_edit(self):
         # Quy tắc Lưu: chỉ Administrator / Quản lý dự án hoặc user được phân quyền Sửa (Danh sách dự án).
         Perm = self.env["lug.project.app.perm"]
@@ -664,6 +688,7 @@ class ProjectStageTask(models.Model):
             blocked = self.filtered(lambda r: not r.lug_popup_can_edit)
             if blocked:
                 raise AccessError("Bạn không có quyền chỉnh sửa công việc «%s»." % (blocked[:1].name or ""))
+        self._lug_check_done_lock(vals)
         if "deadline" in vals and "lug_notified_deadline" not in vals:
             vals["lug_notified_deadline"] = False
         vals = dict(vals)

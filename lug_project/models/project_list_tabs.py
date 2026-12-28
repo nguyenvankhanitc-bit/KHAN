@@ -226,6 +226,7 @@ class ProjectProjectListTabs(models.Model):
             duration = task._lug_duration_text()
             if duration and not (task.lug_duration or "").strip():
                 vals["lug_duration"] = duration
+        task._lug_check_done_lock(vals)
         task.sudo().write(vals)
         today = fields.Date.context_today(self)
         return self._lug_tab_task(task.sudo(), today)

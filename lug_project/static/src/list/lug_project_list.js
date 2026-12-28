@@ -544,6 +544,11 @@ export class LugProjectList extends Component {
         return this.props.perm?.write !== false;
     }
 
+    /** Administrator / Quản lý dự án: được bỏ Hoàn thành của công việc. */
+    get canReopen() {
+        return !this.props.perm || this.props.perm.full !== false;
+    }
+
     get canExport() {
         return this.props.perm?.export !== false;
     }

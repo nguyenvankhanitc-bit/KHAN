@@ -176,3 +176,32 @@ $ab-draft: #6b7280;
 // v1.222: bảng chính không xổ xuống — icon đầu dòng + gợi ý bấm mở popup
 .o_lug_ab .o_lug_ab_rowico { width: 16px; color: #7c3aed; flex: none; }
 .o_lug_ab .o_lug_ab_wrap .o_lug_ab_row.is-l1:hover .o_lug_ab_label { color: #6d28d9; text-decoration: underline; }
+
+// v1.245: popup Phân công — kẻ ô phân biệt nội dung, nền trắng
+.o_lug_ab .o_lug_ab_popup {
+    .o_lug_ab_phead { background: #fff; }
+    .o_lug_ab_pbody { background: #fff; }
+    .o_lug_ab_table {
+        border-collapse: separate;
+        border-spacing: 0;
+        th {
+            background: #fff;
+            border-top: 0;
+            border-right: 1px solid #e2e8f0;
+            border-bottom: 2px solid #cbd5e1;
+            &:last-child { border-right: 0; }
+        }
+        td {
+            background: #fff;
+            border-right: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
+            &:last-child { border-right: 0; }
+        }
+    }
+    .o_lug_ab_row td,
+    .o_lug_ab_row.is-l0 td,
+    .o_lug_ab_row.is-l1 td,
+    .o_lug_ab_row.is-l2 td { background: #fff; border-top: 0; }
+    .o_lug_ab_row.is-l0 td { border-top: 1px solid #cbd5e1; }
+    .o_lug_ab_row:hover td { background: #faf5ff; }
+}

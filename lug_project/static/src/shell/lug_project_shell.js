@@ -1187,6 +1187,8 @@ export class LugProjectShell extends Component {
             // Tab Công việc cá nhân / Sơ đồ quy trình (ma trận phân quyền)
             people: this.hasPerm("people_tab"),
             flow: this.hasPerm("flow_tab"),
+            // Administrator / Quản lý dự án: được mở lại công việc đã Hoàn thành
+            full: Boolean(this.state.appPerm.full),
         };
     }
 

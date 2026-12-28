@@ -509,8 +509,8 @@
                                                                                 <input type="checkbox"
                                                                                        class="form-check-input o_lug_plist_task_check"
                                                                                        t-att-checked="task.state === 'done'"
-                                                                                       t-att-disabled="!canWrite"
-                                                                                       t-att-title="canWrite ? (task.state === 'done' ? 'Bỏ hoàn thành' : 'Đánh dấu hoàn thành') : 'Chỉ xem'"
+                                                                                       t-att-disabled="!canWrite or (task.state === 'done' and !canReopen)"
+                                                                                       t-att-title="!canWrite ? 'Chỉ xem' : (task.state === 'done' ? (canReopen ? 'Bỏ hoàn thành' : 'Đã hoàn thành — chỉ Administrator / Quản lý dự án mới mở lại được') : 'Đánh dấu hoàn thành')"
                                                                                        t-on-click.stop="() => {}"
                                                                                        t-on-change="(ev) => this.toggleTaskDone(row.id, task.id, ev.target.checked)"/>
                                                                             </td>

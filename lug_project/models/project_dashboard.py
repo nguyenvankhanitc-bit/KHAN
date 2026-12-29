@@ -2531,6 +2531,7 @@ class ProjectProjectDashboard(models.Model):
                         "notes": task.notes or "",
                         "percent": task._lug_effective_percent(),
                         "result": task.lug_result or 0,
+                        "cost": task.cost or 0,
                     }
                 )
             stages.append(

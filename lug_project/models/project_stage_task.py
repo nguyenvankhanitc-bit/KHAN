@@ -769,6 +769,24 @@ class ProjectStageTask(models.Model):
             "finance": self.env["project.project"]._lug_finance(project) if project else False,
         }
 
+    def lug_set_cost(self, value=0):
+        """Nhập Chi phí 1 công việc (bảng chi tiết theo giai đoạn) — cùng trường với tab Công việc cá nhân."""
+        self.ensure_one()
+        project = self.project_id or (self.stage_id and self.stage_id.project_id)
+        if project and hasattr(project, "_lug_check_list_write"):
+            project._lug_check_list_write()
+        else:
+            self.check_access_rights("write")
+            self.check_access_rule("write")
+        digits = "".join(ch for ch in str(value or "") if ch.isdigit())
+        vals = {"cost": float(digits) if digits else 0.0}
+        self._lug_check_done_lock(vals)
+        self.sudo().write(vals)
+        return {
+            "cost": self.cost or 0,
+            "finance": self.env["project.project"]._lug_finance(project) if project else False,
+        }
+
     def lug_toggle_done(self, is_done=None, new_state=None):
         self.ensure_one()
         project = self.project_id or (self.stage_id and self.stage_id.project_id)

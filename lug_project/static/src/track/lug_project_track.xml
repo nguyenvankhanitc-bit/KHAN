@@ -359,7 +359,7 @@
                     </div>
 
                     <footer class="o_lpt_modal_foot o_lug_plist_detail_actions">
-                        <button t-if="canWrite" type="button" class="o_lug_plist_btn o_lug_plist_btn--primary" t-on-click.stop="() => this.editProject(state.expandedId)">
+                        <button t-if="canEditProject" type="button" class="o_lug_plist_btn o_lug_plist_btn--primary" t-on-click.stop="() => this.editProject(state.expandedId)">
                             <i class="fa fa-pencil"/> Sửa dự án
                         </button>
                         <button type="button" class="o_lug_plist_btn o_lug_plist_btn--ghost" t-on-click.stop="() => this.viewGanttFromModal(state.expandedId)">

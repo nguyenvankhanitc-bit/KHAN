@@ -225,7 +225,9 @@ export class LugProjectPeople extends Component {
 
     /** Ô chi phí đang nhập: chỉ giữ chữ số, hiển thị dạng 1.000.000. */
     costInputValue(value) {
-        const num = Number(value) || 0;
+        const num = typeof value === "string"
+            ? Number(value.split("").filter((ch) => ch >= "0" && ch <= "9").join("")) || 0
+            : Number(value) || 0;
         return num ? num.toLocaleString("vi-VN") : "";
     }
 
@@ -239,6 +241,12 @@ export class LugProjectPeople extends Component {
     saveCell(task, field, value) {
         this.state.drafts[task.id] = { ...(this.state.drafts[task.id] || {}), [field]: value };
         this.props.onDirty?.(this.pendingCount);
+    }
+
+    /** Giá trị đang nhập chưa Lưu (nếu có) — để vẽ lại không làm mất chữ vừa gõ. */
+    draftOf(task, field, fallback) {
+        const draft = this.state.drafts[task.id];
+        return draft && field in draft ? draft[field] : fallback;
     }
 
     get pendingCount() {
@@ -544,6 +552,11 @@ export class LugProjectList extends Component {
         return this.props.perm?.write !== false;
     }
 
+    /** Nút «Sửa dự án»: theo quyền Sửa của dòng «Thêm dự án» trên ma trận. */
+    get canEditProject() {
+        return !this.props.perm || this.props.perm.editProject !== false;
+    }
+
     /** Administrator / Quản lý dự án: được bỏ Hoàn thành của công việc. */
     get canReopen() {
         return !this.props.perm || this.props.perm.full !== false;
@@ -706,17 +719,18 @@ export class LugProjectList extends Component {
         }
     }
 
-    async saveTaskResult(projectId, task, value) {
+    /** Cột Chi phí của bảng giai đoạn = Chi phí công việc (giống tab Công việc cá nhân). */
+    async saveTaskCost(projectId, task, value) {
         try {
-            const res = await this.orm.call("project.stage.task", "lug_set_result", [[task.id], value], this.permKwargs);
-            task.result = res.result;
+            const res = await this.orm.call("project.stage.task", "lug_set_cost", [[task.id], value], this.permKwargs);
+            task.cost = res.cost;
             const row = this.state.rows.find((item) => item.id === projectId);
             if (row && res.finance) {
                 row.finance = res.finance;
             }
         } catch (error) {
             this.notification.add(
-                error?.data?.message || error?.message || "Không lưu được Kết quả.",
+                error?.data?.message || error?.message || "Không lưu được Chi phí.",
                 { type: "danger" }
             );
             await this.refreshDetailSilently(projectId);

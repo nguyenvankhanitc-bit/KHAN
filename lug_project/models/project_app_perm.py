@@ -264,7 +264,7 @@ class ProjectProjectAppPerm(models.Model):
     # Nhóm Odoo "Dự án / Người dùng" chỉ được ĐỌC dự án. User được tích Thêm / Sửa trên ma trận phân quyền
     # (Thêm dự án, Danh sách dự án) thì được tạo / sửa dự án theo đúng ô đã tích; quy tắc bản ghi vẫn giữ.
     _LUG_MATRIX_CREATE_GROUPS = ("intake", "list")
-    _LUG_MATRIX_WRITE_GROUPS = ("intake", "list")
+    _LUG_MATRIX_WRITE_GROUPS = ("intake",)  # Sửa dự án = quyền Sửa của dòng «Thêm dự án»
 
     def _lug_matrix_grants(self, operation):
         groups = {"create": self._LUG_MATRIX_CREATE_GROUPS, "write": self._LUG_MATRIX_WRITE_GROUPS}.get(operation)

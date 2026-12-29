@@ -243,7 +243,7 @@
                                             </span>
                                         </t>
                                         <t t-if="isExpanded(row.id)">
-                                            <button t-if="canWrite" type="button"
+                                            <button t-if="canEditProject" type="button"
                                                     class="o_lug_plist_btn o_lug_plist_btn--primary o_lug_dash_head_btn"
                                                     t-on-click.stop="() => this.editProject(row.id)">
                                                 <i class="fa fa-pencil"/> Sửa dự án
@@ -468,7 +468,7 @@
                                                                     <th>HOÀN THÀNH</th>
                                                                     <th>TIMELEFT</th>
                                                                     <th>GHI CHÚ</th>
-                                                                    <th>KẾT QUẢ</th>
+                                                                    <th>CHI PHÍ</th>
                                                                 </tr>
                                                             </thead>
                                                             <tbody>
@@ -522,13 +522,14 @@
                                                                                 </span>
                                                                             </td>
                                                                             <td class="o_lug_pt_notes" data-label="Ghi chú" t-esc="task.notes or '—'"/>
-                                                                            <td class="o_lug_pt_result" data-label="Kết quả" t-on-click.stop="() => {}">
-                                                                                <input t-if="canWrite" type="text" inputmode="numeric"
+                                                                            <td class="o_lug_pt_result" data-label="Chi phí" t-on-click.stop="() => {}">
+                                                                                <!-- Chi phí = cùng dữ liệu cột Chi phí ở tab Công việc cá nhân -->
+                                                                                <input t-if="canWrite and (task.state !== 'done' or canReopen)" type="text" inputmode="numeric"
                                                                                        class="o_lug_pt_result_input" placeholder="0"
-                                                                                       t-att-value="task.result ? formatMoney(task.result) : ''"
+                                                                                       t-att-value="task.cost ? formatMoney(task.cost) : ''"
                                                                                        t-on-input="onMoneyInput"
-                                                                                       t-on-change="(ev) => this.saveTaskResult(row.id, task, ev.target.value)"/>
-                                                                                <t t-else="" t-esc="task.result ? formatMoney(task.result) : '—'"/>
+                                                                                       t-on-change="(ev) => this.saveTaskCost(row.id, task, ev.target.value)"/>
+                                                                                <t t-else="" t-esc="task.cost ? formatMoney(task.cost) : '—'"/>
                                                                             </td>
                                                                         </tr>
                                                                     </t>
@@ -927,7 +928,7 @@
                             <td class="o_lug_pc_cell o_lug_people_wname" data-label="Tên công việc">
                                 <input t-if="task.can_edit and task.state !== 'done'" type="text" class="o_lug_pc_input"
                                        placeholder="Nhập tên công việc..."
-                                       t-att-value="task.work_name or ''"
+                                       t-att-value="draftOf(task, 'lug_work_name', task.work_name or '')"
                                        t-on-change="(ev) => this.saveCell(task, 'lug_work_name', ev.target.value)"/>
                                 <t t-else="" t-esc="task.work_name or '—'"/>
                             </td>
@@ -935,11 +936,11 @@
                                 <td class="o_lug_pc_cell" t-att-data-label="dc[2]">
                                     <div t-if="task.can_edit and task.state !== 'done' and dc[0] === 'execution_date'" t-att-class="'o_lug_pc_date' + (dc[0] === 'execution_date' ? '' : ' is-nocal')">
                                         <input type="text" class="o_lug_pc_input" placeholder="dd/mm/yyyy" maxlength="10"
-                                               t-att-value="dc[1] or ''"
+                                               t-att-value="draftOf(task, dc[0], dc[1] or '')"
                                                t-on-change="(ev) => this.saveCell(task, dc[0], ev.target.value)"/>
                                         <t t-if="dc[0] === 'execution_date'">
                                             <input type="date" class="o_lug_pc_native" tabindex="-1" aria-hidden="true"
-                                                   t-att-value="isoOf(dc[1])"
+                                                   t-att-value="isoOf(draftOf(task, dc[0], dc[1]))"
                                                    t-on-change="(ev) => this.onNativeDate(task, dc[0], ev)"/>
                                             <button type="button" class="o_lug_pc_cal" title="Chọn ngày"
                                                     t-on-click="(ev) => this.openDatePicker(ev)">
@@ -951,11 +952,11 @@
                                 </td>
                             </t>
                             <td class="o_lug_pc_cell" data-label="Trạng thái">
-                                <select t-if="false"
+                                <select t-if="task.can_edit and task.state !== 'done'"
                                         t-att-class="'o_lug_pc_state is-' + task.state"
                                         t-on-change="(ev) => this.saveCell(task, 'state', ev.target.value)">
                                     <t t-foreach="taskStates" t-as="st" t-key="st.key">
-                                        <option t-att-value="st.key" t-att-selected="st.key === task.state" t-esc="st.label"/>
+                                        <option t-att-value="st.key" t-att-selected="st.key === draftOf(task, 'state', task.state)" t-esc="st.label"/>
                                     </t>
                                 </select>
                                 <span t-else="" t-att-class="'o_lug_plist_task_pill is-' + task.state" t-esc="task.state_label"/>
@@ -974,7 +975,7 @@
                             <td class="o_lug_pc_cell o_lug_people_link_cell" t-att-data-label="linkHeader">
                                 <div t-if="task.can_edit and task.state !== 'done'" class="o_lug_pc_link">
                                     <input type="text" class="o_lug_pc_input" placeholder="Nhập link..."
-                                           t-att-value="task.link or ''"
+                                           t-att-value="draftOf(task, 'link', task.link or '')"
                                            t-on-change="(ev) => this.saveCell(task, 'link', ev.target.value)"/>
                                     <a t-if="task.link_url" t-att-href="task.link_url" target="_blank" rel="noopener noreferrer"
                                        t-att-title="task.link"><i class="fa fa-external-link"/></a>
@@ -986,7 +987,7 @@
                             <td class="o_lug_pc_cell text-end" data-label="Chi phí">
                                 <input t-if="task.can_edit and task.state !== 'done'" type="text" inputmode="numeric"
                                        class="o_lug_pc_input o_lug_pc_cost" placeholder="0"
-                                       t-att-value="costInputValue(task.cost)"
+                                       t-att-value="costInputValue(draftOf(task, 'cost', task.cost))"
                                        t-on-input="onCostInput"
                                        t-on-change="(ev) => this.saveCell(task, 'cost', ev.target.value)"/>
                                 <t t-else="" t-esc="formatCost(task.cost)"/>
@@ -994,7 +995,7 @@
                             <td class="o_lug_pc_cell o_lug_people_notes" data-label="Ghi chú">
                                 <textarea t-if="task.can_edit and task.state !== 'done'" class="o_lug_pc_input o_lug_pc_notes" rows="2"
                                           placeholder="Ghi chú..."
-                                          t-att-value="task.notes_clean or ''"
+                                          t-att-value="draftOf(task, 'notes', task.notes_clean or '')"
                                           t-on-change="(ev) => this.saveCell(task, 'notes', ev.target.value)"/>
                                 <t t-else="" t-esc="task.notes_clean or ''"/>
                             </td>

@@ -1189,6 +1189,8 @@ export class LugProjectShell extends Component {
             flow: this.hasPerm("flow_tab"),
             // Administrator / Quản lý dự án: được mở lại công việc đã Hoàn thành
             full: Boolean(this.state.appPerm.full),
+            // Nút «Sửa dự án» theo quyền Sửa của dòng «Thêm dự án»
+            editProject: this.hasPerm("intake", "write"),
         };
     }
 

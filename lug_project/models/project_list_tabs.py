@@ -87,6 +87,16 @@ class ProjectProjectListTabs(models.Model):
             "deadline_auto": not task.lug_deadline_manual,
             "date_done": self._lug_fmt_date(task.date_done),
             "cost": task.cost or 0,
+            # Hình ảnh: ảnh nhỏ trong bảng, bấm mở ảnh gốc.
+            "has_image": bool(task.lug_image),
+            "image_thumb": (
+                "/web/image/project.stage.task/%s/lug_image/96x96?unique=%s"
+                % (task.id, fields.Datetime.to_string(task.write_date) or "")
+            ) if task.lug_image else "",
+            "image_url": (
+                "/web/image/project.stage.task/%s/lug_image?unique=%s"
+                % (task.id, fields.Datetime.to_string(task.write_date) or "")
+            ) if task.lug_image else "",
             "link": task.link or "",
             "work_name": task.lug_work_name or "",
             "link_url": (
@@ -183,6 +193,7 @@ class ProjectProjectListTabs(models.Model):
         "lug_work_name": "char",
         "cost": "number",
         "notes": "char",
+        "lug_image": "image",
     }
 
     @api.model
@@ -215,6 +226,16 @@ class ProjectProjectListTabs(models.Model):
                 raise UserError("Chỉ nhập % hoàn thành khi công việc đang làm.")
             if value < 1:
                 raise UserError("Công việc đang làm: nhập % từ 1 đến 99 (100% = Hoàn thành).")
+        elif kind == "image":
+            # base64 (không có tiền tố data:...) hoặc False = xóa hình.
+            if value:
+                value = str(value)
+                if "," in value[:100] and value.startswith("data:"):
+                    value = value.split(",", 1)[1]
+                if len(value) > 14 * 1024 * 1024:  # ~10 MB ảnh gốc
+                    raise UserError("Hình ảnh quá lớn (tối đa 10 MB).")
+            else:
+                value = False
         elif kind == "state":
             if value not in ("draft", "in_progress", "done"):
                 raise UserError("Trạng thái không hợp lệ.")

@@ -101,6 +101,7 @@ class ProjectStageTask(models.Model):
     )
     notes = fields.Text(string="Ghi chú")
     cost = fields.Float(string="Chi phí", default=0.0, digits=(16, 0))
+    lug_image = fields.Image(string="Hình ảnh", max_width=1920, max_height=1920, attachment=True, copy=False)
     date_done = fields.Date(
         string="Ngày hoàn thành",
         copy=False,

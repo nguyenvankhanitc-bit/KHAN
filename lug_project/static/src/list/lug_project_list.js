@@ -80,6 +80,7 @@ export class LugProjectPeople extends Component {
             // Chế độ Chỉnh sửa: editId = dự án đang sửa; drafts = {taskId: {field: value}} chờ bấm Lưu
             editId: false,
             drafts: {},
+            imgPreview: {},
             saving: false,
         });
         this.dialog = useService("dialog");
@@ -249,6 +250,44 @@ export class LugProjectPeople extends Component {
         return draft && field in draft ? draft[field] : fallback;
     }
 
+    /** Ảnh hiển thị trong ô Hình ảnh: ảnh mới chọn (chưa Lưu) hoặc ảnh đã lưu; '' = không có. */
+    imageSrc(task) {
+        const draft = this.state.drafts[task.id];
+        if (draft && "lug_image" in draft) {
+            return draft.lug_image ? this.state.imgPreview[task.id] || "" : "";
+        }
+        return task.image_thumb || "";
+    }
+
+    /** Link ảnh gốc — chỉ khi đang hiện ảnh đã lưu. */
+    imageFull(task) {
+        const draft = this.state.drafts[task.id];
+        return draft && "lug_image" in draft ? "" : task.image_url || "";
+    }
+
+    onImagePick(task, ev) {
+        const file = ev.target.files && ev.target.files[0];
+        ev.target.value = "";
+        if (!file) {
+            return;
+        }
+        if (!file.type.startsWith("image/")) {
+            this.notification.add("Chỉ chọn được file hình ảnh.", { type: "warning" });
+            return;
+        }
+        if (file.size > 10 * 1024 * 1024) {
+            this.notification.add("Hình ảnh quá lớn (tối đa 10 MB).", { type: "warning" });
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+            const dataUrl = String(reader.result || "");
+            this.state.imgPreview[task.id] = dataUrl;
+            this.saveCell(task, "lug_image", dataUrl.split(",")[1] || false);
+        };
+        reader.readAsDataURL(file);
+    }
+
     get pendingCount() {
         return Object.values(this.state.drafts).reduce((n, d) => n + Object.keys(d).length, 0);
     }
@@ -286,7 +325,7 @@ export class LugProjectPeople extends Component {
 
     /** Bấm Lưu: ghi lần lượt mọi thay đổi (trạng thái trước để % / ngày hoàn thành tính đúng). */
     async saveEdits() {
-        const order = ["state", "execution_date", "deadline", "date_done", "lug_work_name", "link", "cost", "notes"];
+        const order = ["state", "execution_date", "deadline", "date_done", "lug_work_name", "lug_image", "link", "cost", "notes"];
         const entries = Object.entries(this.state.drafts);
         this.state.saving = true;
         let ok = 0;

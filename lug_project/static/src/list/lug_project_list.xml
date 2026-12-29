@@ -905,6 +905,7 @@
                         <th>Trạng thái</th>
                         <th>Timeleft</th>
                         <th>% hoàn thành</th>
+                        <th>Hình ảnh</th>
                         <th translate="no" class="notranslate" t-esc="linkHeader"/>
                         <th class="text-end">Chi phí</th>
                         <th>Ghi chú</th>
@@ -913,7 +914,7 @@
             <tbody>
                       <t t-foreach="group.phases" t-as="phase" t-key="phase.key">
                         <tr class="o_lug_people_phase_row">
-                            <td colspan="12">
+                            <td colspan="13">
                                 <span t-att-class="'o_lug_plist_phase is-' + phase.tone" t-esc="phase.label"/>
                                 <span class="o_lug_plist_muted ms-2"><t t-esc="phase.done"/> / <t t-esc="phase.tasks.length"/> công việc</span>
                             </td>
@@ -972,6 +973,30 @@
                                     <t t-esc="task.percent"/>%
                                 </span>
                             </td>
+                            <td class="o_lug_pc_cell o_lug_people_img_cell" data-label="Hình ảnh">
+                                <div class="o_lug_pc_img">
+                                    <t t-set="imgSrc" t-value="imageSrc(task)"/>
+                                    <a t-if="imgSrc and imageFull(task)" t-att-href="imageFull(task)" target="_blank"
+                                       rel="noopener noreferrer" class="o_lug_pc_img_thumb" title="Xem ảnh gốc">
+                                        <img t-att-src="imgSrc" alt="Hình ảnh"/>
+                                    </a>
+                                    <span t-elif="imgSrc" class="o_lug_pc_img_thumb is-draft" title="Ảnh mới — bấm Lưu để ghi">
+                                        <img t-att-src="imgSrc" alt="Hình ảnh"/>
+                                    </span>
+                                    <t t-if="task.can_edit and task.state !== 'done'">
+                                        <label class="o_lug_pc_img_btn" t-att-title="imgSrc ? 'Đổi hình' : 'Chọn hình'">
+                                            <i class="fa fa-camera"/>
+                                            <input type="file" accept="image/*" class="d-none"
+                                                   t-on-change="(ev) => this.onImagePick(task, ev)"/>
+                                        </label>
+                                        <button t-if="imgSrc" type="button" class="o_lug_pc_img_del" title="Xóa hình"
+                                                t-on-click="() => this.saveCell(task, 'lug_image', false)">
+                                            <i class="fa fa-times"/>
+                                        </button>
+                                    </t>
+                                    <t t-elif="!imgSrc">—</t>
+                                </div>
+                            </td>
                             <td class="o_lug_pc_cell o_lug_people_link_cell" t-att-data-label="linkHeader">
                                 <div t-if="task.can_edit and task.state !== 'done'" class="o_lug_pc_link">
                                     <input type="text" class="o_lug_pc_input" placeholder="Nhập link..."
@@ -1003,7 +1028,7 @@
                       </t>
                         <tr t-if="!group.tasks.length">
                             <td/>
-                            <td colspan="11" class="o_lug_plist_muted">Chưa được giao công việc trong dự án này.</td>
+                            <td colspan="12" class="o_lug_plist_muted">Chưa được giao công việc trong dự án này.</td>
                         </tr>
             </tbody>
         </table>

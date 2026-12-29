@@ -1275,11 +1275,8 @@ class ProjectProjectDashboard(models.Model):
         Màu: < 50% đỏ, 50–99% cam, ≥ 100% xanh.
         """
         tasks = project.sudo().stage_line_ids.task_ids
-        cost = project.lug_budget_cost or 0.0
-        cost_source = "project"
-        if not cost:
-            cost = sum(tasks.mapped("cost")) or 0.0
-            cost_source = "tasks" if cost else "none"
+        estimated, cost_source = project._lug_estimated_cost()
+        cost = project._lug_cost_total()
         target = project.lug_target or 0.0
         revenue = project.lug_actual_revenue or 0.0
         pct = project.lug_target_result_percent or 0
@@ -1292,12 +1289,58 @@ class ProjectProjectDashboard(models.Model):
         else:
             tone = "low"
         profit = revenue - cost
-        margin = int(round(profit * 100.0 / revenue)) if revenue > 0 else 0
+
+        def ratio(amount):
+            # Tỷ lệ trên doanh thu thực tế; chưa có doanh thu → không chia (None).
+            return amount * 100.0 / revenue if revenue > 0 else None
+
+        def pct_label(value):
+            # Chỉ làm tròn khi hiển thị: tối đa 2 số lẻ, dấu phẩy thập phân (133,33% · 7,5% · 40%).
+            if value is None:
+                return "—"
+            text = ("%.2f" % value).rstrip("0").rstrip(".")
+            return text.replace(".", ",") + "%"
+
+        cost_lines = []
+        for key, label, short, icon, amount, hint in (
+            ("cogs", "Giá vốn", "Giá vốn", "fa-shopping-cart", project.lug_cogs or 0.0, ""),
+            ("estimated", "Chi phí ước tính", "Ước tính", "fa-building", estimated, ""),
+            ("premises", "Chi phí mặt bằng", "Mặt bằng", "fa-home", project.lug_cost_premises or 0.0,
+             "Chi phí của công việc «Chi phí mặt bằng»"),
+            ("service", "Chi phí dịch vụ", "Dịch vụ", "fa-cog", project.lug_cost_service or 0.0,
+             "Chi phí của công việc «Chi phí dịch vụ»"),
+            ("marketing", "Chi phí Marketing", "Marketing", "fa-bullhorn", project.lug_cost_marketing or 0.0,
+             "Cộng Chi phí các công việc còn lại (tab Công việc cá nhân, theo từng hạng mục)"),
+        ):
+            cost_lines.append({
+                "key": key, "label": label, "short": short, "icon": icon, "amount": amount, "hint": hint,
+                "pct": ratio(amount), "pct_label": pct_label(ratio(amount)),
+            })
+        margin_raw = ratio(profit)
+        margin = int(round(margin_raw)) if margin_raw is not None else 0
+        if revenue <= 0:
+            status = {"key": "none", "label": "CHƯA CÓ DỮ LIỆU"}
+        elif profit > 0:
+            status = {"key": "profit", "label": "ĐANG CÓ LÃI"}
+        elif profit < 0:
+            status = {"key": "loss", "label": "ĐANG BỊ LỖ"}
+        else:
+            status = {"key": "even", "label": "HÒA VỐN"}
+        target_pct = revenue * 100.0 / target if target > 0 else None
         return {
+            # Bảng CHI TIẾT CHI PHÍ + kết quả (tính ở backend, frontend chỉ hiển thị).
+            "cost_lines": cost_lines,
+            "cost_pct": ratio(cost),
+            "cost_pct_label": pct_label(ratio(cost)),
+            "profit_margin_raw": margin_raw,
+            "profit_margin_label": pct_label(margin_raw),
+            "status": status,
+            "target_pct": target_pct,
+            "target_pct_label": pct_label(target_pct),
             # Dòng "Lợi nhuận" = Doanh thu thực tế − Tổng chi phí; % = biên lợi nhuận trên doanh thu.
             "profit_amount": profit if revenue else None,
             "profit_margin": margin,
-            "profit_tone": "none" if not revenue else ("ok" if profit >= 0 else "low"),
+            "profit_tone": "none" if not revenue else ("ok" if profit > 0 else ("even" if profit == 0 else "low")),
             "cost": cost,
             "cost_source": cost_source,
             "target": target,
@@ -2506,6 +2549,8 @@ class ProjectProjectDashboard(models.Model):
         done_count = len(tasks.filtered(lambda t: t.state == "done"))
         total_count = len(tasks)
         stages = []
+        can_image = self.env["project.stage.task"]._lug_can_set_image()
+        img_full = self.env.su or self.env["lug.project.app.perm"]._is_full()
         for index, stage in enumerate(
             project.stage_line_ids.sorted(lambda rec: (rec.sequence or 0, rec.id or 0)),
             1,
@@ -2532,6 +2577,9 @@ class ProjectProjectDashboard(models.Model):
                         "percent": task._lug_effective_percent(),
                         "result": task.lug_result or 0,
                         "cost": task.cost or 0,
+                        "cost_kind": task.lug_cost_kind or False,
+                        **task._lug_image_urls(),
+                        "can_image": task._lug_image_editable(can_image, img_full),
                     }
                 )
             stages.append(

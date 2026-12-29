@@ -40,14 +40,20 @@
                     <field name="sequence" invisible="1"/>
                     <field name="lug_popup_can_edit" invisible="1"/>
                     <field name="lug_can_reopen" invisible="1"/>
+                    <field name="lug_saved_lock" invisible="1"/>
                     <div class="alert alert-warning mb-2" role="status" invisible="not id or lug_popup_can_edit">
-                        <i class="fa fa-lock"/> Bạn chỉ được xem công việc này (không phải người được giao và không có quyền Sửa dự án).
+                        <i class="fa fa-lock"/>
+                        <span invisible="lug_saved_lock">Bạn chỉ được xem công việc này (chỉ Người phụ trách mới được sửa).</span>
+                        <span invisible="not lug_saved_lock">Công việc đã được Lưu nên bị khóa..</span>
                     </div>
                     <div class="alert alert-info mb-2" role="status" invisible="not id or not lug_popup_can_edit or state != 'done' or lug_can_reopen">
                         <i class="fa fa-lock"/> Công việc đã Hoàn thành nên không sửa được. Chỉ Administrator / Quản lý dự án mới mở lại được.
                     </div>
                     <div class="alert alert-info mb-2" role="status" invisible="not id or not lug_popup_can_edit or state != 'done' or not lug_can_reopen">
                         <i class="fa fa-lock"/> Công việc đã Hoàn thành. Muốn sửa, chuyển Trạng thái về «Đang làm».
+                    </div>
+                    <div class="alert alert-info mb-2" role="status" invisible="not id or not lug_popup_can_edit or lug_can_reopen or state == 'done'">
+                        <i class="fa fa-info-circle"/> Lưu ý: bấm «Lưu &amp; Đóng» xong, công việc sẽ khóa — bạn không sửa lại được.
                     </div>
                     <group>
                         <group>
@@ -73,6 +79,7 @@
                             <field name="date_done" readonly="id and (not lug_popup_can_edit or state == 'done')"/>
                             <field name="lug_percent" readonly="1"/>
                             <field name="link" readonly="id and (not lug_popup_can_edit or state == 'done')" placeholder="Nhập link..."/>
+                            <field name="lug_saved_lock" invisible="not lug_can_reopen" widget="boolean_toggle"/>
                         </group>
                     </group>
                     <group>

@@ -3972,3 +3972,472 @@
     }
     .o_lug_pc_img_del { color: #dc2626; border-color: #fecaca; &:hover { background: #fef2f2; } }
 }
+
+/* v1.254 — bảng chi tiết theo giai đoạn: cột Hình ảnh (chỉ xem) */
+td.o_lug_pt_img {
+    text-align: center;
+    white-space: nowrap;
+    .o_lug_pt_img_thumb {
+        display: inline-flex;
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        vertical-align: middle;
+        img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        &:hover { border-color: #2563eb; }
+    }
+}
+
+/* v1.255 — bảng giai đoạn: nút thêm / đổi / xóa Hình ảnh */
+td.o_lug_pt_img {
+    .o_lug_pt_img_wrap {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+    .o_lug_pt_img_btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        margin: 0;
+        padding: 0;
+        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        background: #fff;
+        color: #2563eb;
+        cursor: pointer;
+        &:hover { background: #eff6ff; }
+        &.is-del { color: #dc2626; border-color: #fecaca; &:hover { background: #fef2f2; } }
+    }
+}
+
+/* v1.256 — CHI PHÍ & HIỆU QUẢ: bảng chi tiết chi phí + kết quả lời / lỗ */
+.o_lug_fin_card {
+    .o_lug_fin_line--sub {
+        min-height: 26px;
+        font-size: 12px;
+        > b { font-size: 13px; color: #1d4ed8; }
+    }
+    .o_lug_fin_tbl {
+        width: 100%;
+        margin: 8px 0 0;
+        border-collapse: collapse;
+        font-size: 12.5px;
+        color: #334155;
+        th {
+            padding: 5px 4px;
+            border-bottom: 1px solid #cbd5e1;
+            color: #64748b;
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: 0.03em;
+            text-align: left;
+            white-space: nowrap;
+        }
+        td {
+            padding: 5px 4px;
+            border-bottom: 1px solid #eef2f7;
+            vertical-align: middle;
+        }
+        .is-num {
+            text-align: right;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+        td.is-num { color: #0f172a; font-weight: 600; }
+        th.is-num { text-align: right; }
+        tr.is-total td {
+            border-top: 1px solid #94a3b8;
+            border-bottom: 0;
+            padding-top: 7px;
+            color: #1e40af;
+            font-weight: 800;
+        }
+        .o_lug_fin_hint { margin-left: 3px; color: #94a3b8; font-size: 11px; }
+    }
+    .o_lug_fin_result {
+        margin-top: 8px;
+        padding: 6px 10px 4px;
+        border-radius: 10px;
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        &.is-profit { background: #f0fdf4; border-color: #bbf7d0; }
+        &.is-loss { background: #fef2f2; border-color: #fecaca; }
+        &.is-even { background: #f8fafc; border-color: #cbd5e1; }
+        .o_lug_fin_line { min-height: 28px; }
+    }
+    .o_lug_fin_result_title {
+        margin-bottom: 2px;
+        color: #1e1b4b;
+        font-size: 10.5px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+    }
+    .o_lug_fin_res_val {
+        font-size: 15px;
+        font-weight: 800;
+        white-space: nowrap;
+        &.is-profit { color: #15803d; }
+        &.is-loss { color: #b91c1c; }
+        &.is-even, &.is-none { color: #475569; }
+    }
+    .o_lug_fin_status {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 10px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-style: normal;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        white-space: nowrap;
+        background: #e2e8f0;
+        color: #475569;
+        &.is-profit { background: #dcfce7; color: #15803d; }
+        &.is-loss { background: #fee2e2; color: #b91c1c; }
+        &.is-even { background: #e2e8f0; color: #334155; }
+    }
+}
+
+/* v1.257 — bảng CHI TIẾT CHI PHÍ theo mẫu: chữ thường, dòng cao, kẻ mảnh, không tô màu */
+.o_lug_fin_card .o_lug_fin_tbl {
+    margin-top: 10px;
+    font-size: 13px;
+    color: #1f2937;
+    th {
+        padding: 8px 4px;
+        border-bottom: 1px solid #d1d5db;
+        color: #111827;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0;
+    }
+    td {
+        padding: 10px 4px;
+        border-bottom: 1px solid #eceff3;
+        color: #1f2937;
+        font-weight: 400;
+    }
+    td.is-num { color: #1f2937; font-weight: 400; }
+    tr.is-total td {
+        padding-top: 10px;
+        border-top: 0;
+        border-bottom: 0;
+        color: #111827;
+        font-weight: 400;
+    }
+}
+
+/* v1.262 — cột Hình ảnh: nhiều hình (ảnh nhỏ xếp hàng, nút × trên mỗi ảnh, nút 📷+ thêm hình) */
+.o_lug_timgs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    max-width: 200px;
+}
+.o_lug_timg {
+    position: relative;
+    display: inline-flex;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 auto;
+    a {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        &:hover { border-color: #2563eb; }
+    }
+    img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .o_lug_timg_del {
+        position: absolute;
+        top: -6px;
+        right: -6px;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        width: 18px;
+        height: 18px;
+        padding: 0;
+        border: 1px solid #fecaca;
+        border-radius: 50%;
+        background: #fff;
+        color: #dc2626;
+        font-size: 10px;
+        line-height: 1;
+        cursor: pointer;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.15);
+    }
+    &:hover .o_lug_timg_del,
+    .o_lug_timg_del:focus { display: inline-flex; }
+}
+@media (hover: none) {
+    .o_lug_timg .o_lug_timg_del { display: inline-flex; } /* điện thoại: luôn hiện nút xóa */
+}
+.o_lug_timg_add {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    margin: 0;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #2563eb;
+    cursor: pointer;
+    &:hover { background: #eff6ff; }
+    .o_lug_timg_plus {
+        position: absolute;
+        right: 2px;
+        bottom: 1px;
+        font-size: 8px;
+    }
+}
+.o_lug_people_table td.o_lug_people_img_cell { min-width: 110px; }
+
+/* v1.264 — Thông tin dự án: 3 khung bằng nhau (Nhân sự & thời gian | Chi phí & hiệu quả | Tiến độ dự án) */
+.o_lug_info3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    padding: 12px 14px;
+}
+.o_lug_ic {
+    min-width: 0;
+    padding: 14px 18px 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    color: #334155;
+    font-size: 13px;
+}
+.o_lug_ic_head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #e2e8f0;
+    color: #4c1d95;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    i { color: #7c3aed; font-size: 16px; }
+}
+.o_lug_ic_sep {
+    margin: 10px 0;
+    border: 0;
+    border-top: 1px solid #e2e8f0;
+    opacity: 1;
+}
+.o_lug_ic i.fa { color: #7c3aed; }
+
+/* Khung 1 */
+.o_lug_ic_kv {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    align-items: center;
+    min-height: 32px;
+    span { color: #475569; }
+    b { color: #0f172a; font-weight: 800; overflow-wrap: anywhere; }
+}
+.o_lug_ic_prio {
+    justify-self: start;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: #ede9fe;
+    color: #4c1d95;
+    font-style: normal;
+    font-weight: 700;
+    &.is-urgent { background: #fee2e2; color: #b91c1c; }
+}
+.o_lug_ic_sub {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #475569;
+}
+.o_lug_ic_period {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 6px 0 8px;
+    > b { color: #0f172a; font-size: 16px; font-weight: 800; white-space: nowrap; }
+}
+.o_lug_ic .o_lug_ic_tl {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    i.fa { color: inherit; }
+}
+.o_lug_ic_line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-height: 30px;
+    color: #475569;
+}
+
+/* Khung 2 */
+.o_lug_ic_money,
+.o_lug_ic_cost {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 78px;
+    align-items: center;
+    gap: 8px;
+    min-height: 30px;
+    > span { color: #334155; }
+    > b { color: #0f172a; font-weight: 800; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+}
+.o_lug_ic_money { min-height: 34px; > span { font-size: 14px; } > b { font-size: 15px; } }
+.o_lug_ic_cost {
+    grid-template-columns: 20px minmax(0, 1fr) auto 78px;
+    > i.fa { text-align: center; }
+    &.is-total { min-height: 34px; > span, > b { font-size: 14px; } }
+}
+.o_lug_ic_pct {
+    justify-self: end;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 11.5px;
+    font-style: normal;
+    font-weight: 600;
+    white-space: nowrap;
+    &.is-target { background: #dcfce7; color: #15803d; }
+}
+.o_lug_ic_result {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+    padding: 9px 14px;
+    border-radius: 10px;
+    background: #f1f5f9;
+    color: #475569;
+    b { font-size: 17px; font-weight: 800; white-space: nowrap; }
+    em { margin-left: auto; font-style: normal; font-weight: 800; font-size: 15px; }
+    i.fa { color: inherit; font-size: 16px; }
+    &.is-profit { background: #dcfce7; color: #15803d; }
+    &.is-loss { background: #fee2e2; color: #b91c1c; }
+}
+.o_lug_ic_margin {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-top: 6px;
+    color: #475569;
+    b { font-weight: 800; }
+    b.is-profit { color: #15803d; }
+    b.is-loss { color: #b91c1c; }
+    .o_lug_fin_status {
+        display: inline-flex;
+        padding: 2px 10px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-style: normal;
+        font-weight: 800;
+        background: #e2e8f0;
+        color: #475569;
+        &.is-profit { background: #dcfce7; color: #15803d; }
+        &.is-loss { background: #fee2e2; color: #b91c1c; }
+    }
+}
+
+/* Khung 3 */
+.o_lug_ic_big {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 2px 0 6px;
+    strong { color: #f59e0b; font-size: 40px; font-weight: 800; line-height: 1; }
+    span { color: #334155; font-size: 14px; }
+    &.is-high strong { color: #22c55e; }
+    &.is-late strong { color: #ef4444; }
+}
+.o_lug_ic .o_lug_ic_bar {
+    height: 12px;
+    margin-bottom: 12px;
+}
+.o_lug_ic_stages {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    li {
+        display: grid;
+        grid-template-columns: 20px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 8px;
+        min-height: 30px;
+        color: #334155;
+        span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        b { color: #334155; font-weight: 600; font-variant-numeric: tabular-nums; }
+        i.fa { color: #94a3b8; font-size: 16px; text-align: center; }
+        &.is-done i.fa { color: #16a34a; }
+        &.is-active i.fa { color: #f97316; }
+        &.is-active span { color: #c2410c; font-weight: 600; }
+        &.is-empty { color: #94a3b8; span, b { color: #94a3b8; } }
+    }
+}
+
+@media (max-width: 1400px) {
+    .o_lug_info3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .o_lug_ic--progress { grid-column: 1 / -1; }
+}
+@media (max-width: 899px) {
+    .o_lug_info3 { grid-template-columns: 1fr; padding: 10px; gap: 10px; }
+    .o_lug_ic { padding: 12px 14px; }
+    .o_lug_ic_kv { grid-template-columns: 110px minmax(0, 1fr); }
+}
+/* v1.266 — 3 khung: chữ to hơn theo mẫu */
+.o_lug_ic { font-size: 14px; }
+.o_lug_ic .o_lug_ic_kv span,
+.o_lug_ic .o_lug_ic_line,
+.o_lug_ic .o_lug_ic_sub,
+.o_lug_ic .o_lug_ic_cost > span,
+.o_lug_ic .o_lug_ic_stages li { font-size: 14px; }
+.o_lug_ic .o_lug_ic_kv b,
+.o_lug_ic .o_lug_ic_cost > b { font-size: 14px; }
+.o_lug_ic .o_lug_ic_pct { font-size: 12px; }
+.o_lug_ic .o_lug_ic_head { font-size: 15px; }
+/* v1.267 — Chi phí & hiệu quả: cột tiền lùi trái; dòng Lợi nhuận thẳng hàng cột tiền / cột % */
+.o_lug_ic .o_lug_ic_money { grid-template-columns: minmax(0, 1fr) auto 100px; }
+.o_lug_ic .o_lug_ic_cost { grid-template-columns: 20px minmax(0, 1fr) auto 100px; }
+.o_lug_ic .o_lug_ic_result {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto 90px;
+    gap: 8px;
+    padding: 9px 10px 9px 0;
+    > i.fa { text-align: center; }
+    > span { font-weight: 700; font-size: 14px; }
+    > b { font-size: 16px; text-align: right; font-variant-numeric: tabular-nums; }
+    > em { margin-left: 0; justify-self: end; font-size: 15px; }
+}
+
+/* v1.273 — Số tiền Tổng chi phí tô màu đỏ */
+.o_lug_info3 .o_lug_ic_cost.is-total > b { color: #dc2626; }

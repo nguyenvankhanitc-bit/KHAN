@@ -130,7 +130,25 @@ class ProjectProject(models.Model):
         help="Cửa hàng (danh mục Nhân viên > Cấu hình > Cửa hàng). Tên dự án/cửa hàng tự lấy theo cửa hàng này.",
     )
     lug_area = fields.Char(string="Diện tích", tracking=True, help="Diện tích mặt bằng, vd: 120 m²")
-    lug_budget_cost = fields.Float(string="Chi phí", digits=(16, 0), tracking=True, help="Chi phí dự án (VNĐ)")
+    # Chi tiết chi phí (khung CHI PHÍ & HIỆU QUẢ). lug_budget_cost giữ nguyên cột cũ, nay là «Chi phí ước tính».
+    lug_cogs = fields.Float(string="Giá vốn", digits=(16, 0), tracking=True, help="Giá vốn hàng bán của dự án (VNĐ)")
+    lug_budget_cost = fields.Float(
+        string="Chi phí ước tính", digits=(16, 0), tracking=True,
+        help="Chi phí ước tính của dự án (VNĐ), nhập ở form dự án.",
+    )
+    # 3 khoản lấy từ cột Chi phí của công việc (tab Công việc cá nhân), không nhập tay.
+    lug_cost_premises = fields.Float(
+        string="Chi phí mặt bằng", digits=(16, 0), compute="_compute_lug_task_costs",
+        help="Cộng Chi phí của công việc «Chi phí mặt bằng».",
+    )
+    lug_cost_service = fields.Float(
+        string="Chi phí dịch vụ", digits=(16, 0), compute="_compute_lug_task_costs",
+        help="Cộng Chi phí của công việc «Chi phí dịch vụ».",
+    )
+    lug_cost_marketing = fields.Float(
+        string="Chi phí Marketing", digits=(16, 0), compute="_compute_lug_task_costs",
+        help="Cộng Chi phí của các công việc còn lại (theo từng hạng mục).",
+    )
     lug_target = fields.Float(string="Target", digits=(16, 0), tracking=True, help="Target / doanh số mục tiêu của dự án (VNĐ)")
     lug_actual_revenue = fields.Float(
         string="Doanh thu thực tế", digits=(16, 0), default=0.0, tracking=True,
@@ -147,7 +165,7 @@ class ProjectProject(models.Model):
 
     lug_total_cost = fields.Float(
         string="Tổng chi phí", digits=(16, 0), compute="_compute_lug_profit",
-        help="Chi phí nhập ở form dự án; chưa nhập thì cộng chi phí các công việc.",
+        help="Giá vốn + Chi phí ước tính + Chi phí mặt bằng + Chi phí dịch vụ + Chi phí Marketing.",
     )
     lug_profit = fields.Float(
         string="Lợi nhuận", digits=(16, 0), compute="_compute_lug_profit",
@@ -158,10 +176,36 @@ class ProjectProject(models.Model):
         help="round(Lợi nhuận / Doanh thu thực tế × 100); chưa có doanh thu → 0",
     )
 
-    @api.depends("lug_actual_revenue", "lug_budget_cost", "stage_line_ids.task_ids.cost")
+    @api.depends("stage_line_ids.task_ids.cost", "stage_line_ids.task_ids.lug_cost_kind")
+    def _compute_lug_task_costs(self):
+        for rec in self:
+            tasks = rec.sudo().stage_line_ids.task_ids
+            rec.lug_cost_premises = sum(t.cost or 0.0 for t in tasks if t.lug_cost_kind == "premises")
+            rec.lug_cost_service = sum(t.cost or 0.0 for t in tasks if t.lug_cost_kind == "service")
+            rec.lug_cost_marketing = sum(t.cost or 0.0 for t in tasks if not t.lug_cost_kind)
+
+    def _lug_estimated_cost(self):
+        """Chi phí ước tính = số nhập ở form dự án (Chi phí công việc đã vào Mặt bằng / Dịch vụ / Marketing)."""
+        self.ensure_one()
+        return (self.lug_budget_cost or 0.0), ("project" if self.lug_budget_cost else "none")
+
+    def _lug_cost_total(self):
+        self.ensure_one()
+        return (
+            (self.lug_cogs or 0.0)
+            + self._lug_estimated_cost()[0]
+            + (self.lug_cost_premises or 0.0)
+            + (self.lug_cost_service or 0.0)
+            + (self.lug_cost_marketing or 0.0)
+        )
+
+    @api.depends(
+        "lug_actual_revenue", "lug_budget_cost", "lug_cogs",
+        "stage_line_ids.task_ids.cost", "stage_line_ids.task_ids.lug_cost_kind",
+    )
     def _compute_lug_profit(self):
         for rec in self:
-            cost = rec.lug_budget_cost or sum(rec.sudo().stage_line_ids.task_ids.mapped("cost")) or 0.0
+            cost = rec._lug_cost_total()
             revenue = rec.lug_actual_revenue or 0.0
             profit = revenue - cost
             rec.lug_total_cost = cost
@@ -690,6 +734,51 @@ class ProjectProject(models.Model):
                 for stage_no, (line, stage) in enumerate(zip(lines, stages), 1)
                 for index, task in enumerate(stage["tasks"], 1)
             ])
+
+    def _lug_add_missing_cost_tasks(self):
+        """Dự án tạo trước khi mẫu có «Chi phí mặt bằng / Chi phí dịch vụ»: thêm 2 việc đó vào giai đoạn I.
+
+        Lấy theo mẫu Công việc dự án (tên, người phụ trách, định biên); trạng thái như khi tạo dự án
+        (giai đoạn I = Hoàn thành). Không sửa / xóa công việc đang có. Trả về số việc đã thêm.
+        """
+        from .project_stage_task import _lug_plain
+
+        Item = self.env["lug.project.work.item"]
+        Task = self.env["project.stage.task"]
+        added = 0
+        for project in self:
+            stages = Item._lug_template_stages(project.lug_type_id)
+            first_line = project.stage_line_ids.sorted(lambda rec: (rec.sequence or 0, rec.id or 0))[:1]
+            if not stages or not first_line:
+                continue
+            have = set(first_line.task_ids.mapped("lug_cost_kind"))
+            last = max(first_line.task_ids.mapped("sequence") or [0])
+            vals_list = []
+            for task in stages[0]["tasks"]:
+                key = _lug_plain(task["name"])
+                kind = "premises" if "chi phi mat bang" in key else ("service" if "chi phi dich vu" in key else False)
+                if not kind or kind in have:
+                    continue
+                last += 10
+                vals_list.append({
+                    "stage_id": first_line.id,
+                    "sequence": last,
+                    "name": task["name"],
+                    "user_ids": [(6, 0, task["users"].ids)],
+                    "execution_date": task["execution_date"] or fields.Date.context_today(self),
+                    "deadline": task["deadline"] or project.lug_deadline or project.date,
+                    "notes": task["notes"],
+                    "lug_duration": task.get("duration") or (False if task["deadline"] else "N"),
+                    "state": "done",
+                })
+                have.add(kind)
+            if vals_list:
+                if project.lug_pic_pool_ids:
+                    users = self.env["res.users"].union(*(task["users"] for task in stages[0]["tasks"]))
+                    project.with_context(lug_sync_lock=True).write({"lug_pic_pool_ids": [(4, u.id) for u in users]})
+                Task.with_context(lug_template_fill=True).create(vals_list)
+                added += len(vals_list)
+        return added
 
     def _lug_ensure_stages(self):
         Stage = self.env["lug.project.stage"]

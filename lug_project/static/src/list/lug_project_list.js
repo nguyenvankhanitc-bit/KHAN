@@ -31,6 +31,102 @@ const TASK_FILTER_OPTIONS = [
 ];
 
 /** Lỗi server → câu hiển thị được cho người dùng. */
+/** Nén ảnh trước khi lưu: cạnh dài tối đa 1024px, JPEG 60% (nền trắng cho ảnh trong suốt). */
+function compressImage(dataUrl, maxSide = 1024, quality = 0.6) {
+    return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+            const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#fff";
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            const out = canvas.toDataURL("image/jpeg", quality);
+            resolve(out.length < dataUrl.length ? out : dataUrl);
+        };
+        img.onerror = reject;
+        img.src = dataUrl;
+    });
+}
+
+/** Đọc file ảnh người dùng chọn → data URL đã nén; false nếu file không hợp lệ (đã báo lỗi). */
+function readImageFile(file, notify) {
+    return new Promise((resolve) => {
+        if (!file.type.startsWith("image/")) {
+            notify("Chỉ chọn được file hình ảnh.");
+            resolve(false);
+            return;
+        }
+        if (file.size > 30 * 1024 * 1024) {
+            notify("Hình ảnh quá lớn (tối đa 30 MB).");
+            resolve(false);
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = async () => {
+            const original = String(reader.result || "");
+            try {
+                resolve(await compressImage(original));
+            } catch {
+                resolve(original);
+            }
+        };
+        reader.onerror = () => resolve(false);
+        reader.readAsDataURL(file);
+    });
+}
+
+/** Chọn 1 / nhiều hình → nén → lưu ngay (dùng chung tab Thông tin dự án và Công việc cá nhân). */
+async function uploadTaskImages(comp, task, ev) {
+    const files = [...((ev.target && ev.target.files) || [])];
+    ev.target.value = "";
+    if (!files.length) {
+        return;
+    }
+    const notify = (msg) => comp.notification.add(msg, { type: "warning" });
+    const datas = [];
+    for (const file of files) {
+        const dataUrl = await readImageFile(file, notify);
+        if (dataUrl) {
+            datas.push(dataUrl.split(",")[1] || "");
+        }
+    }
+    if (!datas.length) {
+        return;
+    }
+    try {
+        const res = await comp.orm.call("project.stage.task", "lug_add_images", [[task.id], datas]);
+        Object.assign(task, res);
+        comp.notification.add(datas.length > 1 ? `Đã thêm ${datas.length} hình ảnh.` : "Đã thêm hình ảnh.", { type: "success" });
+    } catch (error) {
+        comp.notification.add(rpcErrorMessage(error, "Không lưu được hình ảnh."), { type: "danger" });
+    }
+}
+
+function removeTaskImageConfirm(comp, task, img) {
+    comp.dialog.add(ConfirmationDialog, {
+        title: "Xóa hình ảnh",
+        body: `Xóa hình ảnh này của công việc «${task.name}»?`,
+        confirmLabel: "Xóa",
+        cancelLabel: "Hủy",
+        confirm: async () => {
+            try {
+                const res = await comp.orm.call("project.stage.task", "lug_remove_image", [[task.id], img.key]);
+                Object.assign(task, res);
+                comp.notification.add("Đã xóa hình ảnh.", { type: "success" });
+            } catch (error) {
+                comp.notification.add(rpcErrorMessage(error, "Không xóa được hình ảnh."), { type: "danger" });
+            }
+        },
+        cancel: () => {},
+    });
+}
+
 function rpcErrorMessage(error, fallback) {
     return error?.data?.message || fallback;
 }
@@ -80,7 +176,6 @@ export class LugProjectPeople extends Component {
             // Chế độ Chỉnh sửa: editId = dự án đang sửa; drafts = {taskId: {field: value}} chờ bấm Lưu
             editId: false,
             drafts: {},
-            imgPreview: {},
             saving: false,
         });
         this.dialog = useService("dialog");
@@ -250,42 +345,13 @@ export class LugProjectPeople extends Component {
         return draft && field in draft ? draft[field] : fallback;
     }
 
-    /** Ảnh hiển thị trong ô Hình ảnh: ảnh mới chọn (chưa Lưu) hoặc ảnh đã lưu; '' = không có. */
-    imageSrc(task) {
-        const draft = this.state.drafts[task.id];
-        if (draft && "lug_image" in draft) {
-            return draft.lug_image ? this.state.imgPreview[task.id] || "" : "";
-        }
-        return task.image_thumb || "";
+    /** Cột Hình ảnh: thêm được nhiều hình, lưu ngay (không chờ nút Lưu). */
+    uploadTaskImage(task, ev) {
+        return uploadTaskImages(this, task, ev);
     }
 
-    /** Link ảnh gốc — chỉ khi đang hiện ảnh đã lưu. */
-    imageFull(task) {
-        const draft = this.state.drafts[task.id];
-        return draft && "lug_image" in draft ? "" : task.image_url || "";
-    }
-
-    onImagePick(task, ev) {
-        const file = ev.target.files && ev.target.files[0];
-        ev.target.value = "";
-        if (!file) {
-            return;
-        }
-        if (!file.type.startsWith("image/")) {
-            this.notification.add("Chỉ chọn được file hình ảnh.", { type: "warning" });
-            return;
-        }
-        if (file.size > 10 * 1024 * 1024) {
-            this.notification.add("Hình ảnh quá lớn (tối đa 10 MB).", { type: "warning" });
-            return;
-        }
-        const reader = new FileReader();
-        reader.onload = () => {
-            const dataUrl = String(reader.result || "");
-            this.state.imgPreview[task.id] = dataUrl;
-            this.saveCell(task, "lug_image", dataUrl.split(",")[1] || false);
-        };
-        reader.readAsDataURL(file);
+    removeTaskImage(task, img) {
+        removeTaskImageConfirm(this, task, img);
     }
 
     get pendingCount() {
@@ -330,16 +396,30 @@ export class LugProjectPeople extends Component {
         this.state.saving = true;
         let ok = 0;
         let failed = 0;
+        const savedIds = [];
         try {
             for (const [taskId, fields] of entries) {
                 const task = this._findTask(Number(taskId));
                 const keys = Object.keys(fields).sort((a, b) => order.indexOf(a) - order.indexOf(b));
+                let taskOk = false;
                 for (const field of keys) {
                     if (task && (await this.writeCell(task, field, fields[field]))) {
                         ok += 1;
+                        taskOk = true;
                     } else {
                         failed += 1;
                     }
+                }
+                if (taskOk) {
+                    savedIds.push(Number(taskId));
+                }
+            }
+            // Người phụ trách bấm Lưu → khóa công việc vừa lưu (quản lý thì máy chủ bỏ qua).
+            if (savedIds.length) {
+                try {
+                    await this.orm.call("project.project", "lug_people_lock_tasks", [savedIds]);
+                } catch (error) {
+                    this.notification.add(rpcErrorMessage(error, "Không khóa được công việc."), { type: "warning" });
                 }
             }
         } finally {
@@ -738,6 +818,20 @@ export class LugProjectList extends Component {
         return (Number(value) || 0).toLocaleString("vi-VN", { maximumFractionDigits: 0 });
     }
 
+    /** Thời gian thực hiện: «01/01 – 10/01/2027» (cùng năm thì bỏ năm ở ngày bắt đầu). */
+    periodLabel(row) {
+        const start = row.date_start || "";
+        const end = row.date_end || "";
+        if (!start && !end) {
+            return "—";
+        }
+        if (!start || !end) {
+            return start || end;
+        }
+        const sameYear = start.length === 10 && end.length === 10 && start.slice(6) === end.slice(6);
+        return `${sameYear ? start.slice(0, 5) : start} – ${end}`;
+    }
+
     onMoneyInput(ev) {
         const digits = (ev.target.value || "").replace(/\D/g, "");
         ev.target.value = digits ? Number(digits).toLocaleString("vi-VN") : "";
@@ -756,6 +850,15 @@ export class LugProjectList extends Component {
             );
             await this.reloadListSilently();
         }
+    }
+
+    /** Cột Hình ảnh bảng giai đoạn: chọn 1 / nhiều hình → nén → lưu ngay. */
+    uploadTaskImage(task, ev) {
+        return uploadTaskImages(this, task, ev);
+    }
+
+    removeTaskImage(task, img) {
+        removeTaskImageConfirm(this, task, img);
     }
 
     /** Cột Chi phí của bảng giai đoạn = Chi phí công việc (giống tab Công việc cá nhân). */

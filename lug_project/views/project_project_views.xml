@@ -176,9 +176,14 @@
                                 <field name="lug_area" nolabel="1" placeholder="m²"/>
                             </div>
                             <div class="o_lug_kv">
-                                <span class="o_lug_k"><i class="fa fa-money"/>Chi phí</span>
+                                <span class="o_lug_k"><i class="fa fa-cubes"/>Giá vốn</span>
+                                <field name="lug_cogs" nolabel="1" placeholder="vd: 80.000.000"/>
+                            </div>
+                            <div class="o_lug_kv">
+                                <span class="o_lug_k"><i class="fa fa-money"/>Chi phí ước tính</span>
                                 <field name="lug_budget_cost" nolabel="1" placeholder="vd: 10.000.000"/>
                             </div>
+                            <!-- Chi phí mặt bằng / dịch vụ / Marketing: tự cộng từ cột Chi phí của công việc -->
                             <div class="o_lug_kv">
                                 <span class="o_lug_k"><i class="fa fa-bullseye"/>Target</span>
                                 <field name="lug_target" nolabel="1" placeholder="vd: 50.000.000"/>

@@ -290,137 +290,105 @@
                                         <i class="fa fa-sitemap me-1"/>Sơ đồ quy trình
                                     </button>
                                 </nav>
-                                <div t-if="isExpanded(row.id) and state.popupTab === 'info'" class="o_lug_dash_body">
-                                    <section class="o_lug_dash_col o_lug_dash_col--people">
-                                        <h4>NHÂN SỰ</h4>
-                                        <p>
-                                            <span>Cửa hàng:</span>
+                                <!-- Thông tin dự án: 3 khung (Nhân sự & thời gian | Chi phí & hiệu quả | Tiến độ dự án) -->
+                                <div t-if="isExpanded(row.id) and state.popupTab === 'info'" class="o_lug_info3">
+                                    <section class="o_lug_ic o_lug_ic--people">
+                                        <h4 class="o_lug_ic_head"><i class="fa fa-users"/> NHÂN SỰ &amp; THỜI GIAN</h4>
+                                        <div class="o_lug_ic_kv">
+                                            <span>Cửa hàng</span>
                                             <b t-esc="row.store_name or '—'"/>
-                                        </p>
-                                        <!-- Gộp "Trưởng DA" + "Phụ trách" thành Trưởng dự án (ô Trưởng dự án trên form) -->
-                                        <p>
-                                            <span>Trưởng dự án:</span>
-                                            <b t-esc="row.leader_names"/>
-                                        </p>
-                                        <p>
-                                            <span>Độ ưu tiên:</span>
-                                            <b t-if="row.urgent" class="is-urgent">Gấp</b>
-                                            <b t-else="">Bình thường</b>
-                                        </p>
-                                    </section>
-                                    <section class="o_lug_dash_col o_lug_dash_col--plan">
-                                        <h4>KẾ HOẠCH &amp; THỜI GIAN</h4>
-                                        <!-- Ngày tạo (chiếm 2 cột) / Ngày bắt đầu | Ngày kết thúc; Timeleft bên phải. Đã bỏ ô Deadline theo yêu cầu. -->
-                                        <div class="o_lug_dash_plan_grid">
-                                            <div class="o_lug_dash_plan_item o_lug_dash_plan_item--wide">
-                                                <span>Ngày tạo</span>
-                                                <b t-esc="row.created or '—'"/>
-                                            </div>
-                                            <div t-att-class="'o_lug_dash_dl o_lug_dash_plan_tl is-' + ((row.project_timeleft and row.project_timeleft.state) or row.dl_state)"
-                                                 title="Timeleft dự án: đếm ngược tới Deadline, hết hạn thì dừng đếm">
-                                                <span class="o_lug_dash_plan_tl_k">Timeleft</span>
-                                                <span class="o_lug_dash_plan_tl_v">
-                                                    <i class="fa fa-hourglass-half me-1"/>
-                                                    <t t-esc="(row.project_timeleft and row.project_timeleft.label) or row.dl_badge"/>
-                                                </span>
-                                            </div>
-                                            <div class="o_lug_dash_plan_item">
-                                                <span>Ngày bắt đầu</span>
-                                                <b t-esc="row.date_start or '—'"/>
-                                            </div>
-                                            <div class="o_lug_dash_plan_item">
-                                                <span>Ngày kết thúc</span>
-                                                <b t-esc="row.date_end or '—'"/>
-                                            </div>
                                         </div>
-                                        <div class="o_lug_dash_contracts_section mt-2">
-                                            <span>File hợp đồng:</span>
-                                            <t t-if="!row.contract_files or !row.contract_files.length">
-                                                <span class="o_lug_plist_muted ms-1">—</span>
-                                            </t>
+                                        <div class="o_lug_ic_kv">
+                                            <span>Trưởng dự án</span>
+                                            <b t-esc="row.leader_names or '—'"/>
+                                        </div>
+                                        <div class="o_lug_ic_kv">
+                                            <span>Độ ưu tiên</span>
+                                            <em t-if="row.urgent" class="o_lug_ic_prio is-urgent">Gấp</em>
+                                            <em t-else="" class="o_lug_ic_prio">Bình thường</em>
+                                        </div>
+                                        <hr class="o_lug_ic_sep"/>
+                                        <div class="o_lug_ic_sub"><i class="fa fa-calendar"/> Thời gian thực hiện</div>
+                                        <div class="o_lug_ic_period">
+                                            <b t-esc="periodLabel(row)" t-att-title="'Ngày bắt đầu: ' + (row.date_start or '—') + ' · Ngày kết thúc: ' + (row.date_end or '—')"/>
+                                            <span t-att-class="'o_lug_dash_dl o_lug_ic_tl is-' + ((row.project_timeleft and row.project_timeleft.state) or row.dl_state)"
+                                                  title="Timeleft dự án: đếm ngược tới Deadline, hết hạn thì dừng đếm">
+                                                <i class="fa fa-clock-o"/>
+                                                <t t-esc="(row.project_timeleft and row.project_timeleft.label) or row.dl_badge"/>
+                                            </span>
+                                        </div>
+                                        <div class="o_lug_ic_line"><i class="fa fa-calendar-o"/> Ngày tạo: <t t-esc="row.created or '—'"/></div>
+                                        <div class="o_lug_ic_line o_lug_ic_files">
+                                            <i class="fa fa-file-text"/> File hợp đồng:
+                                            <t t-if="!row.contract_files or !row.contract_files.length">—</t>
                                             <t t-else="">
-                                                <div class="o_lug_contracts_wrap mt-1">
-                                                    <t t-foreach="row.contract_files" t-as="cfile" t-key="cfile.id">
-                                                        <a t-att-href="cfile.download_url"
-                                                           target="_blank"
-                                                           class="o_lug_contract_chip"
-                                                           t-att-title="'Tải về: ' + cfile.name"
-                                                           t-on-click.stop="() => {}">
-                                                            <i t-att-class="'fa ' + cfile.icon + ' me-1'"/>
-                                                            <span t-esc="cfile.name"/>
-                                                        </a>
-                                                    </t>
-                                                </div>
+                                                <t t-foreach="row.contract_files" t-as="cfile" t-key="cfile.id">
+                                                    <a t-att-href="cfile.download_url" target="_blank" class="o_lug_contract_chip"
+                                                       t-att-title="'Tải về: ' + cfile.name" t-on-click.stop="() => {}">
+                                                        <i t-att-class="'fa ' + cfile.icon + ' me-1'"/>
+                                                        <span t-esc="cfile.name"/>
+                                                    </a>
+                                                </t>
                                             </t>
                                         </div>
                                     </section>
-                                    <section class="o_lug_dash_col o_lug_dash_col--finance">
+                                    <section class="o_lug_ic o_lug_ic--finance">
                                         <t t-set="fin" t-value="row.finance or {}"/>
-                                        <div class="o_lug_fin_card">
-                                            <h4><i class="fa fa-money"/> CHI PHÍ &amp; HIỆU QUẢ</h4>
-                                            <div class="o_lug_fin_line">
-                                                <span>Tổng chi phí</span>
-                                                <b t-esc="fin.cost ? formatMoney(fin.cost) + ' đ' : '—'"
-                                                   t-att-title="fin.cost_source === 'tasks' ? 'Cộng chi phí các công việc (chưa nhập Chi phí ở form dự án)' : 'Chi phí nhập ở form dự án'"/>
+                                        <t t-set="fin_status" t-value="(fin.status and fin.status.key) or 'none'"/>
+                                        <h4 class="o_lug_ic_head"><i class="fa fa-database"/> CHI PHÍ &amp; HIỆU QUẢ</h4>
+                                        <div class="o_lug_ic_money">
+                                            <span>Target</span>
+                                            <b t-esc="fin.target ? formatMoney(fin.target) + ' đ' : '—'"/>
+                                            <em class="o_lug_ic_pct" title="Target phải đạt">(<t t-esc="fin.target ? '100%' : '—'"/>)</em>
+                                        </div>
+                                        <div class="o_lug_ic_money">
+                                            <span>Doanh thu</span>
+                                            <b t-esc="fin.revenue ? formatMoney(fin.revenue) + ' đ' : '—'"/>
+                                            <em class="o_lug_ic_pct is-target" title="Hoàn thành Target = Doanh thu thực tế / Target">(<t t-esc="fin.target ? fin.target_pct_label : '—'"/>)</em>
+                                        </div>
+                                        <hr class="o_lug_ic_sep"/>
+                                        <t t-foreach="fin.cost_lines or []" t-as="cl" t-key="cl.key">
+                                            <div class="o_lug_ic_cost" t-att-title="cl.label + (cl.hint ? ' — ' + cl.hint : '')">
+                                                <i t-att-class="'fa ' + cl.icon"/>
+                                                <span t-esc="cl.short or cl.label"/>
+                                                <b t-esc="formatMoney(cl.amount) + ' đ'"/>
+                                                <em class="o_lug_ic_pct">(<t t-esc="cl.pct_label"/>)</em>
                                             </div>
-                                            <div class="o_lug_fin_line">
-                                                <span>Target phải đạt</span>
-                                                <b t-esc="fin.target ? formatMoney(fin.target) + ' đ' : '—'"/>
-                                            </div>
-                                            <div class="o_lug_fin_line">
-                                                <span>Doanh thu thực tế</span>
-                                                <b t-esc="fin.revenue ? formatMoney(fin.revenue) + ' đ' : '—'"/>
-                                            </div>
-                                            <div class="o_lug_fin_line o_lug_fin_line--profit">
-                                                <span>Lợi nhuận</span>
-                                                <div class="o_lug_fin_profit_val">
-                                                    <b t-if="fin.revenue" t-att-class="fin.profit_tone === 'ok' ? 'is-pos' : 'is-neg'"
-                                                       title="Doanh thu thực tế − Tổng chi phí"
-                                                       t-esc="(fin.profit_amount &gt; 0 ? '+' : (fin.profit_amount &lt; 0 ? '-' : '')) + formatMoney(fin.profit_amount &lt; 0 ? -fin.profit_amount : fin.profit_amount) + ' đ'"/>
-                                                    <b t-else="" class="is-empty">—</b>
-                                                </div>
-                                            </div>
-                                            <!-- Biên lợi nhuận: dòng riêng (trước đây là nhãn nhỏ cạnh Lợi nhuận) -->
-                                            <div class="o_lug_fin_line o_lug_fin_line--margin">
-                                                <span>Biên lợi nhuận</span>
-                                                <div class="o_lug_fin_profit_val">
-                                                    <em t-if="fin.revenue" t-att-class="'o_lug_fin_badge is-' + (fin.profit_tone or 'none')"
-                                                        title="Biên lợi nhuận = Lợi nhuận / Doanh thu thực tế">
-                                                        <i t-att-class="'fa ' + (fin.profit_tone === 'low' ? 'fa-arrow-down' : 'fa-line-chart')"/>
-                                                        <t t-esc="fin.profit_margin or 0"/>%
-                                                    </em>
-                                                    <b t-else="" class="is-empty">—</b>
-                                                </div>
-                                            </div>
+                                        </t>
+                                        <hr class="o_lug_ic_sep"/>
+                                        <div class="o_lug_ic_cost is-total" title="Tổng chi phí = Giá vốn + Ước tính + Mặt bằng + Dịch vụ + Marketing">
+                                            <i class="fa fa-calculator"/>
+                                            <span>Tổng chi phí</span>
+                                            <b t-esc="formatMoney(fin.cost) + ' đ'"/>
+                                            <em class="o_lug_ic_pct">(<t t-esc="fin.cost_pct_label or '—'"/>)</em>
+                                        </div>
+                                        <div t-att-class="'o_lug_ic_result is-' + fin_status" title="Lợi nhuận / Lỗ = Doanh thu thực tế − Tổng chi phí">
+                                            <i t-att-class="'fa ' + (fin_status === 'loss' ? 'fa-arrow-down' : 'fa-line-chart')"/>
+                                            <span t-esc="fin_status === 'loss' ? 'Lỗ:' : 'Lợi nhuận:'"/>
+                                            <b t-if="fin.revenue" t-esc="(fin.profit_amount &lt; 0 ? '-' : '') + formatMoney(fin.profit_amount &lt; 0 ? -fin.profit_amount : fin.profit_amount) + ' đ'"/>
+                                            <b t-else="">—</b>
+                                            <em t-esc="fin.revenue ? fin.profit_margin_label : ''"/>
                                         </div>
                                     </section>
-                                    <section class="o_lug_dash_col o_lug_dash_col--progress">
-                                        <div class="o_lug_dash_donut" t-att-style="row.donut_style">
-                                            <div class="o_lug_dash_donut_inner">
-                                                <strong><t t-esc="row.progress_pct"/>%</strong>
-                                            </div>
+                                    <section class="o_lug_ic o_lug_ic--progress">
+                                        <h4 class="o_lug_ic_head"><i class="fa fa-rocket"/> TIẾN ĐỘ DỰ ÁN</h4>
+                                        <div t-att-class="'o_lug_ic_big ' + row.bar_class">
+                                            <strong><t t-esc="row.progress_pct"/>%</strong>
+                                            <span><t t-esc="row.pills.length"/> giai đoạn</span>
                                         </div>
-                                        <div class="o_lug_dash_progress_meta">
-                                            <div class="o_lug_dash_progress_label">
-                                                TIẾN ĐỘ THỰC HIỆN DỰ ÁN (<t t-esc="row.progress_pct"/>%)
-                                            </div>
-                                            <div t-att-class="'o_lug_dash_bar ' + row.bar_class">
-                                                <i t-att-style="'width:' + row.progress_pct + '%'"/>
-                                            </div>
-                                            <div class="o_lug_dash_phases_cap"><t t-esc="row.pills.length"/> GIAI ĐOẠN QUẢN TRỊ DỰ ÁN</div>
-                                            <div class="o_lug_dash_pills">
-                                                <t t-foreach="row.pills" t-as="pill" t-key="pill.index">
-                                                    <span t-att-class="'o_lug_dash_pill o_lug_dash_pill--tone is-' + pill.tone"
-                                                          t-att-title="pill.total ? (pill.done + '/' + pill.total + ' công việc hoàn thành') : 'Chưa có công việc'">
-                                                        <t t-if="pill.tone === 'done'">✓ </t>
-                                                        <t t-elif="pill.tone === 'active'">▶ </t>
-                                                        <t t-elif="pill.tone === 'todo'">○ </t>
-                                                        GĐ <t t-esc="pill.index"/>: <t t-esc="pill.name"/>
-                                                        <small t-if="pill.total" class="o_lug_dash_pill_cnt"><t t-esc="pill.done"/>/<t t-esc="pill.total"/></small>
-                                                    </span>
-                                                </t>
-                                            </div>
+                                        <div t-att-class="'o_lug_dash_bar o_lug_ic_bar ' + row.bar_class">
+                                            <i t-att-style="'width:' + row.progress_pct + '%'"/>
                                         </div>
+                                        <ul class="o_lug_ic_stages">
+                                            <t t-foreach="row.pills" t-as="pill" t-key="pill.index">
+                                                <li t-att-class="'is-' + pill.tone"
+                                                    t-att-title="pill.total ? (pill.done + '/' + pill.total + ' công việc hoàn thành') : 'Chưa có công việc'">
+                                                    <i t-att-class="'fa ' + (pill.tone === 'done' ? 'fa-check-circle' : (pill.tone === 'active' ? 'fa-play-circle' : 'fa-circle-o'))"/>
+                                                    <span>GĐ <t t-esc="pill.index"/>: <t t-esc="pill.name"/></span>
+                                                    <b><t t-esc="pill.done or 0"/>/<t t-esc="pill.total or 0"/></b>
+                                                </li>
+                                            </t>
+                                        </ul>
                                     </section>
                                 </div>
                                 <t t-if="isExpanded(row.id) and state.popupTab === 'info'">
@@ -467,6 +435,7 @@
                                                                     <th>TRẠNG THÁI</th>
                                                                     <th>HOÀN THÀNH</th>
                                                                     <th>TIMELEFT</th>
+                                                                    <th>HÌNH ẢNH</th>
                                                                     <th>GHI CHÚ</th>
                                                                     <th>CHI PHÍ</th>
                                                                 </tr>
@@ -489,7 +458,7 @@
                                                                                 <b t-esc="grp.reachedLabel"/> / <t t-esc="grp.weightLabel"/>
                                                                             </span>
                                                                         </td>
-                                                                        <td colspan="7"/>
+                                                                        <td colspan="8"/>
                                                                     </tr>
                                                                     <t t-if="grpOpen" t-foreach="grp.tasks" t-as="task" t-key="task.id">
                                                                         <tr class="o_lug_plist_task_row" t-on-click="() => this.openTask(task.id)" style="cursor: pointer;">
@@ -521,10 +490,14 @@
                                                                                     <t t-esc="task.timeleft.short or task.timeleft.label"/>
                                                                                 </span>
                                                                             </td>
+                                                                            <td class="o_lug_pt_img" data-label="Hình ảnh" t-on-click.stop="() => {}">
+                                                                                <t t-set="imgEdit" t-value="task.can_image"/>
+                                                                                <t t-call="lug_project.TaskImages"/>
+                                                                            </td>
                                                                             <td class="o_lug_pt_notes" data-label="Ghi chú" t-esc="task.notes or '—'"/>
                                                                             <td class="o_lug_pt_result" data-label="Chi phí" t-on-click.stop="() => {}">
                                                                                 <!-- Chi phí = cùng dữ liệu cột Chi phí ở tab Công việc cá nhân -->
-                                                                                <input t-if="canWrite and (task.state !== 'done' or canReopen)" type="text" inputmode="numeric"
+                                                                                <input t-if="canWrite and (task.state !== 'done' or canReopen or task.cost_kind)" type="text" inputmode="numeric"
                                                                                        class="o_lug_pt_result_input" placeholder="0"
                                                                                        t-att-value="task.cost ? formatMoney(task.cost) : ''"
                                                                                        t-on-input="onMoneyInput"
@@ -534,14 +507,14 @@
                                                                         </tr>
                                                                     </t>
                                                                     <tr t-if="grpOpen and !grp.tasks.length" class="o_lug_plist_phase_empty">
-                                                                        <td colspan="10" class="o_lug_plist_muted text-center py-2">Chưa có công việc trong nhóm này.</td>
+                                                                        <td colspan="11" class="o_lug_plist_muted text-center py-2">Chưa có công việc trong nhóm này.</td>
                                                                     </tr>
                                                                 </t>
                                                                 <tr t-if="state.taskFilter[row.id] and state.details[row.id].stages.length and !phaseGroups(state.details[row.id], state.taskFilter[row.id]).length">
-                                                                    <td colspan="10" class="o_lug_plist_muted text-center py-3">Không có công việc ở trạng thái này.</td>
+                                                                    <td colspan="11" class="o_lug_plist_muted text-center py-3">Không có công việc ở trạng thái này.</td>
                                                                 </tr>
                                                                 <tr t-if="!state.details[row.id].stages.length">
-                                                                    <td colspan="10" class="o_lug_plist_muted text-center py-3">Chưa có giai đoạn công việc. Bấm "Sửa dự án" để thêm giai đoạn.</td>
+                                                                    <td colspan="11" class="o_lug_plist_muted text-center py-3">Chưa có giai đoạn công việc. Bấm "Sửa dự án" để thêm giai đoạn.</td>
                                                                 </tr>
                                                             </tbody>
                                                         </table>
@@ -564,6 +537,31 @@
                     </div>
                 </t>
             </t>
+        </div>
+    </t>
+
+    <!-- Cột Hình ảnh (dùng chung): nhiều hình, bấm ảnh mở ảnh gốc; imgEdit = được thêm / xóa -->
+    <t t-name="lug_project.TaskImages">
+        <div class="o_lug_timgs">
+            <t t-foreach="task.images or []" t-as="img" t-key="img.key">
+                <span class="o_lug_timg">
+                    <a t-att-href="img.url" target="_blank" rel="noopener noreferrer" title="Xem ảnh gốc">
+                        <img t-att-src="img.thumb" alt="Hình ảnh"/>
+                    </a>
+                    <button t-if="imgEdit" type="button" class="o_lug_timg_del" title="Xóa hình này"
+                            t-on-click.stop="() => this.removeTaskImage(task, img)">
+                        <i class="fa fa-times"/>
+                    </button>
+                </span>
+            </t>
+            <label t-if="imgEdit" class="o_lug_timg_add"
+                   t-att-title="(task.images and task.images.length) ? 'Thêm hình' : 'Chọn hình'">
+                <i class="fa fa-camera"/>
+                <i t-if="task.images and task.images.length" class="fa fa-plus o_lug_timg_plus"/>
+                <input type="file" accept="image/*" multiple="multiple" class="d-none"
+                       t-on-change="(ev) => this.uploadTaskImage(task, ev)"/>
+            </label>
+            <t t-if="!imgEdit and !(task.images and task.images.length)">—</t>
         </div>
     </t>
 
@@ -974,28 +972,8 @@
                                 </span>
                             </td>
                             <td class="o_lug_pc_cell o_lug_people_img_cell" data-label="Hình ảnh">
-                                <div class="o_lug_pc_img">
-                                    <t t-set="imgSrc" t-value="imageSrc(task)"/>
-                                    <a t-if="imgSrc and imageFull(task)" t-att-href="imageFull(task)" target="_blank"
-                                       rel="noopener noreferrer" class="o_lug_pc_img_thumb" title="Xem ảnh gốc">
-                                        <img t-att-src="imgSrc" alt="Hình ảnh"/>
-                                    </a>
-                                    <span t-elif="imgSrc" class="o_lug_pc_img_thumb is-draft" title="Ảnh mới — bấm Lưu để ghi">
-                                        <img t-att-src="imgSrc" alt="Hình ảnh"/>
-                                    </span>
-                                    <t t-if="task.can_edit and task.state !== 'done'">
-                                        <label class="o_lug_pc_img_btn" t-att-title="imgSrc ? 'Đổi hình' : 'Chọn hình'">
-                                            <i class="fa fa-camera"/>
-                                            <input type="file" accept="image/*" class="d-none"
-                                                   t-on-change="(ev) => this.onImagePick(task, ev)"/>
-                                        </label>
-                                        <button t-if="imgSrc" type="button" class="o_lug_pc_img_del" title="Xóa hình"
-                                                t-on-click="() => this.saveCell(task, 'lug_image', false)">
-                                            <i class="fa fa-times"/>
-                                        </button>
-                                    </t>
-                                    <t t-elif="!imgSrc">—</t>
-                                </div>
+                                <t t-set="imgEdit" t-value="task.can_image and (task.state !== 'done' or task.done_free)"/>
+                                <t t-call="lug_project.TaskImages"/>
                             </td>
                             <td class="o_lug_pc_cell o_lug_people_link_cell" t-att-data-label="linkHeader">
                                 <div t-if="task.can_edit and task.state !== 'done'" class="o_lug_pc_link">
@@ -1010,7 +988,7 @@
                                 <t t-else="">—</t>
                             </td>
                             <td class="o_lug_pc_cell text-end" data-label="Chi phí">
-                                <input t-if="task.can_edit and task.state !== 'done'" type="text" inputmode="numeric"
+                                <input t-if="task.can_edit and (task.state !== 'done' or task.cost_kind)" type="text" inputmode="numeric"
                                        class="o_lug_pc_input o_lug_pc_cost" placeholder="0"
                                        t-att-value="costInputValue(draftOf(task, 'cost', task.cost))"
                                        t-on-input="onCostInput"

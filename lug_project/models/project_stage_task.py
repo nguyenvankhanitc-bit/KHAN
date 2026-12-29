@@ -2,9 +2,18 @@
 
 import logging
 import re
+import unicodedata
 from datetime import date, timedelta
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
+
+
+def _lug_plain(text):
+    """Chữ thường, bỏ dấu tiếng Việt, gộp khoảng trắng — để nhận diện tên công việc."""
+    text = (text or "").replace("đ", "d").replace("Đ", "D")
+    text = unicodedata.normalize("NFD", text)
+    text = "".join(ch for ch in text if unicodedata.category(ch) != "Mn")
+    return " ".join(text.lower().split())
 
 _logger = logging.getLogger(__name__)
 
@@ -101,7 +110,15 @@ class ProjectStageTask(models.Model):
     )
     notes = fields.Text(string="Ghi chú")
     cost = fields.Float(string="Chi phí", default=0.0, digits=(16, 0))
-    lug_image = fields.Image(string="Hình ảnh", max_width=1920, max_height=1920, attachment=True, copy=False)
+    # Công việc «Chi phí mặt bằng» / «Chi phí dịch vụ» (mẫu Công việc dự án Event) → dòng tương ứng
+    # trong bảng Chi tiết chi phí; các công việc còn lại cộng vào Chi phí Marketing.
+    lug_cost_kind = fields.Selection(
+        [("premises", "Chi phí mặt bằng"), ("service", "Chi phí dịch vụ")],
+        string="Khoản chi phí", compute="_compute_lug_cost_kind", store=True,
+    )
+    lug_image = fields.Image(string="Hình ảnh", max_width=1024, max_height=1024, attachment=True, copy=False)
+    # Thêm nhiều hình: ảnh cũ ở lug_image vẫn hiện đầu tiên.
+    lug_image_ids = fields.One2many("lug.stage.task.image", "task_id", string="Hình ảnh thêm", copy=False)
     date_done = fields.Date(
         string="Ngày hoàn thành",
         copy=False,
@@ -127,6 +144,12 @@ class ProjectStageTask(models.Model):
     lug_popup_can_edit = fields.Boolean(compute="_compute_lug_popup_can_edit")
     # Công việc đã Hoàn thành chỉ Administrator / Quản lý dự án mới mở lại & sửa được.
     lug_can_reopen = fields.Boolean(compute="_compute_lug_can_reopen")
+    # Người phụ trách bấm Lưu 1 lần → khóa; chỉ Administrator / Quản lý dự án sửa / mở khóa.
+    lug_saved_lock = fields.Boolean(
+        string="Khóa sửa (đã Lưu)",
+        copy=False,
+        help="Người phụ trách đã bấm Lưu nên không sửa lại được. Bỏ chọn để mở khóa (chỉ quản lý).",
+    )
     lug_work_name = fields.Char(
         string="Tên công việc",
         help="Tên công việc cụ thể do nhân sự tự ghi (khác Tên công việc giai đoạn).",
@@ -670,6 +693,9 @@ class ProjectStageTask(models.Model):
         if vals is not None and not (set(vals) - self._LUG_DONE_FREE_FIELDS):
             return
         done_recs = self.filtered(lambda r: r.state == "done")
+        if vals is not None and not (set(vals) - self._LUG_DONE_FREE_FIELDS - {"cost"}):
+            # Công việc «Chi phí mặt bằng / dịch vụ»: vẫn nhập Chi phí sau khi Hoàn thành.
+            done_recs = done_recs.filtered(lambda r: not r.lug_cost_kind)
         if done_recs and not self.env["lug.project.app.perm"]._is_full():
             raise UserError(
                 "Công việc «%s» đã Hoàn thành nên không sửa được. "
@@ -678,17 +704,51 @@ class ProjectStageTask(models.Model):
 
     @api.depends_context("uid")
     def _compute_lug_popup_can_edit(self):
-        # Quy tắc Lưu: chỉ Administrator / Quản lý dự án hoặc user được phân quyền Sửa (Danh sách dự án).
-        Perm = self.env["lug.project.app.perm"]
-        allowed = Perm.can_edit_project() or Perm.can_edit_project("people_tab")
+        # Quy tắc: Administrator / Quản lý dự án; hoặc Người phụ trách của chính công việc, chưa bấm Lưu lần nào.
+        full = self.env.su or self.env["lug.project.app.perm"]._is_full()
         for rec in self:
-            rec.lug_popup_can_edit = allowed
+            rec.lug_popup_can_edit = rec._lug_member_can_edit(full) if rec.id else True
+
+    def _lug_member_can_edit(self, full=None):
+        """Được sửa công việc: quản lý; hoặc là Người phụ trách và công việc chưa bị khóa sau khi Lưu."""
+        self.ensure_one()
+        if full is None:
+            full = self.env.su or self.env["lug.project.app.perm"]._is_full()
+        if full:
+            return True
+        return bool(self._lug_is_task_member() and not self.sudo().lug_saved_lock)
+
+    def _lug_lock_after_save(self):
+        """Người phụ trách (không phải quản lý) vừa Lưu → khóa công việc."""
+        if self.env.su or self.env["lug.project.app.perm"]._is_full():
+            return
+        recs = self.filtered(lambda r: not r.sudo().lug_saved_lock)
+        if recs:
+            recs.sudo().with_context(lug_sync_lock=True).write({"lug_saved_lock": True})
 
     def write(self, vals):
-        if self.env.context.get("lug_popup_guard") and not self.env.su:
+        popup_save = bool(self.env.context.get("lug_popup_guard") and not self.env.su and "lug_saved_lock" not in vals)
+        if popup_save:
             blocked = self.filtered(lambda r: not r.lug_popup_can_edit)
             if blocked:
-                raise AccessError("Bạn không có quyền chỉnh sửa công việc «%s»." % (blocked[:1].name or ""))
+                locked = blocked.filtered(lambda r: r.sudo().lug_saved_lock and r._lug_is_task_member())
+                if locked:
+                    raise AccessError(
+                        "Công việc «%s» đã được Lưu nên bị khóa.."
+                        % (locked[:1].name or "")
+                    )
+                raise AccessError(
+                    "Bạn không phải Người phụ trách công việc «%s» nên không sửa được." % (blocked[:1].name or "")
+                )
+        if "lug_saved_lock" in vals and not (self.env.su or self.env["lug.project.app.perm"]._is_full()):
+            raise AccessError("Chỉ Administrator / Quản lý dự án mới khóa / mở khóa công việc.")
+        if popup_save and not self.env["lug.project.app.perm"]._is_full():
+            # Người phụ trách (đã kiểm tra ở trên) có thể không có quyền ghi Odoo trên công việc
+            # → máy chủ ghi thay, vẫn giữ khóa Hoàn thành, rồi khóa sau khi Lưu.
+            self._lug_check_done_lock(vals)
+            res = self.sudo().with_context(lug_popup_guard=False).write(vals)
+            self._lug_lock_after_save()
+            return res
         self._lug_check_done_lock(vals)
         if "deadline" in vals and "lug_notified_deadline" not in vals:
             vals["lug_notified_deadline"] = False
@@ -728,6 +788,9 @@ class ProjectStageTask(models.Model):
             sync_fields = {"name", "user_ids", "supervisor_ids", "deadline", "execution_date", "state", "stage_id", "lug_percent"}
             if any(f in vals for f in sync_fields):
                 self._lug_sync_to_daily()
+        if popup_save:
+            # Người phụ trách bấm «Lưu & Đóng» → khóa, không sửa lại được.
+            self._lug_lock_after_save()
         return res
 
     def unlink(self):
@@ -769,6 +832,140 @@ class ProjectStageTask(models.Model):
             "result": self.lug_result or 0,
             "finance": self.env["project.project"]._lug_finance(project) if project else False,
         }
+
+    @api.depends("name")
+    def _compute_lug_cost_kind(self):
+        for rec in self:
+            key = _lug_plain(rec.name)
+            if "chi phi mat bang" in key:
+                rec.lug_cost_kind = "premises"
+            elif "chi phi dich vu" in key:
+                rec.lug_cost_kind = "service"
+            else:
+                rec.lug_cost_kind = False
+
+    def _lug_images(self):
+        """Danh sách hình của công việc: [{key, thumb, url}] — 'main' = ảnh cũ (lug_image)."""
+        self.ensure_one()
+        task = self.sudo()
+        out = []
+        if task.lug_image:
+            unique = fields.Datetime.to_string(task.write_date) or ""
+            base = "/web/image/project.stage.task/%s/lug_image" % task.id
+            out.append({"key": "main", "thumb": "%s/96x96?unique=%s" % (base, unique), "url": "%s?unique=%s" % (base, unique)})
+        for img in task.lug_image_ids:
+            unique = fields.Datetime.to_string(img.write_date) or ""
+            base = "/web/image/lug.stage.task.image/%s/image" % img.id
+            out.append({"key": str(img.id), "thumb": "%s/96x96?unique=%s" % (base, unique), "url": "%s?unique=%s" % (base, unique)})
+        return out
+
+    def _lug_image_urls(self):
+        """Hình ảnh cho bảng: images (tất cả) + image_thumb / image_url (ảnh đầu, giữ tương thích)."""
+        self.ensure_one()
+        images = self._lug_images()
+        first = images[0] if images else {"thumb": "", "url": ""}
+        return {"images": images, "image_thumb": first["thumb"], "image_url": first["url"]}
+
+    @api.model
+    def _lug_clean_image_data(self, data):
+        value = str(data or "")
+        if value.startswith("data:") and "," in value[:100]:
+            value = value.split(",", 1)[1]
+        if not value:
+            raise UserError("Không đọc được hình ảnh.")
+        if len(value) > 14 * 1024 * 1024:
+            raise UserError("Hình ảnh quá lớn (tối đa 10 MB).")
+        return value
+
+    def lug_add_images(self, datas=None):
+        """Thêm 1 hoặc nhiều hình (base64) cho công việc; trả lại danh sách hình mới."""
+        self.ensure_one()
+        if not (self._lug_can_set_image() or self._lug_is_task_member()):
+            raise AccessError("Bạn không có quyền thêm hình ảnh cho công việc.")
+        self._lug_check_image_done_lock()
+        if isinstance(datas, str):
+            datas = [datas]
+        values = [self._lug_clean_image_data(d) for d in (datas or []) if d]
+        if values:
+            Image = self.env["lug.stage.task.image"].sudo()
+            last = max(self.sudo().lug_image_ids.mapped("sequence") or [0])
+            Image.create([
+                {"task_id": self.id, "image": value, "sequence": last + 10 * (i + 1)}
+                for i, value in enumerate(values)
+            ])
+        return self._lug_image_urls()
+
+    def lug_remove_image(self, key=False):
+        """Xóa 1 hình ('main' = ảnh cũ, còn lại = id hình thêm); trả lại danh sách hình mới."""
+        self.ensure_one()
+        if not (self._lug_can_set_image() or self._lug_is_task_member()):
+            raise AccessError("Bạn không có quyền xóa hình ảnh của công việc.")
+        self._lug_check_image_done_lock()
+        if key == "main":
+            self.sudo().write({"lug_image": False})
+        else:
+            img = self.sudo().lug_image_ids.filtered(lambda rec: str(rec.id) == str(key))
+            img.unlink()
+        return self._lug_image_urls()
+
+    @api.model
+    def _lug_can_set_image(self):
+        Perm = self.env["lug.project.app.perm"]
+        return bool(Perm.can_edit_project() or Perm.can_edit_project("people_tab"))
+
+    def _lug_is_task_member(self, user=None):
+        """User là Người phụ trách của công việc (Giám sát / Nhân sự chỉ xem)."""
+        self.ensure_one()
+        user = user or self.env.user
+        return user in self.sudo().user_ids
+
+    def _lug_check_image_done_lock(self):
+        """Hình ảnh: chỉ người trong công việc mới thêm / xóa; đã Hoàn thành thì khóa
+        (trừ Administrator / Quản lý dự án)."""
+        if self.env.su or self.env["lug.project.app.perm"]._is_full():
+            return
+        outsider = self.filtered(lambda r: not r._lug_is_task_member())
+        if outsider:
+            raise AccessError(
+                "Bạn không phải Người phụ trách công việc «%s» nên không thêm / xóa hình ảnh được."
+                % (outsider[:1].name or "")
+            )
+        locked = self.filtered(lambda r: r.sudo().lug_saved_lock)
+        if locked:
+            raise UserError(
+                "Công việc «%s» đã được Lưu nên bị khóa.."
+                % (locked[:1].name or "")
+            )
+        done = self.filtered(lambda r: r.state == "done")
+        if done:
+            raise UserError(
+                "Công việc «%s» đã Hoàn thành nên không thêm / xóa hình ảnh được." % (done[:1].name or "")
+            )
+
+    def _lug_image_editable(self, can_set=None, full=None):
+        """Được thêm / xóa hình trên bảng: quản lý; hoặc Người phụ trách, chưa Hoàn thành, chưa khóa sau Lưu."""
+        self.ensure_one()
+        if full is None:
+            full = self.env.su or self.env["lug.project.app.perm"]._is_full()
+        if full:
+            return True
+        return bool(self.state != "done" and self._lug_member_can_edit(False))
+
+    def lug_set_image(self, data=False):
+        """Thêm / đổi / xóa Hình ảnh 1 công việc ngay trên bảng (khóa khi đã Hoàn thành, trừ quản lý)."""
+        self.ensure_one()
+        if not (self._lug_can_set_image() or self._lug_is_task_member()):
+            raise AccessError("Bạn không có quyền thêm hình ảnh cho công việc.")
+        self._lug_check_image_done_lock()
+        value = False
+        if data:
+            value = str(data)
+            if value.startswith("data:") and "," in value[:100]:
+                value = value.split(",", 1)[1]
+            if len(value) > 14 * 1024 * 1024:
+                raise UserError("Hình ảnh quá lớn (tối đa 10 MB).")
+        self.sudo().write({"lug_image": value})
+        return self.sudo()._lug_image_urls()
 
     def lug_set_cost(self, value=0):
         """Nhập Chi phí 1 công việc (bảng chi tiết theo giai đoạn) — cùng trường với tab Công việc cá nhân."""

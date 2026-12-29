@@ -12,6 +12,8 @@ from odoo.tools import html2plaintext
 from .lug_roman import lug_roman, lug_stage_label
 
 
+_LUG_LOGO_URL = "/lug_project/static/src/img/lug_logo.png"
+
 _WEEKDAYS_VI = (
     "Thứ Hai",
     "Thứ Ba",
@@ -63,7 +65,8 @@ class ProjectProjectDashboard(models.Model):
     def _get_lug_shell_header(self):
         if "lug.app.center" in self.env:
             try:
-                return self.env["lug.app.center"].get_portal_data()
+                # Module Dự án luôn dùng logo LUG.vn (không theo logo công ty của App Center).
+                return {**self.env["lug.app.center"].get_portal_data(), "company_logo_url": _LUG_LOGO_URL}
             except Exception:
                 self.env.cr.rollback()
         user = self.env.user
@@ -87,11 +90,8 @@ class ProjectProjectDashboard(models.Model):
                 if part
             )
             or "30-34 Đường 74, Phường Bình Phú, TP. Hồ Chí Minh",
-            "company_logo_url": (
-                "/web/image/res.company/%s/logo" % company.id
-                if company.logo
-                else "/lug_app_center/static/src/img/sataco_logo.png"
-            ),
+            # Module Dự án luôn dùng logo LUG.vn (không theo logo công ty).
+            "company_logo_url": _LUG_LOGO_URL,
             "user_name": user.name or "",
             "user_login": user.login or "",
             "user_role": (

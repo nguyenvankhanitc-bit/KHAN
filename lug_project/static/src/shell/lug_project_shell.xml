@@ -36,7 +36,7 @@
                 <div class="o_lps_body" style="display:flex;flex-direction:row;flex:1;min-height:0;height:100%;align-items:stretch;position:relative;">
                     <aside t-if="showSatacoRail" t-att-class="railClass" t-att-style="railStyle">
                         <button type="button" class="o_lps_rail_brand" title="Trang chủ" t-on-click="goHome">
-                            <img t-att-src="state.companyLogoUrl" alt="SATACO"/>
+                            <img t-att-src="state.companyLogoUrl" alt="LUG.vn"/>
                             <span>
                                 <strong>SATACO</strong>
                                 <small>GIẢI PHÁP TÀI CHÍNH TOÀN DIỆN</small>

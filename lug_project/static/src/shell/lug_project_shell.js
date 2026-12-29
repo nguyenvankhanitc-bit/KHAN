@@ -267,7 +267,7 @@ export class LugProjectShell extends Component {
             apps: [],
             companyName: "CÔNG TY TNHH SÁNG TÂM",
             companyAddress: "",
-            companyLogoUrl: "/lug_app_center/static/src/img/sataco_logo.png",
+            companyLogoUrl: "/lug_project/static/src/img/lug_logo.png",
             userName: "",
             userLogin: "",
             userRole: "Người dùng",

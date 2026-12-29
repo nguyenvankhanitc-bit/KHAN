@@ -8,6 +8,8 @@ Quyền: Xem · Xem DA người khác · Chỉnh sửa · Xuất Excel.
 - User đã có dòng: đúng theo ô đã tích.
 """
 
+import functools
+
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, ValidationError
 
@@ -258,6 +260,57 @@ class ProjectProjectAppPerm(models.Model):
     @api.model
     def _lug_perm(self):
         return self.env["lug.project.app.perm"]
+
+    # Nhóm Odoo "Dự án / Người dùng" chỉ được ĐỌC dự án. User được tích Thêm / Sửa trên ma trận phân quyền
+    # (Thêm dự án, Danh sách dự án) thì được tạo / sửa dự án theo đúng ô đã tích; quy tắc bản ghi vẫn giữ.
+    _LUG_MATRIX_CREATE_GROUPS = ("intake", "list")
+    _LUG_MATRIX_WRITE_GROUPS = ("intake", "list")
+
+    def _lug_matrix_grants(self, operation):
+        groups = {"create": self._LUG_MATRIX_CREATE_GROUPS, "write": self._LUG_MATRIX_WRITE_GROUPS}.get(operation)
+        if not groups:
+            return False
+        key = "others" if operation == "create" else "write"
+        pmap = self.env["lug.project.app.perm"].get_map()
+        return any((pmap.get(g) or {}).get(key) for g in groups)
+
+    def _check_access(self, operation):
+        res = super()._check_access(operation)
+        if res is None or self.env.su or operation not in ("create", "write"):
+            return res
+        if self.env["ir.model.access"].check(self._name, operation, raise_exception=False):
+            return res  # bị chặn bởi quy tắc bản ghi, không phải quyền model → giữ nguyên
+        if not self._lug_matrix_grants(operation):
+            return res
+        if any(self._ids):
+            Rule = self.env["ir.rule"]
+            domain = Rule._compute_domain(self._name, operation)
+            if domain:
+                forbidden = self - self.sudo().with_context(active_test=False).filtered_domain(domain)
+                if forbidden:
+                    return forbidden, functools.partial(Rule._make_access_error, operation, forbidden)
+        return None
+
+    def _lug_matrix_elevate(self, operation):
+        """True: user không có quyền model nhưng được ma trận cho phép → chạy tạo/sửa bằng sudo
+        (Odoo tự tạo kèm Tài khoản phân tích… mà nhóm Dự án / Người dùng không có quyền)."""
+        if self.env.su or self.env["ir.model.access"].check(self._name, operation, raise_exception=False):
+            return False
+        return self._lug_matrix_grants(operation)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        if self._lug_matrix_elevate("create"):
+            self.check_access("create")
+            records = super(ProjectProjectAppPerm, self.sudo()).create(vals_list)
+            return records.with_env(self.env)
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if self and self._lug_matrix_elevate("write"):
+            self.check_access("write")
+            return super(ProjectProjectAppPerm, self.sudo()).write(vals)
+        return super().write(vals)
 
     @api.model
     def _lug_list_perm_group(self, archived=False, overdue=False):

@@ -46,6 +46,124 @@ class LugProjectWorkItem(models.Model):
         last = self.with_context(active_test=False).search([], order="sequence desc", limit=1)
         return (last.sequence or 0) + 10
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        records = super().create(vals_list)
+        if not self.env.context.get("lug_defer_project_sync"):
+            records._lug_sync_to_projects()
+        return records
+
+    @api.model
+    def _lug_sync_target_projects(self):
+        """Dự án đang chạy (chưa Hoàn thành / Hủy) của loại tự điền mẫu, đã có giai đoạn."""
+        return self.env["project.project"].sudo().search([
+            ("lug_type_id.auto_fill_tasks", "=", True),
+            ("lug_workflow_state", "not in", ("done", "cancel", "closed")),
+            ("stage_line_ids", "!=", False),
+        ])
+
+    def _lug_sync_to_projects(self):
+        """Thêm hạng mục / mục con mới của mẫu vào các dự án đang chạy.
+
+        - Hạng mục mới → thêm giai đoạn (đặt sau giai đoạn của hạng mục đứng trước).
+        - Mục con mới → thêm công việc vào giai đoạn cùng tên hạng mục (Chưa bắt đầu).
+        Không sửa / xóa gì đang có; bỏ qua nếu dự án đã có giai đoạn / công việc cùng tên.
+        Trả về số giai đoạn + công việc đã thêm.
+        """
+        from .project_stage_task import _lug_plain
+
+        new = self.filtered(lambda rec: rec.active and (rec.name or "").strip())
+        if not new:
+            return 0
+        projects = self._lug_sync_target_projects()
+        if not projects:
+            return 0
+        ordered = self.sudo().search([])  # theo sequence, id
+        section_of, prev_section, prev_sibling = {}, {}, {}
+        section, last_section, last_item = None, None, None
+        for item in ordered:
+            if item.is_section:
+                prev_section[item.id] = last_section
+                section, last_section, last_item = item, item, None
+                continue
+            section_of[item.id] = section
+            prev_sibling[item.id] = last_item
+            last_item = item
+
+        Line = self.env["project.stage.line"].sudo()
+        Task = self.env["project.stage.task"].sudo().with_context(lug_template_fill=True)
+        today = fields.Date.context_today(self)
+        added = 0
+        sections = new.filtered("is_section").sorted(lambda r: (r.sequence, r.id))
+        tasks = (new - sections).sorted(lambda r: (r.sequence, r.id))
+        for project in projects:
+            lines = project.stage_line_ids.sorted(lambda r: (r.sequence or 0, r.id or 0))
+
+            def find_line(sec, lines=lines):
+                if not sec:
+                    return lines[:1]
+                key = _lug_plain(sec.name)
+                return lines.filtered(lambda l: _lug_plain(l.name) == key)[:1]
+
+            for sec in sections:
+                if find_line(sec):
+                    continue
+                prev = prev_section.get(sec.id)
+                before = find_line(prev) if prev else Line
+                if not prev:
+                    # Hạng mục mới đứng đầu danh sách → giai đoạn đầu tiên.
+                    seq = min(lines.mapped("sequence") or [10]) - 1
+                elif before:
+                    seq = (before.sequence or 0) + 1
+                    later = lines.filtered(lambda l: (l.sequence or 0) >= seq)
+                    if later:
+                        # Dời các giai đoạn phía sau để giai đoạn mới nằm đúng vị trí.
+                        for line in later:
+                            line.sequence = (line.sequence or 0) + 10
+                else:
+                    seq = max(lines.mapped("sequence") or [0]) + 10
+                new_line = Line.create({"project_id": project.id, "name": sec.name, "sequence": seq})
+                lines = (lines | new_line).sorted(lambda r: (r.sequence or 0, r.id or 0))
+                added += 1
+            for item in tasks:
+                line = find_line(section_of.get(item.id))
+                if not line:
+                    continue
+                key = _lug_plain(item.name)
+                if line.task_ids.filtered(lambda t: _lug_plain(t.name) == key):
+                    continue
+                tpl = item._lug_template_task()
+                self._lug_apply_store_rules([{"tasks": [tpl]}], project.lug_store_id)
+                sib = prev_sibling.get(item.id)
+                anchor = line.task_ids.filtered(lambda t: sib and _lug_plain(t.name) == _lug_plain(sib.name))[:1]
+                if anchor:
+                    seq = (anchor.sequence or 0) + 1
+                    for t in line.task_ids.filtered(lambda t: (t.sequence or 0) >= seq):
+                        t.with_context(lug_sync_lock=True).sequence = (t.sequence or 0) + 10
+                elif sib is None:
+                    seq = min(line.task_ids.mapped("sequence") or [10]) - 1
+                else:
+                    seq = max(line.task_ids.mapped("sequence") or [0]) + 10
+                if tpl["users"] and project.lug_pic_pool_ids:
+                    project.with_context(lug_sync_lock=True).write(
+                        {"lug_pic_pool_ids": [(4, user.id) for user in tpl["users"]]}
+                    )
+                Task.create({
+                    "stage_id": line.id,
+                    "sequence": seq,
+                    "name": tpl["name"],
+                    "user_ids": [(6, 0, tpl["users"].ids)],
+                    "execution_date": tpl["execution_date"] or today,
+                    "deadline": tpl["deadline"] or project.lug_deadline or project.date,
+                    "notes": tpl["notes"],
+                    "lug_duration": tpl.get("duration") or (False if tpl["deadline"] else "N"),
+                    "lug_store_accountant": bool(tpl.get("store_accountant")),
+                    "lug_intem_duration": bool(tpl.get("intem_duration")),
+                    "state": "draft",
+                })
+                added += 1
+        return added
+
     @api.constrains("date_start", "date_end")
     def _check_dates(self):
         for rec in self:

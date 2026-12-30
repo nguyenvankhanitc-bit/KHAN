@@ -103,7 +103,7 @@ class LugProjectWorkItemChildWizard(models.TransientModel):
         start = len(children)
         new = Item.browse()
         for i, line in enumerate(lines, 1):
-            new |= Item.create({
+            new |= Item.with_context(lug_defer_project_sync=True).create({
                 "stt": "%s.%s" % (num, start + i),
                 "name": line.name.strip(),
                 "is_section": False,
@@ -119,6 +119,8 @@ class LugProjectWorkItemChildWizard(models.TransientModel):
         for idx, it in enumerate(ordered, 1):
             if it.sequence != idx * 10:
                 it.sequence = idx * 10
+        # Thứ tự đã đúng → thêm các mục con mới vào các dự án đang chạy.
+        new._lug_sync_to_projects()
         return {"type": "ir.actions.act_window_close"}
 
 

@@ -4449,3 +4449,44 @@ td.o_lug_pt_img {
         > td.o_lug_pt_result { order: 1 !important; }
     }
 }
+
+/* v1.280 — Điện thoại: thanh dự án thu gọn (tab Công việc cá nhân / Sơ đồ quy trình) không chồng chữ:
+   hàng 1 = tên dự án (xuống dòng được) · hàng 2 = Ngày bắt đầu | Ngày kết thúc · hàng 3 = Timeleft | Chi phí */
+@media (max-width: 899px) {
+    .o_lug_pcard.is-collapsed > .o_lug_pcard_head {
+        flex-wrap: wrap !important;
+        align-items: flex-start !important;
+        gap: 8px 12px !important;
+        padding: 10px 12px !important;
+        white-space: normal !important;
+        overflow: visible !important;
+
+        > .o_lug_pcard_main {
+            flex: 1 1 100% !important;
+            min-width: 0 !important;
+            button {
+                flex-wrap: wrap !important;
+                gap: 4px 8px !important;
+                width: 100%;
+                white-space: normal !important;
+                line-height: 1.35;
+                b { flex: 1 1 auto; min-width: 0; word-break: break-word; }
+            }
+        }
+        > .o_lug_people_gdate {
+            flex: 1 1 calc(50% - 6px) !important;
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 2px;
+            min-width: 0;
+            padding: 6px 8px;
+            border-radius: 8px;
+            background: #fff;
+            white-space: nowrap;
+            .o_lug_people_gdate_lbl { margin-right: 0 !important; font-size: 11px !important; }
+        }
+        > .o_lug_people_gtl_cell { flex: 0 1 auto !important; }
+        > .o_lug_pcard_cost { margin-left: auto !important; flex: 0 1 auto !important; }
+        > .o_lug_people_gtl_cell:empty { display: none !important; }
+    }
+}

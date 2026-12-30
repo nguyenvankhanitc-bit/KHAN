@@ -4441,3 +4441,11 @@ td.o_lug_pt_img {
 
 /* v1.273 — Số tiền Tổng chi phí tô màu đỏ */
 .o_lug_info3 .o_lug_ic_cost.is-total > b { color: #dc2626; }
+
+/* v1.275 — Điện thoại: bảng giai đoạn — ô Chi phí nằm cạnh ô Hình ảnh, Ghi chú xuống cuối */
+@media (max-width: 899px) {
+    .o_lug_dash_card .o_lug_plist_phases table.o_lug_plist_phases_table.o_lug_plist_phases_table tr.o_lug_plist_task_row {
+        > td.o_lug_pt_notes { order: 2 !important; }
+        > td.o_lug_pt_result { order: 1 !important; }
+    }
+}

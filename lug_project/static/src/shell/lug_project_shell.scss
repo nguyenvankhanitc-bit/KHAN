@@ -3146,3 +3146,21 @@ body.o_lps_sidebar_resizing {
     .o_lps_topbar_brand:hover { background: transparent !important; box-shadow: none !important; }
     .o_lps_topbar_logo { background: transparent !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; }
 }
+
+/* v1.274 — Điện thoại: logo LUG + tiêu đề trang canh giữa thanh trên cùng */
+@media (max-width: 899px) {
+    .o_action_manager > .o_lug_project_shell.o_action .o_lps_shell > .o_lps_topbar,
+    .o_lug_project_shell .o_lps_shell > .o_lps_topbar {
+        .o_lps_topbar_brand { margin-left: auto !important; }
+        .o_lps_topbar_title {
+            flex: 0 1 auto !important;
+            margin-right: auto !important;
+        }
+        /* Ô trống bên phải = bề rộng nút menu → cụm logo + tiêu đề nằm đúng giữa */
+        &::after {
+            content: "";
+            flex: 0 0 44px;
+            width: 44px;
+        }
+    }
+}

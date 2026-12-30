@@ -46,12 +46,34 @@ class LugProjectWorkItem(models.Model):
         last = self.with_context(active_test=False).search([], order="sequence desc", limit=1)
         return (last.sequence or 0) + 10
 
+    @api.model
+    def _lug_is_roman_stt(self, stt):
+        """STT dạng số La Mã (I, II, IV, IX...) = dòng hạng mục (nhóm công việc)."""
+        text = (stt or "").strip().upper()
+        return bool(text) and all(ch in "IVXLCDM" for ch in text)
+
     @api.model_create_multi
     def create(self, vals_list):
+        for vals in vals_list:
+            # Bấm «Mới» rồi nhập STT là số La Mã → tự thành hạng mục (giống I, II, ... VIII).
+            if "is_section" not in vals and self._lug_is_roman_stt(vals.get("stt")):
+                vals["is_section"] = True
         records = super().create(vals_list)
         if not self.env.context.get("lug_defer_project_sync"):
             records._lug_sync_to_projects()
         return records
+
+    def write(self, vals):
+        if "stt" in vals and "is_section" not in vals and self._lug_is_roman_stt(vals.get("stt")):
+            vals = dict(vals, is_section=True)
+        became_section = self.browse()
+        if vals.get("is_section"):
+            became_section = self.filtered(lambda rec: not rec.is_section)
+        res = super().write(vals)
+        if became_section and not self.env.context.get("lug_defer_project_sync"):
+            # Đổi thành hạng mục → thêm giai đoạn tương ứng vào các dự án đang chạy.
+            became_section._lug_sync_to_projects()
+        return res
 
     @api.model
     def _lug_sync_target_projects(self):

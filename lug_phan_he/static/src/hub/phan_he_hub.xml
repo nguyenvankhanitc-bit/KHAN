@@ -1,90 +1,195 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="lug_phan_he.PhanHeHub">
-        <div class="o_phan_he_hub" t-att-class="state.sidebarCollapsed ? 'is-collapsed' : ''">
-            <div t-if="!state.sidebarCollapsed"
-                 class="o_phan_he_hub_backdrop"
-                 t-on-click="closeMobileSidebar"/>
-            <aside class="o_phan_he_hub_sidebar">
-                <div class="o_phan_he_hub_side_brand">
-                    <button type="button" class="o_phan_he_hub_back" t-on-click="goToAppCenter" title="Về giao diện chính">
-                        <i class="fa fa-arrow-left"/>
-                    </button>
-                    <span class="o_phan_he_hub_side_title">Quản lý dịch vụ</span>
+        <div class="o_phan_he_hub o_action">
+            <div class="o_phs_shell">
+                <!-- Topbar giống Dự án (v1.238) với bảng màu Emerald Teal -->
+                <header class="o_phs_topbar">
                     <button type="button"
-                            class="o_phan_he_hub_side_close"
-                            t-on-click="closeMobileSidebar"
-                            title="Đóng menu"
-                            aria-label="Đóng menu">
-                        <i class="fa fa-times"/>
-                    </button>
-                </div>
-                <nav class="o_phan_he_hub_nav">
-                    <button type="button"
-                            class="o_phan_he_hub_nav_item"
-                            t-att-class="state.activeNav === 'home' ? 'is-active' : ''"
-                            t-on-click="setHome">
-                        <i class="fa fa-home"/>
-                        <span>Trang chủ</span>
-                    </button>
-                    <div class="o_phan_he_hub_nav_group">QUẢN LÝ DỊCH VỤ</div>
-                    <t t-foreach="state.apps" t-as="app" t-key="'nav-' + app.code">
-                        <button type="button"
-                                class="o_phan_he_hub_nav_item"
-                                t-att-class="state.activeNav === app.code ? 'is-active' : ''"
-                                t-att-data-code="app.code"
-                                t-on-click="onNavService">
-                            <img class="o_phan_he_hub_nav_img" t-att-src="app.icon" t-att-alt="app.name"/>
-                            <span t-esc="app.name"/>
-                        </button>
-                    </t>
-                    <t t-if="state.showConfig">
-                        <div class="o_phan_he_hub_nav_group">CẤU HÌNH</div>
-                        <t t-foreach="configItems" t-as="cfg" t-key="'cfg-' + cfg.code">
-                            <button type="button"
-                                    class="o_phan_he_hub_nav_item"
-                                    t-att-data-code="cfg.code"
-                                    t-on-click="onNavConfig">
-                                <i t-att-class="'fa ' + cfg.fa"/>
-                                <span t-esc="cfg.name"/>
-                            </button>
-                        </t>
-                    </t>
-                </nav>
-            </aside>
-            <div class="o_phan_he_hub_main">
-                <div class="o_phan_he_hub_mobile_bar">
-                    <button type="button"
-                            class="o_phan_he_hub_burger"
+                            class="o_phs_topbar_burger"
                             t-on-click="toggleSidebar"
-                            title="Mở menu"
-                            aria-label="Mở menu">
-                        <i class="fa fa-bars"/>
+                            t-att-title="state.isMobile ? (state.mobileMenuOpen ? 'Đóng menu' : 'Mở menu') : (state.sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên')">
+                        <i t-att-class="state.isMobile ? (state.mobileMenuOpen ? 'fa fa-times' : 'fa fa-bars') : (state.sidebarCollapsed ? 'fa fa-indent' : 'fa fa-bars')"/>
                     </button>
-                    <span class="o_phan_he_hub_mobile_title">Quản lý dịch vụ</span>
+                    <button type="button"
+                            class="o_phs_topbar_brand"
+                            title="Về App Center"
+                            t-on-click="goToAppCenter">
+                        <img class="o_phs_topbar_logo" t-att-src="state.companyLogoUrl" alt="Logo công ty"/>
+                    </button>
+                    <t t-set="tb" t-value="topbarTitle"/>
+                    <div class="o_phs_topbar_title">
+                        <i t-att-class="'fa ' + tb.icon"/>
+                        <div>
+                            <h1 t-esc="tb.label"/>
+                            <p>Quản lý dịch vụ<t t-if="state.companyName"> · <t t-esc="state.companyName"/></t></p>
+                        </div>
+                    </div>
+                </header>
+
+                <div class="o_phs_body">
+                    <div t-if="state.isMobile and state.mobileMenuOpen"
+                         class="o_phs_mobile_backdrop"
+                         t-on-click="closeMobileSidebar"/>
+
+                    <!-- Left Sidebar giống Dự án (trắng, chia nhóm viền đậm) -->
+                    <aside t-att-class="sidebarClass" t-att-style="sidebarStyle">
+                        <div t-if="state.isMobile" class="o_phs_mobile_drawer_head">
+                            <span class="o_phs_mobile_drawer_title">Quản lý dịch vụ</span>
+                            <button type="button"
+                                    class="o_phs_mobile_drawer_close"
+                                    aria-label="Đóng menu"
+                                    t-on-click="closeMobileSidebar">
+                                <i class="fa fa-times"/>
+                            </button>
+                        </div>
+                        <div class="o_phs_side_scroll">
+                            <div class="o_phs_side_section">
+                                <div class="o_phs_side_label">
+                                    <span>🏢</span>
+                                    <span>TỔNG QUAN</span>
+                                </div>
+                                <button type="button"
+                                        t-att-class="'o_phs_side_item' + (state.activeNav === 'home' ? ' active' : '')"
+                                        title="Trang chủ dịch vụ"
+                                        t-on-click="setHome">
+                                    <i class="fa fa-pie-chart"/>
+                                    <span class="o_phs_side_text">Trang chủ dịch vụ</span>
+                                    <em t-if="state.apps.length" class="o_phs_side_count teal" t-esc="state.apps.length"/>
+                                </button>
+                            </div>
+
+                            <div class="o_phs_side_section" t-if="state.apps.length">
+                                <div class="o_phs_side_label">
+                                    <span>🧩</span>
+                                    <span>PHÂN HỆ DỊCH VỤ</span>
+                                </div>
+                                <t t-foreach="state.apps" t-as="app" t-key="'nav-' + app.code">
+                                    <button type="button"
+                                            t-att-class="'o_phs_side_item' + (state.activeNav === app.code ? ' active' : '')"
+                                            t-att-title="app.name"
+                                            t-att-data-code="app.code"
+                                            t-on-click="onNavService">
+                                        <img class="o_phs_nav_img" t-att-src="app.icon" t-att-alt="app.name"/>
+                                        <span class="o_phs_side_text" t-esc="app.name"/>
+                                    </button>
+                                </t>
+                            </div>
+
+                            <div class="o_phs_side_section" t-if="state.showConfig">
+                                <div class="o_phs_side_label">
+                                    <span>⚙️</span>
+                                    <span>CẤU HÌNH</span>
+                                </div>
+                                <t t-foreach="configItems" t-as="cfg" t-key="'cfg-' + cfg.code">
+                                    <button type="button"
+                                            t-att-class="'o_phs_side_item' + (state.activeNav === cfg.code ? ' active' : '')"
+                                            t-att-title="cfg.name"
+                                            t-att-data-code="cfg.code"
+                                            t-on-click="onNavConfig">
+                                        <i t-att-class="'fa ' + cfg.fa"/>
+                                        <span class="o_phs_side_text" t-esc="cfg.name"/>
+                                    </button>
+                                </t>
+                            </div>
+                        </div>
+                        <div class="o_phs_ruler"
+                             title="Kéo để đổi độ rộng menu"
+                             t-on-pointerdown="onSidebarResizeStart"
+                             t-on-dblclick="resetSidebarWidth">
+                            <b class="o_phs_ruler_grip"/>
+                        </div>
+                    </aside>
+
+                    <!-- Main Content -->
+                    <main class="o_phs_content">
+                        <t t-if="state.activeNav === 'home'">
+                            <div class="o_phs_scroll">
+                                <section class="o_phs_overview">
+                                    <!-- Hàng 4 KPI giống Dự án (Emerald Teal theme) -->
+                                    <div class="o_phs_okpi">
+                                        <div class="o_phs_okpi_card is-total">
+                                            <span class="o_phs_okpi_ico"><i class="fa fa-th-large"/></span>
+                                            <div>
+                                                <b t-esc="state.apps.length"/>
+                                                <small>Phân hệ khả dụng</small>
+                                            </div>
+                                        </div>
+                                        <div class="o_phs_okpi_card is-active">
+                                            <span class="o_phs_okpi_ico"><i class="fa fa-check"/></span>
+                                            <div>
+                                                <b t-esc="state.kpi.active || 0"/>
+                                                <small>Dịch vụ đang hoạt động</small>
+                                            </div>
+                                        </div>
+                                        <div class="o_phs_okpi_card is-warn">
+                                            <span class="o_phs_okpi_ico"><i class="fa fa-clock-o"/></span>
+                                            <div>
+                                                <b t-esc="state.kpi.expiring || 0"/>
+                                                <small>Sắp hết hạn (30 ngày)</small>
+                                            </div>
+                                        </div>
+                                        <div class="o_phs_okpi_card is-stop">
+                                            <span class="o_phs_okpi_ico"><i class="fa fa-pause"/></span>
+                                            <div>
+                                                <b t-esc="state.kpi.suspend || 0"/>
+                                                <small>Tạm ngưng / Thanh lý</small>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Khối danh sách phân hệ dạng thẻ trắng giống Dự án -->
+                                    <article class="o_phs_hub_panel">
+                                        <header class="o_phs_panel_band">
+                                            <i class="fa fa-cubes o_phs_panel_ico"/>
+                                            <h2>DANH SÁCH PHÂN HỆ DỊCH VỤ</h2>
+                                            <div class="o_phs_top_search">
+                                                <i class="fa fa-search"/>
+                                                <input type="search"
+                                                       placeholder="Tìm nhanh phân hệ dịch vụ..."
+                                                       t-on-input="onSearch"/>
+                                            </div>
+                                        </header>
+                                        <div class="o_phs_panel_body">
+                                            <div class="o_phs_hub_grid">
+                                                <t t-foreach="filteredApps" t-as="card" t-key="'card-' + card.code">
+                                                    <button type="button"
+                                                            class="o_phs_hub_card"
+                                                            t-att-data-code="card.code"
+                                                            t-on-click="onNavService">
+                                                        <span class="o_phs_hub_icon">
+                                                            <img t-att-src="card.icon" t-att-alt="card.name"/>
+                                                        </span>
+                                                        <span class="o_phs_hub_meta">
+                                                            <strong class="o_phs_hub_name" t-esc="card.name"/>
+                                                            <small class="o_phs_hub_desc" t-esc="card.desc"/>
+                                                        </span>
+                                                        <i class="fa fa-angle-right o_phs_hub_arrow"/>
+                                                    </button>
+                                                </t>
+                                            </div>
+                                            <t t-if="!filteredApps.length">
+                                                <div class="o_phs_hub_empty">Không tìm thấy phân hệ dịch vụ phù hợp.</div>
+                                            </t>
+                                        </div>
+                                    </article>
+                                </section>
+                            </div>
+                        </t>
+                        <t t-elif="state.viewError">
+                            <div class="o_phs_view_error">
+                                <p>Không tải được màn hình này.</p>
+                                <pre t-esc="state.viewError"/>
+                                <button type="button" class="btn btn-primary" t-on-click="setHome">
+                                    Quay lại Trang chủ
+                                </button>
+                            </div>
+                        </t>
+                        <div t-elif="embeddedViewProps" class="o_phs_view_host">
+                            <View t-props="embeddedViewProps" t-key="state.activeNav + '-' + state.viewKey"/>
+                        </div>
+                    </main>
                 </div>
-                <div class="o_phan_he_hub_top_search">
-                    <i class="fa fa-search"/>
-                    <input type="search"
-                           placeholder="Tìm dịch vụ..."
-                           t-on-input="onSearch"/>
-                </div>
-                <div class="o_phan_he_hub_grid">
-                    <t t-foreach="filteredApps" t-as="card" t-key="'card-' + card.code">
-                        <button type="button"
-                                class="o_phan_he_hub_card"
-                                t-att-data-code="card.code"
-                                t-on-click="onNavService">
-                            <span class="o_phan_he_hub_icon">
-                                <img t-att-src="card.icon" t-att-alt="card.name"/>
-                            </span>
-                            <span class="o_phan_he_hub_name" t-esc="card.name"/>
-                        </button>
-                    </t>
-                </div>
-                <t t-if="!filteredApps.length">
-                    <div class="o_phan_he_hub_empty">Không tìm thấy dịch vụ phù hợp.</div>
-                </t>
             </div>
         </div>
     </t>

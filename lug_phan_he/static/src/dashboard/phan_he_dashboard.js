@@ -332,14 +332,6 @@ const INTERNET_NAV_SECTIONS = [
                 badgeKey: "payment_schedule",
             },
             {
-                id: "payment_confirm",
-                label: "Xác nhận TT",
-                icon: "fa-check-square-o",
-                iconTone: "payment",
-                tone: "danger",
-                badgeKey: "payment_confirm",
-            },
-            {
                 id: "payment_overdue",
                 label: "Quá hạn",
                 icon: "fa-times-circle",

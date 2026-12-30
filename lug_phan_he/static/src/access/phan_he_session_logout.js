@@ -18,15 +18,16 @@ export function phanHeRedirectToLogin() {
     browser.location.replace("/web/session/logout?redirect=/web/login");
 }
 
-function isSessionExpiredRpcError(originalError) {
-    if (!(originalError instanceof RPCError)) {
+export function isSessionExpiredRpcError(originalError) {
+    if (!originalError) {
         return false;
     }
-    const exceptionName = originalError.exceptionName;
+    const exceptionName = originalError.exceptionName || originalError?.data?.name;
     if (exceptionName && SESSION_EXCEPTIONS.has(exceptionName)) {
         return true;
     }
-    return (originalError.message || "").toLowerCase().includes("session expired");
+    const msg = originalError?.data?.message || originalError?.message || "";
+    return msg.toLowerCase().includes("session expired");
 }
 
 function notifyAndRedirectToLogin(env) {

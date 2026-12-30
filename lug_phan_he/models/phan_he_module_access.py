@@ -469,6 +469,44 @@ class PhanHeModuleAccess(models.Model):
                 _merge_line(line)
         return result
 
+    @api.model
+    def get_hub_summary(self):
+        """Thông tin shell + KPI nhanh cho Hub Quản lý dịch vụ."""
+        company = self.env.company
+        company_logo_url = "/lug_app_center/static/src/img/sataco_logo.png"
+        if "lug.app.center" in self.env:
+            try:
+                portal = self.env["lug.app.center"].get_portal_data()
+                if portal.get("company_logo_url"):
+                    company_logo_url = portal["company_logo_url"]
+            except Exception:
+                self.env.cr.rollback()
+
+        kpi = {"total": 0, "active": 0, "expiring": 0, "suspend": 0}
+        try:
+            Service = self.env["phan.he.service"].sudo()
+            today = fields.Date.context_today(self)
+            soon = fields.Date.add(today, days=30)
+            kpi["total"] = Service.search_count([])
+            kpi["active"] = Service.search_count([("ops_status", "=", "active")])
+            kpi["expiring"] = Service.search_count([
+                ("ops_status", "=", "active"),
+                ("date_end", "!=", False),
+                ("date_end", ">=", today),
+                ("date_end", "<=", soon),
+            ])
+            kpi["suspend"] = Service.search_count([
+                ("ops_status", "in", ["suspend", "liquidated"]),
+            ])
+        except Exception:
+            pass
+
+        return {
+            "company_name": company.name or "",
+            "company_logo_url": company_logo_url,
+            "kpi": kpi,
+        }
+
 
 class PhanHeModuleAccessLine(models.Model):
     _name = "phan.he.module.access.line"

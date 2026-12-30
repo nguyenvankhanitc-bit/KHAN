@@ -9,6 +9,7 @@ import { formView } from "@web/views/form/form_view";
 import { PhanHeInternetFormController } from "../internet_form/phan_he_internet_form";
 import { INTERNET_NAV_TO_CODE, internetNavCan } from "../access/internet_menu_nav";
 import { CAMERA_NAV_TO_CODE, cameraNavCan } from "../access/camera_menu_nav";
+import { isSessionExpiredRpcError, phanHeRedirectToLogin } from "../access/phan_he_session_logout";
 
 const WIDTH_KEY = "linkq_sidebar_width";
 const MIN_W = 180;
@@ -59,7 +60,6 @@ const INTERNET_NAV_SECTIONS = [
         icon: "fa-credit-card",
         children: [
             { id: "payment_schedule", label: "Danh sách thanh toán", icon: "fa-calendar" },
-            { id: "payment_confirm", label: "Xác nhận TT", icon: "fa-check-square-o" },
             { id: "payment_overdue", label: "Quá hạn", icon: "fa-times-circle" },
             { id: "payment_forecast", label: "Lịch dự kiến TT", icon: "fa-calendar-plus-o" },
             {
@@ -2015,6 +2015,14 @@ export class PhanHeInternetListBoard extends Component {
             }
         } catch (error) {
             if (seq !== this._loadSeq) {
+                return;
+            }
+            if (isSessionExpiredRpcError(error)) {
+                this.notification.add(
+                    "Phiên đăng nhập đã hết hạn. Đang chuyển về trang đăng nhập…",
+                    { type: "warning" }
+                );
+                phanHeRedirectToLogin();
                 return;
             }
             console.error(error);

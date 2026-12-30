@@ -121,7 +121,8 @@
               name="Xác nhận TT"
               parent="menu_phan_he_payment_root"
               action="action_phan_he_payment_confirm"
-              sequence="20"/>
+              sequence="20"
+              active="False"/>
 
     <menuitem id="menu_phan_he_payment_overdue"
               name="Quá hạn"

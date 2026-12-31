@@ -23,3 +23,4 @@ from . import project_list_tabs
 from . import project_perf_report
 from . import res_config_settings
 from . import project_stage_task_image
+from . import hr_store

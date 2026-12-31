@@ -198,7 +198,7 @@
                                                t-on-change="(ev) => this.toggleTrashRow(row.id, ev)"/>
                                         <i t-att-class="'fa o_lug_dash_caret ' + (isExpanded(row.id) ? 'fa-chevron-down' : 'fa-chevron-right')"/>
                                         <span class="o_lug_dash_code">[<t t-esc="row.code"/>]</span>
-                                        <span class="o_lug_dash_name" t-esc="row.name"/>
+                                        <span class="o_lug_dash_name" t-att-title="row.name" t-esc="row.name"/>
                                         <span t-if="row.type_tone !== 'none'"
                                               t-att-class="'o_lug_dash_type is-' + row.type_tone"
                                               t-esc="row.type_label"/>

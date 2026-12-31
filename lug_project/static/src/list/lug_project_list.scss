@@ -4568,3 +4568,37 @@ td.o_lug_pt_img {
         > .o_lug_pcard_main > button > .o_lug_people_store { white-space: nowrap; }
     }
 }
+
+// v1.288: Danh sách dự án (thẻ thu gọn, màn hình >= 1200px) — cột cố định để mã / tên / loại / cửa hàng / trưởng DA thẳng hàng
+@media (min-width: 1200px) {
+    .o_lug_plist_board .o_lug_dash_card.is-collapsed > .o_lug_dash_head {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        > .o_lug_dash_title {
+            display: grid;
+            grid-template-columns: auto 14px 185px minmax(80px, 340px) 78px auto minmax(0, 1fr);
+            column-gap: 8px;
+            flex-wrap: nowrap;
+            > * { grid-row: 1; min-width: 0; }
+            > .o_lug_trash_chk { grid-column: 1; }
+            > .o_lug_dash_caret { grid-column: 2; }
+            > .o_lug_dash_code { grid-column: 3; }
+            > .o_lug_dash_name { grid-column: 4; }
+            > .o_lug_dash_type { grid-column: 5; justify-self: start; }
+            > .o_lug_dash_store { grid-column: 6; justify-self: start; margin-left: 0; }
+            > .o_lug_dash_contracts { grid-column: 7; justify-self: start; margin-left: 0 !important; overflow: hidden; }
+            > .o_lug_dash_code,
+            > .o_lug_dash_name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        }
+        > .o_lug_dash_head_side {
+            display: grid;
+            grid-template-columns: 160px 120px 52px;
+            grid-auto-flow: column;
+            grid-auto-columns: auto;
+            column-gap: 8px;
+            > .o_lug_plist_del { width: auto; margin: 0; }
+            > .o_lug_dash_mini { justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+            > .o_lug_dash_mini--pct { justify-self: end; }
+        }
+    }
+}

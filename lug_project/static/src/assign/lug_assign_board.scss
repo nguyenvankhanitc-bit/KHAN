@@ -238,3 +238,19 @@ $ab-draft: #6b7280;
     .is-late .fa-circle { color: #dc2626; }
     .is-draft .fa-circle { color: #9ca3af; }
 }
+
+// v1.286: chữ trong bảng Phân công rõ hơn (đè màu xám phụ của apple_hig)
+.o_lug_ab .o_lug_ab_table {
+    td, .o_lug_ab_label, .o_lug_ab_owner, .o_lug_ab_name { color: #212529; }
+    .o_lug_ab_row:not(.is-branch) .o_lug_ab_label { font-weight: 500; }
+    .o_lug_ab_sub { color: #495057; }
+    .o_lug_ab_stage { color: #343a40; font-size: 0.76rem; }
+    .o_lug_ab_leaf, .o_lug_ab_caret { color: #6c757d; }
+}
+
+// v1.287: dòng Người phụ trách (dòng nhóm) nền đậm hơn
+.o_lug_ab .o_lug_ab_table {
+    .o_lug_ab_row.is-branch td,
+    .o_lug_ab_row.is-branch:hover td { background: #e6dff0; border-top-color: #c9bcdc; }
+    .o_lug_ab_row.is-branch .o_lug_ab_label { font-weight: 700; }
+}

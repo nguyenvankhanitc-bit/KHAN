@@ -205,3 +205,36 @@ $ab-draft: #6b7280;
     .o_lug_ab_row.is-l0 td { border-top: 1px solid #cbd5e1; }
     .o_lug_ab_row:hover td { background: #faf5ff; }
 }
+
+// v1.285: Phân công nhân sự — dòng nhóm (Người phụ trách / dự án) tím nhạt, dòng con trắng, nhãn trung tính
+.o_lug_ab .o_lug_ab_table {
+    .o_lug_ab_row td,
+    .o_lug_ab_row.is-l0 td,
+    .o_lug_ab_row.is-l1 td,
+    .o_lug_ab_row.is-l2 td,
+    .o_lug_ab_row.is-l3 td {
+        background: #fff;
+        color: #212529;
+        border-color: #dee2e6;
+        border-top: 0;
+        font-weight: 400;
+    }
+    .o_lug_ab_row.is-branch td {
+        background: #f3f0f7;
+        font-weight: 600;
+        border-top: 2px solid #dcd4e8;
+    }
+    .o_lug_ab_row.is-branch .o_lug_ab_label,
+    .o_lug_ab_row.is-branch .o_lug_ab_name { font-weight: 600; color: #212529; }
+    .o_lug_ab_row.is-branch:hover td { background: #f3f0f7; }
+    .o_lug_ab_row:not(.is-branch):hover td { background: #f8f9fa; }
+    .o_lug_ab_status, .o_lug_ab_badge, .o_lug_ab_wf, .o_lug_ab_stage {
+        background: transparent;
+        color: #212529;
+        border: 1px solid #dee2e6;
+    }
+    .is-done .fa-circle { color: #16a34a; }
+    .is-in_progress .fa-circle { color: #eab308; }
+    .is-late .fa-circle { color: #dc2626; }
+    .is-draft .fa-circle { color: #9ca3af; }
+}

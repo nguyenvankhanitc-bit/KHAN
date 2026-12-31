@@ -407,7 +407,8 @@ class ProjectProjectAppPerm(models.Model):
         return super().lug_toggle_priority()
 
     def lug_action_open_form(self):
-        self._lug_check_list_write()
+        # Nút «Sửa dự án» theo quyền Sửa của dòng «Thêm dự án» (giống nút hiện trên màn hình và lệnh Lưu dự án).
+        self._lug_perm().check("intake", "write")
         return super().lug_action_open_form()
 
     def lug_action_delete(self):

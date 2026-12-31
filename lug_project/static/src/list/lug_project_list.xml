@@ -645,12 +645,12 @@
                                                 t-on-click="() => this.toggleGroup(group.project.id)">
                                             <i t-att-class="'fa ' + (state.popupId === group.project.id ? 'fa-chevron-down' : 'fa-chevron-right')"/>
                                             <i class="fa fa-folder-open-o o_lug_people_proj_icon"/>
-                                            <b t-esc="group.project.name"/>
+                                            <b class="o_lug_pcard_name" t-esc="group.project.name" t-att-title="group.project.name"/>
                                             <span t-if="group.project.store_name and group.project.store_name !== '—'"
                                                   class="o_lug_people_store" title="Cửa hàng">
                                                 <i class="fa fa-shopping-bag"/> <t t-esc="group.project.store_name"/>
                                             </span>
-                                            <span class="o_lug_plist_muted"><t t-esc="group.done"/>/<t t-esc="group.tasks.length"/> việc hoàn thành</span>
+                                            <span class="o_lug_plist_muted o_lug_pcard_count"><t t-esc="group.done"/>/<t t-esc="group.tasks.length"/> việc hoàn thành</span>
                                             <span t-if="group.late" class="o_lug_plist_tl is-late"><t t-esc="group.late"/> việc trễ hạn</span>
                                         </button>
                                     </div>
@@ -877,7 +877,7 @@
                 <i class="fa fa-pencil-square-o"/> <b t-esc="pendingCount"/> thay đổi chưa lưu
             </span>
             <t t-if="group.tasks.some((t) => t.can_edit and t.state !== 'done')">
-                <button type="button" class="o_lug_pt_btn is-save" t-att-disabled="state.saving or !pendingCount"
+                <button type="button" class="o_lug_pt_btn is-save" t-att-disabled="state.saving or !(pendingCount or state.inputFocus)"
                         t-on-click="() => this.saveEdits()">
                     <i t-att-class="'fa ' + (state.saving ? 'fa-spinner fa-spin' : 'fa-save')"/> Lưu
                 </button>
@@ -891,7 +891,7 @@
                 <i class="fa fa-bar-chart"/> Xem Gantt Chart
             </button>
         </div>
-        <table class="o_lug_people_table o_lug_people_table--project">
+        <table class="o_lug_people_table o_lug_people_table--project" t-on-focusin="(ev) => this.onTableFocus(ev)">
                 <thead>
                     <tr>
                         <th>STT</th>

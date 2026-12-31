@@ -4453,7 +4453,8 @@ td.o_lug_pt_img {
 /* v1.280 — Điện thoại: thanh dự án thu gọn (tab Công việc cá nhân / Sơ đồ quy trình) không chồng chữ:
    hàng 1 = tên dự án (xuống dòng được) · hàng 2 = Ngày bắt đầu | Ngày kết thúc · hàng 3 = Timeleft | Chi phí */
 @media (max-width: 899px) {
-    .o_lug_pcard.is-collapsed > .o_lug_pcard_head {
+    .o_lug_pcard.is-collapsed > .o_lug_pcard_head,
+    .o_lug_pcard.is-popup > .o_lug_pcard_head {
         flex-wrap: wrap !important;
         align-items: flex-start !important;
         gap: 8px 12px !important;
@@ -4488,5 +4489,82 @@ td.o_lug_pt_img {
         > .o_lug_people_gtl_cell { flex: 0 1 auto !important; }
         > .o_lug_pcard_cost { margin-left: auto !important; flex: 0 1 auto !important; }
         > .o_lug_people_gtl_cell:empty { display: none !important; }
+    }
+}
+
+/* v1.283 — Điện thoại: thanh tiêu đề khi dự án mở popup (tab Công việc cá nhân / Sơ đồ quy trình)
+   cũng xếp nhiều hàng như khi thu gọn; nút X ghim góc phải trên */
+@media (max-width: 899px) {
+    .o_lug_pcard.is-popup > .o_lug_pcard_head {
+        position: relative;
+        padding-right: 48px !important;
+        > .o_lug_dash_popup_close {
+            position: absolute !important;
+            top: 8px;
+            right: 8px;
+            margin: 0 !important;
+        }
+    }
+}
+
+/* v1.284 — Máy tính: tab Công việc cá nhân — mỗi dòng dự án chia cột cố định, các dự án thẳng hàng
+   (mũi tên + icon | Tên dự án | Cửa hàng | Số việc hoàn thành | (trễ) | Ngày bắt đầu | Ngày kết thúc | Timeleft | Chi phí | X) */
+@media (min-width: 900px) {
+    .o_lug_pcards .o_lug_pcard:not(.o_lug_flow_pcard) > .o_lug_pcard_head {
+        display: grid !important;
+        /* Bề rộng cột không phụ thuộc nội dung → mọi dòng dự án thẳng cột với nhau */
+        grid-template-columns:
+            14px 18px minmax(0, 1.5fr) minmax(0, 0.9fr) minmax(0, 1fr) 112px
+            minmax(130px, 1fr) minmax(130px, 1fr) minmax(110px, 0.8fr) 150px 30px;
+        align-items: center;
+        column-gap: 12px;
+        overflow: hidden;
+
+        > .o_lug_pcard_main {
+            grid-column: 1 / 7;
+            display: grid;
+            grid-template-columns: subgrid;
+            min-width: 0;
+            > button {
+                grid-column: 1 / -1;
+                display: grid !important;
+                grid-template-columns: subgrid;
+                align-items: center;
+                gap: 0 !important;
+                min-width: 0;
+                > .fa-chevron-right, > .fa-chevron-down { grid-column: 1; }
+                > .o_lug_people_proj_icon { grid-column: 2; }
+                > .o_lug_pcard_name {
+                    grid-column: 3;
+                    min-width: 0;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                }
+                > .o_lug_people_store { grid-column: 4; justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+                > .o_lug_pcard_count { grid-column: 5; white-space: nowrap; }
+                > .o_lug_plist_tl.is-late { grid-column: 6; white-space: nowrap; }
+            }
+        }
+        > .o_lug_people_gdate { white-space: nowrap; min-width: 0; }
+        > .o_lug_people_gdate:nth-of-type(2) { grid-column: 7; }
+        > .o_lug_people_gdate:nth-of-type(3) { grid-column: 8; }
+        > .o_lug_people_gtl_cell { grid-column: 9; }
+        > .o_lug_pcard_cost { grid-column: 10; margin-left: 0 !important; justify-self: end; }
+        > .o_lug_dash_popup_close { grid-column: 11; margin-left: 0 !important; }
+    }
+}
+
+/* v1.284b — Màn hình 900–1499px: ô ngày xếp nhãn trên / ngày dưới, số việc xuống dòng được → không đè chữ */
+@media (min-width: 900px) and (max-width: 1499px) {
+    .o_lug_pcards .o_lug_pcard:not(.o_lug_flow_pcard) > .o_lug_pcard_head {
+        > .o_lug_people_gdate {
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+            .o_lug_people_gdate_lbl { margin-right: 0; font-size: 11px; }
+        }
+        > .o_lug_pcard_main > button > .o_lug_pcard_count { white-space: normal; line-height: 1.25; }
+        > .o_lug_pcard_main > button > .o_lug_people_store { white-space: nowrap; }
     }
 }

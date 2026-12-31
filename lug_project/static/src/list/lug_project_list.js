@@ -177,6 +177,8 @@ export class LugProjectPeople extends Component {
             editId: false,
             drafts: {},
             saving: false,
+            // Đã bấm vào 1 ô nhập trong bảng → nút Lưu sáng lên ngay (không chờ rời ô).
+            inputFocus: false,
         });
         this.dialog = useService("dialog");
         useExternalListener(window, "keydown", (ev) => {
@@ -373,7 +375,16 @@ export class LugProjectPeople extends Component {
         this.state.editId = projectId;
     }
 
+    /** Bấm vào ô nhập / chọn bất kỳ trong bảng → bật nút Lưu. */
+    onTableFocus(ev) {
+        const el = ev.target;
+        if (el && ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName) && !el.disabled && !el.readOnly) {
+            this.state.inputFocus = true;
+        }
+    }
+
     cancelEdit() {
+        this.state.inputFocus = false;
         // Vẽ lại các dòng đã sửa để ô nhập trở về giá trị cũ.
         for (const taskId of Object.keys(this.state.drafts)) {
             for (const person of this.state.people) {
@@ -393,6 +404,12 @@ export class LugProjectPeople extends Component {
     async saveEdits() {
         const order = ["state", "execution_date", "deadline", "date_done", "lug_work_name", "lug_image", "link", "cost", "notes"];
         const entries = Object.entries(this.state.drafts);
+        this.state.inputFocus = false;
+        if (!entries.length) {
+            // Bấm Lưu khi chưa đổi gì: không có gì để ghi.
+            this.notification.add("Chưa có thay đổi nào để lưu.", { type: "info" });
+            return;
+        }
         this.state.saving = true;
         let ok = 0;
         let failed = 0;

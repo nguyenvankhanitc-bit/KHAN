@@ -4,7 +4,7 @@
 from datetime import timedelta
 
 from odoo import api, fields, models
-from odoo.exceptions import ValidationError
+from odoo.exceptions import UserError, ValidationError
 
 
 class LugProjectWorkItem(models.Model):
@@ -74,6 +74,126 @@ class LugProjectWorkItem(models.Model):
             # Đổi thành hạng mục → thêm giai đoạn tương ứng vào các dự án đang chạy.
             became_section._lug_sync_to_projects()
         return res
+
+    # ---- Kéo thả mục con sang hạng mục khác: đánh lại STT + cập nhật dự án đang chạy ----
+    @api.model
+    def _lug_layout(self):
+        """Thứ tự hiện tại: (danh sách mục, {mục con: hạng mục}, {mục con: mục con đứng trước})."""
+        ordered = self.sudo().search([])  # theo sequence, id
+        section_of, prev_of = {}, {}
+        section, last = False, False
+        for item in ordered:
+            if item.is_section:
+                section, last = item.id, False
+                continue
+            section_of[item.id] = section
+            prev_of[item.id] = last
+            last = item.id
+        return ordered, section_of, prev_of
+
+    @api.model
+    def _lug_roman(self, number):
+        out = ""
+        for value, char in ((1000, "M"), (900, "CM"), (500, "D"), (400, "CD"), (100, "C"), (90, "XC"),
+                            (50, "L"), (40, "XL"), (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")):
+            while number >= value:
+                out += char
+                number -= value
+        return out
+
+    @api.model
+    def _lug_renumber_stt(self, ordered=None):
+        """Hạng mục: I, II, III...; mục con: <số hạng mục>.1, .2... (mục đứng trước hạng mục đầu tiên giữ nguyên)."""
+        if ordered is None:
+            ordered = self.sudo().search([])
+        sec_no = child_no = 0
+        for item in ordered:
+            if item.is_section:
+                sec_no += 1
+                child_no = 0
+                want = self._lug_roman(sec_no)
+            elif sec_no:
+                child_no += 1
+                want = "%s.%s" % (sec_no, child_no)
+            else:
+                continue
+            if (item.stt or "").strip() != want:
+                item.with_context(lug_defer_project_sync=True).write({"stt": want})
+
+    @api.model
+    def _lug_dragged_id(self, old_ids, new_ids, sections):
+        """Dòng vừa được kéo = dòng mà bỏ nó ra thì thứ tự cũ và mới giống nhau (ưu tiên mục con)."""
+        if old_ids == new_ids:
+            return False
+        candidates = [i for i in old_ids if i not in sections] + [i for i in old_ids if i in sections]
+        for rid in candidates:
+            if [i for i in old_ids if i != rid] == [i for i in new_ids if i != rid]:
+                return rid
+        return False
+
+    def web_resequence(self, specification, field_name="sequence", offset=0):
+        if field_name != "sequence":
+            return super().web_resequence(specification, field_name=field_name, offset=offset)
+        before, sec_old, prev_old = self._lug_layout()
+        super().web_resequence(specification, field_name=field_name, offset=offset)
+        after, sec_new, prev_new = self._lug_layout()
+        sections = set(after.filtered("is_section").ids)
+        dragged = self._lug_dragged_id(before.ids, after.ids, sections)
+        if dragged and dragged in sections:
+            raise UserError("Chỉ kéo thả mục con vào hạng mục. Hạng mục (STT số La Mã) không kéo được.")
+        self._lug_renumber_stt(after)
+        changed = self.browse([
+            rid for rid in sec_new
+            if sec_old.get(rid) != sec_new.get(rid) or prev_old.get(rid) != prev_new.get(rid)
+        ])
+        if changed:
+            changed._lug_move_in_projects(sec_old, sec_new, prev_new)
+        return self.web_read(specification)
+
+    def _lug_move_in_projects(self, sec_old, sec_new, prev_new):
+        """Dự án đang chạy: chuyển công việc của mục con sang giai đoạn cùng tên hạng mục mới,
+        đặt ngay sau công việc của mục con đứng trước. Không tạo / xóa công việc. Trả về số việc đã chuyển."""
+        from .project_stage_task import _lug_plain
+
+        Item = self.sudo()
+        moved = 0
+        for project in self._lug_sync_target_projects():
+            lines = project.stage_line_ids
+
+            def line_for(section_id, lines=lines):
+                if not section_id:
+                    return lines.browse()
+                key = _lug_plain(Item.browse(section_id).name)
+                return lines.filtered(lambda line: _lug_plain(line.name) == key)[:1]
+
+            for item in self.sorted(lambda rec: (rec.sequence, rec.id)):
+                key = _lug_plain(item.name)
+                new_line = line_for(sec_new.get(item.id))
+                if not key or not new_line:
+                    continue
+                old_line = line_for(sec_old.get(item.id))
+                match = lambda task: _lug_plain(task.name) == key
+                task = old_line.task_ids.filtered(match)[:1] or new_line.task_ids.filtered(match)[:1]
+                if not task:
+                    continue
+                others = new_line.task_ids - task
+                sib = prev_new.get(item.id)
+                sib_key = _lug_plain(Item.browse(sib).name) if sib else ""
+                anchor = others.filtered(lambda t: sib_key and _lug_plain(t.name) == sib_key)[:1]
+                if anchor:
+                    seq = (anchor.sequence or 0) + 1
+                    for other in others.filtered(lambda t: (t.sequence or 0) >= seq):
+                        other.with_context(lug_sync_lock=True).write({"sequence": (other.sequence or 0) + 10})
+                elif not sib:
+                    seq = min(others.mapped("sequence") or [10]) - 1
+                else:
+                    seq = max(others.mapped("sequence") or [0]) + 10
+                vals = {"sequence": seq}
+                if task.stage_id != new_line:
+                    vals["stage_id"] = new_line.id
+                    moved += 1
+                task.with_context(lug_sync_lock=True).write(vals)
+        return moved
 
     @api.model
     def _lug_sync_target_projects(self):

@@ -4,6 +4,16 @@
     <!-- Danh sách Cấu hình: thêm nút Nhập Excel / Xuất Excel cạnh nút Mới -->
     <t t-name="lug_project.LugCfgListView" t-inherit="web.ListView" t-inherit-mode="primary">
         <xpath expr="//t[@t-set-slot='control-panel-always-buttons']" position="inside">
+            <t t-if="props.resModel === 'lug.project.work.item'">
+                <button type="button" class="btn btn-secondary o_lug_io_btn" title="Mở tất cả hạng mục"
+                        t-on-click="() => this.onLugFoldAll(true)">
+                    <i class="fa fa-angle-double-down me-1"/>Mở tất cả
+                </button>
+                <button type="button" class="btn btn-secondary o_lug_io_btn" title="Thu gọn tất cả hạng mục"
+                        t-on-click="() => this.onLugFoldAll(false)">
+                    <i class="fa fa-angle-double-up me-1"/>Thu gọn
+                </button>
+            </t>
             <t t-if="lugIo.enabled">
                 <button t-if="lugIo.create or lugIo.write" type="button" class="btn btn-secondary o_lug_io_btn"
                         title="Nhập dữ liệu từ file Excel" t-on-click="onLugImport">

@@ -459,3 +459,22 @@
         -webkit-overflow-scrolling: touch;
     }
 }
+
+// v1.291: Công việc dự án Event — hạng mục dạng dropdown (bấm ô STT để mở / thu)
+.o_list_renderer tr.o_lug_wi_hidden { display: none; }
+.o_list_renderer tr.o_lug_wi_sec {
+    > td[name="stt"] {
+        cursor: pointer;
+        white-space: nowrap;
+        &::before {
+            font-family: FontAwesome;
+            display: inline-block;
+            width: 14px;
+            margin-right: 4px;
+            color: #6d28d9;
+        }
+    }
+    &.is-closed > td[name="stt"]::before { content: "\f105"; }
+    &.is-open > td[name="stt"]::before { content: "\f107"; }
+    &:hover > td[name="stt"] { background: #ede9fe; }
+}

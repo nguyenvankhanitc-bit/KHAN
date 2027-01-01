@@ -144,6 +144,70 @@ class ProjectStageTask(models.Model):
     lug_popup_can_edit = fields.Boolean(compute="_compute_lug_popup_can_edit")
     # Công việc đã Hoàn thành chỉ Administrator / Quản lý dự án mới mở lại & sửa được.
     lug_can_reopen = fields.Boolean(compute="_compute_lug_can_reopen")
+    # Khóa theo deadline: từ ngày đến hạn, nhân sự thường không sửa thông tin kế hoạch (tên, ngày, deadline).
+    lug_plan_locked = fields.Boolean(compute="_compute_lug_plan_locked")
+    lug_result_update_date = fields.Datetime(string="Cập nhật kết quả lúc", readonly=True, copy=False)
+    lug_result_update_uid = fields.Many2one("res.users", string="Người cập nhật kết quả", readonly=True, copy=False)
+
+    # Trường kế hoạch bị khóa khi hôm nay >= deadline (trừ Administrator / Quản lý dự án).
+    # Tên công việc / Ngày bắt đầu vẫn nhập được — khóa sau khi bấm Lưu (lug_saved_lock).
+    _LUG_PLAN_FIELDS = ("name", "lug_duration", "deadline")
+
+    @api.model
+    def _lug_today(self):
+        """Ngày hôm nay theo giờ Việt Nam (hoặc múi giờ của user)."""
+        tz = self.env.context.get("tz") or self.env.user.tz or "Asia/Ho_Chi_Minh"
+        return fields.Date.context_today(self.with_context(tz=tz))
+
+    def _lug_plan_locked(self, today=None, full=None):
+        """Đã đến / quá deadline (hôm nay >= deadline) và user không phải quản lý → khóa trường kế hoạch.
+        Deadline trống → không khóa."""
+        self.ensure_one()
+        if full is None:
+            full = self.env.su or self.env["lug.project.app.perm"]._is_full()
+        if full or not self.deadline:
+            return False
+        return (today or self._lug_today()) >= self.deadline
+
+    @api.depends_context("uid")
+    @api.depends("deadline")
+    def _compute_lug_plan_locked(self):
+        full = self.env.su or self.env["lug.project.app.perm"]._is_full()
+        today = self._lug_today()
+        for rec in self:
+            rec.lug_plan_locked = bool(rec.id) and rec._lug_plan_locked(today, full)
+
+    def _lug_can_reopen_member(self, today=None, full=None):
+        """Người phụ trách (không phải quản lý) được bấm «Sửa» để mở lại công việc đã Hoàn thành
+        hoặc đã Lưu (đang khóa) — chỉ khi có deadline và hôm nay còn trước deadline."""
+        self.ensure_one()
+        if full is None:
+            full = self.env.su or self.env["lug.project.app.perm"]._is_full()
+        if full or not self._lug_is_task_member():
+            return False
+        if not (self.state == "done" or self.sudo().lug_saved_lock):
+            return False
+        return bool(self.deadline and (today or self._lug_today()) < self.deadline)
+
+    def _lug_check_plan_lock(self, vals):
+        """Chặn ghi trường kế hoạch khi đã đến / quá deadline (cả khi gọi thẳng API)."""
+        if self.env.su or any(
+            self.env.context.get(k) for k in ("lug_sync_lock", "lug_auto_deadline", "lug_template_fill")
+        ):
+            return
+        if not set(vals) & set(self._LUG_PLAN_FIELDS):
+            return
+        if self.env["lug.project.app.perm"]._is_full():
+            return
+        today = self._lug_today()
+        locked = self.filtered(lambda r: r.deadline and today >= r.deadline)
+        if locked:
+            raise AccessError(
+                "Công việc «%s» đã đến / quá deadline (%s) nên không sửa được tên công việc giai đoạn, thời gian và deadline. "
+                "Bạn chỉ cập nhật kết quả (trạng thái, hình ảnh, link, chi phí, ghi chú). "
+                "Cần sửa thông tin gốc, liên hệ Quản lý dự án."
+                % (locked[:1].name or "", locked[:1].deadline.strftime("%d/%m/%Y"))
+            )
     # Người phụ trách bấm Lưu 1 lần → khóa; chỉ Administrator / Quản lý dự án sửa / mở khóa.
     lug_saved_lock = fields.Boolean(
         string="Khóa sửa (đã Lưu)",
@@ -727,6 +791,7 @@ class ProjectStageTask(models.Model):
             recs.sudo().with_context(lug_sync_lock=True).write({"lug_saved_lock": True})
 
     def write(self, vals):
+        self._lug_check_plan_lock(vals)
         popup_save = bool(self.env.context.get("lug_popup_guard") and not self.env.su and "lug_saved_lock" not in vals)
         if popup_save:
             blocked = self.filtered(lambda r: not r.lug_popup_can_edit)
@@ -855,6 +920,18 @@ class ProjectStageTask(models.Model):
             out.append({"key": "main", "thumb": "%s/96x96?unique=%s" % (base, unique), "url": "%s?unique=%s" % (base, unique)})
         for img in task.lug_image_ids:
             unique = fields.Datetime.to_string(img.write_date) or ""
+            if img.file_name and not img.image:
+                name = img.file_name
+                ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+                out.append({
+                    "key": str(img.id),
+                    "is_file": True,
+                    "name": name,
+                    "ext": (ext or "file")[:4].upper(),
+                    "icon": self._LUG_FILE_ICONS.get(ext, "fa-file-o"),
+                    "url": "/web/content/lug.stage.task.image/%s/file?download=true&filename_field=file_name&unique=%s" % (img.id, unique),
+                })
+                continue
             base = "/web/image/lug.stage.task.image/%s/image" % img.id
             out.append({"key": str(img.id), "thumb": "%s/96x96?unique=%s" % (base, unique), "url": "%s?unique=%s" % (base, unique)})
         return out
@@ -863,7 +940,8 @@ class ProjectStageTask(models.Model):
         """Hình ảnh cho bảng: images (tất cả) + image_thumb / image_url (ảnh đầu, giữ tương thích)."""
         self.ensure_one()
         images = self._lug_images()
-        first = images[0] if images else {"thumb": "", "url": ""}
+        pics = [img for img in images if not img.get("is_file")]
+        first = pics[0] if pics else {"thumb": "", "url": ""}
         return {"images": images, "image_thumb": first["thumb"], "image_url": first["url"]}
 
     @api.model
@@ -877,12 +955,14 @@ class ProjectStageTask(models.Model):
             raise UserError("Hình ảnh quá lớn (tối đa 10 MB).")
         return value
 
-    def lug_add_images(self, datas=None):
+    def lug_add_images(self, datas=None, reopen=False):
         """Thêm 1 hoặc nhiều hình (base64) cho công việc; trả lại danh sách hình mới."""
         self.ensure_one()
         if not (self._lug_can_set_image() or self._lug_is_task_member()):
             raise AccessError("Bạn không có quyền thêm hình ảnh cho công việc.")
-        self._lug_check_image_done_lock()
+        # Dòng đã bấm «Sửa» (Người phụ trách, hôm nay < deadline) → được sửa hình dù đã Hoàn thành / đã Lưu.
+        if not (reopen and self._lug_can_reopen_member()):
+            self._lug_check_image_done_lock()
         if isinstance(datas, str):
             datas = [datas]
         values = [self._lug_clean_image_data(d) for d in (datas or []) if d]
@@ -895,12 +975,52 @@ class ProjectStageTask(models.Model):
             ])
         return self._lug_image_urls()
 
-    def lug_remove_image(self, key=False):
+    _LUG_FILE_ICONS = {
+        "pdf": "fa-file-pdf-o",
+        "doc": "fa-file-word-o", "docx": "fa-file-word-o",
+        "xls": "fa-file-excel-o", "xlsx": "fa-file-excel-o", "csv": "fa-file-excel-o",
+        "ppt": "fa-file-powerpoint-o", "pptx": "fa-file-powerpoint-o",
+        "zip": "fa-file-archive-o", "rar": "fa-file-archive-o", "7z": "fa-file-archive-o",
+        "mp4": "fa-file-video-o", "mov": "fa-file-video-o", "avi": "fa-file-video-o",
+        "mp3": "fa-file-audio-o", "wav": "fa-file-audio-o",
+        "txt": "fa-file-text-o",
+    }
+    _LUG_FILE_MAX = 25 * 1024 * 1024
+
+    def lug_add_files(self, files=None, reopen=False):
+        """Thêm file (không phải hình) cho công việc: [{name, data(base64)}]; trả lại danh sách mới."""
+        self.ensure_one()
+        if not (self._lug_can_set_image() or self._lug_is_task_member()):
+            raise AccessError("Bạn không có quyền thêm file cho công việc.")
+        if not (reopen and self._lug_can_reopen_member()):
+            self._lug_check_image_done_lock()
+        vals = []
+        for item in files or []:
+            data = str((item or {}).get("data") or "")
+            if data.startswith("data:") and "," in data[:200]:
+                data = data.split(",", 1)[1]
+            name = str((item or {}).get("name") or "file").strip()[:200] or "file"
+            if not data:
+                continue
+            if len(data) * 3 // 4 > self._LUG_FILE_MAX:
+                raise UserError("File «%s» quá lớn (tối đa 25 MB)." % name)
+            vals.append((name, data))
+        if vals:
+            last = max(self.sudo().lug_image_ids.mapped("sequence") or [0])
+            self.env["lug.stage.task.image"].sudo().create([
+                {"task_id": self.id, "file": data, "file_name": name, "sequence": last + 10 * (i + 1)}
+                for i, (name, data) in enumerate(vals)
+            ])
+        return self._lug_image_urls()
+
+    def lug_remove_image(self, key=False, reopen=False):
         """Xóa 1 hình ('main' = ảnh cũ, còn lại = id hình thêm); trả lại danh sách hình mới."""
         self.ensure_one()
         if not (self._lug_can_set_image() or self._lug_is_task_member()):
             raise AccessError("Bạn không có quyền xóa hình ảnh của công việc.")
-        self._lug_check_image_done_lock()
+        # Dòng đã bấm «Sửa» (Người phụ trách, hôm nay < deadline) → được sửa hình dù đã Hoàn thành / đã Lưu.
+        if not (reopen and self._lug_can_reopen_member()):
+            self._lug_check_image_done_lock()
         if key == "main":
             self.sudo().write({"lug_image": False})
         else:

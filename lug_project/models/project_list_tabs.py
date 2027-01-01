@@ -103,7 +103,60 @@ class ProjectProjectListTabs(models.Model):
             "timeleft": self._lug_task_timeleft_meta(task, today=today),
             "row_timeleft": self._lug_people_row_timeleft(task, today),
             "late": bool(state != "done" and task.deadline and task.deadline < today),
+            "result_update": (
+                "%s · %s" % (
+                    fields.Datetime.context_timestamp(task, task.lug_result_update_date).strftime("%d/%m/%Y %H:%M"),
+                    task.lug_result_update_uid.name or "",
+                )
+                if task.lug_result_update_date else ""
+            ),
         }
+
+    @api.model
+    def _lug_people_row(self, task, today, ref, stage_name, tone, index, done_free, can_set_image):
+        """1 dòng của bảng Công việc cá nhân (dùng chung cho popup «Công việc chi tiết»)."""
+        payload = dict(
+            self._lug_tab_task(task, today),
+            project=ref,
+            stage=stage_name,
+            stage_tone=tone,
+            stage_index=index,
+        )
+        # Chỉ Người phụ trách của công việc (chưa bấm Lưu lần nào) hoặc quản lý mới sửa được.
+        payload["can_edit"] = task._lug_member_can_edit(done_free)
+        payload["saved_lock"] = bool(task.sudo().lug_saved_lock)
+        # Đến / quá deadline: nhân sự thường chỉ cập nhật kết quả (tên, ngày bị khóa).
+        payload["plan_locked"] = task._lug_plan_locked(today, done_free)
+        # Nút «Sửa»: Người phụ trách mở lại việc đã Hoàn thành / đã Lưu khi hôm nay còn trước deadline.
+        payload["can_reopen"] = task._lug_can_reopen_member(today, done_free)
+        payload["done_free"] = done_free
+        # Hình ảnh: chỉ người có tên trong công việc (hoặc quản lý) mới thêm / xóa.
+        payload["can_image"] = task._lug_image_editable(can_set_image, done_free)
+        return payload
+
+    @api.model
+    def get_lug_task_row(self, task_id):
+        """Popup «Công việc chi tiết»: 1 dòng giống bảng Công việc cá nhân."""
+        task = self.env["project.stage.task"].browse(int(task_id)).exists()
+        if not task:
+            raise UserError("Công việc không còn tồn tại.")
+        task.check_access("read")
+        Task = self.env["project.stage.task"]
+        today = Task._lug_today()
+        done_free = bool(self.env.su or self.env["lug.project.app.perm"]._is_full())
+        can_set_image = Task._lug_can_set_image()
+        project = task.sudo().project_id
+        ref = project._lug_tab_project_ref() if project else {"id": 0, "code": "", "name": ""}
+        stage = task.sudo().stage_id
+        stage_name, tone, index = "", self._LUG_PHASE_TONES[0], 0
+        if project and stage:
+            stages = list(project._lug_sorted_stages())
+            if stage in stages:
+                index = stages.index(stage) + 1
+                stage_name = "%s. %s" % (lug_roman(index), _stage_name(stage, index))
+                tone = self._LUG_PHASE_TONES[(index - 1) % len(self._LUG_PHASE_TONES)]
+        row = self._lug_people_row(task, today, ref, stage_name, tone, index, done_free, can_set_image)
+        return {"row": row, "project": ref, "stage": stage_name, "full": done_free}
 
     @api.model
     def get_lug_people_tasks(self):
@@ -113,7 +166,7 @@ class ProjectProjectListTabs(models.Model):
         """
         self._lug_perm().check("people_tab", "view")
         projects = self._lug_tab_projects()
-        today = fields.Date.context_today(self)
+        today = self.env["project.stage.task"]._lug_today()
         people = {}
         is_admin = self.env.user.has_group("base.group_system")
         # Quy tắc Lưu: chỉ Administrator / Quản lý dự án hoặc user được phân quyền Sửa.
@@ -144,19 +197,9 @@ class ProjectProjectListTabs(models.Model):
                 stage_name = "%s. %s" % (lug_roman(index), _stage_name(stage, index))
                 tone = self._LUG_PHASE_TONES[(index - 1) % len(self._LUG_PHASE_TONES)]
                 for task in stage.task_ids.sorted(lambda rec: (rec.sequence or 0, rec.id or 0)):
-                    payload = dict(
-                        self._lug_tab_task(task, today),
-                        project=ref,
-                        stage=stage_name,
-                        stage_tone=tone,
-                        stage_index=index,
+                    payload = self._lug_people_row(
+                        task, today, ref, stage_name, tone, index, done_free, can_set_image
                     )
-                    # Chỉ Người phụ trách của công việc (chưa bấm Lưu lần nào) hoặc quản lý mới sửa được.
-                    payload["can_edit"] = task._lug_member_can_edit(done_free)
-                    payload["saved_lock"] = bool(task.sudo().lug_saved_lock)
-                    payload["done_free"] = done_free
-                    # Hình ảnh: chỉ người có tên trong công việc (hoặc quản lý) mới thêm / xóa.
-                    payload["can_image"] = task._lug_image_editable(can_set_image, done_free)
                     for user in task.user_ids | task.supervisor_ids | task.staff_ids:
                         roles = [
                             label
@@ -198,15 +241,24 @@ class ProjectProjectListTabs(models.Model):
     }
 
     @api.model
-    def lug_people_save_task(self, task_id, field, value):
-        """Lưu 1 ô của công việc từ tab Công việc cá nhân; trả lại dữ liệu dòng mới."""
+    def lug_people_save_task(self, task_id, field, value, reopen=False):
+        """Lưu 1 ô của công việc từ tab Công việc cá nhân; trả lại dữ liệu dòng mới.
+
+        ``reopen``: dòng đã bấm «Sửa» → Người phụ trách sửa được việc đã Hoàn thành / đã Lưu,
+        chỉ khi hôm nay còn trước deadline (kiểm tra lại tại máy chủ)."""
         kind = self._LUG_PEOPLE_EDITABLE.get(field)
         if not kind:
             raise UserError("Không được sửa trường này.")
         task = self.env["project.stage.task"].browse(int(task_id)).exists()
         if not task:
             raise UserError("Công việc không còn tồn tại.")
-        if not task._lug_member_can_edit():
+        reopen_ok = bool(reopen) and task._lug_can_reopen_member()
+        if reopen and not reopen_ok and task._lug_is_task_member() and not task._lug_member_can_edit():
+            raise UserError(
+                "Công việc «%s» đã đến / quá deadline nên không sửa lại được. Liên hệ Quản lý dự án."
+                % (task.name or "")
+            )
+        if not reopen_ok and not task._lug_member_can_edit():
             if task.sudo().lug_saved_lock and task._lug_is_task_member():
                 raise AccessError(
                     "Công việc «%s» đã được Lưu nên bị khóa.."
@@ -233,7 +285,8 @@ class ProjectProjectListTabs(models.Model):
             if value < 1:
                 raise UserError("Công việc đang làm: nhập % từ 1 đến 99 (100% = Hoàn thành).")
         elif kind == "image":
-            task._lug_check_image_done_lock()
+            if not reopen_ok:
+                task._lug_check_image_done_lock()
             # base64 (không có tiền tố data:...) hoặc False = xóa hình.
             if value:
                 value = str(value)
@@ -254,9 +307,15 @@ class ProjectProjectListTabs(models.Model):
             duration = task._lug_duration_text()
             if duration and not (task.lug_duration or "").strip():
                 vals["lug_duration"] = duration
-        task._lug_check_done_lock(vals)
+        if not reopen_ok:
+            task._lug_check_done_lock(vals)
+        # Khóa theo deadline: máy chủ ghi bằng sudo nên phải kiểm tra tại đây.
+        task._lug_check_plan_lock(vals)
+        if task.deadline and task._lug_today() >= task.deadline:
+            # Cập nhật kết quả khi đã đến / quá deadline → ghi lại thời điểm và người cập nhật.
+            vals.update(lug_result_update_date=fields.Datetime.now(), lug_result_update_uid=self.env.uid)
         task.sudo().write(vals)
-        today = fields.Date.context_today(self)
+        today = task._lug_today()
         return self._lug_tab_task(task.sudo(), today)
 
     @api.model

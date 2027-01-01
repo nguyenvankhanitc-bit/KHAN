@@ -2,6 +2,7 @@
 
 import { Component, onWillStart, onWillUpdateProps, useState } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
+import { openLugTaskRow } from "../list/lug_project_list";
 
 const WEEKDAYS = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 
@@ -218,8 +219,8 @@ export class LugGanttMatrix extends Component {
         }
     }
 
-    async openTask(taskId) {
-        const act = await this.orm.call("project.stage.task", "action_open_popup", [[taskId]]);
-        await this.action.doAction(act, { onClose: () => this.load(this.props.projectId || 0) });
+    /** Popup «Công việc chi tiết» giống 1 dòng bảng Công việc cá nhân. */
+    openTask(taskId) {
+        openLugTaskRow(this, taskId, () => this.load(this.props.projectId || 0));
     }
 }

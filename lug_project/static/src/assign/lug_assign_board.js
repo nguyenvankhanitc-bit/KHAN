@@ -3,6 +3,7 @@
 
 import { Component, onWillStart, useExternalListener, useState } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
+import { openLugTaskRow } from "../list/lug_project_list";
 
 /** 4 trạng thái — cùng màu với Gantt Chart và chi tiết dự án. */
 export const ASSIGN_STATUSES = [
@@ -406,11 +407,9 @@ export class LugAssignBoard extends Component {
     }
 
     // ------------------------------------------------------------------ hành động
-    async openTask(taskId) {
-        const act = await this.orm.call("project.stage.task", "action_open_popup", [[taskId]]);
-        if (act) {
-            await this.action.doAction(act, { onClose: () => this.load() });
-        }
+    /** Popup «Công việc chi tiết» giống 1 dòng bảng Công việc cá nhân. */
+    openTask(taskId) {
+        openLugTaskRow(this, taskId, () => this.load());
     }
 
     async exportExcel() {

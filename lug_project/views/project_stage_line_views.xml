@@ -41,6 +41,7 @@
                     <field name="lug_popup_can_edit" invisible="1"/>
                     <field name="lug_can_reopen" invisible="1"/>
                     <field name="lug_saved_lock" invisible="1"/>
+                    <field name="lug_plan_locked" invisible="1"/>
                     <div class="alert alert-warning mb-2" role="status" invisible="not id or lug_popup_can_edit">
                         <i class="fa fa-lock"/>
                         <span invisible="lug_saved_lock">Bạn chỉ được xem công việc này (chỉ Người phụ trách mới được sửa).</span>
@@ -55,9 +56,12 @@
                     <div class="alert alert-info mb-2" role="status" invisible="not id or not lug_popup_can_edit or lug_can_reopen or state == 'done'">
                         <i class="fa fa-info-circle"/> Lưu ý: bấm «Lưu &amp; Đóng» xong, công việc sẽ khóa — bạn không sửa lại được.
                     </div>
+                    <div class="alert alert-warning mb-2" role="status" invisible="not id or not lug_popup_can_edit or not lug_plan_locked or state == 'done'">
+                        <i class="fa fa-lock"/> Đã đến / quá deadline: tên công việc giai đoạn, thời gian và deadline bị khóa. Bạn chỉ cập nhật kết quả (trạng thái, hình ảnh, link, chi phí, ghi chú).
+                    </div>
                     <group>
                         <group>
-                            <field name="name" readonly="id and (not lug_popup_can_edit or state == 'done')" string="Tên công việc giai đoạn"
+                            <field name="name" readonly="id and (not lug_popup_can_edit or state == 'done' or lug_plan_locked)" string="Tên công việc giai đoạn"
                                    placeholder="Ví dụ: Khảo sát hiện trạng mặt bằng..."/>
                             <field name="lug_work_name" readonly="id and (not lug_popup_can_edit or state == 'done')" placeholder="Nhập tên công việc cụ thể..."/>
                             <field name="partner_name" readonly="id and (not lug_popup_can_edit or state == 'done')" string="Đối tác"
@@ -69,8 +73,8 @@
                             <field name="staff_ids" readonly="id and (not lug_popup_can_edit or state == 'done')" widget="many2many_avatar_user"
                                    options="{'no_create': True}"/>
                             <field name="execution_date" readonly="id and (not lug_popup_can_edit or state == 'done')"/>
-                            <field name="lug_duration" readonly="id and (not lug_popup_can_edit or state == 'done')" placeholder="vd: N-3, N, N+1"/>
-                            <field name="deadline" readonly="id and (not lug_popup_can_edit or state == 'done')" help="Tự tính = Ngày bắt đầu dự án ± Thời gian. Xoá trống để tự tính lại."/>
+                            <field name="lug_duration" readonly="id and (not lug_popup_can_edit or state == 'done' or lug_plan_locked)" placeholder="vd: N-3, N, N+1"/>
+                            <field name="deadline" readonly="id and (not lug_popup_can_edit or state == 'done' or lug_plan_locked)" help="Tự tính = Ngày bắt đầu dự án ± Thời gian. Xoá trống để tự tính lại."/>
                         </group>
                         <group>
                             <field name="state" readonly="id and (not lug_popup_can_edit or (state == 'done' and not lug_can_reopen))" widget="radio" options="{'horizontal': true}"/>

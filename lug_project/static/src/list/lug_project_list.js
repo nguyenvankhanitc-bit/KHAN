@@ -4,6 +4,7 @@ import { Component, onWillStart, useExternalListener, useState } from "@odoo/owl
 import { useService } from "@web/core/utils/hooks";
 import { debounce } from "@web/core/utils/timing";
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
+import { Dialog } from "@web/core/dialog/dialog";
 import { lugRoman } from "../lug_roman";
 
 const PAGE_SIZE = 35;
@@ -82,6 +83,27 @@ function readImageFile(file, notify) {
 }
 
 /** Chọn 1 / nhiều hình → nén → lưu ngay (dùng chung tab Thông tin dự án và Công việc cá nhân). */
+/** Dòng đã bấm «Sửa» → máy chủ cho sửa hình dù đã Hoàn thành / đã Lưu (vẫn kiểm tra deadline). */
+function lugReopenOf(comp, task) {
+    return Boolean(comp.isReopened && comp.isReopened(task));
+}
+
+/** File khác hình (PDF, Word, Excel...): đọc nguyên bản dạng base64, tối đa 25 MB. */
+function readRawFile(file, notify) {
+    return new Promise((resolve) => {
+        if (file.size > 25 * 1024 * 1024) {
+            notify(`File «${file.name}» quá lớn (tối đa 25 MB).`);
+            resolve(false);
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || "").split(",")[1] || false);
+        reader.onerror = () => resolve(false);
+        reader.readAsDataURL(file);
+    });
+}
+
+/** Chọn hình và / hoặc file → hình được nén, file giữ nguyên → lưu ngay. */
 async function uploadTaskImages(comp, task, ev) {
     const files = [...((ev.target && ev.target.files) || [])];
     ev.target.value = "";
@@ -90,35 +112,59 @@ async function uploadTaskImages(comp, task, ev) {
     }
     const notify = (msg) => comp.notification.add(msg, { type: "warning" });
     const datas = [];
+    const others = [];
     for (const file of files) {
-        const dataUrl = await readImageFile(file, notify);
-        if (dataUrl) {
-            datas.push(dataUrl.split(",")[1] || "");
+        // SVG / HEIC không nén được trên trình duyệt → lưu như file thường.
+        const isPic = file.type.startsWith("image/") && !["image/svg+xml", "image/heic", "image/heif"].includes(file.type);
+        if (isPic) {
+            const dataUrl = await readImageFile(file, notify);
+            if (dataUrl) {
+                datas.push(dataUrl.split(",")[1] || "");
+            }
+        } else {
+            const data = await readRawFile(file, notify);
+            if (data) {
+                others.push({ name: file.name, data });
+            }
         }
     }
-    if (!datas.length) {
+    if (!datas.length && !others.length) {
         return;
     }
+    const reopen = lugReopenOf(comp, task);
     try {
-        const res = await comp.orm.call("project.stage.task", "lug_add_images", [[task.id], datas]);
-        Object.assign(task, res);
-        comp.notification.add(datas.length > 1 ? `Đã thêm ${datas.length} hình ảnh.` : "Đã thêm hình ảnh.", { type: "success" });
+        if (datas.length) {
+            Object.assign(task, await comp.orm.call("project.stage.task", "lug_add_images", [[task.id], datas, reopen]));
+        }
+        if (others.length) {
+            Object.assign(task, await comp.orm.call("project.stage.task", "lug_add_files", [[task.id], others, reopen]));
+        }
+        const parts = [];
+        if (datas.length) {
+            parts.push(`${datas.length} hình ảnh`);
+        }
+        if (others.length) {
+            parts.push(`${others.length} file`);
+        }
+        comp.notification.add(`Đã thêm ${parts.join(" và ")}.`, { type: "success" });
     } catch (error) {
-        comp.notification.add(rpcErrorMessage(error, "Không lưu được hình ảnh."), { type: "danger" });
+        comp.notification.add(rpcErrorMessage(error, "Không lưu được hình ảnh / file."), { type: "danger" });
     }
 }
 
 function removeTaskImageConfirm(comp, task, img) {
     comp.dialog.add(ConfirmationDialog, {
-        title: "Xóa hình ảnh",
-        body: `Xóa hình ảnh này của công việc «${task.name}»?`,
+        title: img.is_file ? "Xóa file" : "Xóa hình ảnh",
+        body: img.is_file
+            ? `Xóa file «${img.name}» của công việc «${task.name}»?`
+            : `Xóa hình ảnh này của công việc «${task.name}»?`,
         confirmLabel: "Xóa",
         cancelLabel: "Hủy",
         confirm: async () => {
             try {
-                const res = await comp.orm.call("project.stage.task", "lug_remove_image", [[task.id], img.key]);
+                const res = await comp.orm.call("project.stage.task", "lug_remove_image", [[task.id], img.key, lugReopenOf(comp, task)]);
                 Object.assign(task, res);
-                comp.notification.add("Đã xóa hình ảnh.", { type: "success" });
+                comp.notification.add(img.is_file ? "Đã xóa file." : "Đã xóa hình ảnh.", { type: "success" });
             } catch (error) {
                 comp.notification.add(rpcErrorMessage(error, "Không xóa được hình ảnh."), { type: "danger" });
             }
@@ -167,7 +213,8 @@ export class LugProjectPeople extends Component {
             search: "",
             userId: "",
             projectId: this.props.projectId ? String(this.props.projectId) : "",
-            status: this.props.projectId ? "all" : "",
+            // Mặc định hiện cả việc đã Hoàn thành
+            status: "all",
             collapsed: {},
             // Dự án đang mở popup ở tab Công việc cá nhân (false = không mở)
             popupId: false,
@@ -176,6 +223,8 @@ export class LugProjectPeople extends Component {
             // Chế độ Chỉnh sửa: editId = dự án đang sửa; drafts = {taskId: {field: value}} chờ bấm Lưu
             editId: false,
             drafts: {},
+            // Dòng đã bấm «Sửa» (mở khóa trên màn hình; bấm Lưu mới ghi): {taskId: true}
+            reopened: {},
             saving: false,
             // Đã bấm vào 1 ô nhập trong bảng → nút Lưu sáng lên ngay (không chờ rời ô).
             inputFocus: false,
@@ -395,9 +444,32 @@ export class LugProjectPeople extends Component {
                 }
             }
         }
+        for (const taskId of Object.keys(this.state.reopened)) {
+            const task = this._findTask(Number(taskId));
+            if (task) {
+                task._rev = (task._rev || 0) + 1;
+            }
+        }
+        this.state.reopened = {};
         this.state.drafts = {};
         this.state.editId = false;
         this.props.onDirty?.(0);
+    }
+
+    /** Nút «Sửa»: chỉ mở khóa dòng trên màn hình (không đổi dữ liệu); bấm Lưu mới ghi.
+     *  Máy chủ kiểm tra lại: Người phụ trách và hôm nay < deadline. */
+    reopenTask(task) {
+        this.state.reopened[task.id] = true;
+        task._rev = (task._rev || 0) + 1;
+    }
+
+    isReopened(task) {
+        return Boolean(this.state.reopened[task.id]);
+    }
+
+    /** Ô nhập trên dòng: Người phụ trách, việc chưa Hoàn thành; hoặc dòng đã bấm «Sửa». */
+    rowEditable(task) {
+        return this.isReopened(task) || Boolean(task.can_edit && task.state !== "done");
     }
 
     /** Bấm Lưu: ghi lần lượt mọi thay đổi (trạng thái trước để % / ngày hoàn thành tính đúng). */
@@ -443,6 +515,7 @@ export class LugProjectPeople extends Component {
             this.state.saving = false;
         }
         this.state.drafts = {};
+        this.state.reopened = {};
         this.state.editId = false;
         this.props.onDirty?.(0);
         // Cùng 1 công việc có thể nằm ở nhiều nhân sự → tải lại để mọi chỗ hiện giá trị mới.
@@ -461,6 +534,7 @@ export class LugProjectPeople extends Component {
                 task.id,
                 field,
                 value,
+                this.isReopened(task),
             ]);
             Object.assign(task, fresh);
             return true;
@@ -542,10 +616,91 @@ export class LugProjectPeople extends Component {
         this.state.popupId = false;
     }
 
-    async openTask(taskId) {
-        const act = await this.orm.call("project.stage.task", "action_open_popup", [[taskId]]);
-        await this.action.doAction(act, { onClose: () => this.load() });
+    openTask(taskId) {
+        openLugTaskRow(this, taskId, () => this.load());
     }
+}
+
+/** Popup «Công việc chi tiết»: đúng 1 dòng như bảng Công việc cá nhân
+ *  (cùng cột, cùng quy tắc Sửa / Lưu, thêm / xóa hình). */
+export class LugTaskRowDialog extends LugProjectPeople {
+    static template = "lug_project.LugTaskRowDialog";
+    static components = { Dialog };
+    static props = {
+        taskId: Number,
+        close: Function,
+    };
+
+    setup() {
+        this.orm = useService("orm");
+        this.action = useService("action");
+        this.notification = useService("notification");
+        this.dialog = useService("dialog");
+        this.linkHeader = "Link";
+        this.taskStates = [
+            { key: "draft", label: "Chưa bắt đầu" },
+            { key: "in_progress", label: "Đang làm" },
+            { key: "done", label: "Hoàn thành" },
+        ];
+        this.state = useState({
+            loading: true,
+            error: "",
+            row: null,
+            project: null,
+            stage: "",
+            full: false,
+            people: [{ tasks: [] }],
+            editId: false,
+            drafts: {},
+            reopened: {},
+            saving: false,
+            inputFocus: false,
+        });
+        onWillStart(() => this.load());
+    }
+
+    async load() {
+        try {
+            const data = await this.orm.call("project.project", "get_lug_task_row", [this.props.taskId]);
+            this.state.row = data.row;
+            this.state.project = data.project;
+            this.state.stage = data.stage;
+            this.state.full = data.full;
+            this.state.people = [{ tasks: [data.row] }];
+            this.state.error = "";
+        } catch (error) {
+            console.error(error);
+            this.state.error = rpcErrorMessage(error, "Không tải được công việc.");
+        } finally {
+            this.state.loading = false;
+        }
+    }
+
+    /** Dòng hiện tại (đã nằm trong state.people → cùng đối tượng khi tải lại). */
+    get row() {
+        return this.state.people[0].tasks[0] || null;
+    }
+
+    async saveEdits() {
+        await super.saveEdits();
+        this.state.row = this.row;
+    }
+
+    /** Đang ở trong popup chi tiết rồi: bấm tên công việc không mở thêm gì. */
+    openTask() {}
+
+    /** Quản lý: mở form Odoo đầy đủ (người phụ trách, giám sát, đối tác...). */
+    async openFullForm() {
+        const act = await this.orm.call("project.stage.task", "action_open_popup", [[this.props.taskId]]);
+        this.props.close();
+        await this.action.doAction(act);
+    }
+}
+
+/** Mở popup «Công việc chi tiết» (1 dòng như bảng Công việc cá nhân); đóng → onClose (tải lại). */
+export function openLugTaskRow(comp, taskId, onClose) {
+    const dialog = comp.dialog || comp.env.services.dialog;
+    dialog.add(LugTaskRowDialog, { taskId: Number(taskId) }, { onClose: onClose || (() => {}) });
 }
 
 /** Tab "Sơ đồ quy trình": các giai đoạn của 1 dự án nối tiếp nhau, kèm công việc. */
@@ -667,9 +822,8 @@ export class LugProjectFlow extends Component {
         this.state.popupId = false;
     }
 
-    async openTask(taskId) {
-        const act = await this.orm.call("project.stage.task", "action_open_popup", [[taskId]]);
-        await this.action.doAction(act, { onClose: () => this.load(this.state.flow.id) });
+    openTask(taskId) {
+        openLugTaskRow(this, taskId, () => this.load(this.state.flow.id));
     }
 }
 
@@ -1419,21 +1573,16 @@ export class LugProjectList extends Component {
         }
     }
 
-    async openTask(taskId) {
+    openTask(taskId) {
         if (!taskId) return;
-        const act = await this.orm.call("project.stage.task", "action_open_popup", [[taskId]]);
-        if (act) {
-            await this.action.doAction(act, {
-                onClose: async () => {
-                    const projectId = this.state.expandedId;
-                    if (projectId) {
-                        delete this.state.details[projectId];
-                        await this.loadList();
-                        await this.loadDetail(projectId);
-                    }
-                },
-            });
-        }
+        openLugTaskRow(this, taskId, async () => {
+            const projectId = this.state.expandedId;
+            if (projectId) {
+                delete this.state.details[projectId];
+                await this.loadList();
+                await this.loadDetail(projectId);
+            }
+        });
     }
 
     viewGantt(projectId) {

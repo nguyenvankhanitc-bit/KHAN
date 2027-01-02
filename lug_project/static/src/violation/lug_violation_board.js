@@ -17,6 +17,34 @@ function rpcMessage(error, fallback) {
     return (error && error.data && error.data.message) || (error && error.message) || fallback;
 }
 
+/**
+ * Gom dòng biên bản: Dự án › Người vi phạm (dự án và người sắp theo tên).
+ * Mỗi nhóm: count (số biên bản), late (đang trễ), draft (chờ giải trình).
+ */
+export function groupViolationRows(rows) {
+    const byProject = new Map();
+    for (const r of rows || []) {
+        let g = byProject.get(r.project_id);
+        if (!g) {
+            g = { key: "p" + r.project_id, projectId: r.project_id, name: r.project, code: r.project_code, count: 0, late: 0, draft: 0, people: new Map() };
+            byProject.set(r.project_id, g);
+        }
+        let u = g.people.get(r.violator_id);
+        if (!u) {
+            u = { key: g.key + "_u" + r.violator_id, name: r.violator, count: 0, late: 0, draft: 0, rows: [] };
+            g.people.set(r.violator_id, u);
+        }
+        for (const x of [g, u]) {
+            x.count += 1;
+            x.late += r.still_late ? 1 : 0;
+            x.draft += r.state === "draft" ? 1 : 0;
+        }
+        u.rows.push(r);
+    }
+    const byName = (a, b) => (a.name || "").localeCompare(b.name || "", "vi");
+    return [...byProject.values()].sort(byName).map((g) => ({ ...g, people: [...g.people.values()].sort(byName) }));
+}
+
 function readFileB64(file) {
     return new Promise((resolve) => {
         const reader = new FileReader();
@@ -187,6 +215,85 @@ export class LugViolationDialog extends Component {
     }
 }
 
+/**
+ * Popup 1 dự án: danh sách người vi phạm (bấm để xổ biên bản), bấm biên bản mở popup chi tiết.
+ */
+export class LugViolationProjectDialog extends Component {
+    static template = "lug_project.LugViolationProjectDialog";
+    static components = { Dialog };
+    static props = {
+        projectId: Number,
+        name: { type: String, optional: true },
+        code: { type: String, optional: true },
+        search: { type: String, optional: true },
+        month: { optional: true },
+        kpi: { optional: true },
+        close: Function,
+    };
+
+    setup() {
+        this.orm = useService("orm");
+        this.dialog = useService("dialog");
+        this.state = useState({ loading: true, error: "", rows: [], open: {}, query: "" });
+        onWillStart(() => this.load());
+    }
+
+    async load() {
+        try {
+            const data = await this.orm.call("project.deadline.violation", "get_lug_violation_board", [], {
+                search: this.props.search || "",
+                project_id: this.props.projectId || false,
+                month: this.props.month || false,
+                kpi: this.props.kpi || false,
+                offset: 0,
+                limit: 0,
+            });
+            this.state.rows = data.rows || [];
+            this.state.error = "";
+        } catch (error) {
+            this.state.error = rpcMessage(error, "Không tải được biên bản.");
+        } finally {
+            this.state.loading = false;
+        }
+    }
+
+    get group() {
+        const groups = groupViolationRows(this.state.rows);
+        return groups[0] || { key: "p" + this.props.projectId, name: this.props.name, code: this.props.code, count: 0, late: 0, draft: 0, people: [] };
+    }
+
+    /** Lọc người vi phạm theo tên (ô tìm trong popup). */
+    get people() {
+        const q = (this.state.query || "").trim().toLowerCase();
+        const people = this.group.people;
+        return q ? people.filter((u) => (u.name || "").toLowerCase().includes(q)) : people;
+    }
+
+    onQuery(ev) {
+        this.state.query = ev.target.value;
+    }
+
+    isOpen(key) {
+        return Boolean(this.state.open[key]);
+    }
+
+    toggle(key) {
+        this.state.open[key] = !this.isOpen(key);
+    }
+
+    expandAll(open) {
+        const next = {};
+        for (const u of this.group.people) {
+            next[u.key] = open;
+        }
+        this.state.open = next;
+    }
+
+    open(id) {
+        this.dialog.add(LugViolationDialog, { violationId: id, onChanged: () => this.load() }, { onClose: () => this.load() });
+    }
+}
+
 export class LugViolationBoard extends Component {
     static template = "lug_project.LugViolationBoard";
     static props = {};
@@ -207,8 +314,6 @@ export class LugViolationBoard extends Component {
             limit: 20,
             // "group": nhóm theo Dự án › Người vi phạm | "flat": danh sách phân trang
             mode: "group",
-            // Nhóm đang mở/đóng: {"p<projectId>": bool, "p<projectId>_u<userId>": bool}
-            open: {},
             data: { kpis: {}, rows: [], total: 0, projects: [], months: [], full: false, recent_auto: {} },
             toast: null,
         });
@@ -314,47 +419,24 @@ export class LugViolationBoard extends Component {
 
     /** Dự án › Người vi phạm (dự án và người sắp theo tên). */
     get groups() {
-        const byProject = new Map();
-        for (const r of this.state.data.rows) {
-            let g = byProject.get(r.project_id);
-            if (!g) {
-                g = { key: "p" + r.project_id, name: r.project, code: r.project_code, count: 0, late: 0, people: new Map() };
-                byProject.set(r.project_id, g);
-            }
-            g.count += 1;
-            g.late += r.still_late ? 1 : 0;
-            let u = g.people.get(r.violator_id);
-            if (!u) {
-                u = { key: g.key + "_u" + r.violator_id, name: r.violator, count: 0, late: 0, draft: 0, rows: [] };
-                g.people.set(r.violator_id, u);
-            }
-            u.count += 1;
-            u.late += r.still_late ? 1 : 0;
-            u.draft += r.state === "draft" ? 1 : 0;
-            u.rows.push(r);
-        }
-        const byName = (a, b) => (a.name || "").localeCompare(b.name || "", "vi");
-        return [...byProject.values()].sort(byName).map((g) => ({ ...g, people: [...g.people.values()].sort(byName) }));
+        return groupViolationRows(this.state.data.rows);
     }
 
-    isOpen(key, defaultOpen) {
-        const v = this.state.open[key];
-        return v === undefined ? defaultOpen : v;
-    }
-
-    toggle(key, defaultOpen) {
-        this.state.open[key] = !this.isOpen(key, defaultOpen);
-    }
-
-    expandAll(open) {
-        const next = {};
-        for (const g of this.groups) {
-            next[g.key] = open;
-            for (const u of g.people) {
-                next[u.key] = open;
-            }
-        }
-        this.state.open = next;
+    /** Bấm 1 dự án: mở popup danh sách người vi phạm và biên bản của dự án đó (giữ bộ lọc đang chọn). */
+    openProject(g) {
+        const s = this.state;
+        this.dialog.add(
+            LugViolationProjectDialog,
+            {
+                projectId: g.projectId,
+                name: g.name,
+                code: g.code,
+                search: s.search,
+                month: s.month || false,
+                kpi: s.kpi || false,
+            },
+            { onClose: () => this.load() }
+        );
     }
 
     get rangeLabel() {

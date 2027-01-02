@@ -471,3 +471,55 @@ $lvb-line: #e5e5ea;
         .o_lvb_pill { margin-right: 4px; }
     }
 }
+
+// v1.304: bấm dự án → popup Người vi phạm › Biên bản
+.o_lvb {
+    .o_lvb_hint { color: $lvb-ink-2; font-size: 0.8rem; .fa { color: $lvb-purple-2; margin-right: 4px; } }
+    .o_lvb_table tr.o_lvb_grp.is-link td {
+        display: table-cell;
+        padding-top: 11px;
+        padding-bottom: 11px;
+    }
+    .o_lvb_table tr.o_lvb_grp.is-link {
+        .o_lvb_gopen {
+            float: right;
+            color: $lvb-purple;
+            font-size: 0.8rem;
+            font-weight: 600;
+            opacity: 0.55;
+            transition: opacity 0.15s;
+        }
+        &:hover .o_lvb_gopen { opacity: 1; }
+        &:hover td { background: #e3dffa; }
+    }
+}
+.o_lvp {
+    .modal-body { background: #f5f5f7; }
+    .o_lvd_titles { flex: 1 1 auto; min-width: 0; }
+    .o_lvb.o_lvp_body { padding: 16px 20px 20px; }
+    .o_lvd_title .o_lvb_gcode {
+        margin-left: 8px;
+        padding: 1px 8px;
+        border-radius: 6px;
+        background: #eef0f6;
+        color: $lvb-ink-2;
+        font-size: 0.78rem;
+        font-weight: 600;
+        vertical-align: middle;
+    }
+    .o_lvp_stats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .o_lvp_stat {
+        padding: 6px 12px;
+        border: 1px solid $lvb-line;
+        border-radius: 10px;
+        background: #fff;
+        color: $lvb-ink-2;
+        b { margin-right: 4px; color: $lvb-ink; font-size: 1rem; }
+        &.is-late { border-color: #f7c6cd; background: #fdeef0; color: #d12b43; b { color: #d12b43; } }
+        &.is-warn { border-color: #fcd9a8; background: #fff4e5; color: #c46f16; b { color: #c46f16; } }
+    }
+    .o_lvp_tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .o_lvb_search.o_lvp_search { width: 260px; }
+    .o_lvp_card { max-height: calc(100vh - 330px); overflow-y: auto; }
+    .o_lvp_card thead th { position: sticky; top: 0; z-index: 1; }
+}

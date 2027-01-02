@@ -547,6 +547,19 @@ class StoreAuditAction(models.Model):
         self.ensure_one()
         return self.audit_id.action_view_report()
 
+    def _remind_line(self, today):
+        """1 dòng lỗi trong tin nhắc: "STT. Tiêu chí — Chưa làm | KT 21/12/2026 | quá hạn 3 ngày"."""
+        self.ensure_one()
+        state = dict(self._fields['state']._description_selection(self.env)).get(self.state, self.state)
+        found = fields.Datetime.context_timestamp(self, self.audit_date).date() if self.audit_date else (self.date_found or today)
+        if self.deadline:
+            left = (self.deadline - today).days
+            due = 'quá hạn %d ngày' % -left if left < 0 else ('hết hạn hôm nay' if left == 0 else 'còn %d ngày' % left)
+        else:
+            due = '%d ngày từ lúc kiểm tra' % (today - found).days
+        name = '%s. %s' % (self.line_sequence, self.line_id.name or '') if self.line_sequence else (self.line_id.name or '')
+        return '%s — %s | KT %s | %s' % (name, state, found.strftime('%d/%m/%Y'), due)
+
     @api.model
     def _cron_notify_unresolved(self):
         """Mỗi sáng: nhắc từng người phụ trách các lỗi vi phạm CHƯA hoàn thành (Zalo + OdooBot), mỗi người 1 tin gộp theo cửa hàng."""
@@ -569,10 +582,7 @@ class StoreAuditAction(models.Model):
                     for store, store_acts in stores.items():
                         lines.append('🏬 %s' % (store.display_name or '—'))
                         for act in store_acts[:6]:
-                            found = act.audit_date.date() if act.audit_date else today
-                            days = (today - found).days
-                            late = ' — quá hạn' if act.deadline and act.deadline < today else ''
-                            lines.append('  • %s: %s (%d ngày%s)' % (act.line_sequence or '', act.line_id.name or '', days, late))
+                            lines.append('  • ' + act._remind_line(today))
                         if len(store_acts) > 6:
                             lines.append('  … và %d lỗi khác' % (len(store_acts) - 6))
                         rows.append((store.display_name or '—', '%d lỗi' % len(store_acts)))

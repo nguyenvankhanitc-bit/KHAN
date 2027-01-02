@@ -1584,3 +1584,21 @@
         line-height: 1.25;
     }
 }
+
+// Cố định tiêu đề bảng Kiểm tra CV: khung bảng cao theo màn hình và tự cuộn;
+// cả khối tiêu đề 2 tầng (thead) đứng yên khi cuộn (th riêng lẻ sticky thì tầng 2 đè tầng 1).
+.o_daily_work_team_checklist .o_tcl_udrop .o_tcl_vdrop_body .o_tcl_table_wrap {
+    max-height: calc(100vh - 240px);
+    overflow: auto;
+}
+.o_daily_work_team_checklist .o_tcl_table_wrap .o_tcl_table {
+    thead {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        box-shadow: 0 2px 4px rgba(15, 23, 42, 0.08);
+    }
+    thead th {
+        position: static;
+    }
+}

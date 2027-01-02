@@ -1,0 +1,144 @@
+// Quản lý dịch vụ › Phân quyền: Nhóm quyền ma trận (từ mẫu app Dự án)
+.o_phpr {
+    padding: 16px 20px;
+    background: #fff;
+    border-radius: 10px;
+    margin: 12px;
+    max-width: none;  /* v1.234: trải hết chiều ngang */
+
+    .o_phpr_loading { padding: 40px; text-align: center; color: #64748b; }
+    .o_phpr_head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        margin-bottom: 12px;
+        h2 { font-size: 20px; margin: 0; }
+        p { margin: 4px 0 0; font-size: 13px; color: #6b7280; }
+        .btn { white-space: nowrap; }
+    }
+    .o_phpr_search { width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; }
+    .o_phpr_listtitle { font-size: 15px; margin: 12px 0 8px; }
+    .o_phpr_grid {
+        width: 100%;
+        border-collapse: collapse;
+        th, td { border: 1px solid #e5e7eb; padding: 8px 10px; font-size: 13px; vertical-align: middle; }
+        thead th { background: #f1f5f9; text-align: center; font-weight: 700; }
+        tbody tr:hover { background: #f8fafc; }
+    }
+    .o_phpr_ico {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        margin-right: 8px;
+        border-radius: 50%;
+        background: #2563eb;
+        color: #fff;
+        font-size: 0.8rem;
+    }
+    .o_phpr_chip {
+        display: inline-block;
+        background: #eff6ff;
+        border: 1px solid #bfdbfe;
+        color: #1e3a8a;
+        border-radius: 12px;
+        padding: 1px 8px;
+        margin: 2px;
+        font-size: 12px;
+    }
+}
+
+.o_phpr_overlay {
+    position: fixed;
+    inset: calc(46px / 0.9) 0 0 0;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 1050;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+}
+.o_phpr_modal {
+    background: #fff;
+    border-radius: 12px;
+    width: 980px;
+    max-width: 100%;
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+
+    .o_phpr_mhead {
+        background: #2563eb;
+        color: #fff;
+        padding: 12px 16px;
+        font-weight: 600;
+        display: flex;
+        justify-content: space-between;
+        a { color: #fff; text-decoration: none; }
+    }
+    .o_phpr_mbody { padding: 14px 16px; overflow: auto; }
+    .o_phpr_box { background: #eff6ff; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; }
+    .o_phpr_name {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 8px;
+        font-weight: 600;
+        color: #1e3a8a;
+        span { white-space: nowrap; }
+        input { flex: 1; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 10px; font-weight: 400; }
+    }
+    .o_phpr_users input { width: 100%; border: 1px solid #d1d5db; border-radius: 6px; padding: 4px 8px; margin-top: 6px; background: #fff; }
+    .o_phpr_tag {
+        display: inline-block;
+        background: #dcfce7;
+        border: 1px solid #86efac;
+        border-radius: 12px;
+        padding: 1px 8px;
+        margin: 2px;
+        font-size: 13px;
+        a { color: #b91c1c; text-decoration: none; margin-left: 2px; }
+    }
+    .o_phpr_overlap {
+        margin-top: 8px;
+        padding: 8px 10px;
+        border: 1px solid #fcd34d;
+        background: #fffbeb;
+        border-radius: 8px;
+        color: #92400e;
+        font-size: 0.82rem;
+        .fa-exclamation-triangle { color: #d97706; }
+    }
+    .o_phpr_ovrow {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 6px;
+        padding-top: 6px;
+        border-top: 1px dashed #fde68a;
+    }
+    .o_phpr_table {
+        border-collapse: collapse;
+        width: 100%;
+        th, td { border: 1px solid #e5e7eb; padding: 6px 10px; text-align: center; vertical-align: middle; font-size: 13px; }
+        thead th { background: #f1f5f9; position: sticky; top: -14px; z-index: 1; }
+        td:first-child, th:first-child { text-align: left; }
+        .o_phpr_folder { background: #eef2ff; cursor: pointer; }
+        .o_phpr_leaf { padding-left: 28px; }
+        .o_phpr_other { margin-left: 4px; color: #d97706; cursor: help; }
+        input[type="checkbox"] { cursor: pointer; width: 16px; height: 16px; vertical-align: middle; }
+    }
+    .o_phpr_mfoot { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid #e5e7eb; }
+}
+
+/* v1.240: điện thoại — bảng nhóm quyền cuộn ngang thay vì bị bóp cột */
+.o_phpr .o_phpr_grid_wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+@media (max-width: 899px) {
+    .o_phpr { padding: 12px; margin: 0 6px 10px; }
+    .o_phpr .o_phpr_grid { min-width: 760px; }
+    .o_phpr .o_phpr_head { flex-wrap: wrap; gap: 10px; }
+}

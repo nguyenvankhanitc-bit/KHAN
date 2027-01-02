@@ -769,3 +769,9 @@ body:has(.o_phan_he_hub) {
         display: none !important;
     }
 }
+
+/* Phân quyền: ma trận nhóm quyền cuộn trong khung */
+.o_phs_view_host.o_phs_perm_host {
+    overflow: auto;
+    display: block;
+}

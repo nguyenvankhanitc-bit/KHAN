@@ -35,7 +35,10 @@ class PhanHeAccessMixin(models.AbstractModel):
             ("company_id", "=", self.env.company.id),
             ("active", "=", True),
         ])
-        return bool(groups.filtered(lambda g: not g._is_linkq_scope()))
+        if groups.filtered(lambda g: not g._is_linkq_scope()):
+            return True
+        # Nhóm quyền ma trận (Cấu hình › Phân quyền): cũng chặn Thêm / Sửa / Xóa theo ô đã tích
+        return bool(self.env["phan.he.perm.rule"].sudo().search_count([("user_ids", "in", self.env.user.id)], limit=1))
 
     def _phan_he_service_code(self):
         """Override trên model cụ thể — trả mã dịch vụ của record."""

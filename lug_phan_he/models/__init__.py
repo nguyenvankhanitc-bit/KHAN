@@ -50,3 +50,4 @@ from . import store_permission
 from . import ir_ui_menu
 from . import camera_perm_rule
 from . import camera_inventory_excel
+from . import phan_he_perm_rule

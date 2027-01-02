@@ -81,7 +81,7 @@
                                     <span>⚙️</span>
                                     <span>CẤU HÌNH</span>
                                 </div>
-                                <t t-foreach="configItems" t-as="cfg" t-key="'cfg-' + cfg.code">
+                                <t t-foreach="state.visibleConfig || []" t-as="cfg" t-key="'cfg-' + cfg.code">
                                     <button type="button"
                                             t-att-class="'o_phs_side_item' + (state.activeNav === cfg.code ? ' active' : '')"
                                             t-att-title="cfg.name"
@@ -185,6 +185,9 @@
                                 </button>
                             </div>
                         </t>
+                        <div t-elif="activeConfigItem and activeConfigItem.component" class="o_phs_view_host o_phs_perm_host">
+                            <PhanHePermRules/>
+                        </div>
                         <div t-elif="embeddedViewProps" class="o_phs_view_host">
                             <View t-props="embeddedViewProps" t-key="state.activeNav + '-' + state.viewKey"/>
                         </div>

@@ -13,6 +13,7 @@ import {
 } from "@odoo/owl";
 import { standardActionServiceProps } from "@web/webclient/actions/action_service";
 import { View, getDefaultConfig } from "@web/views/view";
+import { PhanHePermRules } from "../perm_matrix/phan_he_perm_rules";
 
 const SIDEBAR_WIDTH_KEY = "lug_phan_he_hub_sidebar_width";
 const SIDEBAR_COLLAPSED_KEY = "lug_phan_he_hub_sidebar_collapsed";
@@ -113,6 +114,8 @@ const CONFIG_ITEMS = [
         resModel: "phan.he.module.access",
         type: "list",
         domain: [["code", "in", ["internet", "camera", "camera_checklist", "server", "linkq_nb"]]],
+        // Ma trận Nhóm quyền (giống app Dự án) thay cho danh sách nhóm theo dịch vụ
+        component: "perm_rules",
     },
 ];
 
@@ -138,7 +141,7 @@ function readStoredCollapsed() {
 
 export class PhanHeHub extends Component {
     static template = "lug_phan_he.PhanHeHub";
-    static components = { View };
+    static components = { View, PhanHePermRules };
     static props = { ...standardActionServiceProps, "*": true };
 
     canSee(code) {
@@ -173,6 +176,7 @@ export class PhanHeHub extends Component {
             cards: SERVICE_APPS.filter((app) => app.enabled),
             rights: {},
             showConfig: false,
+            visibleConfig: [],
         });
 
         onError((err) => {
@@ -237,9 +241,18 @@ export class PhanHeHub extends Component {
                 return Boolean(right && right.view);
             });
             this.state.cards = this.state.apps.slice();
-            this.state.showConfig = Object.values(this.state.rights).some(
+            const anyAdmin = Object.values(this.state.rights).some(
                 (row) => row && typeof row === "object" && row.admin
             );
+            const hub = this.state.rights.hub_perm || {};
+            // Phân quyền: chỉ Quản trị. Nhà cung cấp / Cửa hàng / Cấu hình chung: theo ma trận nhóm (nếu user thuộc nhóm).
+            this.state.visibleConfig = this.configItems.filter((cfg) => {
+                if (cfg.code === "access") {
+                    return Boolean(hub.manage);
+                }
+                return hub.matrix ? Boolean(hub[cfg.code]) : anyAdmin || Boolean(hub.manage);
+            });
+            this.state.showConfig = this.state.visibleConfig.length > 0;
         } catch (error) {
             console.error(error);
             this.state.apps = [];
@@ -292,7 +305,7 @@ export class PhanHeHub extends Component {
 
     get embeddedViewProps() {
         const cfg = this.activeConfigItem;
-        if (!cfg) {
+        if (!cfg || cfg.component) {
             return null;
         }
         return {

@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="lug_phan_he.PhanHePermRules">
+        <div class="o_phpr">
+            <div t-if="state.loading" class="o_phpr_loading"><i class="fa fa-spinner fa-spin fa-2x"/></div>
+            <t t-else="">
+                <div class="o_phpr_head">
+                    <div>
+                        <h2><i class="fa fa-shield"/> Quản trị phân quyền</h2>
+                        <p>Tạo nhóm quyền rồi thiết lập ma trận Xem / Thêm / Sửa / Xóa / Xuất Excel cho từng chức năng.
+                            Quản trị viên luôn đủ quyền. User thuộc nhóm ở đây dùng đúng ma trận này (mục không tích Xem sẽ bị ẩn); user chưa thuộc nhóm nào giữ phân quyền cũ (Nhóm quyền / Ma trận theo user).</p>
+                    </div>
+                    <button type="button" class="btn btn-primary" t-on-click="() => this.open(null)">+ Thêm nhóm quyền</button>
+                </div>
+                <input class="o_phpr_search" placeholder="Tìm kiếm nhóm quyền hoặc user..." t-model="state.q"/>
+                <h4 class="o_phpr_listtitle">Danh sách nhóm quyền</h4>
+                <div class="o_phpr_grid_wrap">
+                <table class="o_phpr_grid">
+                    <thead><tr>
+                        <th style="width: 50px">STT</th>
+                        <th style="width: 220px">Tên nhóm quyền</th>
+                        <th>Người dùng</th>
+                        <th style="width: 110px">Số người dùng</th>
+                        <th style="width: 110px">Số mục được xem</th>
+                        <th style="width: 150px">Thao tác</th>
+                    </tr></thead>
+                    <tbody>
+                        <tr t-foreach="list" t-as="r" t-key="r.id">
+                            <td class="text-center" t-esc="r_index + 1"/>
+                            <td>
+                                <span class="o_phpr_ico"><i class="fa fa-users"/></span>
+                                <b t-if="r.group" t-esc="r.group"/>
+                                <span t-else="" class="text-muted fst-italic">(Chưa đặt tên)</span>
+                            </td>
+                            <td>
+                                <span class="o_phpr_chip" t-foreach="r.users" t-as="u" t-key="u.id" t-esc="u.name"/>
+                                <span t-if="!r.users.length" class="text-muted">Chưa có user</span>
+                            </td>
+                            <td class="text-center" t-esc="r.users.length"/>
+                            <td class="text-center"><t t-esc="grantedCount(r)"/> / <t t-esc="state.perm.menus.length"/></td>
+                            <td class="text-center">
+                                <button type="button" class="btn btn-outline-primary btn-sm" t-on-click="() => this.open(r)">
+                                    <i class="fa fa-cog"/> Thiết lập quyền
+                                </button>
+                            </td>
+                        </tr>
+                        <tr t-if="!list.length"><td colspan="6" class="text-center text-muted">Chưa có nhóm quyền nào.</td></tr>
+                    </tbody>
+                </table>
+                </div>
+
+                <datalist id="phpr_users"><option t-foreach="state.perm.users" t-as="u" t-key="u.id" t-att-value="u.name"/></datalist>
+                <datalist id="phpr_groups"><option t-foreach="state.perm.groups" t-as="g" t-key="g.name" t-att-value="g.name"/></datalist>
+
+                <div class="o_phpr_overlay" t-if="state.edit" t-on-click.self="close">
+                    <div class="o_phpr_modal">
+                        <div class="o_phpr_mhead">
+                            <span><i class="fa fa-shield"/> Thiết lập quyền nhóm</span>
+                            <a href="#" t-on-click.prevent="close">✕</a>
+                        </div>
+                        <div class="o_phpr_mbody">
+                            <div class="o_phpr_box">
+                                <label class="o_phpr_name"><span>Tên phân quyền</span>
+                                    <input type="text" placeholder="vd. Nhóm IT, Nhóm Kế toán, Nhóm Vận hành..."
+                                           t-att-value="state.edit.group"
+                                           t-on-input="(ev) => this.state.edit.group = ev.target.value"/>
+                                </label>
+                                <div class="o_phpr_users">
+                                    <span class="o_phpr_tag" t-foreach="state.edit.users" t-as="u" t-key="u.id">
+                                        <t t-esc="u.name"/> <a href="#" t-on-click.prevent="() => this.onUserRemove(u)">×</a>
+                                    </span>
+                                    <input list="phpr_users" placeholder="Chọn user (gõ tên để tìm)..." t-on-change="onUserAdd"/>
+                                    <input t-if="state.perm.groups.length" list="phpr_groups" placeholder="Thêm cả nhóm LUG Permission..."
+                                           t-on-change="onLugGroup"/>
+                                </div>
+                                <small class="text-muted">Áp dụng cho: <t t-esc="state.edit.users.length"/> User</small>
+                                <div class="o_phpr_overlap" t-if="overlaps.length">
+                                    <div><i class="fa fa-exclamation-triangle"/> <b>Lưu ý:</b> mỗi user chỉ thuộc <b>một</b> nhóm quyền.
+                                        User dưới đây đang ở nhóm khác — bấm <b>Lưu thay đổi</b> thì sẽ được <b>chuyển sang nhóm này</b>
+                                        (ô có dấu <i class="fa fa-info-circle"/> là quyền nhóm cũ đang mở, sẽ mất nếu không tích).</div>
+                                    <div class="o_phpr_ovrow" t-foreach="overlaps" t-as="o" t-key="o.rule.id">
+                                        <span><t t-esc="o.users.map((u) => u.name).join(', ')"/> → nhóm "<b t-esc="o.label"/>"</span>
+                                        <button type="button" class="btn btn-sm btn-outline-warning" t-on-click="() => this.open(o.rule)"
+                                                title="Mở nhóm này (thay đổi chưa lưu ở nhóm hiện tại sẽ mất)">
+                                            <i class="fa fa-external-link"/> Mở nhóm đó
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <table class="o_phpr_table">
+                                <thead><tr>
+                                    <th>Chức năng</th>
+                                    <th t-foreach="ops" t-as="op" t-key="op[0]">
+                                        <i t-attf-class="fa {{op[2]}}"/><br/><t t-esc="op[1]"/><br/>
+                                        <input type="checkbox" t-att-checked="columnChecked(op[0])" t-on-change="(ev) => this.onColumn(op[0], ev)"/>
+                                    </th>
+                                    <th>Tất cả</th>
+                                </tr></thead>
+                                <tbody t-foreach="folders" t-as="f" t-key="f.id">
+                                    <tr class="o_phpr_folder" t-on-click="() => this.toggleFolder(f.id)">
+                                        <td><i t-attf-class="fa {{state.closed[f.id] ? 'fa-chevron-right' : 'fa-chevron-down'}}"/> <b t-esc="f.label"/></td>
+                                        <td t-foreach="ops" t-as="op" t-key="op[0]" t-on-click.stop="() => {}">
+                                            <input type="checkbox" t-att-checked="folderChecked(f, op[0])" t-on-change="(ev) => this.onFolder(f, op[0], ev)"/>
+                                        </td>
+                                        <td/>
+                                    </tr>
+                                    <t t-foreach="state.closed[f.id] ? [] : f.menus" t-as="m" t-key="m.key">
+                                        <tr>
+                                            <td class="o_phpr_leaf" t-esc="m.label"/>
+                                            <td t-foreach="ops" t-as="op" t-key="op[0]">
+                                                <input type="checkbox" t-att-checked="state.edit.perms[m.key][op[0]]"
+                                                       t-on-change="(ev) => this.onToggle(m.key, op[0], ev)"/>
+                                                <t t-set="og" t-value="state.edit.perms[m.key][op[0]] ? [] : otherGrant(m.key, op[0])"/>
+                                                <i t-if="og.length" class="fa fa-info-circle o_phpr_other"
+                                                   t-att-title="'Nhóm cũ đang mở quyền này: ' + og.join('; ') + ' — lưu nhóm này mà không tích thì user sẽ mất quyền'"/>
+                                            </td>
+                                            <td><input type="checkbox" t-att-checked="rowAll(m.key)" t-on-change="(ev) => this.onToggle(m.key, 'all', ev)"/></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="o_phpr_mfoot">
+                            <button type="button" class="btn btn-light" t-on-click="reset"><i class="fa fa-undo"/> Khôi phục mặc định</button>
+                            <button type="button" class="btn btn-light text-danger" t-if="state.edit.id" t-on-click="remove"><i class="fa fa-trash"/> Xóa nhóm</button>
+                            <span class="flex-grow-1"/>
+                            <button type="button" class="btn btn-light" t-on-click="close">Hủy</button>
+                            <button type="button" class="btn btn-primary" t-att-disabled="state.saving" t-on-click="save">
+                                <i t-att-class="'fa ' + (state.saving ? 'fa-spinner fa-spin' : 'fa-floppy-o')"/> Lưu thay đổi
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>

@@ -1003,6 +1003,21 @@ export class DailyWorkTeamChecklist extends Component {
         return "o_tcl_badge o_tcl_badge_todo";
     }
 
+    /** Cột Hạng mục (giống Quản lý công việc): tên hạng mục, bỏ số thứ tự đầu («1. », «II. »). */
+    taskCategory(task) {
+        const raw = (task.work_group_label || task.category || "").trim();
+        return raw.replace(new RegExp("^(?:(?:\\d+|[IVXLCDM]+)[.)]\\s+)+"), "").toUpperCase();
+    }
+
+    /** Chi tiết hạng mục (dòng nhỏ dưới tên hạng mục); ẩn khi trùng tên công việc / phân công không chọn chi tiết. */
+    taskDetail(task) {
+        if (task.team_work_no_detail) {
+            return "";
+        }
+        const d = (task.work_group_task_name || "").trim();
+        return d && d.toLowerCase() !== (task.name || "").trim().toLowerCase() ? d : "";
+    }
+
     priorityClass(priority) {
         if (priority === "high") {
             return "o_tcl_pri o_tcl_pri_high";

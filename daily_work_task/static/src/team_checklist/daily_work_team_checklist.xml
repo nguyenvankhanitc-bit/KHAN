@@ -143,7 +143,8 @@
                                 <!-- Độ rộng cột cố định (tiêu đề 2 tầng + table-layout: fixed) -->
                                 <colgroup>
                                     <col style="width:44px"/>
-                                    <col style="width:320px"/>
+                                    <col style="width:150px"/>
+                                    <col style="width:300px"/>
                                     <col style="width:108px"/>
                                     <col style="width:90px"/>
                                     <col style="width:108px"/>
@@ -159,6 +160,7 @@
                                 <thead>
                                     <tr>
                                         <th rowspan="2">STT</th>
+                                        <th rowspan="2" class="o_tcl_col_cat">Hạng mục</th>
                                         <th rowspan="2">Tên công việc</th>
                                         <th rowspan="2">Hạn hoàn thành</th>
                                         <th rowspan="2">Mức ưu tiên</th>
@@ -188,7 +190,7 @@
                                 <tbody>
                                     <t t-foreach="empGroups(emp)" t-as="group" t-key="group.key">
                                         <tr class="o_tcl_group">
-                                            <td colspan="10">
+                                            <td colspan="11">
                                                 <button type="button" class="o_tcl_group_btn"
                                                         t-on-click="() => this.toggleEmpGroup(emp, group)">
                                                     <i t-att-class="'fa ' + (isEmpGroupOpen(emp, group) ? 'fa-chevron-down' : 'fa-chevron-right')"/>
@@ -223,6 +225,11 @@
                                             <t t-foreach="group.tasks" t-as="task" t-key="task.id">
                                                 <tr t-att-class="task.is_overdue and !task.is_done ? 'is-late' : ''">
                                                     <td class="o_tcl_stt" t-esc="task_index + 1"/>
+                                                    <td class="o_tcl_col_cat">
+                                                        <span t-if="taskCategory(task)" class="o_tcl_cat_tag" t-esc="taskCategory(task)"/>
+                                                        <span t-else="" class="text-muted">—</span>
+                                                        <small t-if="taskDetail(task)" class="o_tcl_cat_detail" t-esc="taskDetail(task)"/>
+                                                    </td>
                                                     <td>
                                                         <div class="o_tcl_task_name">
                                                             <i t-att-class="'fa o_tcl_task_ico ' + (task.category_icon or 'fa-circle-o')"/>
@@ -355,6 +362,7 @@
                                 <thead>
                                     <tr>
                                         <th rowspan="2">STT</th>
+                                        <th rowspan="2" class="o_tcl_col_cat">Hạng mục</th>
                                         <th rowspan="2">Công việc</th>
                                         <th rowspan="2">Hạn</th>
                                         <th rowspan="2">Trạng thái</th>
@@ -375,6 +383,11 @@
                                     <t t-foreach="vemp.tasks" t-as="vtask" t-key="vtask.id">
                                         <tr>
                                             <td class="o_tcl_stt" t-esc="vtask_index + 1"/>
+                                            <td class="o_tcl_col_cat">
+                                                    <span t-if="taskCategory(vtask)" class="o_tcl_cat_tag" t-esc="taskCategory(vtask)"/>
+                                                    <span t-else="" class="text-muted">—</span>
+                                                    <small t-if="taskDetail(vtask)" class="o_tcl_cat_detail" t-esc="taskDetail(vtask)"/>
+                                                </td>
                                             <td t-esc="vtask.name"/>
                                             <td t-esc="vtask.deadline"/>
                                             <td><span t-att-class="stateClass(vtask)" t-esc="stateLabel(vtask)"/></td>

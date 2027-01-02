@@ -300,6 +300,10 @@ class DailyTaskTeamChecklist(models.Model):
                 "assignee_name": t.assignee_id.name or "",
                 "category": t.work_group_id.name or "Khác",
                 "work_group_id": t.work_group_id.id or 0,
+                # Cột Hạng mục (giống Quản lý công việc)
+                "work_group_label": t.work_group_id.name or "",
+                "work_group_task_name": t.work_group_id.task_name or "",
+                "team_work_no_detail": bool(t.team_work_no_detail),
                 "category_icon": _group_icon(t.work_group_id.name),
                 "store": t.department_id.name or "",
                 "deadline": t.deadline.strftime("%d/%m/%Y") if t.deadline else "",

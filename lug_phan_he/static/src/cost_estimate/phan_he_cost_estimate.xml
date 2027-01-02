@@ -111,7 +111,7 @@
                             </table>
                         </div>
                         <p class="lq-ce-hint">
-                            Mỗi tháng lấy đúng tập HĐ như Danh sách thanh toán đã lọc tháng đó.
+                            Mỗi HĐ được tính vào đúng các tháng phải trả theo chu kỳ (1 / 6 / 12 tháng, suy từ Ngày bắt đầu → Ngày kết thúc); HĐ quá hạn chưa gia hạn chỉ tính 1 lần vào tháng hiện tại.
                             Bấm một tháng để xem chi tiết cửa hàng. Xuất Excel gồm tóm tắt T1–T12 và ma trận cửa hàng.
                         </p>
                     </section>

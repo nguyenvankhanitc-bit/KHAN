@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Mỗi lần cập nhật module: tính lại «Còn lại (cảnh báo)» theo ngày hôm nay -->
+    <function model="phan.he.service" name="_refresh_remaining_days"/>
+</odoo>

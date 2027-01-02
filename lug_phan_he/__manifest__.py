@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Quản lý dịch vụ",
-    "version": "19.0.2.632.0",
+    "version": "19.0.2.635.0",
     "category": "Operations",
     "summary": "Quản lý dịch vụ: Internet, Camera, Máy chấm công, LinkQ ERP, Máy chủ",
     "description": """
@@ -30,6 +30,7 @@ Quản lý dịch vụ
         "security/ir.model.access.csv",
         "security/security_rules.xml",
         "data/ir_sequence_data.xml",
+        "data/phan_he_remaining_refresh.xml",
         "data/phan_he_service_type_data.xml",
         "data/phan_he_server_kind_data.xml",
         "data/phan_he_it_catalog_data.xml",

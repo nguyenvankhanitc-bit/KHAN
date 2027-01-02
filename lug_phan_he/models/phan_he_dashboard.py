@@ -1440,58 +1440,79 @@ class PhanHeDashboard(models.AbstractModel):
         extra = []
         if region and region != "all":
             extra.append(("store_mien", "=", region))
-        soon30 = today + relativedelta(days=30)
+        cur = today.replace(day=1)
 
-        def list_visible(rec, start, end):
-            """Cùng bộ lọc client của Danh sách thanh toán (forecastRows)."""
-            end_d = rec.date_end
-            next_d = rec.next_payment_date
-            if end_d and end_d <= soon30:
-                return True
-            if end_d and start <= end_d <= end:
-                return True
-            return bool(next_d and start <= next_d <= end)
+        def cycle_months(rec):
+            """Chu kỳ TT (tháng) suy từ Ngày bắt đầu → Ngày kết thúc (Loại thanh toán hay nhập sai)."""
+            if rec.date_start and rec.date_end and rec.date_end >= rec.date_start:
+                d = relativedelta(rec.date_end + relativedelta(days=1), rec.date_start)
+                n = d.years * 12 + d.months + (1 if d.days > 15 else 0)
+                return 1 if n <= 2 else (6 if n <= 8 else 12)
+            return {"monthly": 1, "prepaid_6": 6}.get(rec.payment_type, 12)
+
+        def due_months(rec):
+            """Các tháng của năm phải trả tiền: theo chu kỳ tính từ ngày hết hạn (kỳ TT).
+
+            HĐ đã quá hạn chưa gia hạn: các kỳ bị lỡ dồn về tháng hiện tại (tính 1 lần),
+            KHÔNG lặp lại sang các tháng sau.
+            """
+            due = rec.date_end or rec.next_payment_date
+            if not due:
+                return []
+            step = cycle_months(rec)
+            k_lo = -((due.year - year + 1) * 12 // step + 1)
+            k_hi = (year - due.year + 1) * 12 // step + 1
+            out = []
+            overdue = due < cur
+            for k in range(k_lo, k_hi + 1):
+                d = due + relativedelta(months=step * k)
+                if d.year != year:
+                    continue
+                # Kỳ bị lỡ (chưa gia hạn) không lặp từng tháng; năm đã qua vẫn giữ tháng hết hạn.
+                if overdue and due <= d < cur and not (d == due and year < cur.year):
+                    continue
+                out.append(d.month)
+            if overdue and cur.year == year:
+                out.append(cur.month)
+            return out
 
         month_amounts = [0.0] * 12
         month_counts = [0] * 12
         store_map = {}
         all_regions = set()
 
-        for m in range(1, 13):
-            start = fields.Date.to_date(f"{year:04d}-{m:02d}-01")
-            end = (start + relativedelta(months=1)) - relativedelta(days=1)
-            recs = Service.search_month_cost_ky(
-                year, m, extra_domain=extra or None, service_type_code=stype_code
-            )
-            visible = recs.filtered(lambda rec, s=start, e=end: list_visible(rec, s, e))
-            month_counts[m - 1] = len(visible)
-            for rec in visible:
-                amt = float(Service._month_ky_period_amount(rec) or 0.0)
-                if amt <= 0:
-                    continue
-                store = rec.store_id
-                # Key theo HĐ để khớp từng dòng Danh sách thanh toán
-                sid = rec.id
-                if sid not in store_map:
-                    store_map[sid] = {
-                        "id": rec.id,
-                        "store": store.name or rec.name or "—",
-                        "code": rec.customer_code or rec.code or "",
-                        "provider": (rec.provider_id.name if rec.provider_id else "") or "—",
-                        "region": rec.store_mien or "",
-                        "bandwidth": rec.bandwidth or "—",
-                        "monthly": 0.0,
-                        "amounts": [0.0] * 12,
-                        "total": 0.0,
-                    }
-                row = store_map[sid]
+        domain = [
+            ("active", "=", True),
+            Service._service_type_domain_term(stype_code),
+            ("state", "=", "active"),
+        ] + extra
+        for rec in Service.search(domain, order="date_end asc, id asc"):
+            amt = float(Service._month_ky_period_amount(rec) or 0.0)
+            if amt <= 0:
+                continue
+            months_due = due_months(rec)
+            if not months_due:
+                continue
+            store = rec.store_id
+            row = store_map.setdefault(rec.id, {
+                "id": rec.id,
+                "store": store.name or rec.name or "—",
+                "code": rec.customer_code or rec.code or "",
+                "provider": (rec.provider_id.name if rec.provider_id else "") or "—",
+                "region": rec.store_mien or "",
+                "bandwidth": rec.bandwidth or "—",
+                "monthly": amt,
+                "amounts": [0.0] * 12,
+                "total": 0.0,
+            })
+            for m in months_due:
+                if not row["amounts"][m - 1]:
+                    month_counts[m - 1] += 1
                 row["amounts"][m - 1] += amt
                 row["total"] += amt
-                if amt > row["monthly"]:
-                    row["monthly"] = amt
                 month_amounts[m - 1] += amt
-                if row["region"]:
-                    all_regions.add(row["region"])
+            if row["region"]:
+                all_regions.add(row["region"])
 
         months = []
         for m in range(1, 13):

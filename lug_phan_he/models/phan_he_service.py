@@ -999,8 +999,22 @@ class PhanHeService(models.Model):
         }
 
     @api.model
+    def _refresh_remaining_days(self):
+        """Tính lại «Còn lại» (lưu sẵn) theo ngày hôm nay.
+
+        remaining_days / remaining_time / alert_level chỉ tự tính khi đổi Ngày kết thúc,
+        nên phải làm mới mỗi ngày (cron) — nếu không sẽ giữ số ngày của lần sửa cuối.
+        """
+        recs = self.with_context(active_test=False).sudo().search([("date_end", "!=", False)])
+        if recs:
+            recs.modified(["date_end"])
+            self.env.flush_all()
+        return len(recs)
+
+    @api.model
     def _cron_update_alerts(self):
         """Cron hàng ngày: tạo activity cảnh báo sắp hết hạn (không đổi trạng thái)."""
+        self._refresh_remaining_days()
         today = fields.Date.context_today(self)
         soon30 = today + relativedelta(days=30)
         for rec in self.search([
@@ -2779,8 +2793,18 @@ class PhanHeService(models.Model):
     @api.model
     def _month_ky_paid_amount(self, rec, start, end, as_of, soon):
         """Đã TT = xác nhận thanh toán (paid) gắn kỳ."""
+        term_start = rec.date_start
+
+        def in_term(p):
+            # Chỉ tính khoản thuộc kỳ hợp đồng hiện tại (hạn TT từ ngày bắt đầu trở đi);
+            # tiền các kỳ cũ (vd tháng 8) không được tính là đã thanh toán cho kỳ đang xét.
+            if not term_start:
+                return True
+            day = p.date_due or p.date_paid
+            return bool(day) and day >= term_start
+
         paid_pays = rec.payment_ids.filtered(
-            lambda p: p.active and p.payment_state == "paid"
+            lambda p: p.active and p.payment_state == "paid" and in_term(p)
         )
         in_month = paid_pays.filtered(
             lambda p: p.date_paid and start <= p.date_paid <= end

@@ -4576,7 +4576,8 @@ td.o_lug_pt_img {
         grid-template-columns: minmax(0, 1fr) auto;
         > .o_lug_dash_title {
             display: grid;
-            grid-template-columns: auto 14px 185px minmax(80px, 340px) 78px auto minmax(0, 1fr);
+            // v1.298: cột cửa hàng cố định 150px + cột NEW 52px → chữ NEW thẳng hàng mọi thẻ
+            grid-template-columns: auto 14px 185px minmax(80px, 340px) 78px 150px 52px minmax(0, 1fr);
             column-gap: 8px;
             flex-wrap: nowrap;
             > * { grid-row: 1; min-width: 0; }
@@ -4585,8 +4586,12 @@ td.o_lug_pt_img {
             > .o_lug_dash_code { grid-column: 3; }
             > .o_lug_dash_name { grid-column: 4; }
             > .o_lug_dash_type { grid-column: 5; justify-self: start; }
-            > .o_lug_dash_store { grid-column: 6; justify-self: start; margin-left: 0; }
-            > .o_lug_dash_contracts { grid-column: 7; justify-self: start; margin-left: 0 !important; overflow: hidden; }
+            > .o_lug_dash_store {
+                grid-column: 6; justify-self: start; margin-left: 0; max-width: 100%;
+                overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+            }
+            > .o_lug_dash_new { grid-column: 7; justify-self: start; }
+            > .o_lug_dash_contracts { grid-column: 8; justify-self: start; margin-left: 0 !important; overflow: hidden; }
             > .o_lug_dash_code,
             > .o_lug_dash_name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         }
@@ -4659,3 +4664,43 @@ td.o_lug_pt_img {
     .fa-file-archive-o { color: #a16207; }
 }
 .o_lug_tfile_ext { font-size: 8px; font-weight: 700; letter-spacing: 0.02em; line-height: 1; }
+
+/* v1.298: nhãn NEW đỏ cho dự án mới tạo trong 5 ngày */
+.o_lug_dash_new {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #dc2626;
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    line-height: 1.3;
+    box-shadow: 0 1px 3px rgba(220, 38, 38, 0.35);
+    animation: o_lug_new_pulse 1.6s ease-in-out infinite;
+}
+@keyframes o_lug_new_pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.65; }
+}
+
+/* v1.301: nút «BB» — công việc trễ hạn đã có biên bản vi phạm deadline */
+.o_lug_bb_btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    margin-left: 4px;
+    padding: 1px 7px;
+    border: 1px solid #fca5a5;
+    border-radius: 999px;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1.5;
+    white-space: nowrap;
+    cursor: pointer;
+    &:hover { background: #fee2e2; border-color: #f87171; }
+}

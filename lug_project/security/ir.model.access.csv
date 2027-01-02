@@ -23,3 +23,5 @@ access_lug_project_perm_rule_user,lug.project.perm.rule.user,model_lug_project_p
 access_lug_project_perm_rule_manager,lug.project.perm.rule.manager,model_lug_project_perm_rule,project.group_project_manager,1,1,1,1
 access_lug_stage_task_image_user,lug.stage.task.image.user,model_lug_stage_task_image,base.group_user,1,0,0,0
 access_lug_stage_task_image_manager,lug.stage.task.image.manager,model_lug_stage_task_image,project.group_project_manager,1,1,1,1
+access_project_deadline_violation_user,project.deadline.violation.user,model_project_deadline_violation,base.group_user,1,1,1,0
+access_project_deadline_violation_manager,project.deadline.violation.manager,model_project_deadline_violation,project.group_project_manager,1,1,1,1

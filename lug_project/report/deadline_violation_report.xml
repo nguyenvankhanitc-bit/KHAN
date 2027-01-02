@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paperformat_deadline_violation" model="report.paperformat">
+        <field name="name">A4 - Biên bản vi phạm deadline</field>
+        <field name="format">A4</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">14</field>
+        <field name="margin_bottom">14</field>
+        <field name="margin_left">18</field>
+        <field name="margin_right">16</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="dpi">96</field>
+    </record>
+
+    <record id="action_report_deadline_violation" model="ir.actions.report">
+        <field name="name">Biên bản vi phạm deadline</field>
+        <field name="model">project.deadline.violation</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">lug_project.report_deadline_violation</field>
+        <field name="report_file">lug_project.report_deadline_violation</field>
+        <field name="print_report_name">'Bien ban vi pham deadline - %s' % (object.name or '').replace('/', '-')</field>
+        <field name="paperformat_id" ref="paperformat_deadline_violation"/>
+        <field name="binding_model_id" ref="model_project_deadline_violation"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_deadline_violation_document">
+        <t t-set="dot" t-value="'…………………………………………'"/>
+        <t t-set="rec" t-value="o._lug_dt_parts(o.date_record)"/>
+        <t t-set="fix" t-value="o._lug_dt_parts(o.fix_deadline)"/>
+        <div class="page o_lug_bbvp">
+            <style>
+                .o_lug_bbvp { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 11.5pt; color: #000; line-height: 1.45; }
+                .o_lug_bbvp table.hd, .o_lug_bbvp table.sg { border: 0 !important; border-style: hidden !important; }
+                .o_lug_bbvp table.hd tbody, .o_lug_bbvp table.hd tr,
+                .o_lug_bbvp table.sg tbody, .o_lug_bbvp table.sg tr { border: 0 !important; }
+                .o_lug_bbvp .hd { width: 100%; border-collapse: collapse; }
+                .o_lug_bbvp .hd td { vertical-align: top; text-align: center; border: 0 !important; padding: 0; }
+                .o_lug_bbvp .hd .co { font-weight: bold; text-transform: uppercase; font-size: 11pt; }
+                .o_lug_bbvp .hd .qh { font-weight: bold; font-size: 12pt; }
+                .o_lug_bbvp .hd .tn { font-weight: bold; }
+                .o_lug_bbvp .hd .ul { display: inline-block; border-top: 1px solid #000; width: 45%; margin-top: 2px; }
+                .o_lug_bbvp h1 { text-align: center; color: #1f4e79; font-size: 17pt; font-weight: bold; margin: 18px 0 2px 0; }
+                .o_lug_bbvp .so { text-align: center; font-style: italic; margin-bottom: 12px; }
+                .o_lug_bbvp h2 { color: #1f4e79; font-size: 12.5pt; font-weight: bold; margin: 14px 0 6px 0; }
+                .o_lug_bbvp table.bd { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
+                .o_lug_bbvp table.bd th, .o_lug_bbvp table.bd td { border: 1px solid #000; padding: 3px 7px; vertical-align: top; text-align: left; }
+                .o_lug_bbvp table.bd th { background: #d9e8f5; font-weight: bold; }
+                .o_lug_bbvp table.bd td.lb { font-weight: bold; background: #d9e8f5; width: 50%; }
+                .o_lug_bbvp .box { font-size: 13pt; line-height: 1; }
+                .o_lug_bbvp .txt { white-space: pre-wrap; border-bottom: 1px dotted #000; min-height: 18px; margin-bottom: 4px; }
+                .o_lug_bbvp .opt { margin-left: 24px; }
+                .o_lug_bbvp table.sg { width: 100%; border-collapse: collapse; margin-top: 10px; page-break-inside: avoid; }
+                .o_lug_bbvp table.sg th { background: #d9e8f5; text-align: center; padding: 3px; font-weight: bold; border: 0 !important; }
+                .o_lug_bbvp table.sg td { text-align: center; vertical-align: top; padding: 2px; border: 0 !important; }
+                .o_lug_bbvp .note { margin-top: 26px; font-size: 9.5pt; font-style: italic; color: #444; border-top: 1px solid #999; padding-top: 6px; }
+            </style>
+
+            <!-- Tiêu đề: công ty bên trái, Quốc hiệu / Tiêu ngữ bên phải -->
+            <table class="hd">
+                <tr>
+                    <td style="width: 42%;">
+                        <div class="co" t-esc="o.company_id.name"/>
+                        <div t-if="o.company_id.vat">MST: <t t-esc="o.company_id.vat"/></div>
+                        <div class="ul"/>
+                    </td>
+                    <td style="width: 58%;">
+                        <div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+                        <div class="tn">Độc lập - Tự do - Hạnh phúc</div>
+                        <div class="ul"/>
+                    </td>
+                </tr>
+            </table>
+
+            <h1>BIÊN BẢN GHI NHẬN VI PHẠM DEADLINE</h1>
+            <div class="so">Số: <t t-esc="o.name"/></div>
+
+            <p>
+                Hôm nay, vào lúc <t t-esc="rec['h']"/> giờ <t t-esc="rec['m']"/> phút, ngày <t t-esc="rec['d']"/>
+                tháng <t t-esc="rec['mo']"/> năm <t t-esc="rec['y']"/>, tại <t t-esc="o.location or dot"/>, chúng tôi gồm:
+            </p>
+
+            <h2>I. THÔNG TIN NGƯỜI LIÊN QUAN</h2>
+            <table class="bd">
+                <tr><th>Người được ghi nhận vi phạm</th><th>Bộ phận / Chức vụ</th></tr>
+                <tr>
+                    <td>Họ và tên: <t t-esc="o.violator_id.name or dot"/></td>
+                    <td t-esc="o.violator_position or dot"/>
+                </tr>
+                <tr><th>Người giao việc</th><th>Quản lý trực tiếp</th></tr>
+                <tr>
+                    <td>Họ và tên: <t t-esc="o.assigner_id.name or dot"/></td>
+                    <td>Họ và tên: <t t-esc="o.manager_id.name or dot"/></td>
+                </tr>
+            </table>
+
+            <h2>II. THÔNG TIN CÔNG VIỆC VÀ DEADLINE</h2>
+            <table class="bd">
+                <tr><td class="lb">Tên công việc / nhiệm vụ</td><td t-esc="o.task_name or dot"/></tr>
+                <tr><td class="lb">Dự án</td><td t-esc="o.project_id.display_name or dot"/></tr>
+                <tr><td class="lb">Ngày giao việc</td><td t-esc="o._lug_fmt_date(o.date_assigned)"/></tr>
+                <tr><td class="lb">Deadline đã thống nhất</td><td t-esc="o._lug_fmt_date(o.deadline)"/></tr>
+                <tr><td class="lb">Ngày hoàn thành thực tế (nếu có)</td><td t-esc="o._lug_fmt_date(o.date_done)"/></tr>
+                <tr><td class="lb">Số ngày / giờ trễ hạn</td><td t-esc="o._lug_late_text() or dot"/></tr>
+                <tr>
+                    <td class="lb">Mức độ ảnh hưởng</td>
+                    <td>
+                        <t t-foreach="[('personal', 'Cá nhân'), ('department', 'Bộ phận'), ('customer', 'Khách hàng / Đối tác'), ('other', 'Khác')]" t-as="im">
+                            <span class="box" t-esc="'☑' if o.impact == im[0] else '☐'"/> <t t-esc="im[1]"/>&#160;&#160;
+                        </t>
+                        <t t-if="o.impact == 'other' and o.impact_other">: <t t-esc="o.impact_other"/></t>
+                    </td>
+                </tr>
+            </table>
+
+            <h2>III. NỘI DUNG GHI NHẬN</h2>
+            <div>Mô tả tình trạng công việc tại thời điểm lập biên bản:</div>
+            <div class="txt" t-esc="o.situation or ' '"/>
+            <t t-foreach="[('Công việc đã được nhắc nhở trước deadline', o.reminded), ('Người phụ trách đã thông báo nguy cơ trễ hạn', o.risk_reported), ('Đã đề xuất / được chấp thuận gia hạn', o.extension)]" t-as="q">
+                <div>
+                    <t t-esc="q[0]"/>:&#160;
+                    <span class="box" t-esc="'☑' if q[1] == 'yes' else '☐'"/> Có&#160;&#160;
+                    <span class="box" t-esc="'☑' if q[1] == 'no' else '☐'"/> Không
+                </div>
+            </t>
+
+            <h2>IV. GIẢI TRÌNH CỦA NGƯỜI ĐƯỢC GHI NHẬN</h2>
+            <div>Nguyên nhân trễ deadline:</div>
+            <div class="txt" t-esc="o.cause or ' '"/>
+            <div>Ý kiến / tài liệu liên quan (nếu có):</div>
+            <div class="txt" t-esc="o.opinion or ' '"/>
+            <div t-if="o.attachment_ids" style="font-size: 10pt;">
+                Tài liệu kèm theo: <t t-esc="', '.join(o.attachment_ids.mapped('name'))"/>
+            </div>
+
+            <h2>V. HƯỚNG KHẮC PHỤC VÀ CAM KẾT</h2>
+            <div>Hướng xử lý / ghi nhận (đánh dấu phù hợp):</div>
+            <t t-foreach="[(o.fix_remind, 'Nhắc nhở và yêu cầu cập nhật tiến độ'), (o.fix_explain, 'Yêu cầu giải trình bổ sung'), (o.fix_kpi, 'Đánh giá mức độ hoàn thành công việc theo tiêu chí / KPI đã công bố'), (o.fix_escalate, 'Chuyển cấp có thẩm quyền xem xét theo nội quy, quy định hợp pháp của công ty')]" t-as="f">
+                <div class="opt"><span class="box" t-esc="'☑' if f[0] else '☐'"/> <t t-esc="f[1]"/></div>
+            </t>
+            <div class="opt"><span class="box" t-esc="'☑' if o.fix_other else '☐'"/> Khác: <t t-esc="o.fix_other_note or dot"/></div>
+            <table class="bd" style="margin-top: 6px;">
+                <tr><th style="width: 50%;">Thời hạn hoàn thành / khắc phục</th><th>Biện pháp và mốc cập nhật tiến độ</th></tr>
+                <tr>
+                    <td>
+                        <t t-esc="fix['h']"/> giờ <t t-esc="fix['m']"/> phút, ngày
+                        <t t-esc="fix['d']"/>/<t t-esc="fix['mo']"/>/<t t-esc="fix['y']"/>
+                    </td>
+                    <td style="white-space: pre-wrap;" t-esc="o.fix_measures or dot"/>
+                </tr>
+            </table>
+            <p style="margin-top: 10px;">
+                <b>Cam kết của người phụ trách:</b> Tôi xác nhận đã được thông tin về nội dung ghi nhận, có cơ hội
+                trình bày ý kiến và cam kết thực hiện biện pháp khắc phục đã thống nhất; chủ động báo cáo khi có nguy cơ
+                ảnh hưởng đến tiến độ.
+            </p>
+
+            <h2>VI. XÁC NHẬN</h2>
+            <p>
+                Biên bản được lập thành <t t-esc="o.copies or '……'"/> bản có giá trị ghi nhận như nhau. Các bên đã đọc lại,
+                hiểu nội dung và ký xác nhận. Việc ký xác nhận không đồng nghĩa với việc từ bỏ quyền giải trình hoặc quyền,
+                lợi ích hợp pháp theo quy định.
+            </p>
+            <table class="sg">
+                <tr>
+                    <th style="width: 33%;">NGƯỜI ĐƯỢC GHI NHẬN</th>
+                    <th style="width: 34%;">QUẢN LÝ TRỰC TIẾP</th>
+                    <th style="width: 33%;">ĐẠI DIỆN CÔNG TY</th>
+                </tr>
+                <tr>
+                    <td><i>(Ký, ghi rõ họ tên)</i></td>
+                    <td><i>(Ký, ghi rõ họ tên)</i></td>
+                    <td><i>(Ký, ghi rõ họ tên)</i></td>
+                </tr>
+                <tr><td style="height: 80px;"/><td/><td/></tr>
+                <tr>
+                    <td><b t-esc="o.violator_id.name or ''"/></td>
+                    <td><b t-esc="o.manager_id.name or ''"/></td>
+                    <td/>
+                </tr>
+            </table>
+
+            <div class="note">
+                Lưu ý sử dụng: Biên bản này chỉ dùng để ghi nhận sự việc, trao đổi và thống nhất hướng khắc phục.
+                Không dùng biên bản để tự động phạt tiền hoặc cắt lương; mọi hình thức xử lý (nếu có) phải theo nội quy
+                lao động đã đăng ký và quy định của pháp luật lao động hiện hành.
+            </div>
+        </div>
+    </template>
+
+    <template id="report_deadline_violation">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.basic_layout">
+                    <t t-call="lug_project.report_deadline_violation_document"/>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

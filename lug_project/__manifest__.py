@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Nhập dự án (custom Project)",
-    "version": "19.0.1.297.0",
+    "version": "19.0.1.303.0",
     "category": "Services/Project",
     "summary": "Bổ sung form nhập dự án trên app Project chuẩn Odoo",
     "description": """
@@ -30,6 +30,9 @@ Inherit app Project native — không tạo model dự án mới.
         "data/project_type_data.xml",
         "data/project_phase_data.xml",
         "data/ir_cron_data.xml",
+        "data/deadline_violation_data.xml",
+        "data/deadline_violation_cron.xml",
+        "report/deadline_violation_report.xml",
         "views/hr_expense_views.xml",
         "views/project_type_views.xml",
         "views/project_phase_views.xml",
@@ -43,6 +46,7 @@ Inherit app Project native — không tạo model dự án mới.
         "views/project_menus.xml",
         "views/daily_task_views.xml",
         "views/res_config_settings_views.xml",
+        "views/project_deadline_violation_views.xml",
     ],
     "assets": {
         "web.assets_backend": [
@@ -81,6 +85,9 @@ Inherit app Project native — không tạo model dự án mới.
             "lug_project/static/src/assign/lug_assign_board.scss",
             "lug_project/static/src/assign/lug_assign_board.xml",
             "lug_project/static/src/assign/lug_assign_board.js",
+            "lug_project/static/src/violation/lug_violation_board.scss",
+            "lug_project/static/src/violation/lug_violation_board.xml",
+            "lug_project/static/src/violation/lug_violation_board.js",
             "lug_project/static/src/shell/lug_project_shell.scss",
             "lug_project/static/src/shell/lug_project_report.scss",
             "lug_project/static/src/shell/lug_project_shell.xml",

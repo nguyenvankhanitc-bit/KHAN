@@ -102,6 +102,7 @@ class ProjectProjectListTabs(models.Model):
             "state_label": self._LUG_TASK_STATE_LABELS.get(state, state),
             "timeleft": self._lug_task_timeleft_meta(task, today=today),
             "row_timeleft": self._lug_people_row_timeleft(task, today),
+            "violations": task._lug_violation_refs(),
             "late": bool(state != "done" and task.deadline and task.deadline < today),
             "result_update": (
                 "%s · %s" % (

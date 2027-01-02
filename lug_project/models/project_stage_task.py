@@ -119,6 +119,9 @@ class ProjectStageTask(models.Model):
     lug_image = fields.Image(string="Hình ảnh", max_width=1024, max_height=1024, attachment=True, copy=False)
     # Thêm nhiều hình: ảnh cũ ở lug_image vẫn hiện đầu tiên.
     lug_image_ids = fields.One2many("lug.stage.task.image", "task_id", string="Hình ảnh thêm", copy=False)
+    lug_violation_ids = fields.One2many(
+        "project.deadline.violation", "task_id", string="Biên bản vi phạm deadline", copy=False
+    )
     date_done = fields.Date(
         string="Ngày hoàn thành",
         copy=False,
@@ -935,6 +938,11 @@ class ProjectStageTask(models.Model):
             base = "/web/image/lug.stage.task.image/%s/image" % img.id
             out.append({"key": str(img.id), "thumb": "%s/96x96?unique=%s" % (base, unique), "url": "%s?unique=%s" % (base, unique)})
         return out
+
+    def _lug_violation_refs(self):
+        """Biên bản vi phạm deadline của công việc mà user hiện tại được xem (để hiện nút «BB»)."""
+        self.ensure_one()
+        return self.env["project.deadline.violation"]._lug_visible_refs(self.sudo().lug_violation_ids)
 
     def _lug_image_urls(self):
         """Hình ảnh cho bảng: images (tất cả) + image_thumb / image_url (ảnh đầu, giữ tương thích)."""

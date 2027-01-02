@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_project_deadline_violation_list" model="ir.ui.view">
+        <field name="name">project.deadline.violation.list</field>
+        <field name="model">project.deadline.violation</field>
+        <field name="arch" type="xml">
+            <list string="Biên bản vi phạm deadline"
+                  decoration-muted="state == 'confirmed'" decoration-info="state == 'explained'">
+                <field name="name"/>
+                <field name="date_record"/>
+                <field name="violator_id" widget="many2one_avatar_user"/>
+                <field name="project_id" optional="show"/>
+                <field name="task_name"/>
+                <field name="deadline"/>
+                <field name="late_days" string="Trễ (ngày)"/>
+                <field name="manager_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="auto_created" optional="hide"/>
+                <field name="state" widget="badge"
+                       decoration-warning="state == 'draft'" decoration-info="state == 'explained'"
+                       decoration-success="state == 'confirmed'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_project_deadline_violation_form" model="ir.ui.view">
+        <field name="name">project.deadline.violation.form</field>
+        <field name="model">project.deadline.violation</field>
+        <field name="arch" type="xml">
+            <form string="Biên bản vi phạm deadline">
+                <header>
+                    <button name="action_print" type="object" string="In biên bản" icon="fa-print" class="oe_highlight"/>
+                    <button name="action_explained" type="object" string="Gửi giải trình" invisible="state != 'draft'"/>
+                    <button name="action_confirm" type="object" string="Xác nhận" invisible="state == 'confirmed'"
+                            groups="project.group_project_manager"/>
+                    <button name="action_close" type="object" string="Đóng biên bản" invisible="state != 'confirmed'"
+                            groups="project.group_project_manager"/>
+                    <button name="action_reset_draft" type="object" string="Mở lại" invisible="state == 'draft'"
+                            groups="project.group_project_manager"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,explained,confirmed,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="date_record"/>
+                            <field name="location"/>
+                        </group>
+                        <group>
+                            <field name="copies"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="auto_created" invisible="not auto_created"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="I–II. Người liên quan &amp; Công việc" name="people_task">
+                            <group>
+                                <group string="I. Thông tin người liên quan">
+                                    <field name="violator_id" widget="many2one_avatar_user"/>
+                                    <field name="violator_position"/>
+                                    <field name="assigner_id" widget="many2one_avatar_user"/>
+                                    <field name="manager_id" widget="many2one_avatar_user"/>
+                                </group>
+                                <group string="II. Công việc và deadline">
+                                    <field name="task_id"/>
+                                    <field name="project_id"/>
+                                    <field name="task_name"/>
+                                    <field name="date_assigned"/>
+                                    <field name="deadline"/>
+                                    <field name="date_done"/>
+                                    <field name="late_days"/>
+                                    <field name="late_note" placeholder="vd: 4 giờ"/>
+                                    <field name="impact" widget="radio" options="{'horizontal': true}"/>
+                                    <field name="impact_other" invisible="impact != 'other'"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="III. Nội dung ghi nhận" name="record">
+                            <field name="situation" placeholder="Mô tả tình trạng công việc tại thời điểm lập biên bản..."/>
+                            <group>
+                                <field name="reminded" widget="radio" options="{'horizontal': true}"/>
+                                <field name="risk_reported" widget="radio" options="{'horizontal': true}"/>
+                                <field name="extension" widget="radio" options="{'horizontal': true}"/>
+                            </group>
+                        </page>
+                        <page string="IV. Giải trình" name="explain">
+                            <group>
+                                <field name="cause" placeholder="Nguyên nhân trễ deadline..."/>
+                                <field name="opinion" placeholder="Ý kiến / tài liệu liên quan (nếu có)..."/>
+                                <field name="attachment_ids" widget="many2many_binary"/>
+                            </group>
+                        </page>
+                        <page string="V. Khắc phục &amp; cam kết" name="fix">
+                            <group string="Hướng xử lý / ghi nhận">
+                                <field name="fix_remind"/>
+                                <field name="fix_explain"/>
+                                <field name="fix_kpi"/>
+                                <field name="fix_escalate"/>
+                                <field name="fix_other"/>
+                                <field name="fix_other_note" invisible="not fix_other"/>
+                            </group>
+                            <group>
+                                <field name="fix_deadline"/>
+                                <field name="fix_measures" placeholder="Biện pháp và mốc cập nhật tiến độ..."/>
+                            </group>
+                        </page>
+                    </notebook>
+                    <div class="alert alert-info mt-3" role="status">
+                        Biên bản chỉ dùng để ghi nhận và thống nhất hướng khắc phục; không dùng để tự động phạt tiền / cắt lương.
+                    </div>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_project_deadline_violation_search" model="ir.ui.view">
+        <field name="name">project.deadline.violation.search</field>
+        <field name="model">project.deadline.violation</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="violator_id"/>
+                <field name="project_id"/>
+                <field name="task_name"/>
+                <filter name="mine" string="Của tôi" domain="[('violator_id', '=', uid)]"/>
+                <separator/>
+                <filter name="draft" string="Chờ giải trình" domain="[('state', '=', 'draft')]"/>
+                <filter name="explained" string="Chờ xác nhận" domain="[('state', '=', 'explained')]"/>
+                <filter name="confirmed" string="Đã xác nhận" domain="[('state', '=', 'confirmed')]"/>
+                <separator/>
+                <filter name="auto" string="Tự động lập" domain="[('auto_created', '=', True)]"/>
+                <group>
+                    <filter name="g_violator" string="Người được ghi nhận" context="{'group_by': 'violator_id'}"/>
+                    <filter name="g_project" string="Dự án" context="{'group_by': 'project_id'}"/>
+                    <filter name="g_state" string="Trạng thái" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_project_deadline_violation" model="ir.actions.act_window">
+        <field name="name">Biên bản vi phạm deadline</field>
+        <field name="res_model">project.deadline.violation</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_project_deadline_violation_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Chưa có biên bản vi phạm deadline</p>
+            <p>Hằng ngày hệ thống tự lập biên bản nháp cho Người phụ trách của công việc quá deadline chưa hoàn thành.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_project_deadline_violation"
+              name="Biên bản"
+              parent="project.menu_project_report"
+              action="action_project_deadline_violation"
+              sequence="90"/>
+</odoo>

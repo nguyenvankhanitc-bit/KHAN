@@ -205,6 +205,7 @@
                                         <span t-if="row.store_name and row.store_name !== '—'" class="o_lug_dash_store" title="Cửa hàng">
                                             <i class="fa fa-shopping-bag"/> <t t-esc="row.store_name"/>
                                         </span>
+                                        <span t-if="row.is_new" class="o_lug_dash_new" title="Dự án mới tạo trong 5 ngày" t-esc="'NEW'"/>
                                         <!-- Popup: ngày bắt đầu / ngày kết thúc dự án ngay cạnh tên cửa hàng -->
                                         <t t-if="isExpanded(row.id)">
                                             <span class="o_lug_dash_hdate" title="Ngày bắt đầu dự án">
@@ -489,6 +490,7 @@
                                                                                     <i t-elif="task.timeleft.state === 'late'" class="fa fa-exclamation-triangle"/>
                                                                                     <t t-esc="task.timeleft.short or task.timeleft.label"/>
                                                                                 </span>
+                                                                                <t t-call="lug_project.TaskViolations"/>
                                                                             </td>
                                                                             <td class="o_lug_pt_img" data-label="Hình ảnh / File" t-on-click.stop="() => {}">
                                                                                 <t t-set="imgEdit" t-value="task.can_image"/>
@@ -541,6 +543,15 @@
     </t>
 
     <!-- Cột Hình ảnh (dùng chung): nhiều hình, bấm ảnh mở ảnh gốc; imgEdit = được thêm / xóa -->
+    <!-- Nút «BB»: công việc đã có biên bản vi phạm deadline → bấm mở biên bản -->
+    <t t-name="lug_project.TaskViolations">
+        <button t-if="task.violations and task.violations.length" type="button" class="o_lug_bb_btn"
+                t-att-title="'Biên bản vi phạm deadline:\n' + violationTitle(task)"
+                t-on-click.stop="() => this.openViolations(task)">
+            <i class="fa fa-file-text-o"/> BB<t t-if="task.violations.length > 1"> ×<t t-esc="task.violations.length"/></t>
+        </button>
+    </t>
+
     <t t-name="lug_project.TaskImages">
         <div class="o_lug_timgs">
             <t t-foreach="task.images or []" t-as="img" t-key="img.key">
@@ -930,6 +941,7 @@
                                 <span t-if="task.row_timeleft"
                                       t-att-class="'o_lug_people_rtl is-' + task.row_timeleft.state"
                                       t-esc="task.row_timeleft.label"/>
+                                <t t-call="lug_project.TaskViolations"/>
                             </td>
                             <td class="o_lug_pc_cell o_lug_people_progress" data-label="% hoàn thành">
                                 <span t-att-class="'o_lug_pc_pct_ro is-' + task.state"

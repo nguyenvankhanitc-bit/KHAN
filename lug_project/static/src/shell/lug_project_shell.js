@@ -25,6 +25,7 @@ import { LugProjectExportModal } from "../export_modal/lug_project_export_modal"
 import { LugGanttMatrix } from "../gantt/lug_gantt_matrix";
 import { LugGanttList } from "../gantt/lug_gantt_list";
 import { LugAssignBoard } from "../assign/lug_assign_board";
+import { LugViolationBoard } from "../violation/lug_violation_board";
 
 const SIDEBAR_WIDTH_KEY = "lug_project_sidebar_width";
 const SIDEBAR_COLLAPSED_KEY = "lug_project_sidebar_collapsed";
@@ -73,6 +74,7 @@ const NAV_SECTIONS = [
         items: [
             { code: "report_all", label: "Báo cáo tổng thể", icon: "fa-bar-chart" },
             { code: "perf", label: "Báo cáo hiệu suất", icon: "fa-line-chart" },
+            { code: "violation", label: "Biên bản", icon: "fa-file-text-o" },
         ],
     },
     {
@@ -108,7 +110,7 @@ const CONFIG_CODES = ["cfg_phase", "cfg_work_item", "cfg_intem", "types", "cfg_s
 /** Codes rendered inside the shell (others open a separate action / notification). */
 const IN_SHELL_CODES = [
     "kpi", "intake", "list", "track", "gantt", "assign", "overdue", "milestones",
-    "report_all", "people", "perf", "archived",
+    "report_all", "people", "perf", "archived", "violation",
 ];
 
 /** Sidebar code → group key of lug.project.app.perm. */
@@ -223,7 +225,7 @@ function emptyDashboard() {
 
 export class LugProjectShell extends Component {
     static template = "lug_project.LugProjectShell";
-    static components = { View, LugProjectList, LugProjectTrack, LugProjectAppPerm, LugProjectPermRules, LugProjectExportModal, LugGanttMatrix, LugGanttList, LugAssignBoard };
+    static components = { View, LugProjectList, LugProjectTrack, LugProjectAppPerm, LugProjectPermRules, LugProjectExportModal, LugGanttMatrix, LugGanttList, LugAssignBoard, LugViolationBoard };
     static props = { ...standardActionServiceProps, "*": true };
     // Must match action_lug_project_shell path (same as workspace: /odoo/du-an).
     static path = "du-an";
@@ -248,6 +250,8 @@ export class LugProjectShell extends Component {
         this.perfRef = useRef("perfChart");
         this.overviewScrollRef = useRef("overviewScroll");
         this.state = useState({
+            // Tăng lên để vẽ lại view nhúng (vd: sau khi đóng popup Biên bản)
+            viewRev: 0,
             typeChartPick: {},
             overviewProjectId: "",
             typeGridLimit: 8,
@@ -1516,6 +1520,13 @@ export class LugProjectShell extends Component {
             cfg_work_item: { resModel: "lug.project.work.item", type: "list", context: { lug_in_shell: true } },
             cfg_intem: { resModel: "lug.intem.work.item", type: "list", context: { lug_in_shell: true } },
             types: { resModel: "lug.project.type", type: "list", context: { lug_in_shell: true } },
+            // Biên bản vi phạm deadline: bấm dòng / Mới → mở form trong popup, đóng popup thì tải lại danh sách
+            violation: {
+                resModel: "project.deadline.violation",
+                type: "list",
+                selectRecord: (resId) => this._openViolation(resId),
+                createRecord: () => this._openViolation(false),
+            },
         };
         const base = map[this.state.active] || map.list;
         return {
@@ -1529,6 +1540,21 @@ export class LugProjectShell extends Component {
             loadActionMenus: true,
             className: "o_lps_embedded_view",
         };
+    }
+
+    async _openViolation(resId) {
+        await this.action.doAction(
+            {
+                type: "ir.actions.act_window",
+                name: "Biên bản vi phạm deadline",
+                res_model: "project.deadline.violation",
+                res_id: resId || false,
+                views: [[false, "form"]],
+                target: "new",
+                context: { dialog_size: "extra-large" },
+            },
+            { onClose: () => { this.state.viewRev = (this.state.viewRev || 0) + 1; } }
+        );
     }
 
     async loadShellData() {

@@ -83,6 +83,33 @@ function readImageFile(file, notify) {
 }
 
 /** Chọn 1 / nhiều hình → nén → lưu ngay (dùng chung tab Thông tin dự án và Công việc cá nhân). */
+/** Nút «BB»: mở biên bản vi phạm deadline của công việc (1 biên bản → form, nhiều → danh sách). */
+async function openTaskViolations(comp, task, onClose) {
+    const list = task.violations || [];
+    if (!list.length) {
+        return;
+    }
+    const action = comp.action || comp.env.services.action;
+    const one = list.length === 1;
+    await action.doAction(
+        {
+            type: "ir.actions.act_window",
+            name: "Biên bản vi phạm deadline",
+            res_model: "project.deadline.violation",
+            res_id: one ? list[0].id : false,
+            domain: one ? [] : [["task_id", "=", task.id]],
+            views: one ? [[false, "form"]] : [[false, "list"], [false, "form"]],
+            target: "new",
+            context: { create: false },
+        },
+        { onClose: onClose || (() => {}) }
+    );
+}
+
+function violationTitleOf(task) {
+    return (task.violations || []).map((v) => `${v.name} – ${v.who}`).join("\n");
+}
+
 /** Dòng đã bấm «Sửa» → máy chủ cho sửa hình dù đã Hoàn thành / đã Lưu (vẫn kiểm tra deadline). */
 function lugReopenOf(comp, task) {
     return Boolean(comp.isReopened && comp.isReopened(task));
@@ -618,6 +645,14 @@ export class LugProjectPeople extends Component {
 
     openTask(taskId) {
         openLugTaskRow(this, taskId, () => this.load());
+    }
+
+    openViolations(task) {
+        return openTaskViolations(this, task);
+    }
+
+    violationTitle(task) {
+        return violationTitleOf(task);
     }
 }
 
@@ -1571,6 +1606,14 @@ export class LugProjectList extends Component {
                 },
             });
         }
+    }
+
+    openViolations(task) {
+        return openTaskViolations(this, task);
+    }
+
+    violationTitle(task) {
+        return violationTitleOf(task);
     }
 
     openTask(taskId) {

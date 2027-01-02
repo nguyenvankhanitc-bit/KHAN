@@ -30,6 +30,41 @@ export class LugIntakeFormController extends FormController {
         return super.beforeUnload(ev);
     }
 
+    /** Dự án mới: các ô bắt buộc (view: required="not id") + Diện tích phải lớn hơn 0. */
+    async _lugCheckNew() {
+        const record = this.model.root;
+        if (!this._lugIsNew) {
+            return true;
+        }
+        // Odoo tô đỏ + báo danh sách các ô bắt buộc còn trống.
+        if (!(await record.checkValidity({ displayNotification: true }))) {
+            return false;
+        }
+        if (!(Number(record.data.lug_area) > 0)) {
+            await record.setInvalidField("lug_area");
+            this.env.services.notification.add("Nhập Diện tích (lớn hơn 0) trước khi Lưu.", {
+                title: "Chưa nhập đủ thông tin",
+                type: "danger",
+            });
+            return false;
+        }
+        return true;
+    }
+
+    async beforeExecuteActionButton(clickParams) {
+        if (clickParams.special === "save" && !(await this._lugCheckNew())) {
+            return false;
+        }
+        return super.beforeExecuteActionButton(clickParams);
+    }
+
+    async saveButtonClicked(params = {}) {
+        if (!(await this._lugCheckNew())) {
+            return false;
+        }
+        return super.saveButtonClicked(params);
+    }
+
     beforeVisibilityChange() {
         if (this._lugIsNew) {
             return;

@@ -150,30 +150,30 @@
                             </div>
                             <div class="o_lug_kv">
                                 <span class="o_lug_k"><i class="fa fa-user"/>Tên dự án</span>
-                                <field name="lug_content" nolabel="1"
+                                <field name="lug_content" required="not id" nolabel="1"
                                        placeholder="vd: Cải tạo siêu thị Aeon Tân Phú"/>
                             </div>
                             <!-- Bố cục nhập 2 cột: Cửa hàng | Loại dự án, Người phụ trách | Diện tích, Chi phí | Target, Doanh thu -->
                             <div class="o_lug_kv_grid2">
                             <div class="o_lug_kv">
                                 <span class="o_lug_k"><i class="fa fa-shopping-bag"/>Cửa hàng</span>
-                                <field name="lug_store_id" nolabel="1" placeholder="Chọn cửa hàng..."
+                                <field name="lug_store_id" required="not id" nolabel="1" placeholder="Chọn cửa hàng..."
                                        options="{'no_create': True, 'no_open': True}"/>
                                 <field name="name" invisible="1" required="0"/>
                             </div>
                             <div class="o_lug_kv">
                                 <span class="o_lug_k"><i class="fa fa-clone"/>Loại dự án</span>
-                                <field name="lug_type_id" nolabel="1" placeholder="Chọn loại..."/>
+                                <field name="lug_type_id" required="not id" nolabel="1" placeholder="Chọn loại..."/>
                             </div>
                             <div class="o_lug_kv">
                                 <span class="o_lug_k"><i class="fa fa-users"/>Trưởng dự án</span>
-                                <field name="lug_pic_ids" widget="many2many_avatar_user" nolabel="1"
+                                <field name="lug_pic_ids" required="not id" widget="many2many_avatar_user" nolabel="1"
                                        options="{'no_create': True}"
                                        placeholder="Chọn trưởng dự án..."/>
                             </div>
                             <div class="o_lug_kv">
                                 <span class="o_lug_k"><i class="fa fa-expand"/>Diện tích</span>
-                                <field name="lug_area" nolabel="1" placeholder="m²"/>
+                                <field name="lug_area" required="not id" nolabel="1" placeholder="m²"/>
                             </div>
                             <div class="o_lug_kv">
                                 <span class="o_lug_k"><i class="fa fa-cubes"/>Giá vốn</span>
@@ -200,13 +200,13 @@
                                 <h3 class="o_lug_card_band"><i class="fa fa-clock-o"/> THỜI GIAN</h3>
                                 <div class="o_lug_kv">
                                     <span class="o_lug_k"><i class="fa fa-calendar"/>Ngày bắt đầu</span>
-                                    <field name="date_start" nolabel="1" placeholder="DD/MM/YYYY" options="{'numeric': True}"/>
+                                    <field name="date_start" required="not id" nolabel="1" placeholder="DD/MM/YYYY" options="{'numeric': True}"/>
                                 </div>
                                 <!-- Đã bỏ ô Deadline khỏi form; giữ trường ẩn để Timeleft vẫn tính (Deadline cũ nếu có, không thì Ngày kết thúc) -->
                                 <field name="lug_deadline" invisible="1"/>
                                 <div class="o_lug_kv">
                                     <span class="o_lug_k"><i class="fa fa-calendar"/>Ngày kết thúc</span>
-                                    <field name="date" nolabel="1" placeholder="DD/MM/YYYY" options="{'numeric': True}"/>
+                                    <field name="date" required="not id" nolabel="1" placeholder="DD/MM/YYYY" options="{'numeric': True}"/>
                                 </div>
                                 <div class="o_lug_kv">
                                     <span class="o_lug_k"><i class="fa fa-hourglass-half"/>Timeleft</span>

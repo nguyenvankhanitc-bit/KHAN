@@ -371,3 +371,38 @@ $lif-muted: #94a3b8;
         }
     }
 }
+
+/* v1.298: form Thêm dự án — dấu * đỏ ô bắt buộc; ô Tên dự án không còn khung đôi */
+.o_lug_intake_form {
+    .o_lug_kv:has(> .o_required_modifier) > .o_lug_k::after {
+        content: " *";
+        color: #dc2626;
+        font-weight: 700;
+        margin-left: 2px;
+    }
+    /* Khung ngoài đã có viền + bóng khi focus → bỏ vòng focus riêng của ô nhập bên trong */
+    .o_lug_kv > .o_field_widget input:focus-visible,
+    .o_lug_kv > .o_field_widget textarea:focus-visible {
+        outline: none !important;
+    }
+    /* Tên dự án (ô chữ nhiều dòng): cao bằng các ô khác */
+    .o_lug_kv > .o_field_text {
+        align-items: center;
+        height: 34px !important;
+        min-height: 34px !important;
+        > div { display: flex; align-items: center; min-height: 0; height: 100%; }
+        textarea { margin: 0 !important; display: block; }
+        /* khối nút phụ bên trong (thường rỗng) làm ô cao 47px → thu lại */
+        .o_field_input_buttons {
+            height: auto !important;
+            align-self: center;
+            &:empty { display: none !important; }
+        }
+    }
+    /* Bấm Lưu khi còn thiếu: khung ô bắt buộc tô đỏ */
+    .o_lug_kv > .o_field_widget.o_field_invalid {
+        border-color: #dc2626 !important;
+        box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14) !important;
+        background: #fef2f2;
+    }
+}

@@ -595,8 +595,12 @@
                                              onNew.bind="() => this.setActive('intake')"
                                              onGantt.bind="(id) => this.viewGanttForProject(id)"/>
                         </div>
+                        <div t-elif="state.active === 'violation'" class="o_lps_view_host o_lps_view_host--violation">
+                            <!-- Biên bản trễ Deadline: màn hình riêng (ô thống kê + bảng + popup chi tiết) -->
+                            <LugViolationBoard/>
+                        </div>
                         <div t-else="" class="o_lps_view_host">
-                            <View t-props="viewProps" t-key="state.active"/>
+                            <View t-props="viewProps" t-key="state.active + '_' + (state.viewRev or 0)"/>
                         </div>
                     </main>
                 </div>

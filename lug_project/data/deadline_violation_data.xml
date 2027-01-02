@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Số biên bản: 001/BB-VP/2027 (đánh lại từ 001 mỗi năm) -->
+    <record id="seq_project_deadline_violation" model="ir.sequence">
+        <field name="name">Biên bản vi phạm deadline</field>
+        <field name="code">project.deadline.violation</field>
+        <field name="prefix"></field>
+        <field name="suffix">/BB-VP/%(range_year)s</field>
+        <field name="padding">3</field>
+        <field name="use_date_range">True</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <!-- Nhân viên chỉ thấy biên bản liên quan tới mình (được ghi nhận / giao việc / quản lý / người lập) -->
+    <record id="rule_project_deadline_violation_user" model="ir.rule">
+        <field name="name">Biên bản vi phạm: liên quan tới tôi</field>
+        <field name="model_id" ref="model_project_deadline_violation"/>
+        <field name="domain_force">['|', '|', '|', ('violator_id', '=', user.id), ('assigner_id', '=', user.id), ('manager_id', '=', user.id), ('create_uid', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+    <record id="rule_project_deadline_violation_manager" model="ir.rule">
+        <field name="name">Biên bản vi phạm: Quản lý dự án xem tất cả</field>
+        <field name="model_id" ref="model_project_deadline_violation"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('project.group_project_manager'))]"/>
+    </record>
+
+    <!-- Mỗi lần cài / nâng cấp module: lập ngay biên bản cho công việc đang trễ hạn (không trùng) -->
+    <function model="project.deadline.violation" name="_cron_create_deadline_violations"/>
+</odoo>

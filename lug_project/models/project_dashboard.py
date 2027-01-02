@@ -1851,6 +1851,11 @@ class ProjectProjectDashboard(models.Model):
             "code": project.lug_code or "—",
             "name": project._lug_project_title(),
             "store_name": self._lug_store_name(project),
+            # Nhãn NEW đỏ: dự án mới tạo trong 5 ngày gần nhất, quá 5 ngày thì tự ẩn.
+            "is_new": bool(
+                project.create_date
+                and fields.Datetime.now() - project.create_date < timedelta(days=5)
+            ),
             "budget_cost": project.lug_budget_cost or 0,
             "target": project.lug_target or 0,
             "finance": self._lug_finance(project),
@@ -2497,6 +2502,7 @@ class ProjectProjectDashboard(models.Model):
                 "type": base["type"],
                 "manager_name": (base["manager"] or {}).get("name") or "—",
                 "store_name": base["store_name"],
+                "is_new": base["is_new"],
                 "date_start": self._lug_fmt_date(project.date_start) if project.date_start else "",
                 "date_end": self._lug_fmt_date(project.date) if project.date else "",
                 "status": base["status"],
@@ -2580,6 +2586,7 @@ class ProjectProjectDashboard(models.Model):
                         "cost_kind": task.lug_cost_kind or False,
                         **task._lug_image_urls(),
                         "can_image": task._lug_image_editable(can_image, img_full),
+                        "violations": task._lug_violation_refs(),
                     }
                 )
             stages.append(

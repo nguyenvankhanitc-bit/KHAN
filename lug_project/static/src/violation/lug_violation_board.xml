@@ -1,0 +1,341 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- ================= Màn hình «Biên bản trễ Deadline» ================= -->
+    <t t-name="lug_project.LugViolationBoard">
+        <div class="o_lvb">
+            <div class="o_lvb_head">
+                <h2 class="o_lvb_title"><i class="fa fa-file-text"/> Biên bản trễ Deadline</h2>
+                <div class="o_lvb_tools">
+                    <label class="o_lvb_search">
+                        <i class="fa fa-search"/>
+                        <input type="text" placeholder="Tìm kiếm..." t-att-value="state.search"
+                               t-on-input="(ev) => this.onSearch(ev)"/>
+                    </label>
+                    <select class="o_lvb_select" t-on-change="(ev) => this.onFilter('projectId', ev)">
+                        <option value="">Dự án</option>
+                        <t t-foreach="state.data.projects" t-as="p" t-key="p.id">
+                            <option t-att-value="p.id" t-att-selected="p.id == state.projectId" t-esc="p.name"/>
+                        </t>
+                    </select>
+                    <select class="o_lvb_select" t-on-change="(ev) => this.onFilter('month', ev)">
+                        <option value="">Tháng</option>
+                        <t t-foreach="state.data.months" t-as="m" t-key="m.key">
+                            <option t-att-value="m.key" t-att-selected="m.key === state.month" t-esc="m.label"/>
+                        </t>
+                    </select>
+                    <button type="button" class="o_lvb_btn_primary" t-on-click="() => this.create()">
+                        <i class="fa fa-plus"/> Tạo biên bản
+                    </button>
+                </div>
+            </div>
+
+            <div class="o_lvb_kpis">
+                <t t-foreach="kpiCards" t-as="k" t-key="k.key">
+                    <button type="button" t-att-class="'o_lvb_kpi is-' + k.tone + (state.kpi === k.key ? ' is-active' : '')"
+                            t-att-title="state.kpi === k.key ? 'Bỏ lọc' : 'Lọc theo ' + k.label"
+                            t-on-click="() => this.toggleKpi(k.key)">
+                        <i t-att-class="'fa ' + k.icon"/>
+                        <span class="o_lvb_kpi_txt">
+                            <span class="o_lvb_kpi_lbl" t-esc="k.label"/>
+                            <span class="o_lvb_kpi_num" t-esc="pad2(state.data.kpis[k.key] or 0)"/>
+                        </span>
+                    </button>
+                </t>
+            </div>
+
+            <div class="o_lvb_bar">
+                <span class="o_lvb_seg">
+                    <button type="button" t-att-class="state.mode === 'group' ? 'is-on' : ''" t-on-click="() => this.setMode('group')">
+                        <i class="fa fa-sitemap"/> Nhóm theo Dự án / Người vi phạm
+                    </button>
+                    <button type="button" t-att-class="state.mode === 'flat' ? 'is-on' : ''" t-on-click="() => this.setMode('flat')">
+                        <i class="fa fa-list"/> Danh sách
+                    </button>
+                </span>
+                <span t-if="state.mode === 'group'" class="o_lvb_fold">
+                    <button type="button" t-on-click="() => this.expandAll(true)"><i class="fa fa-plus-square-o"/> Mở tất cả</button>
+                    <button type="button" t-on-click="() => this.expandAll(false)"><i class="fa fa-minus-square-o"/> Thu gọn</button>
+                </span>
+            </div>
+
+            <div t-if="state.loading" class="o_lvb_empty"><i class="fa fa-spinner fa-spin"/> Đang tải...</div>
+            <div t-elif="state.error" class="o_lvb_empty" t-esc="state.error"/>
+            <div t-else="" class="o_lvb_card">
+                <table class="o_lvb_table">
+                    <thead>
+                        <tr>
+                            <th class="o_lvb_c_stt">STT</th>
+                            <th>Số biên bản</th>
+                            <th>Thời điểm lập</th>
+                            <th>Người được ghi nhận</th>
+                            <th>Dự án</th>
+                            <th>Trễ hạn</th>
+                            <th>Trạng thái</th>
+                            <th class="text-center">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-if="!state.data.rows.length"><td colspan="8" class="o_lvb_empty">Chưa có biên bản nào.</td></tr>
+                        <t t-if="state.mode === 'group'">
+                            <t t-foreach="groups" t-as="g" t-key="g.key">
+                                <tr class="o_lvb_grp is-project" t-on-click="() => this.toggle(g.key, true)">
+                                    <td colspan="8">
+                                        <i t-att-class="'fa o_lvb_caret ' + (isOpen(g.key, true) ? 'fa-caret-down' : 'fa-caret-right')"/>
+                                        <i class="fa fa-folder-open o_lvb_gicon"/>
+                                        <b t-esc="g.name"/>
+                                        <span t-if="g.code" class="o_lvb_gcode" t-esc="g.code"/>
+                                        <span class="o_lvb_gcount"><t t-esc="g.count"/> biên bản · <t t-esc="g.people.length"/> người</span>
+                                        <span t-if="g.late" class="o_lvb_pill is-late"><t t-esc="g.late"/> đang trễ</span>
+                                    </td>
+                                </tr>
+                                <t t-if="isOpen(g.key, true)">
+                                    <t t-foreach="g.people" t-as="u" t-key="u.key">
+                                        <tr class="o_lvb_grp is-person" t-on-click="() => this.toggle(u.key, false)">
+                                            <td colspan="8">
+                                                <i t-att-class="'fa o_lvb_caret ' + (isOpen(u.key, false) ? 'fa-caret-down' : 'fa-caret-right')"/>
+                                                <i class="fa fa-user o_lvb_gicon"/>
+                                                <b t-esc="u.name"/>
+                                                <span class="o_lvb_gcount"><t t-esc="u.count"/> biên bản</span>
+                                                <span t-if="u.late" class="o_lvb_pill is-late"><t t-esc="u.late"/> đang trễ</span>
+                                                <span t-if="u.draft" class="o_lvb_pill is-warn"><t t-esc="u.draft"/> chờ giải trình</span>
+                                            </td>
+                                        </tr>
+                                        <t t-if="isOpen(u.key, false)">
+                                            <t t-foreach="u.rows" t-as="r" t-key="r.id">
+                                                <t t-call="lug_project.LugViolationRow">
+                                                    <t t-set="stt" t-value="r_index + 1"/>
+                                                </t>
+                                            </t>
+                                        </t>
+                                    </t>
+                                </t>
+                            </t>
+                        </t>
+                        <t t-else="">
+                            <t t-foreach="state.data.rows" t-as="r" t-key="r.id">
+                                <t t-call="lug_project.LugViolationRow">
+                                    <t t-set="stt" t-value="r.stt"/>
+                                </t>
+                            </t>
+                        </t>
+                    </tbody>
+                </table>
+                <div class="o_lvb_foot">
+                    <span t-esc="rangeLabel"/>
+                    <span t-if="state.mode === 'flat'" class="o_lvb_pager">
+                        <button type="button" t-att-disabled="state.data.offset === 0" t-on-click="() => this.page(-1)"><i class="fa fa-chevron-left"/></button>
+                        <button type="button" t-att-disabled="state.data.offset + state.data.limit >= state.data.total" t-on-click="() => this.page(1)"><i class="fa fa-chevron-right"/></button>
+                    </span>
+                </div>
+            </div>
+
+            <div t-if="state.toast" class="o_lvb_toast" role="status">
+                <i class="fa fa-check-circle"/>
+                <div>
+                    <b>Tự động tạo biên bản thành công!</b>
+                    <div t-if="state.toast.count > 1">
+                        Hệ thống đã tự tạo <t t-esc="state.toast.count"/> biên bản cho các công việc quá hạn, mới nhất số <t t-esc="state.toast.name"/>.
+                    </div>
+                    <div t-else="">
+                        Công việc "<t t-esc="state.toast.task"/>" đã quá hạn <t t-esc="state.toast.late_days"/> ngày,
+                        hệ thống đã tạo biên bản số <t t-esc="state.toast.name"/>.
+                    </div>
+                </div>
+                <button type="button" class="o_lvb_toast_x" title="Đóng" t-on-click="() => this.closeToast()"><i class="fa fa-times"/></button>
+            </div>
+        </div>
+    </t>
+
+    <!-- 1 dòng biên bản (dùng chung chế độ Nhóm / Danh sách) -->
+    <t t-name="lug_project.LugViolationRow">
+        <tr class="o_lvb_row" t-on-click="() => this.open(r.id)">
+            <td class="o_lvb_c_stt" t-esc="stt"/>
+            <td class="o_lvb_c_no" t-esc="r.name"/>
+            <td class="o_lvb_c_date" t-esc="r.date"/>
+            <td t-esc="r.violator"/>
+            <td t-esc="r.project"/>
+            <td>
+                <span t-if="r.late_days > 0" class="o_lvb_pill is-late"><t t-esc="r.late_days"/> ngày</span>
+                <span t-else="" class="o_lvb_pill is-ok">Đúng hạn</span>
+            </td>
+            <td><span t-att-class="'o_lvb_pill is-' + r.tone" t-esc="r.state_label"/></td>
+            <td class="text-center">
+                <button type="button" class="o_lvb_eye" title="Xem biên bản"
+                        t-on-click.stop="() => this.open(r.id)"><i class="fa fa-eye"/></button>
+            </td>
+        </tr>
+    </t>
+
+    <!-- ================= Popup chi tiết biên bản ================= -->
+    <t t-name="lug_project.LugViolationDialog">
+        <Dialog size="'xl'" contentClass="'o_lvd'" withBodyPadding="false">
+            <t t-set-slot="header">
+                <div class="o_lvd_head" t-if="state.d">
+                    <i class="fa fa-file-text o_lvd_icon"/>
+                    <div class="o_lvd_titles">
+                        <div class="o_lvd_title">Biên bản ghi nhận vi phạm Deadline</div>
+                        <div class="o_lvd_no">Số: <t t-esc="state.d.name"/></div>
+                    </div>
+                    <ol class="o_lvd_steps">
+                        <t t-foreach="steps" t-as="st" t-key="st.key">
+                            <li t-att-class="stepClass(st)"><span class="o_lvd_dot"/><span t-esc="st.label"/></li>
+                        </t>
+                    </ol>
+                    <button type="button" class="btn-close o_lvd_x" aria-label="Đóng" t-on-click="() => this.props.close()"/>
+                </div>
+                <div t-else="" class="o_lvd_head">
+                    <div class="o_lvd_title">Biên bản ghi nhận vi phạm Deadline</div>
+                    <button type="button" class="btn-close o_lvd_x" aria-label="Đóng" t-on-click="() => this.props.close()"/>
+                </div>
+            </t>
+
+            <div t-if="state.loading" class="o_lvb_empty"><i class="fa fa-spinner fa-spin"/> Đang tải...</div>
+            <div t-elif="state.error" class="o_lvb_empty" t-esc="state.error"/>
+            <t t-else="">
+                <t t-set="d" t-value="state.d"/>
+                <t t-set="p" t-value="d.perm"/>
+                <div class="o_lvd_body">
+                    <div class="o_lvd_chips">
+                        <span t-if="d.late_days > 0" class="o_lvd_chip is-late"><i class="fa fa-exclamation-triangle"/> Trễ <t t-esc="d.late_days"/> ngày</span>
+                        <span t-else="" class="o_lvd_chip is-ok"><i class="fa fa-check"/> Đúng hạn</span>
+                        <span class="o_lvd_chip is-date"><i class="fa fa-calendar"/> Lập ngày: <t t-esc="d.date"/></span>
+                        <span t-if="d.project" class="o_lvd_chip is-proj"><i class="fa fa-folder"/> Dự án: <t t-esc="d.project"/></span>
+                    </div>
+
+                    <section class="o_lvd_sec">
+                        <h4>I. THÔNG TIN NGƯỜI LIÊN QUAN</h4>
+                        <div class="o_lvd_grid">
+                            <div class="o_lvd_kv"><i class="fa fa-user"/><span class="k">Người được ghi nhận</span><span class="v" t-esc="d.violator or '—'"/></div>
+                            <div class="o_lvd_kv"><i class="fa fa-sitemap"/><span class="k">Bộ phận / Chức vụ</span><span class="v" t-esc="d.position or '—'"/></div>
+                            <div class="o_lvd_kv"><i class="fa fa-user-o"/><span class="k">Người giao việc</span><span class="v" t-esc="d.assigner or '—'"/></div>
+                            <div class="o_lvd_kv"><i class="fa fa-user-circle-o"/><span class="k">Quản lý trực tiếp</span><span class="v" t-esc="d.manager or '—'"/></div>
+                        </div>
+                    </section>
+
+                    <section class="o_lvd_sec">
+                        <h4>II. THÔNG TIN CÔNG VIỆC VÀ DEADLINE</h4>
+                        <div class="o_lvd_grid">
+                            <div class="o_lvd_kv"><i class="fa fa-folder-o"/><span class="k">Dự án</span><span class="v" t-esc="d.project or '—'"/></div>
+                            <div class="o_lvd_kv"><i class="fa fa-calendar-check-o"/><span class="k">Deadline đã thống nhất</span><span class="v" t-esc="d.deadline or '—'"/></div>
+                            <div class="o_lvd_kv"><i class="fa fa-flag-o"/><span class="k">Giai đoạn</span><span class="v" t-esc="d.stage or '—'"/></div>
+                            <div class="o_lvd_kv"><i class="fa fa-check-square-o"/><span class="k">Ngày hoàn thành thực tế</span>
+                                <span class="v">
+                                    <t t-if="d.date_done" t-esc="d.date_done"/>
+                                    <span t-else="" class="o_lvb_pill is-late">Chưa hoàn thành</span>
+                                </span>
+                            </div>
+                            <div class="o_lvd_kv"><i class="fa fa-tasks"/><span class="k">Tên công việc</span><span class="v" t-esc="d.task_name or '—'"/></div>
+                            <div class="o_lvd_kv"><i class="fa fa-clock-o"/><span class="k">Số ngày trễ hạn</span>
+                                <span t-att-class="'v ' + (d.late_days > 0 ? 'is-red' : '')"><t t-esc="d.late_days"/> ngày<t t-if="d.late_note"> · <t t-esc="d.late_note"/></t></span>
+                            </div>
+                            <div class="o_lvd_kv"/>
+                            <div class="o_lvd_kv"><i class="fa fa-line-chart"/><span class="k">Tiến độ hiện tại</span>
+                                <span class="v o_lvd_prog"><span class="bar"><span t-att-style="'width:' + d.progress + '%'"/></span><b><t t-esc="d.progress"/>%</b></span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="o_lvd_sec">
+                        <h4>III. NỘI DUNG GHI NHẬN</h4>
+                        <textarea t-if="p.can_manage" class="o_lvd_input" rows="2" placeholder="Mô tả tình trạng công việc tại thời điểm lập biên bản..."
+                                  t-att-value="val('situation')" t-on-change="(ev) => this.setVal('situation', ev.target.value)"/>
+                        <div t-else="" class="o_lvd_note"><i class="fa fa-info-circle"/> <t t-esc="d.situation or 'Chưa có mô tả.'"/></div>
+                        <div class="o_lvd_yesno">
+                            <t t-foreach="yesNo" t-as="q" t-key="q.key">
+                                <span class="o_lvd_yn">
+                                    <span t-esc="q.label"/>:
+                                    <t t-foreach="[['yes', 'Có'], ['no', 'Không']]" t-as="o" t-key="o[0]">
+                                        <label t-att-class="'o_lvd_radio' + (val(q.key) === o[0] ? ' is-on' : '')">
+                                            <input type="radio" t-att-name="'yn_' + q.key" t-att-value="o[0]" t-att-checked="val(q.key) === o[0]"
+                                                   t-att-disabled="!p.can_manage" t-on-change="() => this.setVal(q.key, o[0])"/>
+                                            <t t-esc="o[1]"/>
+                                        </label>
+                                    </t>
+                                </span>
+                            </t>
+                        </div>
+                    </section>
+
+                    <section class="o_lvd_sec">
+                        <h4>IV. GIẢI TRÌNH CỦA NGƯỜI ĐƯỢC GHI NHẬN</h4>
+                        <div class="o_lvd_rows">
+                            <div class="o_lvd_row"><i class="fa fa-question-circle-o"/><span class="k">Nguyên nhân trễ hạn</span>
+                                <input t-if="p.can_explain" type="text" class="o_lvd_input" placeholder="Nhập nguyên nhân trễ deadline..."
+                                       t-att-value="val('cause')" t-on-change="(ev) => this.setVal('cause', ev.target.value)"/>
+                                <span t-else="" class="v" t-esc="d.cause or '—'"/>
+                            </div>
+                            <div class="o_lvd_row"><i class="fa fa-paperclip"/><span class="k">Ý kiến / tài liệu liên quan</span>
+                                <input t-if="p.can_explain" type="text" class="o_lvd_input" placeholder="Ý kiến (nếu có)..."
+                                       t-att-value="val('opinion')" t-on-change="(ev) => this.setVal('opinion', ev.target.value)"/>
+                                <span t-else="" class="v" t-esc="d.opinion or '—'"/>
+                                <label t-if="p.can_explain" class="o_lvd_attach">
+                                    <i class="fa fa-paperclip"/> Đính kèm tài liệu (<t t-esc="d.attachments.length"/>)
+                                    <input type="file" multiple="multiple" class="d-none" t-on-change="(ev) => this.onFiles(ev)"/>
+                                </label>
+                                <span t-elif="d.attachments.length" class="o_lvd_attach is-ro"><i class="fa fa-paperclip"/> <t t-esc="d.attachments.length"/> tài liệu</span>
+                            </div>
+                            <div t-if="d.attachments.length" class="o_lvd_files">
+                                <a t-foreach="d.attachments" t-as="a" t-key="a.id" t-att-href="a.url" target="_blank" rel="noopener noreferrer">
+                                    <i class="fa fa-file-o"/> <t t-esc="a.name"/>
+                                </a>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="o_lvd_sec">
+                        <h4>V. HƯỚNG KHẮC PHỤC VÀ CAM KẾT</h4>
+                        <div class="o_lvd_fix">
+                            <div class="o_lvd_checks">
+                                <t t-foreach="fixItems" t-as="f" t-key="f.key">
+                                    <label t-att-class="'o_lvd_check' + (val(f.key) ? ' is-on' : '')">
+                                        <input type="checkbox" t-att-checked="val(f.key)" t-att-disabled="!p.can_manage"
+                                               t-on-change="(ev) => this.setVal(f.key, ev.target.checked)"/>
+                                        <i t-att-class="'fa ' + (val(f.key) ? 'fa-check-circle' : 'fa-circle-thin')"/>
+                                        <t t-esc="f.label"/>
+                                    </label>
+                                </t>
+                                <input t-if="val('fix_other') and p.can_manage" type="text" class="o_lvd_input" placeholder="Hướng xử lý khác..."
+                                       t-att-value="val('fix_other_note')" t-on-change="(ev) => this.setVal('fix_other_note', ev.target.value)"/>
+                            </div>
+                            <div class="o_lvd_rows">
+                                <div class="o_lvd_row"><i class="fa fa-calendar"/><span class="k">Thời hạn hoàn thành / khắc phục</span>
+                                    <input type="date" class="o_lvd_input" t-att-value="val('fix_deadline')" t-att-disabled="!p.can_manage"
+                                           t-on-change="(ev) => this.setVal('fix_deadline', ev.target.value)"/>
+                                </div>
+                                <div class="o_lvd_row"><i class="fa fa-list-ul"/><span class="k">Biện pháp và mốc cập nhật tiến độ</span>
+                                    <input type="text" class="o_lvd_input" placeholder="vd: Hoàn thành đúng hạn theo kế hoạch"
+                                           t-att-value="val('fix_measures')" t-att-disabled="!p.can_manage"
+                                           t-on-change="(ev) => this.setVal('fix_measures', ev.target.value)"/>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="o_lvd_sec">
+                        <h4>VI. XÁC NHẬN</h4>
+                        <div class="o_lvd_sign">
+                            <div><i class="fa fa-user"/> <b>Người được ghi nhận</b><small>(Ký, ghi rõ họ tên)</small><span t-esc="d.violator"/></div>
+                            <div><i class="fa fa-user"/> <b>Quản lý trực tiếp</b><small>(Ký, ghi rõ họ tên)</small><span t-esc="d.manager"/></div>
+                            <div><i class="fa fa-building-o"/> <b>Đại diện công ty</b><small>(Ký, ghi rõ họ tên)</small><span/></div>
+                        </div>
+                    </section>
+                </div>
+            </t>
+
+            <t t-set-slot="footer">
+                <t t-if="state.d">
+                    <button type="button" class="btn btn-primary o_lvd_btn" t-on-click="() => this.print()"><i class="fa fa-print me-1"/>In biên bản</button>
+                    <button type="button" class="btn btn-primary o_lvd_btn" t-on-click="() => this.exportPdf()"><i class="fa fa-download me-1"/>Xuất PDF</button>
+                    <button t-if="dirty" type="button" class="btn btn-success" t-att-disabled="state.saving" t-on-click="() => this.save()"><i class="fa fa-save me-1"/>Lưu</button>
+                    <button t-if="state.d.perm.can_submit" type="button" class="btn btn-warning" t-on-click="() => this.step('submit')"><i class="fa fa-paper-plane me-1"/>Gửi giải trình</button>
+                    <button t-if="state.d.perm.can_confirm" type="button" class="btn btn-info" t-on-click="() => this.step('confirm')"><i class="fa fa-check me-1"/>Xác nhận</button>
+                    <button t-if="state.d.perm.can_close" type="button" class="btn btn-secondary" t-on-click="() => this.step('close')"><i class="fa fa-lock me-1"/>Đóng biên bản</button>
+                    <button t-if="state.d.perm.can_reopen" type="button" class="btn btn-light" t-on-click="() => this.step('reopen')"><i class="fa fa-undo me-1"/>Mở lại</button>
+                    <button t-if="state.d.perm.full" type="button" class="btn btn-link" t-on-click="() => this.openFullForm()">Mở form đầy đủ</button>
+                </t>
+                <button type="button" class="btn btn-secondary ms-auto" t-on-click="() => this.props.close()">Đóng</button>
+            </t>
+        </Dialog>
+    </t>
+</templates>
